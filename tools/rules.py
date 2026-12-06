@@ -731,6 +731,8 @@ rules = {
     # what the channel bot found for an app account: { id, u, n, ok, at }. Only the Worker (service account) and the
     # admin write it; the student reads their own. tgLink (one-time codes) and tgUsers (Telegram id -> account) stay closed.
     "tgMember": {"$uid": {".read": OWNER}},
+    # the bot's token, pasted once in the panel (read by the admin and the Worker's service account only)
+    "tgBotKey": {".validate": "newData.isString() && newData.val().matches(/^[0-9]{5,15}:[A-Za-z0-9_-]{30,60}$/)"},
     # free giveaways (the مبادرات tab). A student's request, with where to deliver it, is private:
     # shopInitReq/{initiative}/{uid} = { at, n, phone, gov, dist, near, st }, read by its owner and the admin.
     # shopInitJoin/{initiative}/{uid} = { at } is the public mark used for the count; it is written in the
