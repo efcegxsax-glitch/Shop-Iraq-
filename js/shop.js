@@ -77,7 +77,11 @@
             }, () => { s.nl = true; this._shRender(); });
             const offT = onValue(ref(window.firebaseDb, 'shop/initTg'), (snap) => { s.tg = snap.val() || {}; }, () => {});
             const offNote = onValue(ref(window.firebaseDb, 'shop/initNote'), (snap) => { s.note = snap.val() || ''; }, () => {});
-            s.off = () => { offC(); offI(); offR(); offN(); offT(); offNote(); if (s.offTm) s.offTm(); if (s.offMine) s.offMine(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
+            const offStats = onValue(ref(window.firebaseDb, 'shop/initStats'), (snap) => {
+                s.stats = snap.val() || {};
+                if (this.currentView === 'storeView' && s.tab === 'ini') this._iniRender();
+            }, () => {});
+            s.off = () => { offC(); offI(); offR(); offN(); offT(); offNote(); offStats(); if (s.offTm) s.offTm(); if (s.offMine) s.offMine(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
         },
 
         _shRender() {
@@ -470,9 +474,66 @@
                 return;
             }
             const live = s.inits.filter((x) => !this._iniOver(x)), done = s.inits.filter((x) => this._iniOver(x));
-            body.innerHTML = this._iniMineBox() + `<div class="ini-list">${live.map((x) => this._iniCard(x)).join('')}</div>` +
+            body.innerHTML = this._iniMineBox() + this._iniLiveBox() + `<div class="ini-list">${live.map((x) => this._iniCard(x)).join('')}</div>` +
                 (done.length ? `<div class="sh-sec-h ini-done-h"><b>مبادرات خلصت</b></div><div class="ini-list">${done.map((x) => this._iniCard(x)).join('')}</div>` : '');
             lucide.createIcons();
+            this._iniLiveTick();
+        },
+
+        // ---------- transparency: the real numbers, live ----------
+        // asked = the requests (live from the public marks, or the panel's numbers), delivered / on the way = kept by the panel
+        _iniNums() {
+            const s = this._sh, st = s.stats || {}, joins = s.joins || {};
+            let asked = 0, done = 0, prog = 0, hour = 0, today = 0;
+            const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
+            (s.inits || []).forEach((x) => {
+                const j = joins[x.id] || {}, n = Object.keys(j).length, k = st[x.id] || {};
+                asked += Math.max(n, Number(k.n) || 0); done += Number(k.done) || 0; prog += Number(k.prog) || 0;
+                Object.values(j).forEach((v) => { const at = Number(v && v.at) || 0; if (at > now - 3600000) hour++; if (at >= d0.getTime()) today++; });
+            });
+            return { asked, done, prog, hour, today };
+        },
+        _iniFeed() {
+            const s = this._sh, joins = s.joins || {}, list = [];
+            (s.inits || []).forEach((x) => Object.values(joins[x.id] || {}).forEach((v) => { if (v && Number(v.at)) list.push({ at: Number(v.at), g: v.g || '', t: x.t }); }));
+            return list.sort((a, b) => b.at - a.at).slice(0, 8);
+        },
+        _iniAgo(t) {
+            const m = Math.max(0, Math.round((Date.now() - t) / 60000));
+            return m < 1 ? 'هسه' : m < 60 ? 'قبل ' + m + ' دقيقة' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' ساعة' : 'قبل ' + Math.round(m / 1440) + ' يوم';
+        },
+        _iniLiveBox() {
+            const n = this._iniNums(), feed = this._iniFeed();
+            if (!n.asked && !n.done) return '';
+            const cell = (v, l, ic, cls) => `<div class="ilv-c ${cls}"><i data-lucide="${ic}"></i><b data-to="${v}">${fmt(v)}</b><small>${l}</small></div>`;
+            return `<section class="ilv"><div class="ilv-h"><b><i data-lucide="shield-check"></i>الأرقام الحقيقية</b><span class="ilv-live"><i></i>مباشر</span></div>
+                <div class="ilv-g">${cell(n.asked, 'طلب لحد هسه', 'users', 'a')}${cell(n.done, 'وصل لأصحابه', 'package-check', 'b')}${cell(n.prog, 'بالطريق وقيد التجهيز', 'truck', 'c')}</div>
+                ${this.isLoggedIn ? `<div class="ilv-row"><span><i data-lucide="zap"></i>آخر ساعة: <b>${fmt(n.hour)}</b> طلب</span><span><i data-lucide="calendar-days"></i>اليوم: <b>${fmt(n.today)}</b> طلب</span></div>` : ''}
+                ${feed.length ? `<div class="ilv-feed" id="ilvFeed">${feed.map((f, i) => `<div class="ilv-f${i ? '' : ' on'}" data-at="${f.at}"><i data-lucide="sparkles"></i><span>طالب ${f.g ? 'من <b>' + esc(f.g) + '</b>' : ''} طلب ${esc(f.t)}</span><small>${this._iniAgo(f.at)}</small></div>`).join('')}</div>` : ''}
+            </section>`;
+        },
+        // numbers count up once, the live list turns every 3 s and its times stay fresh
+        _iniLiveTick() {
+            this._ilvSeen = this._ilvSeen || {};
+            document.querySelectorAll('.ilv-c b[data-to]').forEach((b) => {
+                const to = Number(b.dataset.to) || 0, key = b.parentNode.className;
+                const from = this._ilvSeen[key] != null ? this._ilvSeen[key] : 0;
+                this._ilvSeen[key] = to;
+                if (from === to || to > 100000) return;
+                const t0 = performance.now(), dur = 900;
+                const step = (t) => { const k = Math.min(1, (t - t0) / dur); b.textContent = fmt(Math.round(from + (to - from) * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(step); };
+                requestAnimationFrame(step);
+            });
+            clearInterval(this._ilvT);
+            this._ilvT = setInterval(() => {
+                const box = document.getElementById('ilvFeed');
+                if (!box) { clearInterval(this._ilvT); return; }
+                const rows = [...box.children];
+                rows.forEach((r) => { const sm = r.querySelector('small'); if (sm) sm.textContent = this._iniAgo(Number(r.dataset.at)); });
+                if (rows.length < 2) return;
+                const i = rows.findIndex((r) => r.classList.contains('on'));
+                rows[i]?.classList.remove('on'); rows[(i + 1) % rows.length].classList.add('on');
+            }, 3000);
         },
 
         // the student's own requests, at the top of the page, with the ways to reach us
@@ -498,6 +559,7 @@
                 <div class="ini-b">
                     <b dir="auto">${esc(x.t)}</b>
                     ${x.d ? `<p dir="auto">${esc(x.d)}</p>` : ''}
+                    ${(() => { const k = (this._sh.stats || {})[x.id] || {}, n = Math.max(this._iniCount(x.id), Number(k.n) || 0); return n || k.done ? `<div class="ini-proofline"><span><i data-lucide="users"></i>${fmt(n)} طلب</span>${k.done ? `<span class="ok"><i data-lucide="package-check"></i>${fmt(k.done)} وصل</span>` : ''}</div>` : ''; })()}
                     <div class="ini-meta">${this.isLoggedIn && left !== Infinity ? `<span class="${left <= 5 ? 'end' : ''}"><i data-lucide="package"></i>${left ? 'باقي ' + fmt(left) : 'خلصت'}</span>` : ''}${when ? `<span class="${over ? 'end' : ''}"><i data-lucide="clock"></i>${when}</span>` : ''}${x.place ? `<span><i data-lucide="map-pin"></i>${esc(x.place)}</span>` : ''}</div>
                     ${over ? '' : mine ? `<span class="ini-st ${st[2]}"><i data-lucide="${st[1]}"></i>${st[0]}</span>`
                         : `<button class="ini-join" ${out ? 'disabled' : ''} onclick="event.stopPropagation(); app.iniForm(${jsArg(x.id)})"><i data-lucide="${out ? 'package-x' : 'gift'}"></i>${out ? 'خلصت الكمية' : 'اطلبه مجاناً'}</button>`}
@@ -530,6 +592,7 @@
                     <h2 dir="auto">${esc(x.t)}</h2>
                     <div class="ini-meta big">${x.place ? `<span><i data-lucide="map-pin"></i>${esc(x.place)}</span>` : ''}${Number(x.end) > 0 ? `<span><i data-lucide="calendar"></i>${new Date(Number(x.end)).toLocaleDateString('ar-IQ')}${when ? ' · ' + when : ''}</span>` : ''}</div>
                     ${x.d ? `<p dir="auto">${esc(x.d)}</p>` : ''}
+                    ${(() => { const ph = Object.values(x.proof || {}).map(imgSrc).filter(Boolean).slice(0, 8); return ph.length ? `<div class="ini-proof"><b><i data-lucide="camera"></i>صور من التوصيل</b><div>${ph.map((u) => `<button onclick="app._iniPhoto(this)"><img src="${esc(u)}" alt="" loading="lazy"></button>`).join('')}</div></div>` : ''; })()}
                     <div id="iniFoot"></div>
                 </div>`);
             this._iniSheetFoot(id);
@@ -549,6 +612,17 @@
                 : over ? '<p class="ini-note">هذي المبادرة خلصت. شكراً لكل اللي شاركوا.</p>'
                 : left <= 0 ? '<p class="ini-note">خلصت الكمية. تابعنا، تنزل مبادرات ثانية قريب.</p>'
                 : `<button class="sh-buy ini-go" onclick="app.iniForm(${jsArg(id)})"><i data-lucide="gift"></i>اطلبه مجاناً</button>`);
+            lucide.createIcons();
+        },
+
+        _iniPhoto(btn) {
+            const im = btn.querySelector('img');
+            if (!im) return;
+            const lb = document.createElement('div');
+            lb.className = 'sh-lb';
+            lb.innerHTML = `<img src="${esc(im.src)}" alt=""><button aria-label="سد"><i data-lucide="x"></i></button>`;
+            lb.addEventListener('click', (e) => { if (e.target.tagName !== 'IMG') lb.remove(); });
+            document.body.appendChild(lb);
             lucide.createIcons();
         },
 
@@ -621,7 +695,7 @@
             }
             const write = update(ref(window.firebaseDb), {
                 ['shopInitReq/' + id + '/' + uid]: { at: serverTimestamp(), n: String((this.currentUser && this.currentUser.fullName) || 'طالب').slice(0, 60), phone, gov, dist: dist.slice(0, 60), near: near.slice(0, 150), st: 'new' },
-                ['shopInitJoin/' + id + '/' + uid]: { at: serverTimestamp() },
+                ['shopInitJoin/' + id + '/' + uid]: { at: serverTimestamp(), g: gov },
             }).then(() => true, (e) => { console.warn('initiative request', e && (e.code || e.message)); return false; });
             // no answer for a long time (no internet): stop waiting and say so
             const slow = new Promise((r) => setTimeout(() => r(false), 20000));
@@ -636,7 +710,7 @@
                 lucide.createIcons();
                 return;
             }
-            s.joins[id] = Object.assign({}, s.joins[id], { [uid]: { at: Date.now() } });
+            s.joins[id] = Object.assign({}, s.joins[id], { [uid]: { at: Date.now(), g: gov } });
             s.req = s.req || {}; s.req[id] = { st: 'new', gov, dist, near, phone };
             this._iniReqWatch();
             this._iniRender();

@@ -101,7 +101,7 @@
     const KEEP = new Set(['spin', 'pulse', 'flspin', 'kdLoad', 'rmBounce', 'rmSk', 'rmSp', 'shShim', 'shimmer', 'tuSk', 'yrSpin', 'fmShim',
         'ct-pulse', 'ct-shimmer', 'ct-dot', 'clSpin', 'clBlink', 'clBreath', 'clDot', 'clRipple', 'clBlob', 'clBounce', 'cmIdle', 'mdrTalk',
         'mc-talk', 'mc-nod', 'ttDot', 'ttListen', 'ttSay', 'voiceRecBarPulse', 'vnRing', 'tkMarquee', 'tm-pulse', 'dl-blink', 'dl-ping',
-        'gwBlink', 'mtSpin', 'mtBar', 'mrJig', 'tkBorderSpin', 'iniSpin', 'iniPulse']);
+        'gwBlink', 'mtSpin', 'mtBar', 'mrJig', 'tkBorderSpin', 'iniSpin', 'iniPulse', 'ilvLive']);
     // a modest phone (or one that asks for less motion / data) gets the light mode: no live blur, and the loops stop almost at once
     const mem = Number(navigator.deviceMemory) || 8, cores = Number(navigator.hardwareConcurrency) || 8;
     let lite = reduce || mem <= 4 || cores <= 4 || !!(navigator.connection && navigator.connection.saveData);

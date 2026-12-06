@@ -721,6 +721,17 @@ rules = {
             "link": {".validate": s_max("newData", 300) + " && newData.val().matches(/^https:\\/\\//)"},
             "h": {".validate": "newData.val() === true"},
             "o": {".validate": "newData.isNumber()"},
+            # photos of the giveaways being delivered (shown to students), at most a few, small
+            "proof": {"$k": {".validate": s_max("newData", 400000) + " && newData.val().beginsWith('data:image/')"}},
+        }},
+        # public numbers per giveaway, kept by the panel from the private requests: n asked, done delivered, prog on the way
+        "initStats": {"$id": {
+            ".validate": "newData.hasChildren(['n', 'done', 'prog'])",
+            "n": {".validate": "newData.isNumber() && newData.val() >= 0"},
+            "done": {".validate": "newData.isNumber() && newData.val() >= 0"},
+            "prog": {".validate": "newData.isNumber() && newData.val() >= 0"},
+            "at": {".validate": "newData.isNumber()"},
+            "$other": {".validate": False},
         }},
         # the message students see after asking (e.g. "with so many requests a few days' wait is normal")
         "initNote": {".validate": s_max("newData", 300)},
@@ -779,6 +790,8 @@ rules = {
                      "!root.child('shopInitReq/' + $id + '/' + $uid).exists()")))),
             ".validate": ands("newData.hasChildren(['at'])", "newData.child('at').val() == now"),
             "at": {".validate": True},
+            # the governorate, for the live list ("a student from Basra asked...", no name)
+            "g": {".validate": "newData.isString() && newData.val().matches(" + GOV_RE + ")"},
             "$other": {".validate": False},
         }},
     },

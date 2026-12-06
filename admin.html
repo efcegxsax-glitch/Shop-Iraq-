@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="430fa74623">
+    <meta name="admin-build" content="2c711b8689">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -5854,6 +5854,19 @@
         }
 
         // ---------- initiatives (shop/inits) and who joined them (shopInitJoin/{id}/{uid} = { at, n }) ----------
+        // the public numbers students see (shop/initStats/{id} = { n asked, done delivered, prog on the way }), kept from the private requests
+        let iniStats = {};
+        function syncIniStats() {
+            const upd = {};
+            inits.forEach((x) => {
+                const rs = Object.values(iniReqs[x.id] || {}).filter((r) => r && r.st !== 'cancel');
+                const want = { n: rs.length, done: rs.filter((r) => r.st === 'done').length, prog: rs.filter((r) => /^(processing|approved|sent)$/.test(r.st)).length };
+                const have = iniStats[x.id] || {};
+                if (have.n !== want.n || have.done !== want.done || have.prog !== want.prog) upd['shop/initStats/' + x.id] = { ...want, at: Date.now() };
+            });
+            Object.keys(iniStats).forEach((k) => { if (!inits.some((x) => x.id === k)) upd['shop/initStats/' + k] = null; });
+            if (Object.keys(upd).length) update(ref(db), upd).catch(() => {});
+        }
         let inits = [], iniReqs = {}, iniEdit = null, iniImg = null, iniOpen = '', tgMembers = {}, tgCfg = {};
         const dayEnd = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).getTime() : 0; };
         const iniYmd = (t) => ymd(new Date(Number(t)));
@@ -5863,7 +5876,8 @@
                 inits = Object.keys(v).filter((k) => v[k]).map((k) => ({ ...v[k], id: k })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
                 renderInits();
             });
-            onValue(ref(db, 'shopInitReq'), (snap) => { iniReqs = snap.val() || {}; renderInits(); });
+            onValue(ref(db, 'shopInitReq'), (snap) => { iniReqs = snap.val() || {}; renderInits(); syncIniStats(); });
+            onValue(ref(db, 'shop/initStats'), (snap) => { iniStats = snap.val() || {}; syncIniStats(); }, () => {});
             onValue(ref(db, 'tgMember'), (snap) => { tgMembers = snap.val() || {}; renderInits(); }, () => {});
             onValue(ref(db, 'shop/initTg'), (snap) => {
                 tgCfg = snap.val() || {};
@@ -5973,6 +5987,7 @@
             if (img) x.img = img;
             if (el('ini_hide').checked) x.h = true;
             if (old && old.o != null) x.o = old.o;
+            if (old && old.proof) x.proof = old.proof;      // the delivery photos stay when the text is edited
             el('ini_save').disabled = true;
             try {
                 await set(ref(db, 'shop/inits/' + id), x);
@@ -6005,7 +6020,13 @@
                         <button class="btn-sm" onclick="editInit(${jsArg(x.id)})">تعديل</button>
                         <button class="btn-sm" onclick="toggleInit(${jsArg(x.id)})">${x.h ? 'إظهار' : 'إخفاء'}</button>
                         <button class="del" style="margin-inline-start:0;" onclick="deleteInit(${jsArg(x.id)})">حذف</button></div>
-                    ${iniOpen === x.id ? `<div style="padding:4px 8px 8px;font-size:13px;display:flex;flex-direction:column;gap:8px;">${people.length && tgCfg.on ? `<button class="btn-sm" style="align-self:flex-start;" onclick="iniTgRecheckAll(${jsArg(x.id)}, this)">تحقق من اشتراك الكل</button><small style="opacity:.7;">قبل ما ترسل الهدايا: يتأكد كل طالب بعده بالقناة. اللي طلع يصير عليه ✗</small>` : ''}${people.length ? people.map((p) => {
+                    ${iniOpen === x.id ? `<div style="padding:4px 8px 8px;font-size:13px;display:flex;flex-direction:column;gap:8px;">
+                        <div style="border:1px dashed var(--border);border-radius:12px;padding:10px;">
+                            <b style="display:block;margin-bottom:6px;">صور التوصيل (${Object.keys(x.proof || {}).length}/8)</b>
+                            <small style="display:block;opacity:.7;margin-bottom:8px;">تطلع للطلاب بصفحة المبادرة، دليل إن الأشياء توصل فعلاً</small>
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;">${Object.keys(x.proof || {}).map((k) => `<span style="position:relative;"><img src="${escapeHtml(shpImgSrc(x.proof[k]))}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;"><button onclick="delIniProof(${jsArg(x.id)}, ${jsArg(k)})" style="position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;background:#DC2626;color:#fff;font-weight:900;">×</button></span>`).join('')}
+                            ${Object.keys(x.proof || {}).length < 8 ? `<button class="btn-sm" onclick="addIniProof(${jsArg(x.id)})" style="width:64px;height:64px;">+ صورة</button>` : ''}</div>
+                        </div>${people.length && tgCfg.on ? `<button class="btn-sm" style="align-self:flex-start;" onclick="iniTgRecheckAll(${jsArg(x.id)}, this)">تحقق من اشتراك الكل</button><small style="opacity:.7;">قبل ما ترسل الهدايا: يتأكد كل طالب بعده بالقناة. اللي طلع يصير عليه ✗</small>` : ''}${people.length ? people.map((p) => {
                         const st = INI_ST[p.st] || INI_ST.new, wa = String(p.phone || '').replace(/^0/, '964');
                         return `<div style="border:1px solid var(--border);border-radius:12px;padding:10px;border-inline-start:4px solid ${st[1]};">
                             <div style="display:flex;gap:8px;align-items:center;"><b style="flex:1;min-width:0;">${escapeHtml(p.n || 'طالب')}${tgMembers[p.u] ? ` <a href="https://t.me/${escapeHtml(tgMembers[p.u].u || '')}" target="_blank" rel="noopener" dir="ltr" style="font-size:12px;color:#229ED9;font-weight:800;${tgMembers[p.u].u ? '' : 'pointer-events:none;'}">${tgMembers[p.u].u ? '@' + escapeHtml(tgMembers[p.u].u) : 'تلكرام'} ${tgMembers[p.u].ok ? '✓' : '✗'}</a>` : ''}</b><small style="color:${st[1]};font-weight:800;">${st[0]}</small></div>
@@ -6072,6 +6093,29 @@
             const note = typeof msg === 'string' && msg.trim() ? ' (' + msg.trim().slice(0, 80) + ')' : '';
             const pr = await pushPhones(INI_ST[st][2], (x ? x.t + ': ' : '') + INI_ST[st][0] + note, [], '', { uids: [uid] });
             toast('انحفظ: ' + INI_ST[st][0] + (pr.ok && pr.n ? ' ووصل إشعار للطالب' : ''));
+        };
+        window.addIniProof = (id) => {
+            const inp = document.createElement('input');
+            inp.type = 'file'; inp.accept = 'image/*'; inp.multiple = true;
+            inp.onchange = async () => {
+                const x = inits.find((y) => y.id === id), have = Object.keys((x && x.proof) || {}).length;
+                const files = [...(inp.files || [])].filter((f) => /^image\//.test(f.type)).slice(0, Math.max(0, 8 - have));
+                if (!files.length) return;
+                const upd = {};
+                for (const f of files) {
+                    try {
+                        let m = 1000, q = 0.82, pic = await shrinkPic(f, m, q);
+                        while (pic.length > 390000 && m > 400) { m -= 200; q -= 0.05; pic = await shrinkPic(f, m, q); }
+                        upd['shop/inits/' + id + '/proof/p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5)] = pic;
+                    } catch (e) {}
+                }
+                try { await update(ref(db), upd); toast('انضافت ' + Object.keys(upd).length + ' صورة'); } catch (e) { toast('فشل الحفظ، تأكد إن القواعد الجديدة منشورة', false); }
+            };
+            inp.click();
+        };
+        window.delIniProof = async (id, k) => {
+            if (!(await ask({ icon: 'trash-2', title: 'تحذف الصورة؟', ok: 'احذف' }))) return;
+            try { await set(ref(db, 'shop/inits/' + id + '/proof/' + k), null); toast('انحذفت'); } catch (e) { toast('فشل', false); }
         };
         window.setIniNote = async (id, uid) => {
             const cur = ((iniReqs[id] || {})[uid]) || {};

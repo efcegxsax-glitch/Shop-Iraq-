@@ -3343,6 +3343,40 @@ a.tg-step { text-decoration: none; }
 .ini-wait-note svg { width: 17px; height: 17px; flex: none; margin-top: 3px; }
 .ini-wait-note.done-note { max-width: 320px; margin: 8px auto 0; animation: iniUp .5s .8s both ease; }
 .ini-adm { display: block; margin-top: 2px; font-weight: 800 !important; color: var(--text) !important; opacity: .85; }
+/* transparency: the real numbers, live */
+.ilv { margin-bottom: 16px; padding: 14px; border-radius: 20px; color: #fff; background: radial-gradient(120% 140% at 100% 0%, #10B981 0%, #0F766E 45%, #0B3B4A 100%); box-shadow: 0 16px 36px -20px rgba(15, 118, 110, .9); position: relative; overflow: hidden; animation: unPop .35s ease; }
+.ilv::after { content: ''; position: absolute; inset: -40% -20% auto auto; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .16), transparent 70%); pointer-events: none; }
+.ilv-h { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+.ilv-h b { display: inline-flex; align-items: center; gap: 7px; font-size: 15.5px; font-weight: 900; }
+.ilv-h b svg { width: 19px; height: 19px; }
+.ilv-live { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 20px; font-size: 11.5px; font-weight: 900; background: rgba(255, 255, 255, .16); }
+.ilv-live i { width: 8px; height: 8px; border-radius: 50%; background: #F87171; box-shadow: 0 0 0 0 rgba(248, 113, 113, .8); animation: ilvLive 1.6s ease-out infinite; }
+@keyframes ilvLive { 70% { box-shadow: 0 0 0 8px rgba(248, 113, 113, 0); } 100% { box-shadow: 0 0 0 0 rgba(248, 113, 113, 0); } }
+.ilv-g { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; position: relative; z-index: 1; }
+.ilv-c { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 4px; border-radius: 15px; background: rgba(255, 255, 255, .12); border: 1px solid rgba(255, 255, 255, .14); text-align: center; }
+.ilv-c svg { width: 18px; height: 18px; opacity: .9; }
+.ilv-c b { font-size: 24px; font-weight: 900; line-height: 1.2; font-variant-numeric: tabular-nums; }
+.ilv-c small { font-size: 11px; font-weight: 800; opacity: .9; line-height: 1.4; }
+.ilv-c.b b { color: #A7F3D0; }
+.ilv-c.c b { color: #FDE68A; }
+.ilv-row { display: flex; justify-content: center; gap: 14px; flex-wrap: wrap; margin-top: 10px; font-size: 12.5px; font-weight: 700; opacity: .95; position: relative; z-index: 1; }
+.ilv-row span { display: inline-flex; align-items: center; gap: 5px; }
+.ilv-row svg { width: 15px; height: 15px; }
+.ilv-feed { position: relative; z-index: 1; height: 40px; margin-top: 10px; border-radius: 12px; background: rgba(0, 0, 0, .18); overflow: hidden; }
+.ilv-f { position: absolute; inset: 0; display: flex; align-items: center; gap: 8px; padding: 0 12px; font-size: 12.5px; font-weight: 700; opacity: 0; transform: translateY(100%); transition: opacity .4s, transform .4s; }
+.ilv-f.on { opacity: 1; transform: none; }
+.ilv-f svg { width: 16px; height: 16px; flex: none; color: #FDE68A; }
+.ilv-f span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ilv-f small { flex: none; font-size: 11px; opacity: .8; }
+.ini-proofline { display: flex; flex-wrap: wrap; gap: 6px; }
+.ini-proofline span { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 800; color: var(--text2); }
+.ini-proofline span.ok { color: #059669; }
+.ini-proofline svg { width: 13px; height: 13px; }
+.ini-proof b { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; font-weight: 900; color: var(--text); margin-bottom: 8px; }
+.ini-proof b svg { width: 17px; height: 17px; color: #10B981; }
+.ini-proof > div { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.ini-proof button { flex: none; width: 96px; height: 96px; border-radius: 14px; overflow: hidden; border: 1px solid var(--border); padding: 0; }
+.ini-proof img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .ini-load { display: grid; gap: 14px; }
 .ini-load i { height: 230px; border-radius: 20px; background: linear-gradient(90deg, var(--input-bg), var(--border), var(--input-bg)); background-size: 200% 100%; animation: shShim 1.2s linear infinite; }
 .sh-search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 14px; background: var(--input-bg); border: 1px solid var(--border); color: var(--text2); }
