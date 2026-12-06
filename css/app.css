@@ -3296,6 +3296,8 @@ body.mm-on #bottomNav, body.mm-on #appHeaderBar { display: none !important; }
 .tg-step.go em { color: #059669; background: #fff; }
 .tg-step.go small, .tg-step.go > svg { color: rgba(255, 255, 255, .85); }
 .tg-step.busy { opacity: .7; }
+a.tg-step { text-decoration: none; }
+.tg-other { margin-top: -2px; padding: 6px 10px; font-size: 13px; font-weight: 800; color: #229ED9; text-decoration: underline; text-underline-offset: 3px; }
 .tg-step.busy > svg { animation: iniSpin 1s linear infinite; }
 .tg-gate .ini-hint { text-align: right; align-items: flex-start; }
 .tg-gate .ini-hint svg { margin-top: 3px; }

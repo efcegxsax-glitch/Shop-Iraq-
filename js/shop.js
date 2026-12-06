@@ -31,6 +31,14 @@
                 this._sh = { cats: [], items: [], cat: '', q: '', full: {}, cl: false, il: false, rate: RATE, tab, inits: [], nl: false, joins: {} };
             }
             this._shListen();
+            if (!this._shVis) {
+                // back from Telegram while the check screen waits: ask again (the answer may have come while the app slept)
+                this._shVis = true;
+                document.addEventListener('visibilitychange', () => {
+                    const g = this._sh && this._sh.gate;
+                    if (document.visibilityState === 'visible' && g && (g.step === 'wait' || g.step === 'join')) this._iniTgRun(g.id, true);
+                });
+            }
             this._shTabs();
             this._shRender();
             this._shCartBadge();
@@ -632,66 +640,113 @@
             if (!r.ok) { const e = new Error(j.error || 'http_' + r.status); e.code = j.error || ''; throw e; }
             return j;
         },
-        // step: 'check' (asking the server), 'join' (not a member or not checked yet), 'wait' (sent to the bot), 'no' (bot found them not in), 'err'
+        // The check screen. step: 'check' (asking the server), 'join' (no Telegram account linked yet), 'wait' (the bot was
+        // opened; waiting for Start), 'no' (the linked account is not in the channel), 'err'.
+        // Members who joined the channel long ago are found the same way: Telegram is asked "is this account in the channel now",
+        // nobody has to leave and join again.
         _iniGate(id, step, info) {
             const s = this._sh, x = s.inits.find((y) => y.id === id), g = s.tg || {};
             if (!x) return;
-            const ch = String(g.ch), body = step === 'check'
+            const ch = String(g.ch), linkReady = s.tgCode && Date.now() - s.tgCode.got < 10 * 60000;
+            const botHref = linkReady ? 'https://t.me/' + encodeURIComponent(s.tgCode.bot) + '?start=' + encodeURIComponent(s.tgCode.code) : '';
+            // step 2: open the bot (a real link, so no phone blocks it) when no account is linked, else ask Telegram again from here
+            const needBot = step === 'join' || step === 'wait' || (step === 'err' && info && info.relink);
+            const step2 = needBot
+                ? (botHref ? `<a class="tg-step go" id="tgCheck" href="${esc(botHref)}" target="_blank" rel="noopener" onclick="app._iniTgOpened(${jsArg(id)})"><em>2</em><span><b>${step === 'wait' ? 'افتح البوت مرة ثانية' : 'تحقق من اشتراكي'}</b><small>يفتح بوت القناة، اضغط Start</small></span><i data-lucide="shield-check"></i></a>`
+                    : `<button class="tg-step go busy" id="tgCheck" disabled><em>2</em><span><b>لحظة...</b><small>نجهز رابط البوت</small></span><i data-lucide="loader"></i></button>`)
+                : `<button class="tg-step go" id="tgCheck" onclick="app._iniTgCheck(${jsArg(id)})"><em>2</em><span><b>${step === 'no' ? 'اشتركت، تحقق مرة ثانية' : 'تحقق من اشتراكي'}</b><small>عن طريق بوت القناة</small></span><i data-lucide="shield-check"></i></button>`;
+            const body = step === 'check'
                 ? `<div class="tg-wait"><div class="ini-spin"><i></i><i></i><span><i data-lucide="send"></i></span></div><b>نتأكد من اشتراكك بالقناة...</b></div>`
                 : `<div class="tg-gate">
                     <span class="tg-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6 18.7 19.7c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5L18 6.5c.4-.4-.1-.6-.6-.2L6.2 13.4 1.4 11.9c-1-.3-1.1-1 .2-1.5L20.5 3.1c.9-.3 1.6.2 1.4 1.5Z"/></svg></span>
-                    <h3>لازم تكون مشترك بقناتنا على التلكرام</h3>
-                    <p>الأشياء المجانية بس للمشتركين بقناة <b dir="ltr">@${esc(ch)}</b>. اشترك، وبعدين اضغط تحقق.</p>
-                    ${step === 'no' ? `<div class="tg-msg no"><i data-lucide="circle-x"></i><span>${info && info.u ? 'حسابك بالتلكرام <b dir="ltr">@' + esc(info.u) + '</b> مو مشترك بالقناة.' : 'ما لكيناك مشترك بالقناة.'} اشترك وارجع اضغط تحقق.</span></div>` : ''}
+                    <h3>${step === 'join' || step === 'wait' ? 'تأكيد اشتراكك بقناتنا على التلكرام' : 'لازم تكون مشترك بقناتنا على التلكرام'}</h3>
+                    <p>الأشياء المجانية للمشتركين بقناة <b dir="ltr">@${esc(ch)}</b>. إذا انت مشترك من قبل لا تطلع ولا ترجع، بس اضغط تحقق.</p>
+                    ${step === 'no' ? `<div class="tg-msg no"><i data-lucide="circle-x"></i><span>${info && info.u ? 'حساب التلكرام <b dir="ltr">@' + esc(info.u) + '</b> مو مشترك بالقناة.' : 'حساب التلكرام اللي ربطته مو مشترك بالقناة.'} اشترك بالقناة بنفس هذا الحساب وارجع اضغط تحقق.</span></div>` : ''}
                     ${step === 'err' ? `<div class="tg-msg no"><i data-lucide="wifi-off"></i><span>${esc((info && info.msg) || 'ما كدرنا نتحقق هسه، حاول مرة ثانية.')}</span></div>` : ''}
-                    ${step === 'wait' ? `<div class="tg-msg"><i data-lucide="loader"></i><span>انفتح البوت بالتلكرام. اضغط <b>Start</b> هناك وارجع هنا، التحقق يصير وحده.</span></div>` : ''}
+                    ${step === 'wait' ? `<div class="tg-msg"><i data-lucide="loader"></i><span>انفتح البوت بالتلكرام. اضغط <b>Start</b> (أو <b>بدء</b>) هناك وارجع هنا، التحقق يصير وحده.</span></div>` : ''}
                     <div class="tg-steps">
-                        <button class="tg-step" onclick="app._iniTgJoin()"><em>1</em><span><b>اشترك بالقناة</b><small dir="ltr">t.me/${esc(ch)}</small></span><i data-lucide="external-link"></i></button>
-                        <button class="tg-step go" id="tgCheck" onclick="app._iniTgCheck(${jsArg(id)})"><em>2</em><span><b>تحقق من اشتراكي</b><small>عن طريق بوت القناة</small></span><i data-lucide="shield-check"></i></button>
+                        <button class="tg-step" onclick="app._iniTgJoin()"><em>1</em><span><b>${step === 'no' ? 'اشترك بالقناة' : 'القناة (إذا مو مشترك)'}</b><small dir="ltr">t.me/${esc(ch)}</small></span><i data-lucide="external-link"></i></button>
+                        ${step2}
                     </div>
-                    <p class="ini-hint"><i data-lucide="info"></i>أول مرة يفتحلك بوت القناة، تضغط Start بس. بعدها التحقق يصير من التطبيق مباشرة.</p>
+                    ${step === 'no' ? `<button class="tg-other" onclick="app._iniTgRelink(${jsArg(id)})">مشترك بحساب تلكرام ثاني؟ اربطه</button>` : ''}
+                    <p class="ini-hint"><i data-lucide="info"></i>أول مرة بس يفتحلك بوت القناة وتضغط Start. بعدها التحقق يصير من التطبيق مباشرة.</p>
                 </div>`;
+            // keep the bot's answer listener across redraws of this screen
+            const keepOff = s.tmFor === id ? s.offTm : null;
+            if (keepOff) s.offTm = null;
             this._iniSheet(id, `<div class="sh-ch"><button class="sh-cx" onclick="app.iniShow(${jsArg(id)})" aria-label="رجوع"><i data-lucide="chevron-right"></i></button><b>التحقق من الاشتراك</b><button class="sh-cx" onclick="app.shClose()" aria-label="سد"><i data-lucide="x"></i></button></div>${body}`);
+            if (keepOff) { s.offTm = keepOff; s.tmFor = id; }
             s.gate = { id, step };
-            if (step === 'check') this._iniTgRun(id, false);
+            if (step === 'check') this._iniTgRun(id);
+            if (needBot) { this._iniTgListen(id); if (!linkReady) this._iniTgPrep(id); }
         },
         _iniTgJoin() { try { window.open('https://t.me/' + encodeURIComponent(String((this._sh.tg || {}).ch)), '_blank', 'noopener'); } catch (e) { this.showToast('ما انفتح التلكرام'); } },
-        // ask the server; first=false: just opened the form (a saved Telegram account is checked again without leaving the app)
-        async _iniTgRun(id, fromButton) {
+        // ask the server about the linked Telegram account. quiet: called on coming back to the app while waiting for Start
+        async _iniTgRun(id, quiet) {
             const s = this._sh;
             let r;
             try { r = await this._iniWorker('tgcheck'); }
-            catch (e) { if (s.gate && s.gate.id === id) this._iniGate(id, 'err', { msg: e.code === 'no_bot' ? 'التحقق مو شغال هسه، حاول بعدين.' : e.code === 'slow_down' ? 'انتظر دقيقة وحاول مرة ثانية.' : 'ما كدرنا نتحقق، تأكد من النت وحاول مرة ثانية.' }); return; }
+            catch (e) {
+                if (quiet || !(s.gate && s.gate.id === id)) return;
+                this._iniGate(id, 'err', { msg: e.code === 'no_bot' ? 'التحقق مو شغال هسه، حاول بعدين.' : e.code === 'slow_down' ? 'انتظر دقيقة وحاول مرة ثانية.' : 'ما كدرنا نتحقق، تأكد من النت وحاول مرة ثانية.', relink: s.gate.step === 'join' || s.gate.step === 'wait' });
+                return;
+            }
             if (!(s.gate && s.gate.id === id)) return;
-            if (r.ok) { s.tgOkAt = Date.now(); s.gate = null; this.showToast('تم التحقق، انت مشترك بالقناة'); this.iniForm(id); return; }
-            if (r.linked) { this._iniGate(id, 'no', { u: r.u }); return; }
-            if (fromButton) return this._iniTgLink(id);
-            this._iniGate(id, 'join');
+            if (r.ok) return this._iniTgPassed(id);
+            if (r.linked) { if (!(quiet && s.gate.step === 'wait' && !s.tgFresh)) this._iniGate(id, 'no', { u: r.u }); return; }
+            if (!quiet) this._iniGate(id, 'join');
+        },
+        _iniTgPassed(id) {
+            const s = this._sh;
+            s.tgOkAt = Date.now(); s.gate = null; s.tgCode = null;
+            this.showToast('تم التحقق، انت مشترك بالقناة');
+            this.iniForm(id);
         },
         async _iniTgCheck(id) {
             const b = document.getElementById('tgCheck');
             if (b) { b.disabled = true; b.classList.add('busy'); }
-            await this._iniTgRun(id, true);
+            await this._iniTgRun(id);
             if (b && b.isConnected) { b.disabled = false; b.classList.remove('busy'); }
         },
-        // first time: a one-time code, opened in the bot; the bot writes tgMember/{uid}, which the app is listening to
-        async _iniTgLink(id) {
+        // a one-time code made ahead, so the bot opens straight from the tap (a link opened after waiting is blocked on many phones)
+        async _iniTgPrep(id) {
             const s = this._sh;
-            let r;
-            try { r = await this._iniWorker('tglink'); }
-            catch (e) { this._iniGate(id, 'err', { msg: e.code === 'no_bot' ? 'التحقق مو شغال هسه، حاول بعدين.' : 'ما كدرنا نفتح البوت، حاول مرة ثانية.' }); return; }
-            const bot = String(r.bot || (s.tg || {}).bot || '');
-            const since = Date.now() - 60000;
-            this._iniGate(id, 'wait');
+            if (s.tgPrepping) return;
+            s.tgPrepping = true;
+            try {
+                const r = await this._iniWorker('tglink');
+                s.tgCode = { code: String(r.code), bot: String(r.bot || (s.tg || {}).bot || ''), got: Date.now() };
+            } catch (e) {
+                s.tgPrepping = false;
+                if (s.gate && s.gate.id === id) this._iniGate(id, 'err', { msg: e.code === 'no_bot' ? 'التحقق مو شغال هسه، حاول بعدين.' : 'ما كدرنا نجهز رابط البوت، تأكد من النت وحاول مرة ثانية.', relink: false });
+                return;
+            }
+            s.tgPrepping = false;
+            if (s.gate && s.gate.id === id && (s.gate.step === 'join' || s.gate.step === 'wait' || s.gate.step === 'err')) this._iniGate(id, s.gate.step === 'err' ? 'join' : s.gate.step);
+        },
+        _iniTgRelink(id) { this._sh.tgCode = null; this._iniGate(id, 'join'); },
+        _iniTgOpened(id) {
+            const s = this._sh;
+            s.tgFresh = false;
+            // after the link has done its work, show the waiting note (the code stays usable for a second tap)
+            setTimeout(() => { if (s.gate && s.gate.id === id && s.gate.step !== 'wait') this._iniGate(id, 'wait'); }, 300);
+        },
+        // the bot writes tgMember/{uid}; any change after the screen opened is the answer (no clock comparison: a phone's clock may be off)
+        _iniTgListen(id) {
+            const s = this._sh;
+            if (s.offTm && s.tmFor === id) return;
+            if (s.offTm) s.offTm();
             const { ref, onValue } = window.firebaseDbHelpers;
+            let first = true, prev = null;
+            s.tmFor = id;
             s.offTm = onValue(ref(window.firebaseDb, 'tgMember/' + this.authUid), (snap) => {
-                const v = snap.val();
-                if (!v || !(Number(v.at) > since) || !(s.gate && s.gate.id === id)) return;
-                if (s.offTm) { s.offTm(); s.offTm = null; }
-                if (v.ok) { s.tgOkAt = Date.now(); s.gate = null; this.showToast('تم التحقق، انت مشترك بالقناة'); this.iniForm(id); }
-                else this._iniGate(id, 'no', { u: v.u });
+                const v = snap.val(), stamp = v ? String(v.at) + ':' + String(v.id) + ':' + String(v.ok) : '';
+                if (first) { first = false; prev = stamp; return; }
+                if (stamp === prev || !v || !(s.gate && s.gate.id === id)) return;
+                prev = stamp;
+                if (v.ok) this._iniTgPassed(id);
+                else { s.tgFresh = true; this._iniGate(id, 'no', { u: v.u }); }
             }, () => {});
-            try { window.open('https://t.me/' + encodeURIComponent(bot) + '?start=' + encodeURIComponent(r.code), '_blank', 'noopener'); } catch (e) { this.showToast('ما انفتح التلكرام'); }
         },
 
         async iniCancel(id, btn) {
@@ -718,7 +773,7 @@
             if (force) this._iniBusy = false;
             document.querySelectorAll('#shSheet, .sh-lb').forEach((n) => n.remove());
             document.body.classList.remove('sh-open');
-            if (this._sh) { this._sh.open = ''; this._sh.gate = null; if (this._sh.offTm) { this._sh.offTm(); this._sh.offTm = null; } }
+            if (this._sh) { this._sh.open = ''; this._sh.gate = null; if (this._sh.offTm) { this._sh.offTm(); this._sh.offTm = null; this._sh.tmFor = null; } }
         },
     });
 })();
