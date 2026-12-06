@@ -720,7 +720,17 @@ rules = {
             "h": {".validate": "newData.val() === true"},
             "o": {".validate": "newData.isNumber()"},
         }},
+        # the channel check for the giveaways: { on, ch (channel name), bot (bot name) }, set by the panel
+        "initTg": {
+            "on": {".validate": "newData.isBoolean()"},
+            "ch": {".validate": s_max("newData", 40) + " && newData.val().matches(/^[A-Za-z][A-Za-z0-9_]{3,31}$/)"},
+            "bot": {".validate": s_max("newData", 40) + " && newData.val().matches(/^[A-Za-z][A-Za-z0-9_]{3,31}$/)"},
+            "$other": {".validate": False},
+        },
     },
+    # what the channel bot found for an app account: { id, u, n, ok, at }. Only the Worker (service account) and the
+    # admin write it; the student reads their own. tgLink (one-time codes) and tgUsers (Telegram id -> account) stay closed.
+    "tgMember": {"$uid": {".read": OWNER}},
     # free giveaways (the مبادرات tab). A student's request, with where to deliver it, is private:
     # shopInitReq/{initiative}/{uid} = { at, n, phone, gov, dist, near, st }, read by its owner and the admin.
     # shopInitJoin/{initiative}/{uid} = { at } is the public mark used for the count; it is written in the
@@ -734,7 +744,10 @@ rules = {
                 ands("!data.exists()", "root.child('shop/inits/' + $id + '/t').exists()",
                      "root.child('shop/inits/' + $id + '/h').val() != true",
                      "(!root.child('shop/inits/' + $id + '/end').exists() || root.child('shop/inits/' + $id + '/end').val() > now)",
-                     "newData.parent().parent().parent().child('shopInitJoin/' + $id + '/' + $uid).exists()")))),
+                     "newData.parent().parent().parent().child('shopInitJoin/' + $id + '/' + $uid).exists()",
+                     # when the panel turns the channel check on: the bot found the student in the channel in the last 30 minutes
+                     ors("root.child('shop/initTg/on').val() !== true",
+                         ands("root.child('tgMember/' + $uid + '/ok').val() === true", "root.child('tgMember/' + $uid + '/at').val() > now - 1800000")))))),
             ".validate": ors("data.exists()", ands(
                 "newData.hasChildren(['at', 'n', 'phone', 'gov', 'dist', 'near', 'st'])",
                 "newData.child('at').val() == now", "newData.child('st').val() == 'new'")),

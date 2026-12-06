@@ -61,7 +61,8 @@
                 this._shTabs();
                 if (this.currentView === 'storeView' && s.tab === 'ini') this._shRender();
             }, () => { s.nl = true; this._shRender(); });
-            s.off = () => { offC(); offI(); offR(); offN(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
+            const offT = onValue(ref(window.firebaseDb, 'shop/initTg'), (snap) => { s.tg = snap.val() || {}; }, () => {});
+            s.off = () => { offC(); offI(); offR(); offN(); offT(); if (s.offTm) s.offTm(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
         },
 
         _shRender() {
@@ -521,6 +522,7 @@
             if (this._iniOver(x)) return this.showToast('هذي المبادرة خلصت');
             if (this._iniMine(id)) return this.iniShow(id);
             if (this._iniLeft(x) <= 0) return this.showToast('خلصت الكمية');
+            if (this._iniTgOn() && !(Date.now() - (s.tgOkAt || 0) < 20 * 60000)) return this._iniGate(id, 'check');
             let d = {};
             try { d = JSON.parse(localStorage.getItem('iniAddr') || '{}') || {}; } catch (e) {}
             const u = this.currentUser || {};
@@ -560,6 +562,9 @@
             panel.insertAdjacentHTML('beforeend', `<div class="ini-wait" id="iniWait"><div class="ini-spin"><i></i><i></i><span><i data-lucide="send"></i></span></div><b>جاري إرسال طلبك...</b><small>لحظات بس</small><span class="ini-prog"><i></i></span></div>`);
             lucide.createIcons();
             const { ref, update, serverTimestamp } = window.firebaseDbHelpers, uid = this.authUid;
+            if (this._iniTgOn() && !(Date.now() - (s.tgOkAt || 0) < 20 * 60000)) {
+                try { const c = await this._iniWorker('tgcheck'); if (c.ok) s.tgOkAt = Date.now(); } catch (e) {}
+            }
             const write = update(ref(window.firebaseDb), {
                 ['shopInitReq/' + id + '/' + uid]: { at: serverTimestamp(), n: String((this.currentUser && this.currentUser.fullName) || 'طالب').slice(0, 60), phone, gov, dist: dist.slice(0, 60), near: near.slice(0, 150), st: 'new' },
                 ['shopInitJoin/' + id + '/' + uid]: { at: serverTimestamp() },
@@ -595,6 +600,79 @@
             document.querySelector('.sh-panel.ini-busy')?.classList.remove('ini-busy');
         },
 
+        // ---------- only members of the Telegram channel may ask (when the panel turns it on) ----------
+        _iniTgOn() { const g = this._sh.tg || {}; return g.on === true && /^[A-Za-z]\w{3,31}$/.test(String(g.ch || '')) && /^[A-Za-z]\w{3,31}$/.test(String(g.bot || '')); },
+        async _iniWorker(mode) {
+            const url = this._tutorUrl();
+            if (!window.firebaseAuth || !window.firebaseAuth.currentUser) throw new Error('signin');
+            const token = await window.firebaseAuth.currentUser.getIdToken();
+            const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ mode }) });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) { const e = new Error(j.error || 'http_' + r.status); e.code = j.error || ''; throw e; }
+            return j;
+        },
+        // step: 'check' (asking the server), 'join' (not a member or not checked yet), 'wait' (sent to the bot), 'no' (bot found them not in), 'err'
+        _iniGate(id, step, info) {
+            const s = this._sh, x = s.inits.find((y) => y.id === id), g = s.tg || {};
+            if (!x) return;
+            const ch = String(g.ch), body = step === 'check'
+                ? `<div class="tg-wait"><div class="ini-spin"><i></i><i></i><span><i data-lucide="send"></i></span></div><b>نتأكد من اشتراكك بالقناة...</b></div>`
+                : `<div class="tg-gate">
+                    <span class="tg-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6 18.7 19.7c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5L18 6.5c.4-.4-.1-.6-.6-.2L6.2 13.4 1.4 11.9c-1-.3-1.1-1 .2-1.5L20.5 3.1c.9-.3 1.6.2 1.4 1.5Z"/></svg></span>
+                    <h3>لازم تكون مشترك بقناتنا على التلكرام</h3>
+                    <p>الأشياء المجانية بس للمشتركين بقناة <b dir="ltr">@${esc(ch)}</b>. اشترك، وبعدين اضغط تحقق.</p>
+                    ${step === 'no' ? `<div class="tg-msg no"><i data-lucide="circle-x"></i><span>${info && info.u ? 'حسابك بالتلكرام <b dir="ltr">@' + esc(info.u) + '</b> مو مشترك بالقناة.' : 'ما لكيناك مشترك بالقناة.'} اشترك وارجع اضغط تحقق.</span></div>` : ''}
+                    ${step === 'err' ? `<div class="tg-msg no"><i data-lucide="wifi-off"></i><span>${esc((info && info.msg) || 'ما كدرنا نتحقق هسه، حاول مرة ثانية.')}</span></div>` : ''}
+                    ${step === 'wait' ? `<div class="tg-msg"><i data-lucide="loader"></i><span>انفتح البوت بالتلكرام. اضغط <b>Start</b> هناك وارجع هنا، التحقق يصير وحده.</span></div>` : ''}
+                    <div class="tg-steps">
+                        <button class="tg-step" onclick="app._iniTgJoin()"><em>1</em><span><b>اشترك بالقناة</b><small dir="ltr">t.me/${esc(ch)}</small></span><i data-lucide="external-link"></i></button>
+                        <button class="tg-step go" id="tgCheck" onclick="app._iniTgCheck(${jsArg(id)})"><em>2</em><span><b>تحقق من اشتراكي</b><small>عن طريق بوت القناة</small></span><i data-lucide="shield-check"></i></button>
+                    </div>
+                    <p class="ini-hint"><i data-lucide="info"></i>أول مرة يفتحلك بوت القناة، تضغط Start بس. بعدها التحقق يصير من التطبيق مباشرة.</p>
+                </div>`;
+            this._iniSheet(id, `<div class="sh-ch"><button class="sh-cx" onclick="app.iniShow(${jsArg(id)})" aria-label="رجوع"><i data-lucide="chevron-right"></i></button><b>التحقق من الاشتراك</b><button class="sh-cx" onclick="app.shClose()" aria-label="سد"><i data-lucide="x"></i></button></div>${body}`);
+            s.gate = { id, step };
+            if (step === 'check') this._iniTgRun(id, false);
+        },
+        _iniTgJoin() { try { window.open('https://t.me/' + encodeURIComponent(String((this._sh.tg || {}).ch)), '_blank', 'noopener'); } catch (e) { this.showToast('ما انفتح التلكرام'); } },
+        // ask the server; first=false: just opened the form (a saved Telegram account is checked again without leaving the app)
+        async _iniTgRun(id, fromButton) {
+            const s = this._sh;
+            let r;
+            try { r = await this._iniWorker('tgcheck'); }
+            catch (e) { if (s.gate && s.gate.id === id) this._iniGate(id, 'err', { msg: e.code === 'no_bot' ? 'التحقق مو شغال هسه، حاول بعدين.' : e.code === 'slow_down' ? 'انتظر دقيقة وحاول مرة ثانية.' : 'ما كدرنا نتحقق، تأكد من النت وحاول مرة ثانية.' }); return; }
+            if (!(s.gate && s.gate.id === id)) return;
+            if (r.ok) { s.tgOkAt = Date.now(); s.gate = null; this.showToast('تم التحقق، انت مشترك بالقناة'); this.iniForm(id); return; }
+            if (r.linked) { this._iniGate(id, 'no', { u: r.u }); return; }
+            if (fromButton) return this._iniTgLink(id);
+            this._iniGate(id, 'join');
+        },
+        async _iniTgCheck(id) {
+            const b = document.getElementById('tgCheck');
+            if (b) { b.disabled = true; b.classList.add('busy'); }
+            await this._iniTgRun(id, true);
+            if (b && b.isConnected) { b.disabled = false; b.classList.remove('busy'); }
+        },
+        // first time: a one-time code, opened in the bot; the bot writes tgMember/{uid}, which the app is listening to
+        async _iniTgLink(id) {
+            const s = this._sh;
+            let r;
+            try { r = await this._iniWorker('tglink'); }
+            catch (e) { this._iniGate(id, 'err', { msg: e.code === 'no_bot' ? 'التحقق مو شغال هسه، حاول بعدين.' : 'ما كدرنا نفتح البوت، حاول مرة ثانية.' }); return; }
+            const bot = String(r.bot || (s.tg || {}).bot || '');
+            const since = Date.now() - 60000;
+            this._iniGate(id, 'wait');
+            const { ref, onValue } = window.firebaseDbHelpers;
+            s.offTm = onValue(ref(window.firebaseDb, 'tgMember/' + this.authUid), (snap) => {
+                const v = snap.val();
+                if (!v || !(Number(v.at) > since) || !(s.gate && s.gate.id === id)) return;
+                if (s.offTm) { s.offTm(); s.offTm = null; }
+                if (v.ok) { s.tgOkAt = Date.now(); s.gate = null; this.showToast('تم التحقق، انت مشترك بالقناة'); this.iniForm(id); }
+                else this._iniGate(id, 'no', { u: v.u });
+            }, () => {});
+            try { window.open('https://t.me/' + encodeURIComponent(bot) + '?start=' + encodeURIComponent(r.code), '_blank', 'noopener'); } catch (e) { this.showToast('ما انفتح التلكرام'); }
+        },
+
         async iniCancel(id, btn) {
             const s = this._sh, x = s.inits.find((y) => y.id === id);
             if (!x || !(await this.ask({ icon: 'undo-2', title: 'تلغي طلبك؟', text: x.t, ok: 'الغيه', cancel: 'خليه' }))) return;
@@ -619,7 +697,7 @@
             if (force) this._iniBusy = false;
             document.querySelectorAll('#shSheet, .sh-lb').forEach((n) => n.remove());
             document.body.classList.remove('sh-open');
-            if (this._sh) this._sh.open = '';
+            if (this._sh) { this._sh.open = ''; this._sh.gate = null; if (this._sh.offTm) { this._sh.offTm(); this._sh.offTm = null; } }
         },
     });
 })();
