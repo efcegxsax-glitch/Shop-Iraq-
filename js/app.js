@@ -847,6 +847,7 @@
                 this.initGolden();
                 setTimeout(() => this.pingDevice(), 3000);
                 this.initInstallBar();
+                this._googleRedirectBack();
                 setTimeout(() => { if ('Notification' in window && Notification.permission === 'granted') this.initPushNotifications(); this.syncNativePush(); }, 4000);
                 setTimeout(() => this._skewCheck(), 6000);
                 setTimeout(() => this._connWatch(), 3000);
@@ -1291,6 +1292,15 @@
                     const cred = h.GoogleAuthProvider.credential(idToken);
                     return reauthUser ? h.reauthenticateWithCredential(reauthUser, cred) : h.signInWithCredential(auth, cred);
                 }
+                // the iPhone app added to the home screen: Google's window hangs there, so the page goes to Google and comes back
+                // (the answer is read when the app opens again, in _googleRedirectBack)
+                if (this._iosStandalone() && !reauthUser) {
+                    try { localStorage.setItem('isp_gredir', String(Date.now())); } catch (e) {}
+                    const pr = new h.GoogleAuthProvider();
+                    pr.setCustomParameters({ prompt: 'select_account' });
+                    await h.signInWithRedirect(auth, pr, h.browserPopupRedirectResolver);
+                    return new Promise(() => {});
+                }
                 if (this._iosStandalone()) throw { code: 'isp/ios-standalone' };
                 const provider = new h.GoogleAuthProvider();
                 provider.setCustomParameters({ prompt: 'select_account' });
@@ -1310,19 +1320,28 @@
                 else if (code === 'auth/network-request-failed') this.showToast('تعذر الاتصال بالخادم، تحقق من اتصالك بالإنترنت');
                 else if (code === 'auth/account-exists-with-different-credential') this.showToast('هذا الإيميل مسجل بطريقة ثانية، سجّل دخول بكلمة المرور أول');
                 else if (code === 'isp/no-client-id') this.showToast('الدخول بـ Google على التطبيق ما انفعّل بعد (ينقص Client ID من لوحة الإدارة)');
+                else if (code === 'isp/no-result') this.showToast('ما كمل الدخول بـ Google، حاول مرة ثانية');
                 else if (code === 'isp/ios-standalone') this.showToast('الدخول بـ Google ما يشتغل بتطبيق الآيفون المثبّت. سجّل بالبريد وكلمة المرور (الحقول تحت)');
                 else if (code === 'isp/popup-timeout') this.showToast('نافذة Google ما ردّت. سجّل بالبريد وكلمة المرور، أو حاول مرة ثانية');
                 else if (code === 'isp/native-old') this.showToast('حدّث التطبيق لآخر نسخة حتى يشتغل الدخول بـ Google');
                 else if (code === 'isp/native') this.showToast('Google: ' + msg.replace(/androidx\.credentials\.|android\.credentials\./g, '').slice(0, 140));
                 else this.showToast('تعذر الدخول بحساب Google (' + (code || msg.slice(0, 60) || 'خطأ') + ')');
             },
-            async googleSignIn() {
+            // back from Google (iPhone home-screen app): finish like a normal Google sign-in
+            _googleRedirectBack() {
+                let at = 0;
+                try { at = Number(localStorage.getItem('isp_gredir')) || 0; localStorage.removeItem('isp_gredir'); } catch (e) {}
+                const h = window.firebaseAuthHelpers;
+                if (!at || Date.now() - at > 15 * 60000 || !h || !h.getRedirectResult || !window.firebaseAuth) return;
+                this.googleSignIn(h.getRedirectResult(window.firebaseAuth, h.browserPopupRedirectResolver).then((r) => { if (!r || !r.user) throw { code: 'isp/no-result' }; return r; }));
+            },
+            async googleSignIn(fromRedirect) {
                 if (this._googleBusy) return;
                 if (!window.firebaseAuth || !window.firebaseAuthHelpers || !window.firebaseAuthHelpers.GoogleAuthProvider) { this.showToast('لا يوجد اتصال بخدمة المصادقة'); return; }
                 this._googleBusy = true; this._authFlowInProgress = true; this._googleBtns(true);
                 let handedOver = false;
                 try {
-                    const cred = await this._googleCredential();
+                    const cred = await (fromRedirect || this._googleCredential());
                     const user = cred.user;
                     const { ref, get } = window.firebaseDbHelpers;
                     let known = false;
