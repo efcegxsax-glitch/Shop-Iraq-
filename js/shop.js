@@ -19,8 +19,13 @@
 
     Object.assign(app, {
         shOpen() {
-            this._sh = this._sh || { cats: [], items: [], cat: '', q: '', full: {}, cl: false, il: false, rate: RATE };
+            if (!this._sh) {
+                let tab = 'shop';
+                try { tab = localStorage.getItem('shTab') === 'ini' ? 'ini' : 'shop'; } catch (e) {}
+                this._sh = { cats: [], items: [], cat: '', q: '', full: {}, cl: false, il: false, rate: RATE, tab, inits: [], nl: false, joins: {} };
+            }
             this._shListen();
+            this._shTabs();
             this._shRender();
             this._shCartBadge();
         },
@@ -48,12 +53,21 @@
                 s.rate = r > 0 ? r : RATE;
                 if (this.currentView === 'storeView') this._shRender();
             }, () => {});
-            s.off = () => { offC(); offI(); offR(); };
+            const offN = onValue(ref(window.firebaseDb, 'shop/inits'), (snap) => {
+                const v = snap.val() || {};
+                s.inits = Object.keys(v).map((id) => Object.assign({ id }, v[id])).filter((x) => x && x.t && !x.h)
+                    .sort((a, b) => (Number(a.o) || 0) - (Number(b.o) || 0) || (Number(b.at) || 0) - (Number(a.at) || 0));
+                s.nl = true;
+                this._shTabs();
+                if (this.currentView === 'storeView' && s.tab === 'ini') this._shRender();
+            }, () => { s.nl = true; this._shRender(); });
+            s.off = () => { offC(); offI(); offR(); offN(); if (s.offJ) s.offJ(); };
         },
 
         _shRender() {
             const s = this._sh, body = document.getElementById('shBody'), chips = document.getElementById('shCats');
             if (!body || !s) return;
+            if (s.tab === 'ini') return this._iniRender();
             if (!s.cl || !s.il) { body.innerHTML = '<div class="sh-load">' + '<i></i>'.repeat(4) + '</div>'; return; }
             const byCat = {};
             s.items.forEach((x) => { (byCat[x.cat] = byCat[x.cat] || []).push(x); });
@@ -345,6 +359,146 @@
                     <small>${o.pay === 'points' ? fmt(o.totalP) + ' نقطة' : fmt(o.totalD) + ' د.ع عند الاستلام'} · ${new Date(o.at || 0).toLocaleDateString('ar-IQ')}</small></div>`;
             }).join('')}</div>` : `<div class="sh-ok"><span class="muted"><i data-lucide="package"></i></span><b>ماكو طلبات بعد</b></div>`);
             lucide.createIcons();
+        },
+
+        // ---------- the two tabs: مبادرات (initiatives) and المتجر ----------
+        shTab(t) {
+            const s = this._sh;
+            if (!s) return;
+            s.tab = t === 'ini' ? 'ini' : 'shop';
+            try { localStorage.setItem('shTab', s.tab); } catch (e) {}
+            this.shClose();
+            this._shTabs();
+            this._shRender();
+            window.scrollTo({ top: 0 });
+        },
+        _shTabs() {
+            const s = this._sh, ini = s && s.tab === 'ini';
+            const a = document.getElementById('shTabIni'), b = document.getElementById('shTabShop');
+            if (!a || !b) return;
+            a.classList.toggle('on', ini); b.classList.toggle('on', !ini);
+            a.setAttribute('aria-selected', String(ini)); b.setAttribute('aria-selected', String(!ini));
+            const open = (s.inits || []).filter((x) => !this._iniOver(x)).length, n = document.getElementById('shIniN');
+            if (n) { n.textContent = open; n.classList.toggle('hidden', !open); }
+            document.querySelector('#storeView .sh-search')?.classList.toggle('hidden', ini);
+            if (ini) document.getElementById('shCats')?.classList.add('hidden');
+            const t = document.querySelector('#storeView .sh-title b');
+            if (t) t.textContent = ini ? 'المبادرات' : 'المتجر';
+            if (ini) this._iniJoinsListen();
+        },
+
+        // who joined (signed-in students only can read it)
+        _iniJoinsListen() {
+            const s = this._sh;
+            if (s.offJ || !window.firebaseDb || !this.isLoggedIn || !this.authUid) return;
+            const { ref, onValue } = window.firebaseDbHelpers;
+            s.offJ = onValue(ref(window.firebaseDb, 'shopInitJoin'), (snap) => {
+                s.joins = snap.val() || {};
+                if (this.currentView === 'storeView' && s.tab === 'ini') this._iniRender();
+                if (s.open && s.open.startsWith('ini:')) this._iniSheetFoot(s.open.slice(4));
+            }, () => { s.offJ = null; });
+        },
+        _iniOver(x) { return Number(x.end) > 0 && Number(x.end) <= Date.now(); },
+        _iniCount(id) { return Object.keys((this._sh.joins || {})[id] || {}).length; },
+        _iniMine(id) { return !!(this.authUid && ((this._sh.joins || {})[id] || {})[this.authUid]); },
+        _iniWhen(x) {
+            if (!(Number(x.end) > 0)) return '';
+            if (this._iniOver(x)) return 'خلصت';
+            const days = Math.ceil((Number(x.end) - Date.now()) / 86400000);
+            return days <= 1 ? 'آخر يوم' : 'باقي ' + days + ' يوم';
+        },
+
+        _iniRender() {
+            const s = this._sh, body = document.getElementById('shBody');
+            if (!body) return;
+            const sub = document.getElementById('shSub');
+            if (!s.nl) { if (sub) sub.textContent = ''; body.innerHTML = '<div class="ini-load"><i></i><i></i></div>'; return; }
+            if (sub) sub.textContent = s.inits.length ? s.inits.length + ' مبادرة' : '';
+            if (!s.inits.length) {
+                body.innerHTML = `<div class="sh-empty"><span class="ini-ic"><i data-lucide="hand-heart"></i></span><b>ماكو مبادرات هسه</b><p>أول ما تنزل مبادرة جديدة راح تشوفها هنا وتكدر تشارك بيها.</p></div>`;
+                lucide.createIcons();
+                return;
+            }
+            const live = s.inits.filter((x) => !this._iniOver(x)), done = s.inits.filter((x) => this._iniOver(x));
+            body.innerHTML = `<div class="ini-list">${live.map((x) => this._iniCard(x)).join('')}</div>` +
+                (done.length ? `<div class="sh-sec-h ini-done-h"><b>مبادرات خلصت</b></div><div class="ini-list">${done.map((x) => this._iniCard(x)).join('')}</div>` : '');
+            lucide.createIcons();
+        },
+
+        _iniCard(x) {
+            const n = this._iniCount(x.id), mine = this._iniMine(x.id), over = this._iniOver(x), when = this._iniWhen(x), goal = Number(x.goal) || 0;
+            const pic = imgSrc(x.img);
+            return `<article class="ini-card${over ? ' over' : ''}" role="button" tabindex="0" onclick="app.iniShow(${jsArg(x.id)})">
+                ${pic ? `<span class="ini-img"><img src="${esc(pic)}" alt="" loading="lazy" decoding="async"></span>` : `<span class="ini-img none"><i data-lucide="hand-heart"></i></span>`}
+                <div class="ini-b">
+                    <b dir="auto">${esc(x.t)}</b>
+                    ${x.d ? `<p dir="auto">${esc(x.d)}</p>` : ''}
+                    <div class="ini-meta">${x.place ? `<span><i data-lucide="map-pin"></i>${esc(x.place)}</span>` : ''}${when ? `<span class="${over ? 'end' : ''}"><i data-lucide="clock"></i>${when}</span>` : ''}${this.isLoggedIn ? `<span><i data-lucide="users"></i>${n} مشارك${goal ? ' من ' + fmt(goal) : ''}</span>` : goal ? `<span><i data-lucide="target"></i>الهدف ${fmt(goal)} مشارك</span>` : ''}</div>
+                    ${goal && this.isLoggedIn ? `<span class="ini-bar"><i style="width:${Math.min(100, Math.round(n / goal * 100))}%"></i></span>` : ''}
+                    ${over ? '' : `<button class="ini-join${mine ? ' in' : ''}" onclick="event.stopPropagation(); app.iniJoin(${jsArg(x.id)}, this)"><i data-lucide="${mine ? 'check' : 'hand'}"></i>${mine ? 'إنت مشارك' : 'أشارك'}</button>`}
+                </div>
+            </article>`;
+        },
+
+        iniShow(id) {
+            const s = this._sh, x = s.inits.find((y) => y.id === id);
+            if (!x) return;
+            this.shClose();
+            const pic = imgSrc(x.img), when = this._iniWhen(x);
+            const el = document.createElement('div');
+            el.id = 'shSheet'; el.className = 'sh-sheet';
+            el.innerHTML = `<div class="sh-panel" role="dialog" aria-label="${esc(x.t)}">
+                <button class="sh-x" onclick="app.shClose()" aria-label="سد"><i data-lucide="x"></i></button>
+                ${pic ? `<div class="sh-hero"><img src="${esc(pic)}" alt=""></div>` : '<div class="ini-hero-none"><i data-lucide="hand-heart"></i></div>'}
+                <div class="sh-d">
+                    <small class="sh-cat">مبادرة</small>
+                    <h2 dir="auto">${esc(x.t)}</h2>
+                    <div class="ini-meta big">${x.place ? `<span><i data-lucide="map-pin"></i>${esc(x.place)}</span>` : ''}${Number(x.end) > 0 ? `<span><i data-lucide="calendar"></i>${new Date(Number(x.end)).toLocaleDateString('ar-IQ')}${when ? ' · ' + when : ''}</span>` : ''}</div>
+                    ${x.d ? `<p dir="auto">${esc(x.d)}</p>` : ''}
+                    <div id="iniFoot"></div>
+                </div>
+            </div>`;
+            el.addEventListener('click', (e) => { if (e.target === el) this.shClose(); });
+            document.body.appendChild(el);
+            document.body.classList.add('sh-open');
+            s.open = 'ini:' + id;
+            this._iniSheetFoot(id);
+            requestAnimationFrame(() => el.classList.add('in'));
+        },
+        _iniSheetFoot(id) {
+            const s = this._sh, x = s.inits.find((y) => y.id === id), box = document.getElementById('iniFoot');
+            if (!x || !box) return;
+            const n = this._iniCount(id), mine = this._iniMine(id), over = this._iniOver(x), goal = Number(x.goal) || 0, link = https(x.link);
+            box.innerHTML = (this.isLoggedIn ? `<div class="ini-count"><b>${fmt(n)}</b><span>${goal ? 'مشارك من أصل ' + fmt(goal) : 'مشارك لحد هسه'}</span></div>
+                ${goal ? `<span class="ini-bar"><i style="width:${Math.min(100, Math.round(n / goal * 100))}%"></i></span>` : ''}` : '') + `
+                ${over ? '<p class="ini-note">هذي المبادرة خلصت. شكراً لكل اللي شاركوا.</p>'
+                    : `<button class="sh-buy${mine ? ' ghost' : ''}" onclick="app.iniJoin(${jsArg(id)}, this)"><i data-lucide="${mine ? 'check' : 'hand'}"></i>${mine ? 'إنت مشارك (اضغط حتى تنسحب)' : 'أشارك بالمبادرة'}</button>`}
+                ${link && mine ? `<a class="sh-buy ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer"><i data-lucide="message-circle"></i>تواصل ويه أصحاب المبادرة</a>` : ''}
+                ${link && !mine && !over ? '<p class="ini-note">بعد ما تشارك يطلعلك رابط التواصل ويه أصحاب المبادرة.</p>' : ''}`;
+            lucide.createIcons();
+        },
+
+        async iniJoin(id, btn) {
+            const s = this._sh, x = s.inits.find((y) => y.id === id);
+            if (!x) return;
+            if (!this.isLoggedIn || !this.authUid) { this.shClose(); this.showToast('سجّل دخولك حتى تشارك'); this.goToAuth('login'); return; }
+            if (this._iniOver(x)) return this.showToast('هذي المبادرة خلصت');
+            const mine = this._iniMine(id);
+            if (mine && !(await this.ask({ icon: 'log-out', title: 'تنسحب من المبادرة؟', text: x.t, ok: 'انسحب' }))) return;
+            if (btn) btn.disabled = true;
+            const { ref, set, serverTimestamp } = window.firebaseDbHelpers;
+            try {
+                await set(ref(window.firebaseDb, 'shopInitJoin/' + id + '/' + this.authUid),
+                    mine ? null : { at: serverTimestamp(), n: String((this.currentUser && this.currentUser.fullName) || 'طالب').slice(0, 60) });
+                const j = s.joins[id] = Object.assign({}, s.joins[id]);
+                if (mine) delete j[this.authUid]; else j[this.authUid] = { at: Date.now() };
+                this.showToast(mine ? 'انسحبت من المبادرة' : 'تمت مشاركتك، شكراً إلك');
+                this._iniJoinsListen();
+                this._iniRender();
+                if (s.open === 'ini:' + id) this._iniSheetFoot(id);
+            } catch (e) {
+                this.showToast('ما صارت، تأكد من النت وحاول مرة ثانية');
+            } finally { if (btn && btn.isConnected) btn.disabled = false; }
         },
 
         shClose() {

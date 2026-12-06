@@ -727,6 +727,28 @@ await ok('student reads own list', get(ref(db('b1'), 'shopMine/b1')));
 await ok('admin lists orders', get(ref(db('adm'), 'shopOrders')));
 await ok('admin moves the order on', set(ref(db('adm'), 'shopOrders/o3/st'), 'sent'));
 await no('unknown status', set(ref(db('adm'), 'shopOrders/o3/st'), 'lost'));
+// initiatives (مبادرات)
+await ok('admin posts an initiative', set(ref(db('adm'), 'shop/inits/i1'), { t: 'حملة تنظيف المدرسة', d: 'نجتمع يوم الجمعة', place: 'بغداد', goal: 50, end: now + 86400000, link: 'https://wa.me/964000', at: now }));
+await no('student posts an initiative', set(ref(db('u1'), 'shop/inits/i9'), { t: 'x', at: now }));
+await no('initiative without a title', set(ref(db('adm'), 'shop/inits/i8'), { d: 'x', at: now }));
+await no('initiative link not https', set(ref(db('adm'), 'shop/inits/i1/link'), 'javascript:alert(1)'));
+await no('initiative goal zero', set(ref(db('adm'), 'shop/inits/i1/goal'), 0));
+await ok('student joins', set(ref(db('j1'), 'shopInitJoin/i1/j1'), { at: TS, n: 'علي' }));
+await no('join for someone else', set(ref(db('j1'), 'shopInitJoin/i1/j2'), { at: TS, n: 'x' }));
+await no('join twice (overwrite)', set(ref(db('j1'), 'shopInitJoin/i1/j1'), { at: TS, n: 'علي 2' }));
+await no('join with an old time', set(ref(db('j2'), 'shopInitJoin/i1/j2'), { at: 5, n: 'x' }));
+await no('join with extra field', set(ref(db('j2'), 'shopInitJoin/i1/j2'), { at: TS, n: 'x', points: 9 }));
+await no('join an initiative that does not exist', set(ref(db('j2'), 'shopInitJoin/nope/j2'), { at: TS }));
+await ok('signed student reads the joins', get(ref(db('j2'), 'shopInitJoin/i1')));
+await no('guest reads the joins', get(ref(db(null), 'shopInitJoin')));
+await ok('student leaves', set(ref(db('j1'), 'shopInitJoin/i1/j1'), null));
+await no('student removes someone else', (async () => { await seed('shopInitJoin/i1/j3', { at: now, n: 'x' }); await set(ref(db('j1'), 'shopInitJoin/i1/j3'), null); })());
+await ok('admin hides it', set(ref(db('adm'), 'shop/inits/i1/h'), true));
+await no('join a hidden initiative', set(ref(db('j2'), 'shopInitJoin/i1/j2'), { at: TS }));
+await ok('admin shows it, ended', update(ref(db('adm'), 'shop/inits/i1'), { h: null, end: now - 1000 }));
+await no('join an ended initiative', set(ref(db('j2'), 'shopInitJoin/i1/j2'), { at: TS }));
+await ok('admin removes a join', set(ref(db('adm'), 'shopInitJoin/i1/j3'), null));
+await ok('admin deletes the initiative and its joins', update(ref(db('adm')), { 'shop/inits/i1': null, 'shopInitJoin/i1': null }));
 
 // study places
 const spot = (by, extra) => Object.assign({ n: 'مكتبة الكرادة', t: 'lib', g: 'بغداد', lat: 33.30, lng: 44.43, by, at: now, addr: 'قرب ساحة كهرمانة', sex: 'all', h: { o: '08:00', c: '22:00', fri: true }, f: { wifi: true, power: true }, img: 'data:image/jpeg;base64,AAAA' }, extra || {});

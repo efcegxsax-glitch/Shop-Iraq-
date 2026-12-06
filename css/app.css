@@ -3112,6 +3112,48 @@ body.mm-on #bottomNav, body.mm-on #appHeaderBar { display: none !important; }
 .sh-title { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .sh-title b { font-size: 17px; font-weight: 900; color: var(--text); }
 .sh-title small { font-size: 12px; color: var(--text2); min-height: 16px; }
+/* the two tabs at the top of the store: مبادرات | المتجر */
+.sh-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 15px; background: var(--input-bg); border: 1px solid var(--border); }
+.sh-tabs button { display: flex; align-items: center; justify-content: center; gap: 7px; height: 40px; border-radius: 11px; font-size: 14.5px; font-weight: 900; color: var(--text2); transition: background-color .2s, color .2s, box-shadow .2s; }
+.sh-tabs button svg { width: 18px; height: 18px; }
+.sh-tabs button.on { color: #fff; background: rgb(var(--p)); box-shadow: 0 6px 14px -8px rgb(var(--p)); }
+.sh-tabs button small { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; display: grid; place-items: center; font-size: 11px; font-weight: 900; color: #fff; background: #EF4444; }
+.sh-tabs button.on small { color: rgb(var(--p)); background: #fff; }
+/* initiatives */
+.ini-list { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.ini-card { display: flex; flex-direction: column; border-radius: 20px; overflow: hidden; background: var(--surface); border: 1px solid var(--border); box-shadow: 0 8px 22px -16px rgba(15, 23, 42, .55); cursor: pointer; transition: transform .15s; animation: unPop .3s ease; }
+.ini-card:active { transform: scale(.98); }
+.ini-card.over { opacity: .72; }
+.ini-img { display: block; aspect-ratio: 16 / 9; background: var(--input-bg); }
+.ini-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.ini-img.none, .ini-hero-none { display: grid; place-items: center; color: #fff; background: linear-gradient(140deg, #10B981, #0EA5E9); }
+.ini-img.none { aspect-ratio: 16 / 6; }
+.ini-img.none svg { width: 40px; height: 40px; }
+.ini-hero-none { height: 150px; }
+.ini-hero-none svg { width: 54px; height: 54px; }
+.ini-b { display: flex; flex-direction: column; gap: 8px; padding: 13px 14px 15px; }
+.ini-b > b { font-size: 16px; font-weight: 900; color: var(--text); line-height: 1.5; }
+.ini-b > p { margin: 0; font-size: 13px; line-height: 1.75; color: var(--text2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.ini-meta { display: flex; flex-wrap: wrap; gap: 6px; }
+.ini-meta span { display: inline-flex; align-items: center; gap: 4px; padding: 4px 9px; border-radius: 9px; font-size: 12px; font-weight: 800; color: var(--text2); background: var(--input-bg); }
+.ini-meta span svg { width: 14px; height: 14px; }
+.ini-meta span.end { color: #DC2626; background: rgba(220, 38, 38, .1); }
+.ini-meta.big span { font-size: 13px; padding: 5px 10px; }
+.ini-bar { display: block; height: 8px; border-radius: 6px; overflow: hidden; background: var(--input-bg); }
+.ini-bar i { display: block; height: 100%; border-radius: 6px; background: linear-gradient(90deg, #10B981, #0EA5E9); transition: width .4s; }
+.ini-join { align-self: stretch; display: flex; align-items: center; justify-content: center; gap: 7px; height: 44px; margin-top: 2px; border-radius: 13px; font-size: 14.5px; font-weight: 900; color: #fff; background: #10B981; box-shadow: 0 8px 18px -12px #10B981; }
+.ini-join svg { width: 18px; height: 18px; }
+.ini-join.in { color: #059669; background: rgba(16, 185, 129, .12); box-shadow: none; }
+.ini-join:disabled, #iniFoot .sh-buy:disabled { opacity: .6; }
+.ini-done-h { margin-top: 6px; }
+.ini-count { display: flex; align-items: baseline; gap: 8px; }
+.ini-count b { font-size: 26px; font-weight: 900; color: #059669; }
+.ini-count span { font-size: 13.5px; font-weight: 800; color: var(--text2); }
+.ini-note { margin: 0; font-size: 13px !important; color: var(--text2) !important; text-align: center; }
+#iniFoot { display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.sh-empty span.ini-ic { background: linear-gradient(140deg, #10B981, #0EA5E9); }
+.ini-load { display: grid; gap: 14px; }
+.ini-load i { height: 230px; border-radius: 20px; background: linear-gradient(90deg, var(--input-bg), var(--border), var(--input-bg)); background-size: 200% 100%; animation: shShim 1.2s linear infinite; }
 .sh-search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 14px; background: var(--input-bg); border: 1px solid var(--border); color: var(--text2); }
 .sh-search:focus-within { border-color: rgb(var(--p)); }
 .sh-search svg { width: 18px; height: 18px; flex: none; }

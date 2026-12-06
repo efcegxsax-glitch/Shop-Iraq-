@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="8343e83759">
+    <meta name="admin-build" content="8e0f388977">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -1887,6 +1887,37 @@
 
             <!-- Store / Marketplace -->
             <div id="sec-store" class="hidden">
+                <div class="card" id="iniCard">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="hand-heart"></i></div>
+                        <div><h3 id="ini_title">مبادرة جديدة</h3><p>تطلع للطلاب بزر "مبادرات" فوك صفحة المتجر، والطالب يضغط "أشارك" وانت تشوف منو شارك</p></div>
+                    </div>
+                    <div class="field">
+                        <label>صورة المبادرة (اختياري)</label>
+                        <button type="button" class="shp-pic" id="ini_pic"><span>اضغط واختار صورة</span></button>
+                        <input type="file" id="ini_file" accept="image/*" hidden>
+                    </div>
+                    <div class="field"><label>عنوان المبادرة *</label><input type="text" id="ini_t" maxlength="80" placeholder="مثلاً: حملة تبرع بالكتب للطلاب المحتاجين"></div>
+                    <div class="field"><label>شرح المبادرة</label><textarea id="ini_d" maxlength="1500" rows="4" placeholder="شنو الفكرة، شلون يشارك الطالب، ووكت وين"></textarea></div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label>المكان (اختياري)</label><input type="text" id="ini_place" maxlength="120" placeholder="مثلاً: بغداد، أونلاين"></div>
+                        <div class="field"><label>تخلص بتاريخ (اختياري)</label><input type="date" id="ini_end" dir="ltr"></div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label>هدف عدد المشاركين (اختياري)</label><input type="text" id="ini_goal" inputmode="numeric" dir="ltr" maxlength="6" placeholder="100"></div>
+                        <div class="field"><label>رابط تواصل (اختياري)</label><input type="text" id="ini_link" dir="ltr" maxlength="300" placeholder="https://chat.whatsapp.com/..."><small style="display:block;margin-top:6px;opacity:.75;">يطلع للطالب بس بعد ما يشارك</small></div>
+                    </div>
+                    <label class="ds-chk"><input type="checkbox" id="ini_hide"><span>مخفية (ما تطلع للطلاب)</span></label>
+                    <button class="btn mt-4" id="ini_save">نشر المبادرة</button>
+                    <button class="btn-sm" id="ini_cancel" style="display:none;width:100%;margin-top:8px;padding:10px;">إلغاء التعديل</button>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="users"></i></div>
+                        <div><h3>المبادرات</h3><p id="iniCount"></p></div>
+                    </div>
+                    <div id="iniList"></div>
+                </div>
                 <div class="card">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="layout-grid"></i></div>
@@ -5753,7 +5784,122 @@
                 try { await set(ref(db, 'shop/rate'), r); toast('انحفظت قيمة النقاط'); } catch (e) { toast('فشل الحفظ', false); }
             });
             loadShopOrders();
+            loadInits();
         }
+
+        // ---------- initiatives (shop/inits) and who joined them (shopInitJoin/{id}/{uid} = { at, n }) ----------
+        let inits = [], iniJoins = {}, iniEdit = null, iniImg = null, iniOpen = '';
+        const dayEnd = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).getTime() : 0; };
+        const iniYmd = (t) => ymd(new Date(Number(t)));
+        function loadInits() {
+            onValue(ref(db, 'shop/inits'), (snap) => {
+                const v = snap.val() || {};
+                inits = Object.keys(v).filter((k) => v[k]).map((k) => ({ ...v[k], id: k })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+                renderInits();
+            });
+            onValue(ref(db, 'shopInitJoin'), (snap) => { iniJoins = snap.val() || {}; renderInits(); });
+            el('ini_pic').addEventListener('click', () => el('ini_file').click());
+            el('ini_file').addEventListener('change', async () => {
+                const f = el('ini_file').files && el('ini_file').files[0];
+                el('ini_file').value = '';
+                if (!f) return;
+                if (!/^image\//.test(f.type)) { toast('اختار صورة', false); return; }
+                try { let m = 1100, q = 0.84, pic = await shrinkPic(f, m, q); while (pic.length > 390000 && m > 400) { m -= 200; q -= 0.05; pic = await shrinkPic(f, m, q); } iniImg = pic; showIniPic(iniImg); } catch (e) { toast('ما كدرت أقرا الصورة', false); }
+            });
+            el('ini_save').addEventListener('click', saveInit);
+            el('ini_cancel').addEventListener('click', resetIniForm);
+        }
+        function showIniPic(src) {
+            el('ini_pic').innerHTML = src ? `<img src="${escapeHtml(src)}" alt="">` : '<span>اضغط واختار صورة</span>';
+            el('ini_pic').classList.toggle('has', !!src);
+        }
+        function resetIniForm() {
+            iniEdit = null; iniImg = null;
+            ['ini_t', 'ini_d', 'ini_place', 'ini_end', 'ini_goal', 'ini_link'].forEach((k) => { el(k).value = ''; });
+            el('ini_hide').checked = false;
+            showIniPic('');
+            el('ini_title').textContent = 'مبادرة جديدة';
+            el('ini_save').textContent = 'نشر المبادرة';
+            el('ini_cancel').style.display = 'none';
+        }
+        window.editInit = (id) => {
+            const x = inits.find((y) => y.id === id);
+            if (!x) return;
+            iniEdit = id; iniImg = null;
+            el('ini_t').value = x.t || ''; el('ini_d').value = x.d || ''; el('ini_place').value = x.place || '';
+            el('ini_end').value = Number(x.end) > 0 ? iniYmd(x.end) : ''; el('ini_goal').value = x.goal || ''; el('ini_link').value = x.link || '';
+            el('ini_hide').checked = !!x.h;
+            showIniPic(shpImgSrc(x.img));
+            el('ini_title').textContent = 'تعديل المبادرة';
+            el('ini_save').textContent = 'حفظ التعديل';
+            el('ini_cancel').style.display = '';
+            el('iniCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        async function saveInit() {
+            const t = el('ini_t').value.trim(), link = el('ini_link').value.trim(), goal = parsePd(el('ini_goal').value), end = dayEnd(el('ini_end').value);
+            if (!t) { toast('اكتب عنوان المبادرة', false); return; }
+            if (link && !SHP_HTTPS.test(link)) { toast('رابط التواصل لازم يبدي بـ https://', false); return; }
+            if (goal > 100000) { toast('الهدف لازم يكون أقل من 100,000', false); return; }
+            if (el('ini_end').value && !end) { toast('التاريخ مو صحيح', false); return; }
+            const old = iniEdit ? inits.find((y) => y.id === iniEdit) : null;
+            const id = iniEdit || 'i' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+            const x = { t: t.slice(0, 80), at: old && old.at ? old.at : Date.now() };
+            const d = el('ini_d').value.trim(), place = el('ini_place').value.trim(), img = iniImg || (old && old.img) || '';
+            if (d) x.d = d.slice(0, 1500);
+            if (place) x.place = place.slice(0, 120);
+            if (end) x.end = end;
+            if (goal) x.goal = goal;
+            if (link) x.link = link;
+            if (img) x.img = img;
+            if (el('ini_hide').checked) x.h = true;
+            if (old && old.o != null) x.o = old.o;
+            el('ini_save').disabled = true;
+            try {
+                await set(ref(db, 'shop/inits/' + id), x);
+                toast(iniEdit ? 'انحفظ التعديل' : 'انتشرت المبادرة');
+                resetIniForm();
+            } catch (e) { toast('فشل الحفظ، تأكد إن القواعد منشورة', false); }
+            el('ini_save').disabled = false;
+        }
+        function renderInits() {
+            const box = el('iniList');
+            if (!box) return;
+            const now = Date.now();
+            el('iniCount').textContent = inits.length ? inits.length + ' مبادرة' : '';
+            box.innerHTML = inits.length ? inits.map((x) => {
+                const j = iniJoins[x.id] || {}, people = Object.keys(j).map((u) => ({ u, ...j[u] })).sort((a, b) => (Number(a.at) || 0) - (Number(b.at) || 0));
+                const over = Number(x.end) > 0 && Number(x.end) <= now;
+                return `<div style="border-bottom:1px solid var(--border);padding:8px 0;">
+                    <div class="row-item" style="${x.h ? 'opacity:.55;' : ''}border:0;">
+                        ${x.img ? `<img src="${escapeHtml(shpImgSrc(x.img))}" alt="">` : ''}
+                        <div style="flex:1;min-width:0;"><b style="display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(x.t)}</b>
+                            <small style="opacity:.65;display:block;">${people.length} مشارك${x.goal ? ' من ' + fmtN(x.goal) : ''}${Number(x.end) > 0 ? ' · ' + (over ? 'خلصت' : 'تخلص ' + iniYmd(x.end)) : ''}${x.h ? ' · مخفية' : ''}</small></div></div>
+                    <div style="display:flex;flex-wrap:wrap;gap:6px;padding:0 8px 4px;">
+                        <button class="btn-sm" onclick="toggleIniPeople(${jsArg(x.id)})">المشاركين (${people.length})</button>
+                        <button class="btn-sm" onclick="editInit(${jsArg(x.id)})">تعديل</button>
+                        <button class="btn-sm" onclick="toggleInit(${jsArg(x.id)})">${x.h ? 'إظهار' : 'إخفاء'}</button>
+                        <button class="del" style="margin-inline-start:0;" onclick="deleteInit(${jsArg(x.id)})">حذف</button></div>
+                    ${iniOpen === x.id ? `<div style="padding:4px 8px 8px;font-size:13px;">${people.length ? people.map((p, i) => `<div style="display:flex;gap:8px;align-items:center;padding:5px 0;border-top:1px dashed var(--border);">
+                        <b style="flex:1;min-width:0;">${i + 1}. ${escapeHtml(p.n || 'طالب')}</b><small style="opacity:.6;" dir="ltr">${p.at ? new Date(Number(p.at)).toLocaleString('en-GB') : ''}</small>
+                        <button class="del" style="margin-inline-start:0;padding:4px 10px;" onclick="removeIniPerson(${jsArg(x.id)}, ${jsArg(p.u)})">شيل</button></div>`).join('') : '<p style="opacity:.6;margin:0;">محد شارك بعد.</p>'}</div>` : ''}
+                </div>`;
+            }).join('') : '<p style="opacity:.6;font-size:13px;">ماكو مبادرات بعد. اكتب أول مبادرة بالكارت اللي فوك.</p>';
+        }
+        window.toggleIniPeople = (id) => { iniOpen = iniOpen === id ? '' : id; renderInits(); };
+        window.toggleInit = async (id) => {
+            const x = inits.find((y) => y.id === id);
+            if (!x) return;
+            try { await set(ref(db, 'shop/inits/' + id + '/h'), x.h ? null : true); toast(x.h ? 'رجعت تطلع للطلاب' : 'انخفت عن الطلاب'); } catch (e) { toast('فشل الحفظ', false); }
+        };
+        window.deleteInit = async (id) => {
+            const x = inits.find((y) => y.id === id);
+            if (!(await ask({ icon: 'trash-2', title: 'تحذف "' + (x ? x.t : '') + '"؟', text: 'تنحذف ويه قائمة المشاركين', ok: 'احذف' }))) return;
+            try { await update(ref(db), { ['shop/inits/' + id]: null, ['shopInitJoin/' + id]: null }); if (iniEdit === id) resetIniForm(); toast('انحذفت'); } catch (e) { toast('فشل الحذف', false); }
+        };
+        window.removeIniPerson = async (id, uid) => {
+            if (!(await ask({ icon: 'user-x', title: 'تشيل هذا الطالب من المبادرة؟', ok: 'شيل' }))) return;
+            try { await set(ref(db, 'shopInitJoin/' + id + '/' + uid), null); toast('انشال'); } catch (e) { toast('فشل', false); }
+        };
 
         function renderShopCats() {
             const box = el('shcList');
