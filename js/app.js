@@ -1302,27 +1302,38 @@
                     const cred = h.GoogleAuthProvider.credential(idToken);
                     return reauthUser ? h.reauthenticateWithCredential(reauthUser, cred) : h.signInWithCredential(auth, cred);
                 }
-                // the iPhone home-screen app: Google's pop-up cannot come back here, so sign in through Safari (js/ghand.js).
-                // Safari is opened right now, inside the tap, before anything waits.
-                if (this._iosStandalone()) {
-                    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', rnd = crypto.getRandomValues(new Uint8Array(28));
-                    const code = Array.from(rnd, (x) => abc[x % abc.length]).join('');
-                    // A link to this same site stays inside the home-screen app (the page just reloads), so it must leave it:
-                    // iOS 17 and newer open the real Safari app for an x-safari-https:// address; older ones get a page on
-                    // the server (another site, so it opens in Safari's own window) that forwards to the sign-in page.
-                    const page = location.origin + location.pathname + '?gh=' + code;
-                    const iosMajor = Number((/OS (\d+)_/.exec(navigator.userAgent) || [])[1]) || 0;
-                    const a = document.createElement('a');
-                    a.href = iosMajor >= 17 ? 'x-safari-' + page : this._tutorUrl() + '/gh?c=' + code;
-                    a.target = '_blank'; a.rel = 'noopener'; a.style.display = 'none';
-                    document.body.appendChild(a); a.click(); a.remove();
-                    return this._need('ghand').then(() => this._ghWait(code, reauthUser, this._tutorUrl() + '/gh?c=' + code));
-                }
                 const provider = new h.GoogleAuthProvider();
                 provider.setCustomParameters({ prompt: 'select_account' });
                 const run = reauthUser ? h.reauthenticateWithPopup(reauthUser, provider, h.browserPopupRedirectResolver) : h.signInWithPopup(auth, provider, h.browserPopupRedirectResolver);
                 // a pop-up that never answers must not leave the page waiting for ever
-                return Promise.race([run, new Promise((_, rej) => setTimeout(() => rej({ code: 'isp/popup-timeout' }), 120000))]);
+                return Promise.race([run, new Promise((_, rej) => setTimeout(() => rej({ code: 'isp/popup-timeout' }), this._iosStandalone() ? 60000 : 120000))]);
+            },
+            // only when Google's own window failed in the iPhone home-screen app: sign in through Safari instead (js/ghand.js),
+            // started from a tap on the offer below
+            googleViaSafari() {
+                document.getElementById('ghOffer')?.remove();
+                const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', rnd = crypto.getRandomValues(new Uint8Array(28));
+                const code = Array.from(rnd, (x) => abc[x % abc.length]).join('');
+                const page = location.origin + location.pathname + '?gh=' + code, via = this._tutorUrl() + '/gh?c=' + code;
+                const iosMajor = Number((/OS (\d+)_/.exec(navigator.userAgent) || [])[1]) || 0;
+                const a = document.createElement('a');
+                a.href = iosMajor >= 17 ? 'x-safari-' + page : via;
+                a.target = '_blank'; a.rel = 'noopener'; a.style.display = 'none';
+                document.body.appendChild(a); a.click(); a.remove();
+                this._googleBusy = true; this._authFlowInProgress = true; this._googleBtns(true);
+                this._need('ghand').then(() => this._ghWait(code, null, via)).then(async (cred) => {
+                    this._googleBusy = false; this._googleBtns(false);
+                    await this._googleAfter(cred);
+                }).catch((e) => { this._googleBusy = false; this._googleBtns(false); this._authFlowInProgress = false; this._googleErr(e); });
+            },
+            _googleOfferSafari() {
+                if (document.getElementById('ghOffer')) return;
+                const el = document.createElement('div');
+                el.id = 'ghOffer';
+                el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:125;display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:var(--surface);border:1px solid var(--border);box-shadow:0 16px 36px -14px rgba(0,0,0,.4);font-size:13.5px;font-weight:700;color:var(--text)';
+                el.innerHTML = '<span style="flex:1">نافذة Google ما اشتغلت هنا. تريد تكمل عن طريق Safari؟</span><button onclick="app.googleViaSafari()" style="padding:9px 14px;border-radius:12px;background:#4285F4;color:#fff;font-weight:900">كمّل</button><button onclick="this.parentNode.remove()" aria-label="سد" style="padding:6px 8px;color:var(--text2);font-weight:900">✕</button>';
+                document.body.appendChild(el);
+                setTimeout(() => el.remove(), 20000);
             },
             _googleBtns(busy) {
                 document.querySelectorAll('.g-btn').forEach((b) => { b.disabled = !!busy; b.classList.toggle('busy', !!busy); });
@@ -1349,25 +1360,35 @@
                 let handedOver = false;
                 try {
                     const cred = await this._googleCredential();
+                    handedOver = await this._googleAfter(cred);
+                } catch (error) {
+                    console.warn('Google sign-in failed:', error);
+                    this._googleErr(error);
+                    // the iPhone home-screen app, Google's window failed: offer Safari (only then)
+                    const c = (error && error.code) || '';
+                    if (this._iosStandalone() && !/cancelled-popup-request|user-cancelled|account-exists|operation-not-allowed|unauthorized-domain/.test(c)) this._googleOfferSafari();
+                } finally {
+                    this._googleBusy = false; this._googleBtns(false);
+                    if (!handedOver) this._authFlowInProgress = false;
+                }
+            },
+            // after Google said yes: a known account signs in, a new one fills its details. -> true when the details form took over
+            async _googleAfter(cred) {
+                {
                     const user = cred.user;
                     const { ref, get } = window.firebaseDbHelpers;
                     let known = false;
                     try { known = (await get(ref(window.firebaseDb, 'users/' + user.uid))).exists(); }
-                    catch (e) { await this._signOutHere(); this.showToast('تعذر قراءة الحساب (' + ((e && e.code) || 'خطأ') + ')'); return; }
-                    if (known) { await this._completeLogin(user, user.email || '', user.displayName || ''); return; }
+                    catch (e) { await this._signOutHere(); this.showToast('تعذر قراءة الحساب (' + ((e && e.code) || 'خطأ') + ')'); this._authFlowInProgress = false; return false; }
+                    if (known) { await this._completeLogin(user, user.email || '', user.displayName || ''); this._authFlowInProgress = false; return false; }
                     if (!(await this._deviceFreeForNewAccount())) {
                         await this._signOutHere();
                         if (!document.getElementById('banWall')) this._wall('lock', 'هذا الجهاز عليه حساب مسجّل', 'كل جهاز يفتح حساب واحد بس. سجّل دخول بحسابك القديم (بالإيميل وكلمة المرور)، أو تواصل مع الإدارة إذا تريد تغيّر الحساب.', 'تمام');
-                        return;
+                        this._authFlowInProgress = false;
+                        return false;
                     }
-                    handedOver = true;
                     this._googleProfileSheet(user);
-                } catch (error) {
-                    console.warn('Google sign-in failed:', error);
-                    this._googleErr(error);
-                } finally {
-                    this._googleBusy = false; this._googleBtns(false);
-                    if (!handedOver) this._authFlowInProgress = false;
+                    return true;
                 }
             },
             // a brand new Google account: the student's name and governorate, then the same record as any new account
