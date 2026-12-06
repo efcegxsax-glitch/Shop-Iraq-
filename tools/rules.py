@@ -707,6 +707,36 @@ rules = {
         "imgs": {"$id": {".validate": s_max("newData", 3000000)}},
         # points per dinar, for prices in points
         "rate": {".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 1000"},
+        # initiatives (the مبادرات tab): the admin posts them; students join in shopInitJoin
+        "inits": {"$id": {
+            ".validate": ands("newData.hasChildren(['t', 'at'])", s_max("newData.child('t')", 80), "newData.child('t').val().length > 0",
+                              "newData.child('at').isNumber()"),
+            "d": {".validate": s_max("newData", 1500)},
+            "img": {".validate": s_max("newData", 400000)},
+            "place": {".validate": s_max("newData", 120)},
+            "end": {".validate": "newData.isNumber() && newData.val() > 0"},
+            "goal": {".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000"},
+            "link": {".validate": s_max("newData", 300) + " && newData.val().matches(/^https:\\/\\//)"},
+            "h": {".validate": "newData.val() === true"},
+            "o": {".validate": "newData.isNumber()"},
+        }},
+    },
+    # who joined an initiative: shopInitJoin/{initiative}/{uid} = { at, n }. Signed-in students read it
+    # (for the count); a student adds or removes only their own line, and adds only while the
+    # initiative is up, not hidden and not over.
+    "shopInitJoin": {
+        ".read": SIGNED,
+        ".write": ADMIN,
+        "$id": {"$uid": {
+            ".write": ors(ADMIN, ands(OWNER, ors("!newData.exists()", ands(
+                "!data.exists()", "root.child('shop/inits/' + $id + '/t').exists()",
+                "root.child('shop/inits/' + $id + '/h').val() != true",
+                "(!root.child('shop/inits/' + $id + '/end').exists() || root.child('shop/inits/' + $id + '/end').val() > now)")))),
+            ".validate": ands("newData.hasChildren(['at'])", "newData.child('at').val() == now"),
+            "n": {".validate": s_max("newData", 60)},
+            "at": {".validate": True},
+            "$other": {".validate": False},
+        }},
     },
     # orders from the store's cart: the student writes a new one (paying in points in the same
     # write, or cash on delivery) and reads their own; only the admin changes them after that.

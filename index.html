@@ -12,7 +12,7 @@
     <script>if (window.top === window.self) { var s = document.getElementById('antiFrame'); if (s) s.remove(); } else { try { window.top.location = window.self.location; } catch (e) {} }</script>
     <title>أكـادمي السادس</title>
     <script>
-        window.APP_VER = 'a447c532b8';
+        window.APP_VER = '539072d9a0';
         // Errors are caught from the very first moment and reported once the app runs (app._reportError).
         window.__errq = [];
         (function () {
@@ -127,7 +127,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="css/app.css?v=9d8d11add6">
+    <link rel="stylesheet" href="css/app.css?v=e9c37b5e97">
     <link rel="stylesheet" href="css/tw.css?v=ca6eb7468f">
 </head>
 <body class="antialiased">
@@ -1193,6 +1193,10 @@
                     <div class="sh-title"><b>المتجر</b><small id="shSub"></small></div>
                     <button class="sh-hbtn" onclick="app.shOrdersOpen && app.shOrdersOpen()" aria-label="طلباتي"><i data-lucide="package"></i></button>
                     <button class="sh-hbtn cart" onclick="app.shCartOpen && app.shCartOpen()" aria-label="السلة"><i data-lucide="shopping-cart"></i><span id="shCartN" class="hidden">0</span></button>
+                </div>
+                <div class="sh-tabs" role="tablist" aria-label="أقسام المتجر">
+                    <button id="shTabIni" role="tab" aria-selected="false" onclick="app.shTab && app.shTab('ini')"><i data-lucide="hand-heart"></i>مبادرات<small id="shIniN" class="hidden"></small></button>
+                    <button id="shTabShop" role="tab" aria-selected="true" class="on" onclick="app.shTab && app.shTab('shop')"><i data-lucide="store"></i>المتجر</button>
                 </div>
                 <label class="sh-search"><i data-lucide="search"></i><input id="shSearch" type="search" maxlength="60" placeholder="دوّر على منتج..." oninput="app.shSearch && app.shSearch(this.value)"></label>
                 <div class="sh-cats hidden" id="shCats"></div>
