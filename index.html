@@ -33,6 +33,20 @@
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
     <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
     <link rel="manifest" href="manifest.webmanifest">
+    <script>
+        // iPhone / iPad: "Add to Home Screen" makes a Safari shortcut, like the icons added before the app had a manifest.
+        // A shortcut opens in Safari, which knows the phone's Google accounts, so "المتابعة بحساب Google" shows them at once.
+        // (As a separate web app the iPhone gives it its own empty storage and Google asks to sign in again.)
+        // Android and computers keep the installable app.
+        (function () {
+            try {
+                var ua = navigator.userAgent, ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+                if (!ios || navigator.standalone === true) return;
+                var m = document.querySelector('link[rel="manifest"]'); if (m) m.remove();
+                var c = document.querySelector('meta[name="apple-mobile-web-app-capable"]'); if (c) c.remove();
+            } catch (e) {}
+        })();
+    </script>
 
     <link rel="preconnect" href="https://iraqi-student-platform-9918d-default-rtdb.firebaseio.com" crossorigin>
     <link rel="preconnect" href="https://fonts.googleapis.com">
