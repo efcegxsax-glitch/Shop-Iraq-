@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="995317111b">
+    <meta name="admin-build" content="9cfea884f7">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -796,14 +796,10 @@
                         <label class="switch"><input type="checkbox" data-cfg="features.emailSignup" aria-label="التسجيل بالبريد وكلمة المرور"><span class="track"></span></label>
                     </div>
                     <div class="field mt-3">
-                        <label for="cfg_google_cid">Web client ID (لتطبيق الأندرويد، وللآيفون إذا الموقع مثبّت على الشاشة)</label>
+                        <label for="cfg_google_cid">Web client ID (للتطبيق على الموبايل فقط)</label>
                         <input id="cfg_google_cid" dir="ltr" placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com">
                     </div>
                     <button class="btn mt-2" id="cfg_save_google">حفظ</button>
-                    <div class="sw-row" style="margin-top:14px;">
-                        <div class="sw-text"><strong>دخول Google بالآيفون (الموقع المثبّت على الشاشة)</strong><span>نافذة Google ما تشتغل هناك، فيروح الطالب لصفحة Google داخل التطبيق ويرجع مسجّل. شغّله بس بعد ما تضيف الرابط <b dir="ltr">https://efcegxsax-glitch.github.io/Shop-Iraq-/</b> بـ Authorized redirect URIs بـ Google Cloud (وإلا Google يطلع خطأ). وهو مطفي، الطالب يكمل عن طريق Safari.</span></div>
-                        <label class="switch"><input type="checkbox" data-cfg="google.iosRedirect" aria-label="دخول Google بالآيفون المثبّت"><span class="track"></span></label>
-                    </div>
                 </div>
 
                 <div class="card" id="slimCard">
