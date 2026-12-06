@@ -17,7 +17,6 @@
 //     when the TURN_KEY_ID and TURN_KEY_API_TOKEN secrets are set; works without a model key)
 // context: a short report of the student's studying, written by the app, used to hold them to it.
 import * as TJ from './tgjoin.js';
-import { handPut, handGet } from './ghand.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { GoogleGenAI, ApiError as GeminiError } from '@google/genai';
@@ -875,14 +874,6 @@ export default {
         if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
         // a student's small photo, shown in the push notification (public on purpose: the phone fetches it without signing in)
         if (req.method === 'GET') {
-            // the iPhone home-screen app's Google sign-in: a page on another site opens in Safari, which then goes to the app's sign-in page
-            if (new URL(req.url).pathname === '/gh') {
-                const c = new URL(req.url).searchParams.get('c') || '';
-                if (!/^[A-Za-z0-9]{24,40}$/.test(c)) return new Response('bad', { status: 400 });
-                const to = String(env.APP_URL || 'https://efcegxsax-glitch.github.io/Shop-Iraq-/') + '?gh=' + c;
-                return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=' + to + '"><title>الدخول بـ Google</title><p style="font:16px system-ui;text-align:center;margin-top:40vh" dir="rtl"><a href="' + to + '">اضغط هنا إذا ما انفتحت الصفحة</a></p><script>location.replace(' + JSON.stringify(to) + ')</script>',
-                    { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
-            }
             const m = /^\/a\/([A-Za-z0-9]{20,40})\.jpg$/.exec(new URL(req.url).pathname);
             const b64 = m && env.AVATARS ? await env.AVATARS.get('a:' + m[1]) : null;
             if (!b64) return new Response('not found', { status: 404 });
@@ -905,20 +896,6 @@ export default {
         // sign in with a phone number: the person is not signed in yet, so this one runs before the sign-in check.
         // One number per request, limited per caller; a number with no account gets the same answer shape as one with.
         const early = await req.clone().json().catch(() => null);
-        // Google sign-in hand-off for the iPhone home-screen app (see src/ghand.js); the student is not signed in yet
-        if (early && (early.mode === 'ghput' || early.mode === 'ghget')) {
-            const lim = early.mode === 'ghput' ? env.PER_PHONE : env.PER_NOTIFY;
-            if (lim) {
-                const { success } = await lim.limit({ key: 'gh' + (early.mode === 'ghput' ? (req.headers.get('CF-Connecting-IP') || 'x') : String(early.code || '').slice(0, 40)) });
-                if (!success) return json(429, { error: 'slow_down' }, headers);
-            }
-            const db = makeDb(env);
-            if (!db.ok) return json(503, { error: 'no_db' }, headers);
-            try {
-                const r = early.mode === 'ghput' ? await handPut(db, early.code, early.t, Date.now()) : await handGet(db, early.code, Date.now());
-                return json(r.error ? 400 : 200, r, headers);
-            } catch { return json(503, { error: 'db' }, headers); }
-        }
         if (early && early.mode === 'phonelogin') {
             if (env.PER_PHONE) {
                 const { success } = await env.PER_PHONE.limit({ key: 'ph' + (req.headers.get('CF-Connecting-IP') || 'x') });

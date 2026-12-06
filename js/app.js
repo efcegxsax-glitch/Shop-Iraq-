@@ -694,13 +694,6 @@
                 if (this._updShown) return;
                 this._updShown = true;
                 const busy = () => !!(this._cl || this._focus || this._forest || this._gwar || this._garden || this._duelOn || this._flightOn);
-                // found in the first seconds after opening, before the student touched anything: switch now, so the
-                // newest version is the one they see on this opening (not only on the next)
-                if (performance.now() < 10000 && !this._touchedOnce && !busy()) {
-                    let n = 0;
-                    try { n = Number(sessionStorage.getItem('isp_upd_now')) || 0; sessionStorage.setItem('isp_upd_now', String(n + 1)); } catch (e) { n = 9; }
-                    if (n < 2) { try { sessionStorage.setItem('isp_upd_done', '1'); } catch (e) {} location.reload(); return; }
-                }
                 document.addEventListener('visibilitychange', () => {
                     if (document.hidden && this.currentView === 'homeView' && !busy()) location.reload();
                 });
@@ -784,17 +777,6 @@
                 this.initOffline();
                 // a shared room link (?yr=...) opens that room once the student is signed in
                 try { const m = location.search.match(/[?&]yr=([a-z0-9]{6,20})/i); if (m) this._yrPending = m[1].toLowerCase(); } catch (e) {}
-                // back from Google's page (the iPhone home-screen app): #id_token=...&state=...
-                try {
-                    if (/[#&](id_token|error)=/.test(location.hash)) {
-                        const q = new URLSearchParams(location.hash.slice(1)), st = JSON.parse(localStorage.getItem('isp_goog') || 'null');
-                        localStorage.removeItem('isp_goog');
-                        history.replaceState(null, '', location.pathname + location.search);
-                        if (st && q.get('state') === st.s && Date.now() - st.at < 15 * 60000) this._gBack = q.get('id_token') ? { t: q.get('id_token') } : { err: q.get('error') || 'error' };
-                    }
-                } catch (e) {}
-                // opened in Safari by the iPhone home-screen app to sign in with Google (js/ghand.js)
-                try { const m = location.search.match(/[?&]gh=([A-Za-z0-9]{24,40})(?:&|$)/); if (m && !this._iosStandalone()) this._ghPage = m[1]; else if (m) history.replaceState(null, '', location.pathname); } catch (e) {}
                 // a push about a teacher's new video (?tube=<video id>) opens that video
                 try { const m = location.search.match(/[?&]tube=([A-Za-z0-9_-]{11})(?:&|$)/); if (m) this._tubePending = m[1]; } catch (e) {}
                 try { const m = location.search.match(/[?&]tg=([A-Za-z][A-Za-z0-9_]{3,31})(?:&|$)/); if (m) this._tgPending = m[1]; } catch (e) {}
@@ -864,13 +846,7 @@
                 this._clockSync();
                 this.initGolden();
                 setTimeout(() => this.pingDevice(), 3000);
-                window.addEventListener('pointerdown', () => { this._touchedOnce = true; }, { once: true, passive: true });
-                if (this._gBack) this._googleBack(this._gBack);
-                this._googleRedirectBack();
-                // the app put a new version in place by itself when it opened: say so
-                try { if (sessionStorage.getItem('isp_upd_done')) { sessionStorage.removeItem('isp_upd_done'); setTimeout(() => this.showToast('انحدّث التطبيق لآخر نسخة ✓'), 1200); } } catch (e) {}
-                if (this._ghPage) this._need('ghand').then(() => this.ghShow(this._ghPage)).catch(() => {});
-                else this.initInstallBar();
+                this.initInstallBar();
                 setTimeout(() => { if ('Notification' in window && Notification.permission === 'granted') this.initPushNotifications(); this.syncNativePush(); }, 4000);
                 setTimeout(() => this._skewCheck(), 6000);
                 setTimeout(() => this._connWatch(), 3000);
@@ -1315,98 +1291,19 @@
                     const cred = h.GoogleAuthProvider.credential(idToken);
                     return reauthUser ? h.reauthenticateWithCredential(reauthUser, cred) : h.signInWithCredential(auth, cred);
                 }
-                // the iPhone home-screen app: Google's window hangs there, so go to Google's page in the app itself and come back
-                // here with the sign-in (needs the Web client ID in the panel and this site as a redirect address at Google)
-                if (this._iosStandalone() && !reauthUser) {
-                    const cid = this._googleClientId(), g = this.siteConfig && this.siteConfig.google;
-                    // the way the site first worked: Firebase sends the page to Google and back (no window, nothing to set up);
-                    // the answer is read when the app opens again (_googleRedirectBack)
-                    if (!cid || !(g && g.iosRedirect === true)) {
-                        try { localStorage.setItem('isp_gredir', String(Date.now())); } catch (e) {}
-                        const pr = new h.GoogleAuthProvider();
-                        pr.setCustomParameters({ prompt: 'select_account' });
-                        await h.signInWithRedirect(auth, pr, h.browserPopupRedirectResolver);
-                        return new Promise(() => {});       // the page leaves for Google
-                    }
-                    const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => x.toString(16).padStart(2, '0')).join('');
-                    const st = { s: rnd(16), n: rnd(16), at: Date.now() };
-                    try { localStorage.setItem('isp_goog', JSON.stringify(st)); } catch (e) {}
-                    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?client_id=' + encodeURIComponent(cid) +
-                        '&redirect_uri=' + encodeURIComponent(location.origin + location.pathname) + '&response_type=id_token&scope=' + encodeURIComponent('openid email profile') +
-                        '&nonce=' + st.n + '&state=' + st.s + '&prompt=select_account';
-                    return new Promise(() => {});           // the page leaves for Google
-                }
+                if (this._iosStandalone()) throw { code: 'isp/ios-standalone' };
                 const provider = new h.GoogleAuthProvider();
                 provider.setCustomParameters({ prompt: 'select_account' });
                 const run = reauthUser ? h.reauthenticateWithPopup(reauthUser, provider, h.browserPopupRedirectResolver) : h.signInWithPopup(auth, provider, h.browserPopupRedirectResolver);
                 // a pop-up that never answers must not leave the page waiting for ever
-                return Promise.race([run, new Promise((_, rej) => setTimeout(() => rej({ code: 'isp/popup-timeout' }), this._iosStandalone() ? 60000 : 120000))]);
-            },
-            // only when Google's own window failed in the iPhone home-screen app: sign in through Safari instead (js/ghand.js),
-            // started from a tap on the offer below
-            googleViaSafari() {
-                document.getElementById('ghOffer')?.remove();
-                const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', rnd = crypto.getRandomValues(new Uint8Array(28));
-                const code = Array.from(rnd, (x) => abc[x % abc.length]).join('');
-                const page = location.origin + location.pathname + '?gh=' + code, via = this._tutorUrl() + '/gh?c=' + code;
-                const iosMajor = Number((/OS (\d+)_/.exec(navigator.userAgent) || [])[1]) || 0;
-                const a = document.createElement('a');
-                a.href = iosMajor >= 17 ? 'x-safari-' + page : via;
-                a.target = '_blank'; a.rel = 'noopener'; a.style.display = 'none';
-                document.body.appendChild(a); a.click(); a.remove();
-                this._googleBusy = true; this._authFlowInProgress = true; this._googleBtns(true);
-                this._need('ghand').then(() => this._ghWait(code, null, via)).then(async (cred) => {
-                    this._googleBusy = false; this._googleBtns(false);
-                    await this._googleAfter(cred);
-                }).catch((e) => { this._googleBusy = false; this._googleBtns(false); this._authFlowInProgress = false; this._googleErr(e); });
-            },
-            // back from Google after signInWithRedirect (the iPhone home-screen app)
-            async _googleRedirectBack() {
-                let at = 0;
-                try { at = Number(localStorage.getItem('isp_gredir')) || 0; localStorage.removeItem('isp_gredir'); } catch (e) {}
-                if (!at || Date.now() - at > 15 * 60000) return;
-                const h = window.firebaseAuthHelpers;
-                if (!h || !h.getRedirectResult || !window.firebaseAuth) return;
-                this._googleBusy = true; this._authFlowInProgress = true; this._googleBtns(true);
-                let handed = false;
-                try {
-                    const res = await h.getRedirectResult(window.firebaseAuth, h.browserPopupRedirectResolver);
-                    if (res && res.user) handed = await this._googleAfter(res);
-                    else { this.showToast('ما كمل الدخول بـ Google'); if (this._iosStandalone()) this._googleOfferSafari(); }
-                } catch (e) {
-                    console.warn('Google sign-in (redirect) failed:', e);
-                    this._googleErr(e);
-                    if (this._iosStandalone()) this._googleOfferSafari();
-                } finally { this._googleBusy = false; this._googleBtns(false); if (!handed) this._authFlowInProgress = false; }
-            },
-            // finish the sign-in that came back from Google's page
-            async _googleBack(b) {
-                this._gBack = null;
-                if (b.err) { if (b.err !== 'access_denied') this.showToast('تعذر الدخول بحساب Google (' + String(b.err).slice(0, 40) + ')'); return; }
-                const h = window.firebaseAuthHelpers;
-                if (!h || !window.firebaseAuth) return;
-                this._googleBusy = true; this._authFlowInProgress = true; this._googleBtns(true);
-                this.showToast('جاري الدخول بحساب Google...');
-                let handed = false;
-                try { handed = await this._googleAfter(await h.signInWithCredential(window.firebaseAuth, h.GoogleAuthProvider.credential(b.t))); }
-                catch (e) { console.warn('Google sign-in (back) failed:', e); this._googleErr(e); }
-                finally { this._googleBusy = false; this._googleBtns(false); if (!handed) this._authFlowInProgress = false; }
-            },
-            _googleOfferSafari() {
-                if (document.getElementById('ghOffer')) return;
-                const el = document.createElement('div');
-                el.id = 'ghOffer';
-                el.style.cssText = 'position:fixed;left:12px;right:12px;bottom:calc(env(safe-area-inset-bottom,0px) + 16px);z-index:125;display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:var(--surface);border:1px solid var(--border);box-shadow:0 16px 36px -14px rgba(0,0,0,.4);font-size:13.5px;font-weight:700;color:var(--text)';
-                el.innerHTML = '<span style="flex:1">نافذة Google ما اشتغلت هنا. تريد تكمل عن طريق Safari؟</span><button onclick="app.googleViaSafari()" style="padding:9px 14px;border-radius:12px;background:#4285F4;color:#fff;font-weight:900">كمّل</button><button onclick="this.parentNode.remove()" aria-label="سد" style="padding:6px 8px;color:var(--text2);font-weight:900">✕</button>';
-                document.body.appendChild(el);
-                setTimeout(() => el.remove(), 20000);
+                return Promise.race([run, new Promise((_, rej) => setTimeout(() => rej({ code: 'isp/popup-timeout' }), 120000))]);
             },
             _googleBtns(busy) {
                 document.querySelectorAll('.g-btn').forEach((b) => { b.disabled = !!busy; b.classList.toggle('busy', !!busy); });
             },
             _googleErr(error) {
                 const code = (error && error.code) || '', msg = String((error && error.message) || '');
-                if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled' || code === 'isp/quiet') return;
+                if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request' || code === 'auth/user-cancelled') return;
                 if (code === 'auth/popup-blocked') this.showToast('المتصفح منع نافذة Google، اسمح بالنوافذ المنبثقة وحاول مرة ثانية');
                 else if (code === 'auth/operation-not-allowed') this.showToast('الدخول بحساب Google ما انفعّل بعد من إعدادات Firebase');
                 else if (code === 'auth/unauthorized-domain') this.showToast('هذا الموقع غير مضاف لقائمة المواقع المسموحة بـ Firebase (Authorized domains)');
@@ -1426,35 +1323,25 @@
                 let handedOver = false;
                 try {
                     const cred = await this._googleCredential();
-                    handedOver = await this._googleAfter(cred);
-                } catch (error) {
-                    console.warn('Google sign-in failed:', error);
-                    this._googleErr(error);
-                    // the iPhone home-screen app, Google's window failed: offer Safari (only then)
-                    const c = (error && error.code) || '';
-                    if (this._iosStandalone() && !/cancelled-popup-request|user-cancelled|account-exists|operation-not-allowed|unauthorized-domain|isp\/quiet/.test(c)) this._googleOfferSafari();
-                } finally {
-                    this._googleBusy = false; this._googleBtns(false);
-                    if (!handedOver) this._authFlowInProgress = false;
-                }
-            },
-            // after Google said yes: a known account signs in, a new one fills its details. -> true when the details form took over
-            async _googleAfter(cred) {
-                {
                     const user = cred.user;
                     const { ref, get } = window.firebaseDbHelpers;
                     let known = false;
                     try { known = (await get(ref(window.firebaseDb, 'users/' + user.uid))).exists(); }
-                    catch (e) { await this._signOutHere(); this.showToast('تعذر قراءة الحساب (' + ((e && e.code) || 'خطأ') + ')'); this._authFlowInProgress = false; return false; }
-                    if (known) { await this._completeLogin(user, user.email || '', user.displayName || ''); this._authFlowInProgress = false; return false; }
+                    catch (e) { await this._signOutHere(); this.showToast('تعذر قراءة الحساب (' + ((e && e.code) || 'خطأ') + ')'); return; }
+                    if (known) { await this._completeLogin(user, user.email || '', user.displayName || ''); return; }
                     if (!(await this._deviceFreeForNewAccount())) {
                         await this._signOutHere();
                         if (!document.getElementById('banWall')) this._wall('lock', 'هذا الجهاز عليه حساب مسجّل', 'كل جهاز يفتح حساب واحد بس. سجّل دخول بحسابك القديم (بالإيميل وكلمة المرور)، أو تواصل مع الإدارة إذا تريد تغيّر الحساب.', 'تمام');
-                        this._authFlowInProgress = false;
-                        return false;
+                        return;
                     }
+                    handedOver = true;
                     this._googleProfileSheet(user);
-                    return true;
+                } catch (error) {
+                    console.warn('Google sign-in failed:', error);
+                    this._googleErr(error);
+                } finally {
+                    this._googleBusy = false; this._googleBtns(false);
+                    if (!handedOver) this._authFlowInProgress = false;
                 }
             },
             // a brand new Google account: the student's name and governorate, then the same record as any new account
@@ -6116,26 +6003,12 @@
             // dialog, so it gets a one-line hint (Share, then Add to Home Screen).
             initInstallBar() {
                 const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
-                if (standalone || this._wtn() || this._isNative()) return;
-                let later = 0, pop = {};
+                if (standalone || this._wtn()) return;
+                let later = 0;
                 try { later = Number(localStorage.getItem('isp_install_later')) || 0; } catch (e) {}
-                try { pop = JSON.parse(localStorage.getItem('isp_inst_pop2') || '{}') || {}; } catch (e) {}
-                const barOk = Date.now() - later >= 14 * 86400000;
-                // a new visitor (or 3 days after "بعدين", at most 3 times) gets the install popup with the steps for their phone (js/install.js)
-                const popDue = !pop.done && (pop.n || 0) < 3 && (!pop.at || Date.now() - pop.at > 3 * 86400000);
-                window.addEventListener('beforeinstallprompt', (e) => {
-                    e.preventDefault(); this._installEvt = e;
-                    if (!document.getElementById('installPop') && barOk && !popDue) this.showInstallBar(false);
-                });
+                if (Date.now() - later < 14 * 86400000) return;
+                window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this._installEvt = e; this.showInstallBar(false); });
                 window.addEventListener('appinstalled', () => { this.hideInstallBar(); this.showToast('تثبّت التطبيق على شاشتك'); });
-                if (popDue) {
-                    setTimeout(() => {
-                        if (document.hidden) return;
-                        this._need('install').then(() => this.installPop()).catch(() => {});
-                    }, 4000);
-                    return;
-                }
-                if (!barOk) return;
                 const ua = navigator.userAgent;
                 if (/iphone|ipad|ipod/i.test(ua) && /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua) && location.protocol === 'https:') {
                     setTimeout(() => this.showInstallBar(true), 8000);
