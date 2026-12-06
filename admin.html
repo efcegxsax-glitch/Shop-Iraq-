@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="9cfea884f7">
+    <meta name="admin-build" content="1c4ce4dcf5">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -3601,6 +3601,7 @@
         let bannedUsersData = {}, bannedDevicesData = {};
         const devsOf = (uid) => Object.keys(((usersData[uid] || {}).dev) || {});
         const userLine = (uid) => { const u = usersData[uid] || {}; return [u.fullName || 'طالب', u.email || '', u.studentNumber ? 'رقم ' + u.studentNumber : '', u.phone || ''].filter(Boolean); };
+        let deviceMultiData = {};   // phones freed to take more than one account (deviceMulti/{id})
         function renderBanSearch() {
             const box = el('banResults');
             if (!box) return;
@@ -3619,7 +3620,7 @@
                         <div class="text-slate-400 text-xs">${escapeHtml(rest.join(' · '))}${n ? ' · ' + n + (n === 1 ? ' جهاز' : ' أجهزة') : ''}</div>
                     </div>
                     ${banned ? `<button class="btn-sm" onclick="unbanUser(${jsArg(uid)})">رفع الحظر</button>` : `<button class="del" onclick="banUser(${jsArg(uid)})">احظر</button>`}
-                    ${n ? `<button class="btn-sm" onclick="freeDevices(${jsArg(uid)})" title="خلي جهازه يقبل حساب ثاني">فك ربط الجهاز</button>` : ''}
+                    ${n ? (devsOf(uid).some((d) => deviceMultiData[d]) ? `<button class="btn-sm" onclick="lockDevices(${jsArg(uid)})" title="جهازه رجع يقبل حساب واحد بس">رجّع ربط الجهاز</button>` : `<button class="btn-sm" onclick="freeDevices(${jsArg(uid)})" title="خلي جهازه يقبل أكثر من حساب">فك ربط الجهاز</button>`) : ''}
                 </div>`;
             }).join('');
         }
@@ -3639,11 +3640,18 @@
             try { await update(ref(db), upd); toast('تم رفع الحظر'); } catch (e) { console.warn(e); toast('فشل رفع الحظر', false); }
         };
         // the phone can then take a different account (a shared family phone, a new account)
+        // freed for good (deviceMulti): the app no longer ties the phone to one account, until "رجّع ربط الجهاز"
+        onValue(ref(db, 'deviceMulti'), (snap) => { deviceMultiData = snap.val() || {}; if (typeof renderBanSearch === 'function') renderBanSearch(); }, () => {});
         window.freeDevices = async (uid) => {
-            if (!(await ask({ icon: 'smartphone', title: 'تفك ربط أجهزته؟', text: 'جهازه يصير يقبل حساب ثاني.', ok: 'فك الربط' }))) return;
+            if (!(await ask({ icon: 'smartphone', title: 'تفك ربط أجهزته؟', text: 'جهازه يصير يقبل أكثر من حساب (يسجّل ويسوي حسابات ثانية)، لحد ما ترجّع الربط.', ok: 'فك الربط' }))) return;
             const upd = {};
-            devsOf(uid).forEach((d) => { upd['deviceOwners/' + d] = null; });
-            try { await update(ref(db), upd); toast('انفك ربط الجهاز'); } catch (e) { console.warn(e); toast('فشل', false); }
+            devsOf(uid).forEach((d) => { if (/^[a-z0-9]{16,40}$/.test(d)) { upd['deviceOwners/' + d] = null; upd['deviceMulti/' + d] = true; } });
+            try { await update(ref(db), upd); toast('انفك ربط الجهاز، يقبل أكثر من حساب هسه'); } catch (e) { console.warn(e); toast('فشل، تأكد إن القواعد الجديدة منشورة', false); }
+        };
+        window.lockDevices = async (uid) => {
+            const upd = {};
+            devsOf(uid).forEach((d) => { if (/^[a-z0-9]{16,40}$/.test(d)) upd['deviceMulti/' + d] = null; });
+            try { await update(ref(db), upd); toast('رجع الجهاز يقبل حساب واحد'); } catch (e) { console.warn(e); toast('فشل', false); }
         };
         // ---------- Reports from students ----------
         let reportsData = {}, rpMode = 'open';

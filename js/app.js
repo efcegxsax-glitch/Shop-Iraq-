@@ -3116,10 +3116,11 @@
                 try {
                     const { ref, get } = window.firebaseDbHelpers;
                     const id = this._devId();
-                    const [ban, owner] = await Promise.all([get(ref(window.firebaseDb, 'bannedDevices/' + id)), get(ref(window.firebaseDb, 'deviceOwners/' + id))]);
+                    const [ban, owner, multi] = await Promise.all([get(ref(window.firebaseDb, 'bannedDevices/' + id)), get(ref(window.firebaseDb, 'deviceOwners/' + id)), get(ref(window.firebaseDb, 'deviceMulti/' + id))]);
                     if (ban.exists()) { this._banScreen((ban.val() || {}).reason || ''); return false; }
                     const cfg = this.siteConfig || {};
-                    if (owner.exists() && !(cfg.features && cfg.features.oneAccount === false)) {
+                    // a phone the panel freed (deviceMulti) takes any number of accounts
+                    if (owner.exists() && !multi.exists() && !(cfg.features && cfg.features.oneAccount === false)) {
                         this.showToast('هذا الجهاز بيه حساب مسجل من قبل. سجّل دخول بحسابك');
                         this.setAuthMode && this.setAuthMode('login');
                         return false;
@@ -3137,8 +3138,8 @@
                 const { ref, get, set, onValue, serverTimestamp } = window.firebaseDbHelpers;
                 const db = window.firebaseDb, id = this._devId();
                 try {
-                    const [ban, dban, owner] = await Promise.all([
-                        get(ref(db, 'bannedUsers/' + uid)), get(ref(db, 'bannedDevices/' + id)), get(ref(db, 'deviceOwners/' + id)),
+                    const [ban, dban, owner, multi] = await Promise.all([
+                        get(ref(db, 'bannedUsers/' + uid)), get(ref(db, 'bannedDevices/' + id)), get(ref(db, 'deviceOwners/' + id)), get(ref(db, 'deviceMulti/' + id)),
                     ]);
                     if (ban.exists() || dban.exists()) {
                         const reason = ((ban.exists() ? ban.val() : dban.val()) || {}).reason || '';
@@ -3147,13 +3148,14 @@
                         return false;
                     }
                     const cfg = this.siteConfig || {};
-                    const one = !(cfg.features && cfg.features.oneAccount === false);
+                    // freed by the panel (deviceMulti): any account may use this phone, and none claims it again
+                    const one = !(cfg.features && cfg.features.oneAccount === false) && !multi.exists();
                     if (one && owner.exists() && owner.val() !== uid) {
                         this._signOutHere();
                         this._wall('lock', 'هذا الجهاز مربوط بحساب ثاني', 'كل جهاز يشتغل بيه حساب واحد بس. سجّل دخول بحسابك الأصلي، وإذا تحتاج تغيره تواصل ويا إدارة المنصة.', 'سجّل دخول بحسابي');
                         return false;
                     }
-                    if (!owner.exists()) await set(ref(db, 'deviceOwners/' + id), uid).catch(() => {});
+                    if (!owner.exists() && !multi.exists()) await set(ref(db, 'deviceOwners/' + id), uid).catch(() => {});
                     set(ref(db, 'users/' + uid + '/dev/' + id), serverTimestamp()).catch(() => {});
                 } catch (e) {
                     console.warn('Account check failed:', e);

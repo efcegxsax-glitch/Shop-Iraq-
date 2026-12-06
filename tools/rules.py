@@ -382,6 +382,8 @@ rules = {
         },
     },
     # one account per phone: the first account signed in on a phone owns it (the panel can free it)
+    # phones the panel freed to take more than one account (فك ربط الجهاز): deviceMulti/{id} = true
+    "deviceMulti": {"$d": {".read": True, ".write": ADMIN, ".validate": "$d.matches(/^[a-z0-9]{16,40}$/) && newData.val() === true"}},
     "deviceOwners": {
         "$d": {
             ".read": True,
