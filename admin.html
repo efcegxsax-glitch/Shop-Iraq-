@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="340366131e">
+    <meta name="admin-build" content="430fa74623">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -1934,6 +1934,12 @@
                     <div class="card-head">
                         <div class="ic"><i data-lucide="users"></i></div>
                         <div><h3>المبادرات وطلباتها</h3><p id="iniCount"></p></div>
+                    </div>
+                    <div class="field">
+                        <label>رسالة تطلع للطالب بعد ما يطلب</label>
+                        <textarea id="ini_note" maxlength="300" rows="2" placeholder="بسبب كثرة الطلبات على الأشياء المجانية، شي طبيعي يتأخر طلبك كم يوم. راح نوصله إلك إن شاء الله."></textarea>
+                        <button class="btn-sm" id="ini_note_save" style="margin-top:6px;padding:8px 14px;">حفظ الرسالة</button>
+                        <small style="display:block;margin-top:4px;opacity:.7;">فارغة = تطلع الرسالة الافتراضية المكتوبة بالخانة</small>
                     </div>
                     <div id="iniList"></div>
                 </div>
@@ -5917,6 +5923,10 @@
                 try { let m = 1100, q = 0.84, pic = await shrinkPic(f, m, q); while (pic.length > 390000 && m > 400) { m -= 200; q -= 0.05; pic = await shrinkPic(f, m, q); } iniImg = pic; showIniPic(iniImg); } catch (e) { toast('ما كدرت أقرا الصورة', false); }
             });
             el('ini_save').addEventListener('click', saveInit);
+            onValue(ref(db, 'shop/initNote'), (snap) => { if (document.activeElement !== el('ini_note')) el('ini_note').value = snap.val() || ''; }, () => {});
+            el('ini_note_save').addEventListener('click', async () => {
+                try { await set(ref(db, 'shop/initNote'), el('ini_note').value.trim().slice(0, 300) || null); toast('انحفظت الرسالة'); } catch (e) { toast('فشل الحفظ، تأكد إن القواعد الجديدة منشورة', false); }
+            });
             el('ini_cancel').addEventListener('click', resetIniForm);
         }
         function showIniPic(src) {
@@ -5971,7 +5981,9 @@
             } catch (e) { toast('فشل الحفظ، تأكد إن القواعد منشورة', false); }
             el('ini_save').disabled = false;
         }
-        const INI_ST = { new: ['جديد', '#F59E0B'], sent: ['بالطريق', '#8B5CF6'], done: ['وصل', '#16A34A'], cancel: ['ملغي', '#DC2626'] };
+        // the request's status: label in the panel, colour, and what the student's notification says
+        const INI_ST = { new: ['جديد', '#F59E0B', 'وصلنا طلبك'], processing: ['جار المعالجة', '#0EA5E9', 'طلبك قيد المعالجة'], approved: ['تمت الموافقة', '#0D9488', 'تمت الموافقة على طلبك'],
+            sent: ['بالطريق', '#8B5CF6', 'طلبك بالطريق إلك'], done: ['وصل', '#16A34A', 'وصلك الطلب، بالعافية'], rejected: ['مرفوض', '#DC2626', 'انرفض طلبك'], cancel: ['ملغي', '#64748B', 'انلغى طلبك'] };
         const iniPh = (p) => { const d = String(p || ''); return [d.slice(0, 4), d.slice(4, 7), d.slice(7)].filter(Boolean).join(' '); };
         function renderInits() {
             const box = el('iniList');
@@ -5999,12 +6011,14 @@
                             <div style="display:flex;gap:8px;align-items:center;"><b style="flex:1;min-width:0;">${escapeHtml(p.n || 'طالب')}${tgMembers[p.u] ? ` <a href="https://t.me/${escapeHtml(tgMembers[p.u].u || '')}" target="_blank" rel="noopener" dir="ltr" style="font-size:12px;color:#229ED9;font-weight:800;${tgMembers[p.u].u ? '' : 'pointer-events:none;'}">${tgMembers[p.u].u ? '@' + escapeHtml(tgMembers[p.u].u) : 'تلكرام'} ${tgMembers[p.u].ok ? '✓' : '✗'}</a>` : ''}</b><small style="color:${st[1]};font-weight:800;">${st[0]}</small></div>
                             <div style="margin-top:4px;">${escapeHtml(p.gov || '')} · ${escapeHtml(p.dist || '')}</div>
                             <div style="opacity:.8;">أقرب نقطة: ${escapeHtml(p.near || '')}</div>
+                            ${p.msg ? `<div style="margin-top:4px;font-weight:700;color:${st[1]};">ملاحظتك له: ${escapeHtml(p.msg)}</div>` : ''}
                             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
                                 <a href="tel:${escapeHtml(p.phone || '')}" dir="ltr" style="font-weight:900;color:#38BDF8;text-decoration:none;letter-spacing:.5px;">${escapeHtml(iniPh(p.phone))}</a>
                                 <a href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener" style="font-weight:800;color:#16A34A;">واتساب</a>
                                 <small style="opacity:.6;" dir="ltr">${p.at ? new Date(Number(p.at)).toLocaleString('en-GB') : ''}</small>
                             </div>
-                            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${Object.keys(INI_ST).filter((k) => k !== p.st).map((k) => `<button class="btn-sm" onclick="setIniReq(${jsArg(x.id)}, ${jsArg(p.u)}, '${k}')">${INI_ST[k][0]}</button>`).join('')}
+                            <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${Object.keys(INI_ST).filter((k) => k !== p.st).map((k) => `<button class="btn-sm" style="border-inline-start:3px solid ${INI_ST[k][1]};" onclick="setIniReq(${jsArg(x.id)}, ${jsArg(p.u)}, '${k}')">${INI_ST[k][0]}</button>`).join('')}
+                                <button class="btn-sm" onclick="setIniNote(${jsArg(x.id)}, ${jsArg(p.u)})">${p.msg ? 'عدّل الملاحظة' : 'ملاحظة للطالب'}</button>
                                 ${tgCfg.on || tgMembers[p.u] ? `<button class="btn-sm" onclick="iniTgRecheck(${jsArg(p.u)}, this)">تحقق من اشتراكه</button>` : ''}
                                 <button class="del" style="margin-inline-start:0;padding:4px 10px;" onclick="removeIniPerson(${jsArg(x.id)}, ${jsArg(p.u)})">حذف</button></div>
                         </div>`;
@@ -6030,7 +6044,7 @@
             if (btn && btn.isConnected) btn.disabled = false;
         };
         window.iniTgRecheckAll = async (id, btn) => {
-            const list = Object.keys(iniReqs[id] || {}).filter((u) => ['new', 'sent'].includes((iniReqs[id][u] || {}).st));
+            const list = Object.keys(iniReqs[id] || {}).filter((u) => ['new', 'processing', 'approved', 'sent'].includes((iniReqs[id][u] || {}).st));
             if (!list.length) { toast('ماكو طلبات جديدة أو بالطريق', false); return; }
             if (btn) { btn.disabled = true; btn.textContent = 'جاري التحقق... 0/' + list.length; }
             let left = 0, n = 0;
@@ -6042,8 +6056,28 @@
             if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'تحقق من اشتراك الكل'; }
             toast(left ? left + ' طالب طلعوا من القناة (عليهم ✗)' : 'كلهم بعدهم مشتركين ✓', !left);
         };
+        // a new status: saved, then the student gets a notification on the phone; refusing asks for a reason (optional)
         window.setIniReq = async (id, uid, st) => {
-            try { await set(ref(db, 'shopInitReq/' + id + '/' + uid + '/st'), st); toast('انحفظ: ' + INI_ST[st][0]); } catch (e) { toast('فشل الحفظ', false); }
+            const x = inits.find((y) => y.id === id), cur = ((iniReqs[id] || {})[uid]) || {};
+            let msg;
+            if (st === 'rejected') {
+                msg = await ask({ icon: 'circle-x', tone: 'warn', title: 'ترفض الطلب؟', text: 'تكدر تكتب السبب، يطلع للطالب (اختياري)', input: cur.msg || '', ok: 'ارفض' });
+                if (msg === null || msg === false) return;
+            }
+            const upd = { st };
+            if (typeof msg === 'string') upd.msg = msg.trim().slice(0, 200) || null;
+            else if (cur.st === 'rejected') upd.msg = null;      // the refusal reason goes with the refusal
+            try { await update(ref(db, 'shopInitReq/' + id + '/' + uid), upd); }
+            catch (e) { toast('فشل الحفظ، تأكد إن القواعد الجديدة منشورة', false); return; }
+            const note = typeof msg === 'string' && msg.trim() ? ' (' + msg.trim().slice(0, 80) + ')' : '';
+            const pr = await pushPhones(INI_ST[st][2], (x ? x.t + ': ' : '') + INI_ST[st][0] + note, [], '', { uids: [uid] });
+            toast('انحفظ: ' + INI_ST[st][0] + (pr.ok && pr.n ? ' ووصل إشعار للطالب' : ''));
+        };
+        window.setIniNote = async (id, uid) => {
+            const cur = ((iniReqs[id] || {})[uid]) || {};
+            const v = await ask({ icon: 'message-square', tone: 'primary', title: 'ملاحظة للطالب', text: 'تطلع تحت حالة طلبه (فارغة = تنشال)', input: cur.msg || '', ok: 'حفظ' });
+            if (v === null || v === false) return;
+            try { await set(ref(db, 'shopInitReq/' + id + '/' + uid + '/msg'), String(v).trim().slice(0, 200) || null); toast('انحفظت الملاحظة'); } catch (e) { toast('فشل الحفظ', false); }
         };
         window.toggleIniPeople = (id) => { iniOpen = iniOpen === id ? '' : id; renderInits(); };
         window.toggleInit = async (id) => {

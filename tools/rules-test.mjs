@@ -758,6 +758,12 @@ await no('remove the count mark but keep the request', (async () => { await ask(
 await ok('admin reads all requests', get(ref(db('adm'), 'shopInitReq')));
 await ok('admin marks it sent', set(ref(db('adm'), 'shopInitReq/i1/j1/st'), 'sent'));
 await no('unknown status', set(ref(db('adm'), 'shopInitReq/i1/j1/st'), 'lost'));
+await ok('admin: processing / approved / rejected', update(ref(db('adm'), 'shopInitReq/i1/j1'), { st: 'processing' }).then(() => update(ref(db('adm'), 'shopInitReq/i1/j1'), { st: 'approved' })).then(() => update(ref(db('adm'), 'shopInitReq/i1/j1'), { st: 'rejected', msg: 'خلصت الكمية' })));
+await no('admin note too long', set(ref(db('adm'), 'shopInitReq/i1/j1/msg'), 'x'.repeat(201)));
+await no('student writes a note', set(ref(db('j1'), 'shopInitReq/i1/j1/msg'), 'x'));
+await ok('admin sets the after-request message', set(ref(db('adm'), 'shop/initNote'), 'بسبب كثرة الطلبات طبيعي يتأخر طلبك كم يوم'));
+await no('student sets it', set(ref(db('j1'), 'shop/initNote'), 'x'));
+await ok('admin: back to sent', update(ref(db('adm'), 'shopInitReq/i1/j1'), { st: 'sent', msg: null }));
 await no('student takes back a sent request', update(ref(db('j1')), { 'shopInitReq/i1/j1': null, 'shopInitJoin/i1/j1': null }));
 // the Telegram channel check
 await ok('admin turns the channel check on', set(ref(db('adm'), 'shop/initTg'), { on: true, ch: 'akadmy6', bot: 'Six999t_Bot' }));
