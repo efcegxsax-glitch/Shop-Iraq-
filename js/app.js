@@ -694,6 +694,13 @@
                 if (this._updShown) return;
                 this._updShown = true;
                 const busy = () => !!(this._cl || this._focus || this._forest || this._gwar || this._garden || this._duelOn || this._flightOn);
+                // found in the first seconds after opening, before the student touched anything: switch now, so the
+                // newest version is the one they see on this opening (not only on the next)
+                if (performance.now() < 10000 && !this._touchedOnce && !busy()) {
+                    let n = 0;
+                    try { n = Number(sessionStorage.getItem('isp_upd_now')) || 0; sessionStorage.setItem('isp_upd_now', String(n + 1)); } catch (e) { n = 9; }
+                    if (n < 2) { location.reload(); return; }
+                }
                 document.addEventListener('visibilitychange', () => {
                     if (document.hidden && this.currentView === 'homeView' && !busy()) location.reload();
                 });
@@ -846,6 +853,7 @@
                 this._clockSync();
                 this.initGolden();
                 setTimeout(() => this.pingDevice(), 3000);
+                window.addEventListener('pointerdown', () => { this._touchedOnce = true; }, { once: true, passive: true });
                 this.initInstallBar();
                 setTimeout(() => { if ('Notification' in window && Notification.permission === 'granted') this.initPushNotifications(); this.syncNativePush(); }, 4000);
                 setTimeout(() => this._skewCheck(), 6000);
