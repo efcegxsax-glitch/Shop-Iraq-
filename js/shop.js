@@ -17,7 +17,9 @@
     const IG_URL = 'https://www.instagram.com/x.hxw/', TG_GROUP = 'https://t.me/+KwrFFCt8Hts3ZTgy';
     const IG_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>';
     const TG_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.6 18.7 19.7c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5L18 6.5c.4-.4-.1-.6-.6-.2L6.2 13.4 1.4 11.9c-1-.3-1.1-1 .2-1.5L20.5 3.1c.9-.3 1.6.2 1.4 1.5Z"/></svg>';
-    const contactBtns = () => `<div class="ini-contact"><a class="ini-cbtn ig" href="${IG_URL}" target="_blank" rel="noopener noreferrer">${IG_SVG}<span><b>تواصل معي انستكرام</b><small dir="ltr">@x.hxw</small></span></a>
+    const contactBtns = (sm) => sm
+        ? `<div class="ini-contact sm"><a class="ini-cbtn ig" href="${IG_URL}" target="_blank" rel="noopener noreferrer">${IG_SVG}<b>انستكرام</b></a><a class="ini-cbtn tg" href="${TG_GROUP}" target="_blank" rel="noopener noreferrer">${TG_SVG}<b>تلكرام</b></a></div>`
+        : `<div class="ini-contact"><a class="ini-cbtn ig" href="${IG_URL}" target="_blank" rel="noopener noreferrer">${IG_SVG}<span><b>تواصل معي انستكرام</b><small dir="ltr">@x.hxw</small></span></a>
         <a class="ini-cbtn tg" href="${TG_GROUP}" target="_blank" rel="noopener noreferrer">${TG_SVG}<span><b>تواصل تلكرام</b><small>مجموعتنا على التلكرام</small></span></a></div>`;
     const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
     const PHONE = /^(\+?964|0)?7[0-9]{9}$/;
@@ -478,7 +480,7 @@
                 return;
             }
             const live = s.inits.filter((x) => !this._iniOver(x)), done = s.inits.filter((x) => this._iniOver(x));
-            body.innerHTML = this._iniMineBox() + this._iniLiveBox() + `<div class="ini-list">${live.map((x) => this._iniCard(x)).join('')}</div>` +
+            body.innerHTML = this._iniLiveBox() + this._iniHowBox() + this._iniMineBox() + `<div class="ini-list">${live.map((x) => this._iniCard(x)).join('')}</div>` +
                 (done.length ? `<div class="sh-sec-h ini-done-h"><b>مبادرات خلصت</b></div><div class="ini-list">${done.map((x) => this._iniCard(x)).join('')}</div>` : '');
             lucide.createIcons();
             this._iniLiveTick();
@@ -511,11 +513,16 @@
             const n = this._iniNums(), feed = this._iniFeed();
             if (!n.asked && !n.done) return '';
             const cell = (v, l, ic, cls) => `<div class="ilv-c ${cls}"><i data-lucide="${ic}"></i><b data-to="${v}">${fmt(v)}</b><small>${l}</small></div>`;
-            return `<section class="ilv"><div class="ilv-h"><b><i data-lucide="shield-check"></i>الأرقام الحقيقية</b><span class="ilv-live"><i></i>مباشر</span></div>
-                <div class="ilv-g">${cell(n.asked, 'طلب لحد هسه', 'users', 'a')}${cell(n.done, 'وصل لأصحابه', 'package-check', 'b')}${cell(n.prog, 'بالطريق وقيد التجهيز', 'truck', 'c')}</div>
-                ${this.isLoggedIn ? `<div class="ilv-row"><span><i data-lucide="zap"></i>آخر ساعة: <b>${fmt(n.hour)}</b> طلب</span><span><i data-lucide="calendar-days"></i>اليوم: <b>${fmt(n.today)}</b> طلب</span></div>` : ''}
+            return `<section class="ilv"><div class="ilv-h"><b><i data-lucide="shield-check"></i>الأرقام الحقيقية</b>${this.isLoggedIn ? `<small class="ilv-today">اليوم <b>${fmt(n.today)}</b> · آخر ساعة <b>${fmt(n.hour)}</b></small>` : ''}<span class="ilv-live"><i></i>مباشر</span></div>
+                <div class="ilv-g">${cell(n.asked, 'طلب', 'users', 'a')}${cell(n.done, 'وصل لأصحابه', 'package-check', 'b')}${cell(n.prog, 'بالطريق والتجهيز', 'truck', 'c')}</div>
                 ${feed.length ? `<div class="ilv-feed" id="ilvFeed">${feed.map((f, i) => `<div class="ilv-f${i ? '' : ' on'}" data-at="${f.at}"><i data-lucide="sparkles"></i><span>طالب ${f.g ? 'من <b>' + esc(f.g) + '</b>' : ''} طلب ${esc(f.t)}</span><small>${this._iniAgo(f.at)}</small></div>`).join('')}</div>` : ''}
             </section>`;
+        },
+        // why a request can take some days: folded into one line, opens on a tap (the admin's message is added to it)
+        _iniHowBox() {
+            const note = String((this._sh && this._sh.note) || '').trim();
+            return `<details class="ini-how"><summary><i data-lucide="info"></i><span>ليش ممكن يتأخر طلبك؟</span><i data-lucide="chevron-down" class="cv"></i></summary>
+                <div><p>كل يوم يطلّع فريقنا الطلبات حسب قدرته: مرات 50 طلب، مرات 60، ومرات 100. الطلبات تمشي بالدور حسب وكت الطلب، فطبيعي ياخذ طلبك كم يوم حتى يوصل.</p>${note ? `<p class="n">${esc(note)}</p>` : ''}</div></details>`;
         },
         // numbers count up once, the live list turns every 3 s and its times stay fresh
         _iniLiveTick() {
@@ -551,8 +558,7 @@
                     return `<button class="ini-mine-row" onclick="app.iniShow(${jsArg(x.id)})">${pic ? `<img src="${esc(pic)}" alt="">` : '<span class="ph"><i data-lucide="gift"></i></span>'}
                         <span class="tx"><b dir="auto">${esc(x.t)}</b><em class="${st[2]}"><i data-lucide="${st[1]}"></i>${st[0]}</em>${r && r.msg ? `<small class="ini-adm">${esc(r.msg)}</small>` : ''}${r && r.gov ? `<small>${esc(r.gov)} · ${esc(r.dist || '')}</small>` : ''}</span><i data-lucide="chevron-left" class="go"></i></button>`;
                 }).join('')}
-                ${mine.some((x) => !/^(done|rejected|cancel)$/.test(((s.req || {})[x.id] || {}).st || '')) ? this._iniNoteBox(null) : ''}
-                <p class="ini-mine-q">إذا عندك استفسار عن طلبك تواصل ويانا:</p>${contactBtns()}</section>`;
+                <div class="ini-mine-c"><small>عندك استفسار؟</small>${contactBtns(true)}</div></section>`;
         },
 
         _iniCard(x) {
