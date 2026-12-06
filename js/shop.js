@@ -61,7 +61,7 @@
                 this._shTabs();
                 if (this.currentView === 'storeView' && s.tab === 'ini') this._shRender();
             }, () => { s.nl = true; this._shRender(); });
-            s.off = () => { offC(); offI(); offR(); offN(); if (s.offJ) s.offJ(); };
+            s.off = () => { offC(); offI(); offR(); offN(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
         },
 
         _shRender() {
@@ -378,7 +378,7 @@
             if (!a || !b) return;
             a.classList.toggle('on', ini); b.classList.toggle('on', !ini);
             a.setAttribute('aria-selected', String(ini)); b.setAttribute('aria-selected', String(!ini));
-            const open = (s.inits || []).filter((x) => !this._iniOver(x)).length, n = document.getElementById('shIniN');
+            const open = (s.inits || []).filter((x) => !this._iniOver(x) && (!this.isLoggedIn || this._iniLeft(x) > 0)).length, n = document.getElementById('shIniN');
             if (n) { n.textContent = open; n.classList.toggle('hidden', !open); }
             document.querySelector('#storeView .sh-search')?.classList.toggle('hidden', ini);
             if (ini) document.getElementById('shCats')?.classList.add('hidden');
@@ -394,6 +394,7 @@
             const { ref, onValue } = window.firebaseDbHelpers;
             s.offJ = onValue(ref(window.firebaseDb, 'shopInitJoin'), (snap) => {
                 s.joins = snap.val() || {};
+                this._iniReqWatch();
                 if (this.currentView === 'storeView' && s.tab === 'ini') this._iniRender();
                 if (s.open && s.open.startsWith('ini:')) this._iniSheetFoot(s.open.slice(4));
             }, () => { s.offJ = null; });
@@ -408,14 +409,35 @@
             return days <= 1 ? 'آخر يوم' : 'باقي ' + days + ' يوم';
         },
 
+        // free things: how many are left (goal = how many the admin gives away), and my own request
+        _iniLeft(x) { const g = Number(x.goal) || 0; return g ? Math.max(0, g - this._iniCount(x.id)) : Infinity; },
+        _iniReqWatch() {
+            const s = this._sh;
+            if (!window.firebaseDb || !this.authUid) return;
+            const { ref, onValue } = window.firebaseDbHelpers;
+            s.reqOff = s.reqOff || {}; s.req = s.req || {};
+            Object.keys(s.joins || {}).forEach((id) => {
+                if (!this._iniMine(id) || s.reqOff[id]) return;
+                s.reqOff[id] = onValue(ref(window.firebaseDb, 'shopInitReq/' + id + '/' + this.authUid), (snap) => {
+                    s.req[id] = snap.val();
+                    if (this.currentView === 'storeView' && s.tab === 'ini') this._iniRender();
+                    if (s.open === 'ini:' + id) this._iniSheetFoot(id);
+                }, () => {});
+            });
+        },
+        _iniStatus(id) {
+            const r = (this._sh.req || {})[id], st = r && r.st;
+            return ({ new: ['وصلنا طلبك، نجهزه إلك', 'clock', ''], sent: ['طلبك بالطريق إلك', 'truck', 'go'], done: ['وصلك الطلب، بالعافية', 'circle-check', 'ok'], cancel: ['انلغى طلبك', 'circle-x', 'no'] })[st || 'new'];
+        },
+
         _iniRender() {
             const s = this._sh, body = document.getElementById('shBody');
             if (!body) return;
             const sub = document.getElementById('shSub');
             if (!s.nl) { if (sub) sub.textContent = ''; body.innerHTML = '<div class="ini-load"><i></i><i></i></div>'; return; }
-            if (sub) sub.textContent = s.inits.length ? s.inits.length + ' مبادرة' : '';
+            if (sub) sub.textContent = s.inits.length ? 'أشياء مجانية توصلك لباب البيت' : '';
             if (!s.inits.length) {
-                body.innerHTML = `<div class="sh-empty"><span class="ini-ic"><i data-lucide="hand-heart"></i></span><b>ماكو مبادرات هسه</b><p>أول ما تنزل مبادرة جديدة راح تشوفها هنا وتكدر تشارك بيها.</p></div>`;
+                body.innerHTML = `<div class="sh-empty"><span class="ini-ic"><i data-lucide="gift"></i></span><b>ماكو مبادرات هسه</b><p>أول ما ننزل شي مجاني راح تشوفه هنا وتكدر تطلبه.</p></div>`;
                 lucide.createIcons();
                 return;
             }
@@ -426,82 +448,166 @@
         },
 
         _iniCard(x) {
-            const n = this._iniCount(x.id), mine = this._iniMine(x.id), over = this._iniOver(x), when = this._iniWhen(x), goal = Number(x.goal) || 0;
-            const pic = imgSrc(x.img);
+            const mine = this._iniMine(x.id), over = this._iniOver(x), when = this._iniWhen(x), left = this._iniLeft(x), pic = imgSrc(x.img);
+            const st = mine ? this._iniStatus(x.id) : null, out = !mine && left <= 0;
             return `<article class="ini-card${over ? ' over' : ''}" role="button" tabindex="0" onclick="app.iniShow(${jsArg(x.id)})">
-                ${pic ? `<span class="ini-img"><img src="${esc(pic)}" alt="" loading="lazy" decoding="async"></span>` : `<span class="ini-img none"><i data-lucide="hand-heart"></i></span>`}
+                <span class="ini-img${pic ? '' : ' none'}">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy" decoding="async">` : '<i data-lucide="gift"></i>'}
+                    <span class="ini-free"><b>مجاني</b><small><i data-lucide="truck"></i>توصيل مجاني</small></span></span>
                 <div class="ini-b">
                     <b dir="auto">${esc(x.t)}</b>
                     ${x.d ? `<p dir="auto">${esc(x.d)}</p>` : ''}
-                    <div class="ini-meta">${x.place ? `<span><i data-lucide="map-pin"></i>${esc(x.place)}</span>` : ''}${when ? `<span class="${over ? 'end' : ''}"><i data-lucide="clock"></i>${when}</span>` : ''}${this.isLoggedIn ? `<span><i data-lucide="users"></i>${n} مشارك${goal ? ' من ' + fmt(goal) : ''}</span>` : goal ? `<span><i data-lucide="target"></i>الهدف ${fmt(goal)} مشارك</span>` : ''}</div>
-                    ${goal && this.isLoggedIn ? `<span class="ini-bar"><i style="width:${Math.min(100, Math.round(n / goal * 100))}%"></i></span>` : ''}
-                    ${over ? '' : `<button class="ini-join${mine ? ' in' : ''}" onclick="event.stopPropagation(); app.iniJoin(${jsArg(x.id)}, this)"><i data-lucide="${mine ? 'check' : 'hand'}"></i>${mine ? 'إنت مشارك' : 'أشارك'}</button>`}
+                    <div class="ini-meta">${x.place ? `<span><i data-lucide="map-pin"></i>${esc(x.place)}</span>` : ''}${when ? `<span class="${over ? 'end' : ''}"><i data-lucide="clock"></i>${when}</span>` : ''}${this.isLoggedIn && left !== Infinity ? `<span class="${left <= 5 ? 'end' : ''}"><i data-lucide="package"></i>${left ? 'باقي ' + fmt(left) : 'خلصت الكمية'}</span>` : ''}</div>
+                    ${over ? '' : mine ? `<span class="ini-st ${st[2]}"><i data-lucide="${st[1]}"></i>${st[0]}</span>`
+                        : `<button class="ini-join" ${out ? 'disabled' : ''} onclick="event.stopPropagation(); app.iniForm(${jsArg(x.id)})"><i data-lucide="${out ? 'package-x' : 'gift'}"></i>${out ? 'خلصت الكمية' : 'اطلبه مجاناً'}</button>`}
                 </div>
             </article>`;
         },
 
-        iniShow(id) {
-            const s = this._sh, x = s.inits.find((y) => y.id === id);
-            if (!x) return;
+        _iniSheet(id, inner) {
             this.shClose();
-            const pic = imgSrc(x.img), when = this._iniWhen(x);
             const el = document.createElement('div');
             el.id = 'shSheet'; el.className = 'sh-sheet';
-            el.innerHTML = `<div class="sh-panel" role="dialog" aria-label="${esc(x.t)}">
-                <button class="sh-x" onclick="app.shClose()" aria-label="سد"><i data-lucide="x"></i></button>
-                ${pic ? `<div class="sh-hero"><img src="${esc(pic)}" alt=""></div>` : '<div class="ini-hero-none"><i data-lucide="hand-heart"></i></div>'}
+            el.innerHTML = `<div class="sh-panel" role="dialog">${inner}</div>`;
+            el.addEventListener('click', (e) => { if (e.target === el && !this._iniBusy) this.shClose(); });
+            document.body.appendChild(el);
+            document.body.classList.add('sh-open');
+            this._sh.open = 'ini:' + id;
+            lucide.createIcons();
+            requestAnimationFrame(() => el.classList.add('in'));
+            return el;
+        },
+
+        iniShow(id) {
+            const x = this._sh.inits.find((y) => y.id === id);
+            if (!x) return;
+            const pic = imgSrc(x.img), when = this._iniWhen(x);
+            this._iniSheet(id, `<button class="sh-x" onclick="app.shClose()" aria-label="سد"><i data-lucide="x"></i></button>
+                ${pic ? `<div class="sh-hero"><img src="${esc(pic)}" alt=""></div>` : '<div class="ini-hero-none"><i data-lucide="gift"></i></div>'}
                 <div class="sh-d">
-                    <small class="sh-cat">مبادرة</small>
+                    <div class="ini-tags"><span class="ini-tag g"><i data-lucide="gift"></i>مجاني</span><span class="ini-tag"><i data-lucide="truck"></i>توصيل مجاني</span></div>
                     <h2 dir="auto">${esc(x.t)}</h2>
                     <div class="ini-meta big">${x.place ? `<span><i data-lucide="map-pin"></i>${esc(x.place)}</span>` : ''}${Number(x.end) > 0 ? `<span><i data-lucide="calendar"></i>${new Date(Number(x.end)).toLocaleDateString('ar-IQ')}${when ? ' · ' + when : ''}</span>` : ''}</div>
                     ${x.d ? `<p dir="auto">${esc(x.d)}</p>` : ''}
                     <div id="iniFoot"></div>
-                </div>
-            </div>`;
-            el.addEventListener('click', (e) => { if (e.target === el) this.shClose(); });
-            document.body.appendChild(el);
-            document.body.classList.add('sh-open');
-            s.open = 'ini:' + id;
+                </div>`);
             this._iniSheetFoot(id);
-            requestAnimationFrame(() => el.classList.add('in'));
         },
         _iniSheetFoot(id) {
             const s = this._sh, x = s.inits.find((y) => y.id === id), box = document.getElementById('iniFoot');
             if (!x || !box) return;
-            const n = this._iniCount(id), mine = this._iniMine(id), over = this._iniOver(x), goal = Number(x.goal) || 0, link = https(x.link);
-            box.innerHTML = (this.isLoggedIn ? `<div class="ini-count"><b>${fmt(n)}</b><span>${goal ? 'مشارك من أصل ' + fmt(goal) : 'مشارك لحد هسه'}</span></div>
-                ${goal ? `<span class="ini-bar"><i style="width:${Math.min(100, Math.round(n / goal * 100))}%"></i></span>` : ''}` : '') + `
-                ${over ? '<p class="ini-note">هذي المبادرة خلصت. شكراً لكل اللي شاركوا.</p>'
-                    : `<button class="sh-buy${mine ? ' ghost' : ''}" onclick="app.iniJoin(${jsArg(id)}, this)"><i data-lucide="${mine ? 'check' : 'hand'}"></i>${mine ? 'إنت مشارك (اضغط حتى تنسحب)' : 'أشارك بالمبادرة'}</button>`}
-                ${link && mine ? `<a class="sh-buy ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer"><i data-lucide="message-circle"></i>تواصل ويه أصحاب المبادرة</a>` : ''}
-                ${link && !mine && !over ? '<p class="ini-note">بعد ما تشارك يطلعلك رابط التواصل ويه أصحاب المبادرة.</p>' : ''}`;
+            const mine = this._iniMine(id), over = this._iniOver(x), left = this._iniLeft(x), link = https(x.link), r = (s.req || {})[id];
+            const st = mine ? this._iniStatus(id) : null;
+            box.innerHTML = (this.isLoggedIn && left !== Infinity && !mine ? `<div class="ini-count"><b>${fmt(left)}</b><span>${left ? 'باقي من أصل ' + fmt(x.goal) : 'خلصت الكمية'}</span></div>
+                <span class="ini-bar"><i style="width:${Math.min(100, Math.round(left / Number(x.goal) * 100))}%"></i></span>` : '') +
+                (mine ? `<div class="ini-st big ${st[2]}"><i data-lucide="${st[1]}"></i><div><b>${st[0]}</b>${r ? `<small>${esc(r.gov)} · ${esc(r.dist)} · ${esc(r.near)}</small><small dir="ltr">${esc(this._iniPhoneFmt(r.phone))}</small>` : ''}</div></div>
+                    ${r && r.st === 'new' ? `<button class="sh-buy ghost" onclick="app.iniCancel(${jsArg(id)}, this)"><i data-lucide="undo-2"></i>الغي طلبي</button>` : ''}
+                    ${link ? `<a class="sh-buy ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer"><i data-lucide="message-circle"></i>تواصل ويانا</a>` : ''}`
+                : over ? '<p class="ini-note">هذي المبادرة خلصت. شكراً لكل اللي شاركوا.</p>'
+                : left <= 0 ? '<p class="ini-note">خلصت الكمية. تابعنا، تنزل مبادرات ثانية قريب.</p>'
+                : `<button class="sh-buy ini-go" onclick="app.iniForm(${jsArg(id)})"><i data-lucide="gift"></i>اطلبه مجاناً</button>`);
             lucide.createIcons();
         },
 
-        async iniJoin(id, btn) {
+        // ---------- the request form ----------
+        _iniDigits(v) { return String(v || '').replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/[۰-۹]/g, (d) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(d)).replace(/\D/g, ''); },
+        _iniPhone(v) { let d = this._iniDigits(v); if (d.startsWith('964')) d = '0' + d.slice(3); if (d.startsWith('7')) d = '0' + d; return d.slice(0, 11); },
+        _iniPhoneFmt(v) { const d = this._iniPhone(v); return [d.slice(0, 4), d.slice(4, 7), d.slice(7, 11)].filter(Boolean).join(' '); },
+        iniPhoneIn(el) { el.value = this._iniPhoneFmt(el.value); el.closest('.ini-f')?.classList.toggle('ok', /^07\d{9}$/.test(this._iniPhone(el.value))); },
+
+        iniForm(id) {
             const s = this._sh, x = s.inits.find((y) => y.id === id);
             if (!x) return;
-            if (!this.isLoggedIn || !this.authUid) { this.shClose(); this.showToast('سجّل دخولك حتى تشارك'); this.goToAuth('login'); return; }
+            if (!this.isLoggedIn || !this.authUid) { this.shClose(); this.showToast('سجّل دخولك حتى تطلب'); this.goToAuth('login'); return; }
             if (this._iniOver(x)) return this.showToast('هذي المبادرة خلصت');
-            const mine = this._iniMine(id);
-            if (mine && !(await this.ask({ icon: 'log-out', title: 'تنسحب من المبادرة؟', text: x.t, ok: 'انسحب' }))) return;
-            if (btn) btn.disabled = true;
-            const { ref, set, serverTimestamp } = window.firebaseDbHelpers;
-            try {
-                await set(ref(window.firebaseDb, 'shopInitJoin/' + id + '/' + this.authUid),
-                    mine ? null : { at: serverTimestamp(), n: String((this.currentUser && this.currentUser.fullName) || 'طالب').slice(0, 60) });
-                const j = s.joins[id] = Object.assign({}, s.joins[id]);
-                if (mine) delete j[this.authUid]; else j[this.authUid] = { at: Date.now() };
-                this.showToast(mine ? 'انسحبت من المبادرة' : 'تمت مشاركتك، شكراً إلك');
-                this._iniJoinsListen();
-                this._iniRender();
-                if (s.open === 'ini:' + id) this._iniSheetFoot(id);
-            } catch (e) {
-                this.showToast('ما صارت، تأكد من النت وحاول مرة ثانية');
-            } finally { if (btn && btn.isConnected) btn.disabled = false; }
+            if (this._iniMine(id)) return this.iniShow(id);
+            if (this._iniLeft(x) <= 0) return this.showToast('خلصت الكمية');
+            let d = {};
+            try { d = JSON.parse(localStorage.getItem('iniAddr') || '{}') || {}; } catch (e) {}
+            const u = this.currentUser || {};
+            const gov = d.gov || this._myGov() || '', phone = d.phone || u.phone || '';
+            const govs = ['بغداد', 'البصرة', 'نينوى', 'أربيل', 'السليمانية', 'دهوك', 'حلبجة', 'كركوك', 'الأنبار', 'صلاح الدين', 'ديالى', 'بابل', 'كربلاء', 'النجف', 'واسط', 'القادسية', 'ذي قار', 'ميسان', 'المثنى'];
+            const pic = imgSrc(x.img);
+            this._iniSheet(id, `<div class="sh-ch"><button class="sh-cx" onclick="app.iniShow(${jsArg(id)})" aria-label="رجوع"><i data-lucide="chevron-right"></i></button><b>معلومات التوصيل</b><button class="sh-cx" onclick="app.shClose()" aria-label="سد"><i data-lucide="x"></i></button></div>
+                <div class="ini-form" id="iniForm">
+                    <div class="ini-what">${pic ? `<img src="${esc(pic)}" alt="">` : '<span><i data-lucide="gift"></i></span>'}<div><b dir="auto">${esc(x.t)}</b><small><i data-lucide="truck"></i>مجاني ويوصلك لباب البيت</small></div></div>
+                    <label class="ini-f"><span><i data-lucide="map"></i>المحافظة</span>
+                        <select id="inGov"><option value="">اختار محافظتك</option>${govs.map((g) => `<option ${g === gov ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
+                    <label class="ini-f"><span><i data-lucide="building-2"></i>القضاء</span>
+                        <input id="inDist" maxlength="60" value="${esc(d.dist || '')}" placeholder="مثلاً: الكرخ، الزبير، المحمودية"></label>
+                    <label class="ini-f"><span><i data-lucide="map-pin"></i>أقرب نقطة دالة</span>
+                        <input id="inNear" maxlength="150" value="${esc(d.near || '')}" placeholder="مثلاً: قرب جامع الرحمن، مقابل مدرسة النور"></label>
+                    <label class="ini-f ${/^07\d{9}$/.test(this._iniPhone(phone)) ? 'ok' : ''}"><span><i data-lucide="phone"></i>رقم الهاتف</span>
+                        <div class="ini-ph"><input id="inPhone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" maxlength="13" value="${esc(this._iniPhoneFmt(phone))}" placeholder="07XX XXX XXXX" oninput="app.iniPhoneIn(this)"><em><i data-lucide="check"></i></em></div></label>
+                    <p class="ini-hint"><i data-lucide="shield-check"></i>معلوماتك تشوفها إدارة التطبيق بس، حتى نوصلك الطلب.</p>
+                    <button class="sh-buy ini-send" id="inSend" onclick="app.iniSend(${jsArg(id)})"><i data-lucide="send"></i>إرسال</button>
+                </div>`);
         },
 
-        shClose() {
+        async iniSend(id) {
+            const s = this._sh, x = s.inits.find((y) => y.id === id), v = (k) => String((document.getElementById(k) || {}).value || '').trim();
+            if (!x || this._iniBusy) return;
+            const gov = v('inGov'), dist = v('inDist'), near = v('inNear'), phone = this._iniPhone(v('inPhone'));
+            const bad = (k, m) => { const f = document.getElementById(k); f?.closest('.ini-f')?.classList.add('err'); f?.focus(); setTimeout(() => f?.closest('.ini-f')?.classList.remove('err'), 700); this.showToast(m); };
+            if (!gov) return bad('inGov', 'اختار محافظتك');
+            if (dist.length < 2) return bad('inDist', 'اكتب القضاء');
+            if (near.length < 3) return bad('inNear', 'اكتب أقرب نقطة دالة');
+            if (!/^07\d{9}$/.test(phone)) return bad('inPhone', 'رقم الهاتف لازم يكون 11 رقم ويبدي بـ 07');
+            try { localStorage.setItem('iniAddr', JSON.stringify({ gov, dist, near, phone })); } catch (e) {}
+            const box = document.getElementById('iniForm'), panel = box && box.closest('.sh-panel');
+            if (!panel) return;
+            this._iniBusy = true;
+            panel.classList.add('ini-busy');
+            panel.insertAdjacentHTML('beforeend', `<div class="ini-wait" id="iniWait"><div class="ini-spin"><i></i><i></i><span><i data-lucide="send"></i></span></div><b>جاري إرسال طلبك...</b><small>لحظات بس</small><span class="ini-prog"><i></i></span></div>`);
+            lucide.createIcons();
+            const { ref, update, serverTimestamp } = window.firebaseDbHelpers, uid = this.authUid;
+            const write = update(ref(window.firebaseDb), {
+                ['shopInitReq/' + id + '/' + uid]: { at: serverTimestamp(), n: String((this.currentUser && this.currentUser.fullName) || 'طالب').slice(0, 60), phone, gov, dist: dist.slice(0, 60), near: near.slice(0, 150), st: 'new' },
+                ['shopInitJoin/' + id + '/' + uid]: { at: serverTimestamp() },
+            }).then(() => true, () => false);
+            const [ok] = await Promise.all([write, new Promise((r) => setTimeout(r, 5000))]);
+            this._iniBusy = false;
+            const wait = document.getElementById('iniWait');
+            if (!ok) {
+                panel.classList.remove('ini-busy');
+                wait?.remove();
+                this.showToast('ما وصل الطلب، تأكد من النت وحاول مرة ثانية');
+                return;
+            }
+            s.joins[id] = Object.assign({}, s.joins[id], { [uid]: { at: Date.now() } });
+            s.req = s.req || {}; s.req[id] = { st: 'new', gov, dist, near, phone };
+            this._iniReqWatch();
+            this._iniRender();
+            if (!wait) return;
+            wait.className = 'ini-wait done';
+            wait.innerHTML = `<div class="ini-ok"><div class="ini-burst">${'<i></i>'.repeat(12)}</div><span class="ini-ring"></span><span class="ini-ring r2"></span>
+                    <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="c" cx="60" cy="60" r="54"/><path class="k" d="M36 62 L53 78 L86 44"/></svg></div>
+                <b>تم إرسال طلبك بنجاح</b><small>راح نتواصل وياك على رقمك ونوصلك الطلب مجاناً</small>
+                <button class="sh-buy ini-done-btn" onclick="app.shClose()">تمام</button>`;
+            try { navigator.vibrate && navigator.vibrate([30, 60, 40]); } catch (e) {}
+        },
+
+        async iniCancel(id, btn) {
+            const s = this._sh, x = s.inits.find((y) => y.id === id);
+            if (!x || !(await this.ask({ icon: 'undo-2', title: 'تلغي طلبك؟', text: x.t, ok: 'الغيه', cancel: 'خليه' }))) return;
+            if (btn) btn.disabled = true;
+            const { ref, update } = window.firebaseDbHelpers, uid = this.authUid;
+            try {
+                await update(ref(window.firebaseDb), { ['shopInitReq/' + id + '/' + uid]: null, ['shopInitJoin/' + id + '/' + uid]: null });
+                if (s.joins[id]) { s.joins[id] = Object.assign({}, s.joins[id]); delete s.joins[id][uid]; }
+                if (s.req) delete s.req[id];
+                if (s.reqOff && s.reqOff[id]) { s.reqOff[id](); delete s.reqOff[id]; }
+                this.showToast('انلغى طلبك');
+                this._iniRender();
+                this._iniSheetFoot(id);
+            } catch (e) {
+                this.showToast('ما انلغى، يمكن الطلب صار بالطريق');
+                if (btn && btn.isConnected) btn.disabled = false;
+            }
+        },
+
+        shClose(force) {
+            if (this._iniBusy && !force) return;
+            if (force) this._iniBusy = false;
             document.querySelectorAll('#shSheet, .sh-lb').forEach((n) => n.remove());
             document.body.classList.remove('sh-open');
             if (this._sh) this._sh.open = '';

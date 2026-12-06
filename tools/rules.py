@@ -721,19 +721,42 @@ rules = {
             "o": {".validate": "newData.isNumber()"},
         }},
     },
-    # who joined an initiative: shopInitJoin/{initiative}/{uid} = { at, n }. Signed-in students read it
-    # (for the count); a student adds or removes only their own line, and adds only while the
-    # initiative is up, not hidden and not over.
+    # free giveaways (the مبادرات tab). A student's request, with where to deliver it, is private:
+    # shopInitReq/{initiative}/{uid} = { at, n, phone, gov, dist, near, st }, read by its owner and the admin.
+    # shopInitJoin/{initiative}/{uid} = { at } is the public mark used for the count; it is written in the
+    # same update as the request and removed with it. A request is sent only while the initiative is up,
+    # not hidden and not over; the student can take it back while it is still new.
+    "shopInitReq": {
+        "$id": {"$uid": {
+            ".read": OWNER,
+            ".write": ors(ADMIN, ands(OWNER, ors(
+                ands("!newData.exists()", "data.child('st').val() == 'new'"),
+                ands("!data.exists()", "root.child('shop/inits/' + $id + '/t').exists()",
+                     "root.child('shop/inits/' + $id + '/h').val() != true",
+                     "(!root.child('shop/inits/' + $id + '/end').exists() || root.child('shop/inits/' + $id + '/end').val() > now)",
+                     "newData.parent().parent().parent().child('shopInitJoin/' + $id + '/' + $uid).exists()")))),
+            ".validate": ors("data.exists()", ands(
+                "newData.hasChildren(['at', 'n', 'phone', 'gov', 'dist', 'near', 'st'])",
+                "newData.child('at').val() == now", "newData.child('st').val() == 'new'")),
+            "n": {".validate": s_max("newData", 60)},
+            "phone": {".validate": "newData.isString() && newData.val().matches(/^07[0-9]{9}$/)"},
+            "gov": {".validate": "newData.isString() && newData.val().matches(" + GOV_RE + ")"},
+            "dist": {".validate": s_max("newData", 60) + " && newData.val().length >= 2"},
+            "near": {".validate": s_max("newData", 150) + " && newData.val().length >= 3"},
+            "st": {".validate": "newData.isString() && newData.val().matches(/^(new|sent|done|cancel)$/)"},
+            "at": {".validate": "newData.isNumber()"},
+            "$other": {".validate": False},
+        }},
+    },
     "shopInitJoin": {
         ".read": SIGNED,
         ".write": ADMIN,
         "$id": {"$uid": {
-            ".write": ors(ADMIN, ands(OWNER, ors("!newData.exists()", ands(
-                "!data.exists()", "root.child('shop/inits/' + $id + '/t').exists()",
-                "root.child('shop/inits/' + $id + '/h').val() != true",
-                "(!root.child('shop/inits/' + $id + '/end').exists() || root.child('shop/inits/' + $id + '/end').val() > now)")))),
+            ".write": ors(ADMIN, ands(OWNER, ors(
+                ands("!newData.exists()", "!newData.parent().parent().parent().child('shopInitReq/' + $id + '/' + $uid).exists()"),
+                ands("!data.exists()", "newData.parent().parent().parent().child('shopInitReq/' + $id + '/' + $uid).exists()",
+                     "!root.child('shopInitReq/' + $id + '/' + $uid).exists()")))),
             ".validate": ands("newData.hasChildren(['at'])", "newData.child('at').val() == now"),
-            "n": {".validate": s_max("newData", 60)},
             "at": {".validate": True},
             "$other": {".validate": False},
         }},

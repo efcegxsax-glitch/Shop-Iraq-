@@ -13788,7 +13788,7 @@
                 if (this.currentView === 'flightsView' && viewId !== 'flightsView' && this.flLeave) this.flLeave();
                 if (this.currentView === 'tutorView' && viewId !== 'tutorView' && this.tutorClose) this.tutorClose();
                 if (this.currentView === 'moodMapView' && viewId !== 'moodMapView' && this.mmClose) this.mmClose();
-                if (this.currentView === 'storeView' && viewId !== 'storeView' && this.shClose) this.shClose();
+                if (this.currentView === 'storeView' && viewId !== 'storeView' && this.shClose) this.shClose(true);
                 if (this.currentView === 'spotsView' && viewId !== 'spotsView' && this.spClose) this.spClose();
                 if (this.currentView === 'ventView' && viewId !== 'ventView' && this.vtClose) this.vtClose();
                 if (this.currentView === 'foodView' && viewId !== 'foodView' && this.fdClose) this.fdClose();

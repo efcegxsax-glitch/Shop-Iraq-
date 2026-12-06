@@ -863,16 +863,46 @@
         }
       }
     },
+    "shopInitReq": {
+      "$id": {
+        "$uid": {
+          ".read": "(auth != null && auth.uid == $uid)",
+          ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && ((!newData.exists() && data.child('st').val() == 'new') || (!data.exists() && root.child('shop/inits/' + $id + '/t').exists() && root.child('shop/inits/' + $id + '/h').val() != true && (!root.child('shop/inits/' + $id + '/end').exists() || root.child('shop/inits/' + $id + '/end').val() > now) && newData.parent().parent().parent().child('shopInitJoin/' + $id + '/' + $uid).exists()))))",
+          ".validate": "(data.exists() || (newData.hasChildren(['at', 'n', 'phone', 'gov', 'dist', 'near', 'st']) && newData.child('at').val() == now && newData.child('st').val() == 'new'))",
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 60"
+          },
+          "phone": {
+            ".validate": "newData.isString() && newData.val().matches(/^07[0-9]{9}$/)"
+          },
+          "gov": {
+            ".validate": "newData.isString() && newData.val().matches(/^(بغداد|البصرة|نينوى|أربيل|السليمانية|دهوك|حلبجة|كركوك|الأنبار|صلاح الدين|ديالى|بابل|كربلاء|النجف|واسط|القادسية|ذي قار|ميسان|المثنى)$/)"
+          },
+          "dist": {
+            ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().length >= 2"
+          },
+          "near": {
+            ".validate": "newData.isString() && newData.val().length <= 150 && newData.val().length >= 3"
+          },
+          "st": {
+            ".validate": "newData.isString() && newData.val().matches(/^(new|sent|done|cancel)$/)"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "shopInitJoin": {
       ".read": "auth != null",
       ".write": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))",
       "$id": {
         "$uid": {
-          ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && (!newData.exists() || (!data.exists() && root.child('shop/inits/' + $id + '/t').exists() && root.child('shop/inits/' + $id + '/h').val() != true && (!root.child('shop/inits/' + $id + '/end').exists() || root.child('shop/inits/' + $id + '/end').val() > now)))))",
+          ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && ((!newData.exists() && !newData.parent().parent().parent().child('shopInitReq/' + $id + '/' + $uid).exists()) || (!data.exists() && newData.parent().parent().parent().child('shopInitReq/' + $id + '/' + $uid).exists() && !root.child('shopInitReq/' + $id + '/' + $uid).exists()))))",
           ".validate": "(newData.hasChildren(['at']) && newData.child('at').val() == now)",
-          "n": {
-            ".validate": "newData.isString() && newData.val().length <= 60"
-          },
           "at": {
             ".validate": true
           },
