@@ -134,7 +134,7 @@
                 return this._ippHead('ثبّت أكـادمي السادس', '') + `<button class="ipp-go wait" id="ippGo" onclick="app._ippInstall()"><span class="ipp-spin"></span>لحظة، يتجهز التثبيت...</button><p class="ipp-sub" id="ippHint" style="margin:10px 0 0;display:none"></p>` + this._ippLater();
             }
             // iPhone: Apple lets no website install itself; the one thing to do, in one line
-            return this._ippHead('ثبّت أكـادمي السادس', `اضغط <b class="ipp-sh">${SVG.share}</b> بعدين "إضافة إلى الشاشة الرئيسية"`) +
+            return this._ippHead('ثبّت أكـادمي السادس', `اضغط <b class="ipp-sh">${SVG.share}</b> (أو <b class="ipp-sh">≡</b> يم الرابط ثم "مشاركة") بعدين <b>"إضافة إلى الشاشة الرئيسية"</b>`) +
                 `<button class="ipp-go" onclick="app.installPopClose(true)">تمام</button>` + this._ippLater();
         },
 
