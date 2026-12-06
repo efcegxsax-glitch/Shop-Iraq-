@@ -912,18 +912,27 @@ export default {
         let body;
         try { body = await req.json(); } catch { return json(400, { error: 'bad_json' }, headers); }
         // the channel check for the free giveaways (see src/tgjoin.js)
-        if (body.mode === 'tglink' || body.mode === 'tgcheck' || body.mode === 'tgsetup') {
+        if (body.mode === 'tglink' || body.mode === 'tgcheck' || body.mode === 'tgsetup' || body.mode === 'tgadmincheck') {
             const channel = TJ.chanOf(env.TG_CHANNEL);
             const db = makeDb(env);
             if (!db.ok) return json(503, { error: 'no_db' }, headers);
             if (body.mode === 'tgsetup') TJ.forgetToken();      // the admin may have just pasted a new token
             const tok = await TJ.botToken(env, db);
             if (!tok || !channel) return json(503, { error: 'no_bot' }, headers);
-            if (env.PER_NOTIFY) {
+            const isAdmin = !!env.ADMIN_EMAIL && who.email === String(env.ADMIN_EMAIL).toLowerCase();
+            if (env.PER_NOTIFY && !isAdmin) {
                 const { success } = await env.PER_NOTIFY.limit({ key: 'tg' + uid });
                 if (!success) return json(429, { error: 'slow_down' }, headers);
             }
             const api = TJ.tgApi({ ...env, TG_BOT_TOKEN: tok });
+            // the panel: is this student still in the channel? (before sending them the giveaway)
+            if (body.mode === 'tgadmincheck') {
+                if (!isAdmin) return json(403, { error: 'admin' }, headers);
+                const who2 = String(body.uid || '');
+                if (!UID_RE.test(who2)) return json(400, { error: 'bad' }, headers);
+                try { return json(200, await TJ.recheck(db, api, channel, who2, Date.now()), headers); }
+                catch (e) { return json(502, { error: 'telegram', why: String((e && (e.desc || e.message)) || '').slice(0, 160) }, headers); }
+            }
             try {
                 if (body.mode === 'tglink') return json(200, { code: await TJ.makeLink(db, uid, Date.now()), bot: String(env.TG_BOT_NAME || ''), channel: channel.slice(1) }, headers);
                 if (body.mode === 'tgcheck') return json(200, await TJ.recheck(db, api, channel, uid, Date.now()), headers);

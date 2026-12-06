@@ -60,7 +60,7 @@ export async function inChannel(api, channel, tgId) {
     catch (e) { if (/_400$/.test(e.message) && /user not found|participant_id_invalid|member not found/i.test(e.desc || '')) return false; throw e; }
 }
 
-const say = (api, chat, text, buttons) => api('sendMessage', { chat_id: chat, text, ...(buttons ? { reply_markup: { inline_keyboard: buttons.map((b) => [b]) } } : {}) }).catch(() => null);
+const say = (api, chat, text, buttons) => api('sendMessage', { chat_id: chat, text, ...(buttons && buttons.length ? { reply_markup: { inline_keyboard: buttons.map((b) => [b]) } } : {}) }).catch(() => null);
 
 // one update from Telegram. db = { get, update } (the service account), api = tgApi(env)
 export async function handleUpdate(upd, { db, api, channel, appUrl, now }) {
@@ -68,7 +68,8 @@ export async function handleUpdate(upd, { db, api, channel, appUrl, now }) {
     if (!msg || !msg.from || msg.chat.type !== 'private' || typeof msg.text !== 'string') return { done: 'skip' };
     const from = msg.from, chat = msg.chat.id, chanUrl = 'https://t.me/' + channel.slice(1);
     const m = /^\/start(?:@\w+)?(?:\s+(\S+))?/.exec(msg.text.trim());
-    const back = appUrl ? [{ text: 'ارجع للتطبيق', url: appUrl }] : [];
+    // no 'back to the app' button: on a phone it would open the website in the browser instead of the app
+    const back = [];
     if (!m || !m[1] || !CODE_RE.test(m[1])) {
         await say(api, chat, 'هلا بيك 👋\nحتى تطلب الأشياء المجانية: اشترك بالقناة، وبعدين من التطبيق اضغط "تحقق من اشتراكي".', [{ text: 'اشترك بالقناة', url: chanUrl }, ...back]);
         return { done: 'hello' };
@@ -82,7 +83,7 @@ export async function handleUpdate(upd, { db, api, channel, appUrl, now }) {
     const owner = await db.get('tgUsers/' + tgId);
     if (owner && owner !== uid) {
         await db.update({ ['tgLink/' + code]: null });
-        await say(api, chat, 'حساب التلكرام هذا مربوط بحساب ثاني بالتطبيق. كل حساب تلكرام يتحقق لحساب واحد بس.', back);
+        await say(api, chat, 'حساب التلكرام هذا مربوط بحساب ثاني بالتطبيق. كل حساب تلكرام يتحقق لحساب واحد بس. إذا هذا حسابك وتحتاج مساعدة تواصل ويانا بمجموعة التلكرام.', back);
         return { done: 'taken' };
     }
     let ok;
@@ -100,7 +101,7 @@ export async function handleUpdate(upd, { db, api, channel, appUrl, now }) {
     // the app account moves to another Telegram account: free the old one
     if (old && Number(old.id) && Number(old.id) !== tgId) upd2['tgUsers/' + Number(old.id)] = null;
     await db.update(upd2);
-    if (ok) await say(api, chat, '✅ تم التحقق، انت مشترك بالقناة.\nارجع للتطبيق وكمّل طلبك.', back);
+    if (ok) await say(api, chat, '✅ تم التحقق، انت مشترك بالقناة.\nارجع للتطبيق، طلبك ينفتح وحده.', back);
     else await say(api, chat, '❌ انت مو مشترك بالقناة بعد.\nاشترك بالقناة، وبعدين ارجع للتطبيق واضغط "تحقق من اشتراكي".', [{ text: 'اشترك بالقناة', url: chanUrl }, ...back]);
     return { done: ok ? 'member' : 'not_member', uid };
 }

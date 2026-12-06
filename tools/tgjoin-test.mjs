@@ -58,13 +58,13 @@ const run = (db, upd, now = NOW) => TJ.handleUpdate(upd, { db, api, channel: CH,
     t('link: code saved for the account', db.D['tgLink/' + code].u === 'uidA');
     let r = await run(db, msg(111, '/start ' + code));
     t('member: verified, saved, code used up', r.done === 'member' && db.D['tgMember/uidA'].ok === true && db.D['tgMember/uidA'].id === 111 && db.D['tgMember/uidA'].u === 'u111' && db.D['tgUsers/111'] === 'uidA' && !db.D['tgLink/' + code], r);
-    t('member: told in the chat with a button back', /تم التحقق/.test(sent.at(-1).text) && sent.at(-1).reply_markup.inline_keyboard.flat().some((b) => b.url === 'https://app.test/'));
+    t('member: told in the chat, no button that would open the website', /تم التحقق/.test(sent.at(-1).text) && !sent.at(-1).reply_markup);
     r = await run(db, msg(111, '/start ' + code));
     t('a used code does nothing', r.done === 'expired' && db.D['tgMember/uidA'].ok === true);
 
     const c3 = await TJ.makeLink(db, 'uidB', NOW);
     r = await run(db, msg(222, '/start ' + c3));
-    t('not in the channel: saved as not ok, told to join', r.done === 'not_member' && db.D['tgMember/uidB'].ok === false && /مو مشترك/.test(sent.at(-1).text) && sent.at(-1).reply_markup.inline_keyboard.flat().some((b) => b.url === 'https://t.me/akadmy6'), r);
+    t('not in the channel: saved as not ok, told to join', r.done === 'not_member' && db.D['tgMember/uidB'].ok === false && /مو مشترك/.test(sent.at(-1).text) && sent.at(-1).reply_markup.inline_keyboard.flat().some((b) => b.url === 'https://t.me/akadmy6') && !sent.at(-1).reply_markup.inline_keyboard.flat().some((b) => b.url === 'https://app.test/'), r);
 
     const c4 = await TJ.makeLink(db, 'uidC', NOW);
     r = await run(db, msg(111, '/start ' + c4));
