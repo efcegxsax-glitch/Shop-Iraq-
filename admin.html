@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="065f4122dc">
+    <meta name="admin-build" content="9cfea884f7">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -5952,7 +5952,7 @@
                         <button class="btn-sm" onclick="editInit(${jsArg(x.id)})">تعديل</button>
                         <button class="btn-sm" onclick="toggleInit(${jsArg(x.id)})">${x.h ? 'إظهار' : 'إخفاء'}</button>
                         <button class="del" style="margin-inline-start:0;" onclick="deleteInit(${jsArg(x.id)})">حذف</button></div>
-                    ${iniOpen === x.id ? `<div style="padding:4px 8px 8px;font-size:13px;display:flex;flex-direction:column;gap:8px;">${people.length ? people.map((p) => {
+                    ${iniOpen === x.id ? `<div style="padding:4px 8px 8px;font-size:13px;display:flex;flex-direction:column;gap:8px;">${people.length && tgCfg.on ? `<button class="btn-sm" style="align-self:flex-start;" onclick="iniTgRecheckAll(${jsArg(x.id)}, this)">تحقق من اشتراك الكل</button><small style="opacity:.7;">قبل ما ترسل الهدايا: يتأكد كل طالب بعده بالقناة. اللي طلع يصير عليه ✗</small>` : ''}${people.length ? people.map((p) => {
                         const st = INI_ST[p.st] || INI_ST.new, wa = String(p.phone || '').replace(/^0/, '964');
                         return `<div style="border:1px solid var(--border);border-radius:12px;padding:10px;border-inline-start:4px solid ${st[1]};">
                             <div style="display:flex;gap:8px;align-items:center;"><b style="flex:1;min-width:0;">${escapeHtml(p.n || 'طالب')}${tgMembers[p.u] ? ` <a href="https://t.me/${escapeHtml(tgMembers[p.u].u || '')}" target="_blank" rel="noopener" dir="ltr" style="font-size:12px;color:#229ED9;font-weight:800;${tgMembers[p.u].u ? '' : 'pointer-events:none;'}">${tgMembers[p.u].u ? '@' + escapeHtml(tgMembers[p.u].u) : 'تلكرام'} ${tgMembers[p.u].ok ? '✓' : '✗'}</a>` : ''}</b><small style="color:${st[1]};font-weight:800;">${st[0]}</small></div>
@@ -5964,12 +5964,43 @@
                                 <small style="opacity:.6;" dir="ltr">${p.at ? new Date(Number(p.at)).toLocaleString('en-GB') : ''}</small>
                             </div>
                             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${Object.keys(INI_ST).filter((k) => k !== p.st).map((k) => `<button class="btn-sm" onclick="setIniReq(${jsArg(x.id)}, ${jsArg(p.u)}, '${k}')">${INI_ST[k][0]}</button>`).join('')}
+                                ${tgCfg.on || tgMembers[p.u] ? `<button class="btn-sm" onclick="iniTgRecheck(${jsArg(p.u)}, this)">تحقق من اشتراكه</button>` : ''}
                                 <button class="del" style="margin-inline-start:0;padding:4px 10px;" onclick="removeIniPerson(${jsArg(x.id)}, ${jsArg(p.u)})">حذف</button></div>
                         </div>`;
                     }).join('') : '<p style="opacity:.6;margin:0;">محد طلب بعد.</p>'}</div>` : ''}
                 </div>`;
             }).join('') : '<p style="opacity:.6;font-size:13px;">ماكو مبادرات بعد. اكتب أول مبادرة بالكارت اللي فوك.</p>';
         }
+        // is this student still in the Telegram channel? asked again before sending the giveaway
+        async function iniWk(body) {
+            const cu = String(((siteConfig || {}).tutorUrl) || '').trim().replace(/\/+$/, '');
+            const url = /^https:\/\/[^\s]+$/.test(cu) ? cu : 'https://isp-tutor.efceg-xsax.workers.dev';
+            const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await auth.currentUser.getIdToken()) }, body: JSON.stringify(body) });
+            const j = await r.json().catch(() => ({}));
+            if (!r.ok) throw new Error(j.why || j.error || String(r.status));
+            return j;
+        }
+        window.iniTgRecheck = async (uid, btn) => {
+            if (btn) btn.disabled = true;
+            try {
+                const r = await iniWk({ mode: 'tgadmincheck', uid });
+                toast(!r.linked ? 'هذا الطالب ما ربط حساب تلكرام' : r.ok ? 'بعده مشترك بالقناة ✓' : 'طلع من القناة ✗', r.linked && r.ok);
+            } catch (e) { toast('ما نجح التحقق: ' + e.message, false); }
+            if (btn && btn.isConnected) btn.disabled = false;
+        };
+        window.iniTgRecheckAll = async (id, btn) => {
+            const list = Object.keys(iniReqs[id] || {}).filter((u) => ['new', 'sent'].includes((iniReqs[id][u] || {}).st));
+            if (!list.length) { toast('ماكو طلبات جديدة أو بالطريق', false); return; }
+            if (btn) { btn.disabled = true; btn.textContent = 'جاري التحقق... 0/' + list.length; }
+            let left = 0, n = 0;
+            for (const u of list) {
+                try { const r = await iniWk({ mode: 'tgadmincheck', uid: u }); if (r.linked && !r.ok) left++; } catch (e) {}
+                n++;
+                if (btn && btn.isConnected) btn.textContent = 'جاري التحقق... ' + n + '/' + list.length;
+            }
+            if (btn && btn.isConnected) { btn.disabled = false; btn.textContent = 'تحقق من اشتراك الكل'; }
+            toast(left ? left + ' طالب طلعوا من القناة (عليهم ✗)' : 'كلهم بعدهم مشتركين ✓', !left);
+        };
         window.setIniReq = async (id, uid, st) => {
             try { await set(ref(db, 'shopInitReq/' + id + '/' + uid + '/st'), st); toast('انحفظ: ' + INI_ST[st][0]); } catch (e) { toast('فشل الحفظ', false); }
         };

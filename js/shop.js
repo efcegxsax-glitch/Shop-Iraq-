@@ -652,24 +652,25 @@
             // step 2: open the bot (a real link, so no phone blocks it) when no account is linked, else ask Telegram again from here
             const needBot = step === 'join' || step === 'wait' || (step === 'err' && info && info.relink);
             const step2 = needBot
-                ? (botHref ? `<a class="tg-step go" id="tgCheck" href="${esc(botHref)}" target="_blank" rel="noopener" onclick="app._iniTgOpened(${jsArg(id)})"><em>2</em><span><b>${step === 'wait' ? 'افتح البوت مرة ثانية' : 'تحقق من اشتراكي'}</b><small>يفتح بوت القناة، اضغط Start</small></span><i data-lucide="shield-check"></i></a>`
-                    : `<button class="tg-step go busy" id="tgCheck" disabled><em>2</em><span><b>لحظة...</b><small>نجهز رابط البوت</small></span><i data-lucide="loader"></i></button>`)
+                ? (botHref ? `<a class="tg-step go big" id="tgCheck" href="${esc(botHref)}" target="_blank" rel="noopener" onclick="app._iniTgOpened(${jsArg(id)})"><span><b>${step === 'wait' ? 'افتح البوت مرة ثانية' : 'تحقق من اشتراكي'}</b><small>يفتح بوت القناة، اضغط Start</small></span><i data-lucide="shield-check"></i></a>`
+                    : `<button class="tg-step go big busy" id="tgCheck" disabled><span><b>لحظة...</b><small>نجهز رابط البوت</small></span><i data-lucide="loader"></i></button>`)
                 : `<button class="tg-step go" id="tgCheck" onclick="app._iniTgCheck(${jsArg(id)})"><em>2</em><span><b>${step === 'no' ? 'اشتركت، تحقق مرة ثانية' : 'تحقق من اشتراكي'}</b><small>عن طريق بوت القناة</small></span><i data-lucide="shield-check"></i></button>`;
             const body = step === 'check'
                 ? `<div class="tg-wait"><div class="ini-spin"><i></i><i></i><span><i data-lucide="send"></i></span></div><b>نتأكد من اشتراكك بالقناة...</b></div>`
                 : `<div class="tg-gate">
                     <span class="tg-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6 18.7 19.7c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5L18 6.5c.4-.4-.1-.6-.6-.2L6.2 13.4 1.4 11.9c-1-.3-1.1-1 .2-1.5L20.5 3.1c.9-.3 1.6.2 1.4 1.5Z"/></svg></span>
-                    <h3>${step === 'join' || step === 'wait' ? 'تأكيد اشتراكك بقناتنا على التلكرام' : 'لازم تكون مشترك بقناتنا على التلكرام'}</h3>
-                    <p>الأشياء المجانية للمشتركين بقناة <b dir="ltr">@${esc(ch)}</b>. إذا انت مشترك من قبل لا تطلع ولا ترجع، بس اضغط تحقق.</p>
+                    <h3>${needBot ? 'ضغطة وحدة وتطلب' : 'لازم تكون مشترك بقناتنا على التلكرام'}</h3>
+                    <p>${needBot ? 'الأشياء المجانية لمشتركين قناة <b dir="ltr">@' + esc(ch) + '</b>. اضغط الزر، ينفتح بوت القناة، اضغط <b>Start</b> وارجع. إذا انت مشترك من قبل لا تطلع ولا ترجع.' : 'الأشياء المجانية لمشتركين قناة <b dir="ltr">@' + esc(ch) + '</b>.'}</p>
                     ${step === 'no' ? `<div class="tg-msg no"><i data-lucide="circle-x"></i><span>${info && info.u ? 'حساب التلكرام <b dir="ltr">@' + esc(info.u) + '</b> مو مشترك بالقناة.' : 'حساب التلكرام اللي ربطته مو مشترك بالقناة.'} اشترك بالقناة بنفس هذا الحساب وارجع اضغط تحقق.</span></div>` : ''}
                     ${step === 'err' ? `<div class="tg-msg no"><i data-lucide="wifi-off"></i><span>${esc((info && info.msg) || 'ما كدرنا نتحقق هسه، حاول مرة ثانية.')}</span></div>` : ''}
                     ${step === 'wait' ? `<div class="tg-msg"><i data-lucide="loader"></i><span>انفتح البوت بالتلكرام. اضغط <b>Start</b> (أو <b>بدء</b>) هناك وارجع هنا، التحقق يصير وحده.</span></div>` : ''}
-                    <div class="tg-steps">
-                        <button class="tg-step" onclick="app._iniTgJoin()"><em>1</em><span><b>${step === 'no' ? 'اشترك بالقناة' : 'القناة (إذا مو مشترك)'}</b><small dir="ltr">t.me/${esc(ch)}</small></span><i data-lucide="external-link"></i></button>
+                    ${needBot ? `<div class="tg-steps one">${step2}</div><button class="tg-other" onclick="app._iniTgJoin()">مو مشترك بعد؟ اشترك بالقناة</button>`
+                        : `<div class="tg-steps">
+                        <button class="tg-step" onclick="app._iniTgJoin()"><em>1</em><span><b>اشترك بالقناة</b><small dir="ltr">t.me/${esc(ch)}</small></span><i data-lucide="external-link"></i></button>
                         ${step2}
-                    </div>
+                    </div>`}
                     ${step === 'no' ? `<button class="tg-other" onclick="app._iniTgRelink(${jsArg(id)})">مشترك بحساب تلكرام ثاني؟ اربطه</button>` : ''}
-                    <p class="ini-hint"><i data-lucide="info"></i>أول مرة بس يفتحلك بوت القناة وتضغط Start. بعدها التحقق يصير من التطبيق مباشرة.</p>
+                    <p class="ini-hint"><i data-lucide="info"></i>هاي بس أول مرة. بعدها التحقق يصير وحده من التطبيق بدون ما تسوي شي.</p>
                 </div>`;
             // keep the bot's answer listener across redraws of this screen
             const keepOff = s.tmFor === id ? s.offTm : null;

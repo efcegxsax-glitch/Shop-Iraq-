@@ -3297,6 +3297,11 @@ body.mm-on #bottomNav, body.mm-on #appHeaderBar { display: none !important; }
 .tg-step.go small, .tg-step.go > svg { color: rgba(255, 255, 255, .85); }
 .tg-step.busy { opacity: .7; }
 a.tg-step { text-decoration: none; }
+.tg-step.big { min-height: 64px; justify-content: center; text-align: center; }
+.tg-step.big span { flex: 0 1 auto; align-items: center; }
+.tg-step.big b { font-size: 17px; }
+.tg-step.big small { text-align: center; }
+.tg-steps.one { margin-top: 8px; }
 .tg-other { margin-top: -2px; padding: 6px 10px; font-size: 13px; font-weight: 800; color: #229ED9; text-decoration: underline; text-underline-offset: 3px; }
 .tg-step.busy > svg { animation: iniSpin 1s linear infinite; }
 .tg-gate .ini-hint { text-align: right; align-items: flex-start; }
