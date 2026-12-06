@@ -3121,7 +3121,7 @@
                     const cfg = this.siteConfig || {};
                     // a phone the panel freed (deviceMulti) takes any number of accounts
                     if (owner.exists() && !multi.exists() && !(cfg.features && cfg.features.oneAccount === false)) {
-                        this.showToast('هذا الجهاز بيه حساب مسجل من قبل. سجّل دخول بحسابك');
+                        this._wall('lock', 'هذا الجهاز بيه حساب مسجّل من قبل', 'كل جهاز يفتح حساب واحد بس. سجّل دخول بحسابك، وإذا تحتاج حساب ثاني تواصل ويا إدارة المنصة.', 'سجّل دخول بحسابي', false, id);
                         this.setAuthMode && this.setAuthMode('login');
                         return false;
                     }
@@ -3152,7 +3152,7 @@
                     const one = !(cfg.features && cfg.features.oneAccount === false) && !multi.exists();
                     if (one && owner.exists() && owner.val() !== uid) {
                         this._signOutHere();
-                        this._wall('lock', 'هذا الجهاز مربوط بحساب ثاني', 'كل جهاز يشتغل بيه حساب واحد بس. سجّل دخول بحسابك الأصلي، وإذا تحتاج تغيره تواصل ويا إدارة المنصة.', 'سجّل دخول بحسابي');
+                        this._wall('lock', 'هذا الجهاز مربوط بحساب ثاني', 'كل جهاز يشتغل بيه حساب واحد بس. سجّل دخول بحسابك الأصلي، وإذا تحتاج تغيره تواصل ويا إدارة المنصة.', 'سجّل دخول بحسابي', false, id);
                         return false;
                     }
                     if (!owner.exists() && !multi.exists()) await set(ref(db, 'deviceOwners/' + id), uid).catch(() => {});
@@ -3196,15 +3196,19 @@
                 }
                 this._wall('ban', 'تم حظرك', (reason ? 'السبب: ' + reason + '. ' : '') + 'ما تكدر تستخدم المنصة من هذا الجهاز، ولا تسوي حساب جديد. إذا تشوف إن الحظر غلط تواصل ويا إدارة المنصة.', '', true);
             },
-            _wall(icon, title, text, btn, red) {
+            // devId: show this phone's id (to send to the admin, who can free it in the panel by that number)
+            _wall(icon, title, text, btn, red, devId) {
                 document.getElementById('banWall')?.remove();
                 const w = document.createElement('div');
                 w.id = 'banWall';
                 w.className = 'ban-wall' + (red ? ' red' : '');
-                w.innerHTML = `<div class="ban-in"><span class="ban-ic"><i data-lucide="${red ? 'shield-ban' : icon}"></i></span><h2>${escapeHtml(title)}</h2><p>${escapeHtml(text)}</p>${btn ? `<button type="button">${escapeHtml(btn)}</button>` : ''}</div>`;
+                const dev = devId ? `<div style="margin:12px auto 4px;max-width:320px;padding:10px 12px;border-radius:12px;background:rgba(0,0,0,.06);font-size:12.5px;line-height:1.8">رقم جهازك (دزه للإدارة حتى تفك الربط):<br><b dir="ltr" style="font-size:14px;letter-spacing:.5px;user-select:all;-webkit-user-select:all">${escapeHtml(devId)}</b><br><button type="button" class="ban-copy" style="margin-top:6px;padding:6px 14px;border-radius:10px;font-size:12.5px;font-weight:800;background:rgba(0,0,0,.08)">نسخ الرقم</button></div>` : '';
+                w.innerHTML = `<div class="ban-in"><span class="ban-ic"><i data-lucide="${red ? 'shield-ban' : icon}"></i></span><h2>${escapeHtml(title)}</h2><p>${escapeHtml(text)}</p>${dev}${btn ? `<button type="button" class="ban-go">${escapeHtml(btn)}</button>` : ''}</div>`;
                 document.body.appendChild(w);
                 if (red) document.body.classList.add('is-banned');
-                if (btn) w.querySelector('button').onclick = () => { w.remove(); this.goToAuth('login'); };
+                if (btn) w.querySelector('.ban-go').onclick = () => { w.remove(); this.goToAuth('login'); };
+                const cp = w.querySelector('.ban-copy');
+                if (cp) cp.onclick = () => { try { navigator.clipboard.writeText(devId).then(() => this.showToast('انتسخ رقم الجهاز')); } catch (e) {} };
                 lucide.createIcons();
             },
 
