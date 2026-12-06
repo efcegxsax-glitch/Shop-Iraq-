@@ -722,6 +722,8 @@ rules = {
             "h": {".validate": "newData.val() === true"},
             "o": {".validate": "newData.isNumber()"},
         }},
+        # the message students see after asking (e.g. "with so many requests a few days' wait is normal")
+        "initNote": {".validate": s_max("newData", 300)},
         # the channel check for the giveaways: { on, ch (channel name), bot (bot name) }, set by the panel
         "initTg": {
             "on": {".validate": "newData.isBoolean()"},
@@ -760,7 +762,9 @@ rules = {
             "gov": {".validate": "newData.isString() && newData.val().matches(" + GOV_RE + ")"},
             "dist": {".validate": s_max("newData", 60) + " && newData.val().length >= 2"},
             "near": {".validate": s_max("newData", 150) + " && newData.val().length >= 3"},
-            "st": {".validate": "newData.isString() && newData.val().matches(/^(new|sent|done|cancel)$/)"},
+            "st": {".validate": "newData.isString() && newData.val().matches(/^(new|processing|approved|sent|done|rejected|cancel)$/)"},
+            # a note from the admin to the student (e.g. why it was refused)
+            "msg": {".validate": s_max("newData", 200)},
             "at": {".validate": "newData.isNumber()"},
             "$other": {".validate": False},
         }},

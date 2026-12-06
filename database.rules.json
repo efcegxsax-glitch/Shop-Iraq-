@@ -869,6 +869,9 @@
           }
         }
       },
+      "initNote": {
+        ".validate": "newData.isString() && newData.val().length <= 300"
+      },
       "initTg": {
         "on": {
           ".validate": "newData.isBoolean()"
@@ -914,7 +917,10 @@
             ".validate": "newData.isString() && newData.val().length <= 150 && newData.val().length >= 3"
           },
           "st": {
-            ".validate": "newData.isString() && newData.val().matches(/^(new|sent|done|cancel)$/)"
+            ".validate": "newData.isString() && newData.val().matches(/^(new|processing|approved|sent|done|rejected|cancel)$/)"
+          },
+          "msg": {
+            ".validate": "newData.isString() && newData.val().length <= 200"
           },
           "at": {
             ".validate": "newData.isNumber()"

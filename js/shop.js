@@ -76,7 +76,8 @@
                 if (this.currentView === 'storeView' && s.tab === 'ini') this._shRender();
             }, () => { s.nl = true; this._shRender(); });
             const offT = onValue(ref(window.firebaseDb, 'shop/initTg'), (snap) => { s.tg = snap.val() || {}; }, () => {});
-            s.off = () => { offC(); offI(); offR(); offN(); offT(); if (s.offTm) s.offTm(); if (s.offMine) s.offMine(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
+            const offNote = onValue(ref(window.firebaseDb, 'shop/initNote'), (snap) => { s.note = snap.val() || ''; }, () => {});
+            s.off = () => { offC(); offI(); offR(); offN(); offT(); offNote(); if (s.offTm) s.offTm(); if (s.offMine) s.offMine(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
         },
 
         _shRender() {
@@ -444,7 +445,17 @@
         },
         _iniStatus(id) {
             const r = (this._sh.req || {})[id], st = r && r.st;
-            return ({ new: ['وصلنا طلبك، نجهزه إلك', 'clock', ''], sent: ['طلبك بالطريق إلك', 'truck', 'go'], done: ['وصلك الطلب، بالعافية', 'circle-check', 'ok'], cancel: ['انلغى طلبك', 'circle-x', 'no'] })[st || 'new'];
+            return ({ new: ['وصلنا طلبك، نجهزه إلك', 'clock', ''], processing: ['طلبك قيد المعالجة', 'loader', ''], approved: ['تمت الموافقة على طلبك', 'badge-check', 'ok'],
+                sent: ['طلبك بالطريق إلك', 'truck', 'go'], done: ['وصلك الطلب، بالعافية', 'circle-check', 'ok'], rejected: ['انرفض طلبك', 'circle-x', 'no'], cancel: ['انلغى طلبك', 'circle-x', 'no'] })[st] || ['وصلنا طلبك، نجهزه إلك', 'clock', ''];
+        },
+        // the admin's message after asking (panel: shop/initNote), shown while the request is still on its way
+        _iniNote() {
+            const t = String((this._sh && this._sh.note) || '').trim();
+            return t || 'بسبب كثرة الطلبات على الأشياء المجانية، شي طبيعي يتأخر طلبك كم يوم. راح نوصله إلك إن شاء الله.';
+        },
+        _iniNoteBox(r) {
+            if (r && /^(done|rejected|cancel)$/.test(r.st || '')) return '';
+            return `<p class="ini-wait-note"><i data-lucide="hourglass"></i><span>${esc(this._iniNote())}</span></p>`;
         },
 
         _iniRender() {
@@ -472,8 +483,9 @@
                 ${mine.map((x) => {
                     const st = this._iniStatus(x.id), r = (s.req || {})[x.id], pic = imgSrc(x.img);
                     return `<button class="ini-mine-row" onclick="app.iniShow(${jsArg(x.id)})">${pic ? `<img src="${esc(pic)}" alt="">` : '<span class="ph"><i data-lucide="gift"></i></span>'}
-                        <span class="tx"><b dir="auto">${esc(x.t)}</b><em class="${st[2]}"><i data-lucide="${st[1]}"></i>${st[0]}</em>${r && r.gov ? `<small>${esc(r.gov)} · ${esc(r.dist || '')}</small>` : ''}</span><i data-lucide="chevron-left" class="go"></i></button>`;
+                        <span class="tx"><b dir="auto">${esc(x.t)}</b><em class="${st[2]}"><i data-lucide="${st[1]}"></i>${st[0]}</em>${r && r.msg ? `<small class="ini-adm">${esc(r.msg)}</small>` : ''}${r && r.gov ? `<small>${esc(r.gov)} · ${esc(r.dist || '')}</small>` : ''}</span><i data-lucide="chevron-left" class="go"></i></button>`;
                 }).join('')}
+                ${mine.some((x) => !/^(done|rejected|cancel)$/.test(((s.req || {})[x.id] || {}).st || '')) ? this._iniNoteBox(null) : ''}
                 <p class="ini-mine-q">إذا عندك استفسار عن طلبك تواصل ويانا:</p>${contactBtns()}</section>`;
         },
 
@@ -529,7 +541,8 @@
             const st = mine ? this._iniStatus(id) : null;
             box.innerHTML = (this.isLoggedIn && left !== Infinity && !mine ? `<div class="ini-count"><b>${fmt(left)}</b><span>${left ? 'باقي من أصل ' + fmt(x.goal) : 'خلصت الكمية'}</span></div>
                 <span class="ini-bar"><i style="width:${Math.min(100, Math.round(left / Number(x.goal) * 100))}%"></i></span>` : '') +
-                (mine ? `<div class="ini-st big ${st[2]}"><i data-lucide="${st[1]}"></i><div><b>${st[0]}</b>${r ? `<small>${esc(r.gov)} · ${esc(r.dist)} · ${esc(r.near)}</small><small dir="ltr">${esc(this._iniPhoneFmt(r.phone))}</small>` : ''}</div></div>
+                (mine ? `<div class="ini-st big ${st[2]}"><i data-lucide="${st[1]}"></i><div><b>${st[0]}</b>${r && r.msg ? `<small class="ini-adm">ملاحظة من الإدارة: ${esc(r.msg)}</small>` : ''}${r ? `<small>${esc(r.gov)} · ${esc(r.dist)} · ${esc(r.near)}</small><small dir="ltr">${esc(this._iniPhoneFmt(r.phone))}</small>` : ''}</div></div>
+                    ${this._iniNoteBox(r)}
                     ${r && r.st === 'new' ? `<button class="sh-buy ghost" onclick="app.iniCancel(${jsArg(id)}, this)"><i data-lucide="undo-2"></i>الغي طلبي</button>` : ''}
                     ${link ? `<a class="sh-buy ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer"><i data-lucide="message-circle"></i>رابط المبادرة</a>` : ''}
                     <p class="ini-mine-q">إذا عندك استفسار تواصل ويانا:</p>${contactBtns()}`
@@ -632,6 +645,7 @@
             wait.innerHTML = `<div class="ini-ok"><div class="ini-burst">${'<i></i>'.repeat(12)}</div><span class="ini-ring"></span><span class="ini-ring r2"></span>
                     <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="c" cx="60" cy="60" r="54"/><path class="k" d="M36 62 L53 78 L86 44"/></svg></div>
                 <b>تم إرسال طلبك بنجاح</b><small>راح نتواصل وياك على رقمك ونوصلك الطلب مجاناً</small>
+                <p class="ini-wait-note done-note"><i data-lucide="hourglass"></i><span>${esc(this._iniNote())}</span></p>
                 <button class="sh-buy ini-done-btn" onclick="app.shClose()">تمام</button>
                 <div class="ini-done-c"><p class="ini-mine-q">إذا عندك استفسار تواصل ويانا:</p>${contactBtns()}</div>`;
             try { navigator.vibrate && navigator.vibrate([30, 60, 40]); } catch (e) {}

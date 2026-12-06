@@ -3318,6 +3318,8 @@ a.tg-step { text-decoration: none; }
 .ini-mine-row .tx b { max-width: 100%; font-size: 14px; font-weight: 900; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ini-mine-row .tx em { display: inline-flex; align-items: center; gap: 5px; padding: 3px 9px; border-radius: 9px; font-style: normal; font-size: 12px; font-weight: 900; color: #B45309; background: rgba(245, 158, 11, .13); }
 .ini-mine-row .tx em svg { width: 14px; height: 14px; }
+.ini-mine-row .tx em { max-width: 100%; white-space: nowrap; line-height: 1.5; }
+.ini-mine-row .tx .ini-adm { font-size: 11.5px; line-height: 1.6; }
 .ini-mine-row .tx em.go { color: #6D28D9; background: rgba(139, 92, 246, .13); }
 .ini-mine-row .tx em.ok { color: #047857; background: rgba(16, 185, 129, .14); }
 .ini-mine-row .tx em.no { color: #B91C1C; background: rgba(220, 38, 38, .1); }
@@ -3337,6 +3339,10 @@ a.tg-step { text-decoration: none; }
 .ini-done-c { width: min(340px, 100%); margin-top: 16px; animation: iniUp .5s 1s both ease; }
 .ini-done-c .ini-mine-q { text-align: center; }
 #iniFoot .ini-mine-q { margin-top: 6px; }
+.ini-wait-note { display: flex; align-items: flex-start; gap: 8px; margin: 4px 0 6px; padding: 10px 12px; border-radius: 13px; text-align: right; font-size: 12.5px; font-weight: 700; line-height: 1.8; color: #92400E; background: rgba(245, 158, 11, .12); }
+.ini-wait-note svg { width: 17px; height: 17px; flex: none; margin-top: 3px; }
+.ini-wait-note.done-note { max-width: 320px; margin: 8px auto 0; animation: iniUp .5s .8s both ease; }
+.ini-adm { display: block; margin-top: 2px; font-weight: 800 !important; color: var(--text) !important; opacity: .85; }
 .ini-load { display: grid; gap: 14px; }
 .ini-load i { height: 230px; border-radius: 20px; background: linear-gradient(90deg, var(--input-bg), var(--border), var(--input-bg)); background-size: 200% 100%; animation: shShim 1.2s linear infinite; }
 .sh-search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 14px; background: var(--input-bg); border: 1px solid var(--border); color: var(--text2); }
