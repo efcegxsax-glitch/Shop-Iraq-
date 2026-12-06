@@ -312,6 +312,13 @@
         ".validate": "!newData.exists() || ($d.matches(/^[a-z0-9]{16,40}$/) && newData.child('uid').isString())"
       }
     },
+    "deviceMulti": {
+      "$d": {
+        ".read": true,
+        ".write": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))",
+        ".validate": "$d.matches(/^[a-z0-9]{16,40}$/) && newData.val() === true"
+      }
+    },
     "deviceOwners": {
       "$d": {
         ".read": true,

@@ -783,6 +783,13 @@ await no('guest reads the token', get(ref(db(null), 'tgBotKey')));
 await no('student writes the token', set(ref(db('j5'), 'tgBotKey'), '123456789:' + 'B'.repeat(35)));
 await ok('admin turns it off', set(ref(db('adm'), 'shop/initTg/on'), false));
 await ok('with the check off anyone can ask', ask('j5', 'i1'));
+// a phone freed by the panel for more than one account
+await ok('admin frees a phone', set(ref(db('adm'), 'deviceMulti/abcdefghijklmnop1234'), true));
+await no('student frees a phone', set(ref(db('j5'), 'deviceMulti/abcdefghijklmnop5678'), true));
+await no('bad phone id', set(ref(db('adm'), 'deviceMulti/x'), true));
+await no('not true', set(ref(db('adm'), 'deviceMulti/abcdefghijklmnop1234'), 'yes'));
+await ok('anyone reads it', get(ref(db(null), 'deviceMulti/abcdefghijklmnop1234')));
+await ok('admin locks it again', set(ref(db('adm'), 'deviceMulti/abcdefghijklmnop1234'), null));
 await ok('admin hides it', set(ref(db('adm'), 'shop/inits/i1/h'), true));
 await no('ask for a hidden one', ask('j2', 'i1'));
 await ok('admin shows it, ended', update(ref(db('adm'), 'shop/inits/i1'), { h: null, end: now - 1000 }));
