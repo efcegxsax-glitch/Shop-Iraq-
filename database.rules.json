@@ -866,6 +866,31 @@
           },
           "o": {
             ".validate": "newData.isNumber()"
+          },
+          "proof": {
+            "$k": {
+              ".validate": "newData.isString() && newData.val().length <= 400000 && newData.val().beginsWith('data:image/')"
+            }
+          }
+        }
+      },
+      "initStats": {
+        "$id": {
+          ".validate": "newData.hasChildren(['n', 'done', 'prog'])",
+          "n": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "done": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "prog": {
+            ".validate": "newData.isNumber() && newData.val() >= 0"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
           }
         }
       },
@@ -940,6 +965,9 @@
           ".validate": "(newData.hasChildren(['at']) && newData.child('at').val() == now)",
           "at": {
             ".validate": true
+          },
+          "g": {
+            ".validate": "newData.isString() && newData.val().matches(/^(بغداد|البصرة|نينوى|أربيل|السليمانية|دهوك|حلبجة|كركوك|الأنبار|صلاح الدين|ديالى|بابل|كربلاء|النجف|واسط|القادسية|ذي قار|ميسان|المثنى)$/)"
           },
           "$other": {
             ".validate": false
