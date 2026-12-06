@@ -13,6 +13,12 @@
     const imgSrc = (u) => (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(u || '')) ? u : https(u));
     const ttId = (u) => { const m = String(u || '').match(/\/video\/(\d{6,25})/); return m ? m[1] : ''; };
     const PER_SECTION = 6, RATE = 10;
+    // where a student who asked for a giveaway can reach us
+    const IG_URL = 'https://www.instagram.com/x.hxw/', TG_GROUP = 'https://t.me/+KwrFFCt8Hts3ZTgy';
+    const IG_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>';
+    const TG_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.6 18.7 19.7c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5L18 6.5c.4-.4-.1-.6-.6-.2L6.2 13.4 1.4 11.9c-1-.3-1.1-1 .2-1.5L20.5 3.1c.9-.3 1.6.2 1.4 1.5Z"/></svg>';
+    const contactBtns = () => `<div class="ini-contact"><a class="ini-cbtn ig" href="${IG_URL}" target="_blank" rel="noopener noreferrer">${IG_SVG}<span><b>تواصل معي انستكرام</b><small dir="ltr">@x.hxw</small></span></a>
+        <a class="ini-cbtn tg" href="${TG_GROUP}" target="_blank" rel="noopener noreferrer">${TG_SVG}<span><b>تواصل تلكرام</b><small>مجموعتنا على التلكرام</small></span></a></div>`;
     const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
     const PHONE = /^(\+?964|0)?7[0-9]{9}$/;
     const ST = { new: ['جديد', 'clock'], prep: ['يتجهز', 'package'], sent: ['بالطريق', 'truck'], done: ['وصل', 'circle-check'], cancel: ['ملغي', 'circle-x'] };
@@ -443,9 +449,22 @@
                 return;
             }
             const live = s.inits.filter((x) => !this._iniOver(x)), done = s.inits.filter((x) => this._iniOver(x));
-            body.innerHTML = `<div class="ini-list">${live.map((x) => this._iniCard(x)).join('')}</div>` +
+            body.innerHTML = this._iniMineBox() + `<div class="ini-list">${live.map((x) => this._iniCard(x)).join('')}</div>` +
                 (done.length ? `<div class="sh-sec-h ini-done-h"><b>مبادرات خلصت</b></div><div class="ini-list">${done.map((x) => this._iniCard(x)).join('')}</div>` : '');
             lucide.createIcons();
+        },
+
+        // the student's own requests, at the top of the page, with the ways to reach us
+        _iniMineBox() {
+            const s = this._sh, mine = (s.inits || []).filter((x) => this._iniMine(x.id));
+            if (!mine.length) return '';
+            return `<section class="ini-mine"><div class="ini-mine-h"><i data-lucide="package-check"></i><b>${mine.length > 1 ? 'طلباتك' : 'طلبك'}</b></div>
+                ${mine.map((x) => {
+                    const st = this._iniStatus(x.id), r = (s.req || {})[x.id], pic = imgSrc(x.img);
+                    return `<button class="ini-mine-row" onclick="app.iniShow(${jsArg(x.id)})">${pic ? `<img src="${esc(pic)}" alt="">` : '<span class="ph"><i data-lucide="gift"></i></span>'}
+                        <span class="tx"><b dir="auto">${esc(x.t)}</b><em class="${st[2]}"><i data-lucide="${st[1]}"></i>${st[0]}</em>${r && r.gov ? `<small>${esc(r.gov)} · ${esc(r.dist || '')}</small>` : ''}</span><i data-lucide="chevron-left" class="go"></i></button>`;
+                }).join('')}
+                <p class="ini-mine-q">إذا عندك استفسار عن طلبك تواصل ويانا:</p>${contactBtns()}</section>`;
         },
 
         _iniCard(x) {
@@ -502,7 +521,8 @@
                 <span class="ini-bar"><i style="width:${Math.min(100, Math.round(left / Number(x.goal) * 100))}%"></i></span>` : '') +
                 (mine ? `<div class="ini-st big ${st[2]}"><i data-lucide="${st[1]}"></i><div><b>${st[0]}</b>${r ? `<small>${esc(r.gov)} · ${esc(r.dist)} · ${esc(r.near)}</small><small dir="ltr">${esc(this._iniPhoneFmt(r.phone))}</small>` : ''}</div></div>
                     ${r && r.st === 'new' ? `<button class="sh-buy ghost" onclick="app.iniCancel(${jsArg(id)}, this)"><i data-lucide="undo-2"></i>الغي طلبي</button>` : ''}
-                    ${link ? `<a class="sh-buy ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer"><i data-lucide="message-circle"></i>تواصل ويانا</a>` : ''}`
+                    ${link ? `<a class="sh-buy ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer"><i data-lucide="message-circle"></i>رابط المبادرة</a>` : ''}
+                    <p class="ini-mine-q">إذا عندك استفسار تواصل ويانا:</p>${contactBtns()}`
                 : over ? '<p class="ini-note">هذي المبادرة خلصت. شكراً لكل اللي شاركوا.</p>'
                 : left <= 0 ? '<p class="ini-note">خلصت الكمية. تابعنا، تنزل مبادرات ثانية قريب.</p>'
                 : `<button class="sh-buy ini-go" onclick="app.iniForm(${jsArg(id)})"><i data-lucide="gift"></i>اطلبه مجاناً</button>`);
@@ -591,7 +611,8 @@
             wait.innerHTML = `<div class="ini-ok"><div class="ini-burst">${'<i></i>'.repeat(12)}</div><span class="ini-ring"></span><span class="ini-ring r2"></span>
                     <svg viewBox="0 0 120 120" aria-hidden="true"><circle class="c" cx="60" cy="60" r="54"/><path class="k" d="M36 62 L53 78 L86 44"/></svg></div>
                 <b>تم إرسال طلبك بنجاح</b><small>راح نتواصل وياك على رقمك ونوصلك الطلب مجاناً</small>
-                <button class="sh-buy ini-done-btn" onclick="app.shClose()">تمام</button>`;
+                <button class="sh-buy ini-done-btn" onclick="app.shClose()">تمام</button>
+                <div class="ini-done-c"><p class="ini-mine-q">إذا عندك استفسار تواصل ويانا:</p>${contactBtns()}</div>`;
             try { navigator.vibrate && navigator.vibrate([30, 60, 40]); } catch (e) {}
         },
 
