@@ -785,7 +785,7 @@
                 // a shared room link (?yr=...) opens that room once the student is signed in
                 try { const m = location.search.match(/[?&]yr=([a-z0-9]{6,20})/i); if (m) this._yrPending = m[1].toLowerCase(); } catch (e) {}
                 // opened in Safari by the iPhone home-screen app to sign in with Google (js/ghand.js)
-                try { const m = location.search.match(/[?&]gh=([A-Za-z0-9]{24,40})(?:&|$)/); if (m && !this._iosStandalone()) this._ghPage = m[1]; } catch (e) {}
+                try { const m = location.search.match(/[?&]gh=([A-Za-z0-9]{24,40})(?:&|$)/); if (m && !this._iosStandalone()) this._ghPage = m[1]; else if (m) history.replaceState(null, '', location.pathname); } catch (e) {}
                 // a push about a teacher's new video (?tube=<video id>) opens that video
                 try { const m = location.search.match(/[?&]tube=([A-Za-z0-9_-]{11})(?:&|$)/); if (m) this._tubePending = m[1]; } catch (e) {}
                 try { const m = location.search.match(/[?&]tg=([A-Za-z][A-Za-z0-9_]{3,31})(?:&|$)/); if (m) this._tgPending = m[1]; } catch (e) {}
@@ -1307,8 +1307,16 @@
                 if (this._iosStandalone()) {
                     const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', rnd = crypto.getRandomValues(new Uint8Array(28));
                     const code = Array.from(rnd, (x) => abc[x % abc.length]).join('');
-                    window.open(location.origin + location.pathname + '?gh=' + code, '_blank');
-                    return this._need('ghand').then(() => this._ghWait(code, reauthUser));
+                    // A link to this same site stays inside the home-screen app (the page just reloads), so it must leave it:
+                    // iOS 17 and newer open the real Safari app for an x-safari-https:// address; older ones get a page on
+                    // the server (another site, so it opens in Safari's own window) that forwards to the sign-in page.
+                    const page = location.origin + location.pathname + '?gh=' + code;
+                    const iosMajor = Number((/OS (\d+)_/.exec(navigator.userAgent) || [])[1]) || 0;
+                    const a = document.createElement('a');
+                    a.href = iosMajor >= 17 ? 'x-safari-' + page : this._tutorUrl() + '/gh?c=' + code;
+                    a.target = '_blank'; a.rel = 'noopener'; a.style.display = 'none';
+                    document.body.appendChild(a); a.click(); a.remove();
+                    return this._need('ghand').then(() => this._ghWait(code, reauthUser, this._tutorUrl() + '/gh?c=' + code));
                 }
                 const provider = new h.GoogleAuthProvider();
                 provider.setCustomParameters({ prompt: 'select_account' });
