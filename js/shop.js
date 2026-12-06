@@ -456,7 +456,7 @@
                 <div class="ini-b">
                     <b dir="auto">${esc(x.t)}</b>
                     ${x.d ? `<p dir="auto">${esc(x.d)}</p>` : ''}
-                    <div class="ini-meta">${x.place ? `<span><i data-lucide="map-pin"></i>${esc(x.place)}</span>` : ''}${when ? `<span class="${over ? 'end' : ''}"><i data-lucide="clock"></i>${when}</span>` : ''}${this.isLoggedIn && left !== Infinity ? `<span class="${left <= 5 ? 'end' : ''}"><i data-lucide="package"></i>${left ? 'باقي ' + fmt(left) : 'خلصت الكمية'}</span>` : ''}</div>
+                    <div class="ini-meta">${this.isLoggedIn && left !== Infinity ? `<span class="${left <= 5 ? 'end' : ''}"><i data-lucide="package"></i>${left ? 'باقي ' + fmt(left) : 'خلصت'}</span>` : ''}${when ? `<span class="${over ? 'end' : ''}"><i data-lucide="clock"></i>${when}</span>` : ''}${x.place ? `<span><i data-lucide="map-pin"></i>${esc(x.place)}</span>` : ''}</div>
                     ${over ? '' : mine ? `<span class="ini-st ${st[2]}"><i data-lucide="${st[1]}"></i>${st[0]}</span>`
                         : `<button class="ini-join" ${out ? 'disabled' : ''} onclick="event.stopPropagation(); app.iniForm(${jsArg(x.id)})"><i data-lucide="${out ? 'package-x' : 'gift'}"></i>${out ? 'خلصت الكمية' : 'اطلبه مجاناً'}</button>`}
                 </div>
@@ -563,14 +563,18 @@
             const write = update(ref(window.firebaseDb), {
                 ['shopInitReq/' + id + '/' + uid]: { at: serverTimestamp(), n: String((this.currentUser && this.currentUser.fullName) || 'طالب').slice(0, 60), phone, gov, dist: dist.slice(0, 60), near: near.slice(0, 150), st: 'new' },
                 ['shopInitJoin/' + id + '/' + uid]: { at: serverTimestamp() },
-            }).then(() => true, () => false);
-            const [ok] = await Promise.all([write, new Promise((r) => setTimeout(r, 5000))]);
+            }).then(() => true, (e) => { console.warn('initiative request', e && (e.code || e.message)); return false; });
+            // no answer for a long time (no internet): stop waiting and say so
+            const slow = new Promise((r) => setTimeout(() => r(false), 20000));
+            const [ok] = await Promise.all([Promise.race([write, slow]), new Promise((r) => setTimeout(r, 5000))]);
             this._iniBusy = false;
             const wait = document.getElementById('iniWait');
             if (!ok) {
-                panel.classList.remove('ini-busy');
-                wait?.remove();
-                this.showToast('ما وصل الطلب، تأكد من النت وحاول مرة ثانية');
+                if (!wait) return this.showToast('ما وصل الطلب، حاول مرة ثانية');
+                wait.className = 'ini-wait fail';
+                wait.innerHTML = `<span class="ini-bad"><i data-lucide="x"></i></span><b>ما وصل طلبك</b><small>تأكد من النت وحاول مرة ثانية</small>
+                    <button class="sh-buy" onclick="app._iniRetry()"><i data-lucide="rotate-ccw"></i>حاول مرة ثانية</button>`;
+                lucide.createIcons();
                 return;
             }
             s.joins[id] = Object.assign({}, s.joins[id], { [uid]: { at: Date.now() } });
@@ -584,6 +588,11 @@
                 <b>تم إرسال طلبك بنجاح</b><small>راح نتواصل وياك على رقمك ونوصلك الطلب مجاناً</small>
                 <button class="sh-buy ini-done-btn" onclick="app.shClose()">تمام</button>`;
             try { navigator.vibrate && navigator.vibrate([30, 60, 40]); } catch (e) {}
+        },
+
+        _iniRetry() {
+            document.getElementById('iniWait')?.remove();
+            document.querySelector('.sh-panel.ini-busy')?.classList.remove('ini-busy');
         },
 
         async iniCancel(id, btn) {
