@@ -1,11 +1,10 @@
 // "Install the app" popup for the website (never inside the installed app or the Android/iPhone app).
 // A new visitor sees it a few seconds after the page opens; "بعدين" shows it again after 3 days, at most 3 times.
-// What it says depends on the phone and browser:
-//   Android Chrome / Edge / Samsung: the browser's own install dialog, from one button (when the browser offers it),
-//     else the steps from the ⋮ menu;
-//   iPhone Safari / Chrome: the steps (Share, then "Add to Home Screen"), since iPhones have no install dialog;
-//   inside Instagram / TikTok / Facebook / Snapchat: these cannot install, so "open it in the browser" first
-//     (on Android one button opens it in Chrome), with a "copy the link" button.
+// No explanations: one "تثبيت" button that installs straight away.
+//   Android Chrome / Edge / Samsung (and computers): the popup comes only once the browser offers installing, and the
+//     button opens the browser's own install;
+//   inside Instagram / TikTok / Facebook / Snapchat on Android: the button opens the site in Chrome;
+//   iPhone: Apple lets no website install itself, so one line (Share, then "Add to Home Screen").
 // Loaded on demand by app._need('install').
 (function () {
     const KEY = 'isp_inst_pop';
@@ -15,7 +14,6 @@
     const inApp = /Instagram|FBAN|FBAV|FB_IAB|FBIOS|musical_ly|Bytedance|TikTok|trill|Snapchat|Line\/|; wv\)/i.test(ua);
     const appName = /Instagram/i.test(ua) ? 'انستكرام' : /musical_ly|Bytedance|TikTok|trill/i.test(ua) ? 'تيك توك' : /FBAN|FBAV|FB_IAB|FBIOS/i.test(ua) ? 'فيسبوك' : /Snapchat/i.test(ua) ? 'سناب شات' : 'تطبيق ثاني';
     const iosChrome = isIOS && /CriOS|EdgiOS|FxiOS|OPiOS/i.test(ua);
-    const firefox = /Firefox/i.test(ua) && !isIOS;
 
     const SVG = {
         share: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 15V3"/><path d="m8 7 4-4 4 4"/><path d="M7 10H6a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2h-1"/></svg>',
@@ -63,6 +61,8 @@
 @keyframes ippPoint { 50% { transform: translateY(8px); } }
 @keyframes ippPointUp { 0%, 100% { transform: rotate(180deg); } 50% { transform: rotate(180deg) translateY(8px); } }
 .ipp-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; font-size: 13px; font-weight: 700; line-height: 1.8; color: #92400E; background: rgba(245, 158, 11, .13); text-align: right; }
+.ipp-sh { display: inline-grid; place-items: center; width: 30px; height: 30px; margin: 0 2px; vertical-align: middle; border-radius: 9px; color: #0A84FF; background: var(--input-bg); }
+.ipp-sh svg { width: 18px; height: 18px; }
 .ipp-done { color: #047857; font-weight: 900; font-size: 15px; margin: 6px 0 0; }
 @media (prefers-reduced-motion: reduce) { .ipp-ic img, .ipp-st, .ipp-arrow { animation: none; } }
 `;
@@ -84,6 +84,14 @@
         installPop(force) {
             if (!force && !this.installPopDue()) return;
             if (document.getElementById('installPop')) return;
+            // Android and computers: the popup comes only when one tap installs (the browser's own install), never with steps
+            if (!isIOS && !inApp && !this._installEvt) {
+                if (!this._ippWaiting) {
+                    this._ippWaiting = true;
+                    window.addEventListener('beforeinstallprompt', () => setTimeout(() => this.installPop(), 600));
+                }
+                return;
+            }
             if (!document.getElementById('ippCss')) { const st = document.createElement('style'); st.id = 'ippCss'; st.textContent = CSS; document.head.appendChild(st); }
             const r = read();
             save({ n: (r.n || 0) + 1, at: Date.now() });
@@ -105,37 +113,21 @@
         _ippHead(title, sub) {
             return `<button class="ipp-x" onclick="app.installPopClose()" aria-label="سد">${SVG.x}</button>
                 <div class="ipp-ic"><img src="icons/icon-192.png" alt=""><span>${SVG.down}</span></div>
-                <h3>${title}</h3><p class="ipp-sub">${sub}</p>`;
+                <h3>${title}</h3>${sub ? `<p class="ipp-sub">${sub}</p>` : '<div style="height:12px"></div>'}`;
         },
-        _ippWhy() { return '<div class="ipp-why"><span>ينفتح بضغطة من شاشتك</span><span>أسرع</span><span>إشعارات العطل والأخبار</span></div>'; },
-        _ippSteps(list) { return `<div class="ipp-steps">${list.map((s, i) => `<div class="ipp-st"><em>${i + 1}</em><b>${s[0]}</b>${s[1] ? `<i>${s[1]}</i>` : ''}</div>`).join('')}</div>`; },
         _ippLater() { return '<button class="ipp-later" onclick="app.installPopClose()">بعدين</button>'; },
 
         _ippBody() {
-            // inside Instagram, TikTok...: the page cannot be installed from there
+            // inside Instagram, TikTok...: one button that opens the site in Chrome (Android), where installing is one tap
             if (inApp) {
                 const chrome = 'intent://' + location.host + location.pathname + location.search + '#Intent;scheme=https;package=com.android.chrome;end';
-                return this._ippHead('افتح الموقع بالمتصفح حتى تثبّته', `انت فاتح الرابط من داخل ${appName}، ومن هنا ما يتثبت التطبيق.`) +
-                    (isAndroid
-                        ? `<a class="ipp-go" href="${chrome}">${SVG.globe}افتح بـ Chrome</a>` + this._ippSteps([['أو اضغط ' + (/Instagram/i.test(ua) ? '⋮' : '⋮ أو ⋯') + ' فوك واختار "فتح في Chrome" أو "فتح بالمتصفح"', SVG.dots]])
-                        : this._ippSteps([['اضغط ⋯ فوك على اليمين', SVG.hdots], ['اختار "فتح في Safari" أو "فتح بالمتصفح"', SVG.globe], ['بالمتصفح راح يطلعلك شلون تثبّته', SVG.plus]])) +
-                    `<button class="ipp-go alt" onclick="app._ippCopy()">${SVG.copy}نسخ الرابط</button>` + this._ippLater();
+                return this._ippHead('ثبّت أكـادمي السادس', '') +
+                    (isAndroid ? `<a class="ipp-go" href="${chrome}">${SVG.down}تثبيت</a>` : `<button class="ipp-go" onclick="app._ippCopy()">${SVG.copy}انسخ الرابط وافتحه بـ Safari</button>`) + this._ippLater();
             }
-            if (this._installEvt) {
-                return this._ippHead('ثبّت التطبيق على تلفونك', 'ضغطة وحدة ويصير عندك أكـادمي السادس على شاشة التلفون مثل أي تطبيق.') + this._ippWhy() +
-                    `<button class="ipp-go" onclick="app._ippInstall()">${SVG.down}ثبّت هسه</button>` + this._ippLater();
-            }
-            if (isIOS) {
-                return this._ippHead('ثبّت التطبيق على الآيفون', 'الآيفون ما بيه زر تثبيت مباشر، بس 3 خطوات سهلة:') + this._ippWhy() +
-                    this._ippSteps(iosChrome
-                        ? [['اضغط زر المشاركة فوك يم الرابط', SVG.share], ['انزل واختار "إضافة إلى الشاشة الرئيسية"', SVG.plus], ['اضغط "إضافة"', SVG.check]]
-                        : [['اضغط زر المشاركة تحت (أو ⋯ إذا ما شفته)', SVG.share], ['انزل واختار "إضافة إلى الشاشة الرئيسية"', SVG.plus], ['اضغط "إضافة" فوك', SVG.check]]) +
-                    `<button class="ipp-go" onclick="app.installPopClose(true)">فهمت</button>` + this._ippLater();
-            }
-            // Android without the dialog (Firefox, or Chrome before it offers it)
-            return this._ippHead('ثبّت التطبيق على تلفونك', 'خطوتين بس:') + this._ippWhy() +
-                this._ippSteps([['اضغط ⋮ فوك على اليمين', SVG.dots], [firefox ? 'اختار "تثبيت"' : 'اختار "تثبيت التطبيق" أو "إضافة إلى الشاشة الرئيسية"', SVG.plus]]) +
-                `<button class="ipp-go" onclick="app.installPopClose(true)">فهمت</button>` + this._ippLater();
+            if (this._installEvt) return this._ippHead('ثبّت أكـادمي السادس', '') + `<button class="ipp-go" onclick="app._ippInstall()">${SVG.down}تثبيت</button>` + this._ippLater();
+            // iPhone: Apple lets no website install itself; the one thing to do, in one line
+            return this._ippHead('ثبّت أكـادمي السادس', `اضغط <b class="ipp-sh">${SVG.share}</b> بعدين "إضافة إلى الشاشة الرئيسية"`) +
+                `<button class="ipp-go" onclick="app.installPopClose(true)">تمام</button>` + this._ippLater();
         },
 
         // after "فهمت" on an iPhone: an arrow points at the share button for a few seconds
