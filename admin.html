@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="2c711b8689">
+    <meta name="admin-build" content="e876d260d7">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -5855,7 +5855,7 @@
 
         // ---------- initiatives (shop/inits) and who joined them (shopInitJoin/{id}/{uid} = { at, n }) ----------
         // the public numbers students see (shop/initStats/{id} = { n asked, done delivered, prog on the way }), kept from the private requests
-        let iniStats = {};
+        let iniStats = {}, iniExtra = {};
         function syncIniStats() {
             const upd = {};
             inits.forEach((x) => {
@@ -5865,6 +5865,7 @@
                 if (have.n !== want.n || have.done !== want.done || have.prog !== want.prog) upd['shop/initStats/' + x.id] = { ...want, at: Date.now() };
             });
             Object.keys(iniStats).forEach((k) => { if (!inits.some((x) => x.id === k)) upd['shop/initStats/' + k] = null; });
+            Object.keys(iniExtra).forEach((k) => { if (!inits.some((x) => x.id === k)) upd['shop/initExtra/' + k] = null; });
             if (Object.keys(upd).length) update(ref(db), upd).catch(() => {});
         }
         let inits = [], iniReqs = {}, iniEdit = null, iniImg = null, iniOpen = '', tgMembers = {}, tgCfg = {};
@@ -5878,6 +5879,7 @@
             });
             onValue(ref(db, 'shopInitReq'), (snap) => { iniReqs = snap.val() || {}; renderInits(); syncIniStats(); });
             onValue(ref(db, 'shop/initStats'), (snap) => { iniStats = snap.val() || {}; syncIniStats(); }, () => {});
+            onValue(ref(db, 'shop/initExtra'), (snap) => { iniExtra = snap.val() || {}; renderInits(); }, () => {});
             onValue(ref(db, 'tgMember'), (snap) => { tgMembers = snap.val() || {}; renderInits(); }, () => {});
             onValue(ref(db, 'shop/initTg'), (snap) => {
                 tgCfg = snap.val() || {};
@@ -6022,6 +6024,16 @@
                         <button class="del" style="margin-inline-start:0;" onclick="deleteInit(${jsArg(x.id)})">حذف</button></div>
                     ${iniOpen === x.id ? `<div style="padding:4px 8px 8px;font-size:13px;display:flex;flex-direction:column;gap:8px;">
                         <div style="border:1px dashed var(--border);border-radius:12px;padding:10px;">
+                            <b style="display:block;margin-bottom:4px;">أرقام من برا التطبيق</b>
+                            <small style="display:block;opacity:.7;margin-bottom:8px;">طلبات وتوصيلات صارت بالواتساب أو باليد. تنضاف للأرقام اللي يشوفها الطلاب</small>
+                            <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;">
+                                <label style="font-size:12px;">طلبات<input type="number" min="0" inputmode="numeric" id="ix_n_${escapeHtml(x.id)}" value="${Number((iniExtra[x.id] || {}).n) || 0}" style="width:100%;"></label>
+                                <label style="font-size:12px;">وصلت<input type="number" min="0" inputmode="numeric" id="ix_d_${escapeHtml(x.id)}" value="${Number((iniExtra[x.id] || {}).done) || 0}" style="width:100%;"></label>
+                                <label style="font-size:12px;">بالطريق<input type="number" min="0" inputmode="numeric" id="ix_p_${escapeHtml(x.id)}" value="${Number((iniExtra[x.id] || {}).prog) || 0}" style="width:100%;"></label>
+                            </div>
+                            <button class="btn-sm" style="margin-top:8px;" onclick="saveIniExtra(${jsArg(x.id)})">حفظ الأرقام</button>
+                        </div>
+                        <div style="border:1px dashed var(--border);border-radius:12px;padding:10px;">
                             <b style="display:block;margin-bottom:6px;">صور التوصيل (${Object.keys(x.proof || {}).length}/8)</b>
                             <small style="display:block;opacity:.7;margin-bottom:8px;">تطلع للطلاب بصفحة المبادرة، دليل إن الأشياء توصل فعلاً</small>
                             <div style="display:flex;gap:6px;flex-wrap:wrap;">${Object.keys(x.proof || {}).map((k) => `<span style="position:relative;"><img src="${escapeHtml(shpImgSrc(x.proof[k]))}" alt="" style="width:64px;height:64px;object-fit:cover;border-radius:10px;"><button onclick="delIniProof(${jsArg(x.id)}, ${jsArg(k)})" style="position:absolute;top:-6px;left:-6px;width:22px;height:22px;border-radius:50%;background:#DC2626;color:#fff;font-weight:900;">×</button></span>`).join('')}
@@ -6093,6 +6105,12 @@
             const note = typeof msg === 'string' && msg.trim() ? ' (' + msg.trim().slice(0, 80) + ')' : '';
             const pr = await pushPhones(INI_ST[st][2], (x ? x.t + ': ' : '') + INI_ST[st][0] + note, [], '', { uids: [uid] });
             toast('انحفظ: ' + INI_ST[st][0] + (pr.ok && pr.n ? ' ووصل إشعار للطالب' : ''));
+        };
+        window.saveIniExtra = async (id) => {
+            const num = (k) => { const v = Math.round(Number((el('ix_' + k + '_' + id) || {}).value) || 0); return Math.min(1000000, Math.max(0, v)); };
+            const v = { n: num('n'), done: num('d'), prog: num('p') };
+            try { await set(ref(db, 'shop/initExtra/' + id), v.n || v.done || v.prog ? v : null); toast('انحفظت الأرقام'); }
+            catch (e) { toast('فشل الحفظ، تأكد إن القواعد الجديدة منشورة', false); }
         };
         window.addIniProof = (id) => {
             const inp = document.createElement('input');

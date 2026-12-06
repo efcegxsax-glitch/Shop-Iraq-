@@ -724,6 +724,13 @@ rules = {
             # photos of the giveaways being delivered (shown to students), at most a few, small
             "proof": {"$k": {".validate": s_max("newData", 400000) + " && newData.val().beginsWith('data:image/')"}},
         }},
+        # requests and deliveries that happened outside the app (WhatsApp, by hand), added by the admin to the public numbers
+        "initExtra": {"$id": {
+            "n": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"},
+            "done": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"},
+            "prog": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"},
+            "$other": {".validate": False},
+        }},
         # public numbers per giveaway, kept by the panel from the private requests: n asked, done delivered, prog on the way
         "initStats": {"$id": {
             ".validate": "newData.hasChildren(['n', 'done', 'prog'])",

@@ -77,11 +77,15 @@
             }, () => { s.nl = true; this._shRender(); });
             const offT = onValue(ref(window.firebaseDb, 'shop/initTg'), (snap) => { s.tg = snap.val() || {}; }, () => {});
             const offNote = onValue(ref(window.firebaseDb, 'shop/initNote'), (snap) => { s.note = snap.val() || ''; }, () => {});
+            const offExtra = onValue(ref(window.firebaseDb, 'shop/initExtra'), (snap) => {
+                s.extra = snap.val() || {};
+                if (this.currentView === 'storeView' && s.tab === 'ini') this._iniRender();
+            }, () => {});
             const offStats = onValue(ref(window.firebaseDb, 'shop/initStats'), (snap) => {
                 s.stats = snap.val() || {};
                 if (this.currentView === 'storeView' && s.tab === 'ini') this._iniRender();
             }, () => {});
-            s.off = () => { offC(); offI(); offR(); offN(); offT(); offNote(); offStats(); if (s.offTm) s.offTm(); if (s.offMine) s.offMine(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
+            s.off = () => { offC(); offI(); offR(); offN(); offT(); offNote(); offStats(); offExtra(); if (s.offTm) s.offTm(); if (s.offMine) s.offMine(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
         },
 
         _shRender() {
@@ -487,8 +491,9 @@
             let asked = 0, done = 0, prog = 0, hour = 0, today = 0;
             const now = Date.now(), d0 = new Date(); d0.setHours(0, 0, 0, 0);
             (s.inits || []).forEach((x) => {
-                const j = joins[x.id] || {}, n = Object.keys(j).length, k = st[x.id] || {};
-                asked += Math.max(n, Number(k.n) || 0); done += Number(k.done) || 0; prog += Number(k.prog) || 0;
+                const j = joins[x.id] || {}, n = Object.keys(j).length, k = st[x.id] || {}, e = (s.extra || {})[x.id] || {};
+                // in the app + outside it (requests and deliveries by WhatsApp or by hand, added in the panel)
+                asked += Math.max(n, Number(k.n) || 0) + (Number(e.n) || 0); done += (Number(k.done) || 0) + (Number(e.done) || 0); prog += (Number(k.prog) || 0) + (Number(e.prog) || 0);
                 Object.values(j).forEach((v) => { const at = Number(v && v.at) || 0; if (at > now - 3600000) hour++; if (at >= d0.getTime()) today++; });
             });
             return { asked, done, prog, hour, today };
@@ -559,7 +564,7 @@
                 <div class="ini-b">
                     <b dir="auto">${esc(x.t)}</b>
                     ${x.d ? `<p dir="auto">${esc(x.d)}</p>` : ''}
-                    ${(() => { const k = (this._sh.stats || {})[x.id] || {}, n = Math.max(this._iniCount(x.id), Number(k.n) || 0); return n || k.done ? `<div class="ini-proofline"><span><i data-lucide="users"></i>${fmt(n)} طلب</span>${k.done ? `<span class="ok"><i data-lucide="package-check"></i>${fmt(k.done)} وصل</span>` : ''}</div>` : ''; })()}
+                    ${(() => { const k0 = (this._sh.stats || {})[x.id] || {}, e = (this._sh.extra || {})[x.id] || {}, k = { done: (Number(k0.done) || 0) + (Number(e.done) || 0) }, n = Math.max(this._iniCount(x.id), Number(k0.n) || 0) + (Number(e.n) || 0); return n || k.done ? `<div class="ini-proofline"><span><i data-lucide="users"></i>${fmt(n)} طلب</span>${k.done ? `<span class="ok"><i data-lucide="package-check"></i>${fmt(k.done)} وصل</span>` : ''}</div>` : ''; })()}
                     <div class="ini-meta">${this.isLoggedIn && left !== Infinity ? `<span class="${left <= 5 ? 'end' : ''}"><i data-lucide="package"></i>${left ? 'باقي ' + fmt(left) : 'خلصت'}</span>` : ''}${when ? `<span class="${over ? 'end' : ''}"><i data-lucide="clock"></i>${when}</span>` : ''}${x.place ? `<span><i data-lucide="map-pin"></i>${esc(x.place)}</span>` : ''}</div>
                     ${over ? '' : mine ? `<span class="ini-st ${st[2]}"><i data-lucide="${st[1]}"></i>${st[0]}</span>`
                         : `<button class="ini-join" ${out ? 'disabled' : ''} onclick="event.stopPropagation(); app.iniForm(${jsArg(x.id)})"><i data-lucide="${out ? 'package-x' : 'gift'}"></i>${out ? 'خلصت الكمية' : 'اطلبه مجاناً'}</button>`}

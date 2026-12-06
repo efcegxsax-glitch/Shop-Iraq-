@@ -874,6 +874,22 @@
           }
         }
       },
+      "initExtra": {
+        "$id": {
+          "n": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+          },
+          "done": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+          },
+          "prog": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
       "initStats": {
         "$id": {
           ".validate": "newData.hasChildren(['n', 'done', 'prog'])",
