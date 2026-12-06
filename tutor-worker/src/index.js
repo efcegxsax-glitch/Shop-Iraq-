@@ -875,6 +875,14 @@ export default {
         if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
         // a student's small photo, shown in the push notification (public on purpose: the phone fetches it without signing in)
         if (req.method === 'GET') {
+            // the iPhone home-screen app's Google sign-in: a page on another site opens in Safari, which then goes to the app's sign-in page
+            if (new URL(req.url).pathname === '/gh') {
+                const c = new URL(req.url).searchParams.get('c') || '';
+                if (!/^[A-Za-z0-9]{24,40}$/.test(c)) return new Response('bad', { status: 400 });
+                const to = String(env.APP_URL || 'https://efcegxsax-glitch.github.io/Shop-Iraq-/') + '?gh=' + c;
+                return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="refresh" content="0;url=' + to + '"><title>الدخول بـ Google</title><p style="font:16px system-ui;text-align:center;margin-top:40vh" dir="rtl"><a href="' + to + '">اضغط هنا إذا ما انفتحت الصفحة</a></p><script>location.replace(' + JSON.stringify(to) + ')</script>',
+                    { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+            }
             const m = /^\/a\/([A-Za-z0-9]{20,40})\.jpg$/.exec(new URL(req.url).pathname);
             const b64 = m && env.AVATARS ? await env.AVATARS.get('a:' + m[1]) : null;
             if (!b64) return new Response('not found', { status: 404 });

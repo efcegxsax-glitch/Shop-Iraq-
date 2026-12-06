@@ -29,13 +29,15 @@
 
     Object.assign(app, {
         // ---- in the home-screen app: wait for the token from Safari, then sign in with it
-        _ghWait(code, reauthUser) {
+        // via: the server page that opens Safari, offered if Safari did not open by itself
+        _ghWait(code, reauthUser, via) {
             css();
             document.getElementById('ghWait')?.remove();
             const el = document.createElement('div');
             el.id = 'ghWait'; el.className = 'gh-w';
             el.innerHTML = `<div class="gh-c"><div class="gh-spin"></div><h3>كمّل الدخول بـ Google</h3>
-                <p>انفتحت صفحة Google بـ Safari. اختار حسابك هناك، وبعدها ارجع هنا، الدخول يكمل وحده.</p>
+                <p>ينفتح Safari هسه. اضغط "المتابعة بحساب Google" هناك واختار حسابك، وبعدها ارجع هنا، الدخول يكمل وحده.</p>
+                ${via ? `<a class="gh-g" id="ghOpen" href="${via}" target="_blank" rel="noopener" style="text-decoration:none">ما انفتح Safari؟ اضغط هنا</a>` : ''}
                 <button class="gh-x" id="ghCancel">إلغاء</button></div>`;
             document.body.appendChild(el);
             return new Promise((resolve, reject) => {
