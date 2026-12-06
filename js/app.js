@@ -866,6 +866,7 @@
                 setTimeout(() => this.pingDevice(), 3000);
                 window.addEventListener('pointerdown', () => { this._touchedOnce = true; }, { once: true, passive: true });
                 if (this._gBack) this._googleBack(this._gBack);
+                this._googleRedirectBack();
                 // the app put a new version in place by itself when it opened: say so
                 try { if (sessionStorage.getItem('isp_upd_done')) { sessionStorage.removeItem('isp_upd_done'); setTimeout(() => this.showToast('انحدّث التطبيق لآخر نسخة ✓'), 1200); } } catch (e) {}
                 if (this._ghPage) this._need('ghand').then(() => this.ghShow(this._ghPage)).catch(() => {});
@@ -1318,8 +1319,15 @@
                 // here with the sign-in (needs the Web client ID in the panel and this site as a redirect address at Google)
                 if (this._iosStandalone() && !reauthUser) {
                     const cid = this._googleClientId(), g = this.siteConfig && this.siteConfig.google;
-                    // until the admin switches it on (after adding the redirect address at Google): Safari, offered at once (no hanging window)
-                    if (!cid || !(g && g.iosRedirect === true)) { this._googleOfferSafari(); throw { code: 'isp/quiet' }; }
+                    // the way the site first worked: Firebase sends the page to Google and back (no window, nothing to set up);
+                    // the answer is read when the app opens again (_googleRedirectBack)
+                    if (!cid || !(g && g.iosRedirect === true)) {
+                        try { localStorage.setItem('isp_gredir', String(Date.now())); } catch (e) {}
+                        const pr = new h.GoogleAuthProvider();
+                        pr.setCustomParameters({ prompt: 'select_account' });
+                        await h.signInWithRedirect(auth, pr, h.browserPopupRedirectResolver);
+                        return new Promise(() => {});       // the page leaves for Google
+                    }
                     const rnd = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => x.toString(16).padStart(2, '0')).join('');
                     const st = { s: rnd(16), n: rnd(16), at: Date.now() };
                     try { localStorage.setItem('isp_goog', JSON.stringify(st)); } catch (e) {}
@@ -1351,6 +1359,25 @@
                     this._googleBusy = false; this._googleBtns(false);
                     await this._googleAfter(cred);
                 }).catch((e) => { this._googleBusy = false; this._googleBtns(false); this._authFlowInProgress = false; this._googleErr(e); });
+            },
+            // back from Google after signInWithRedirect (the iPhone home-screen app)
+            async _googleRedirectBack() {
+                let at = 0;
+                try { at = Number(localStorage.getItem('isp_gredir')) || 0; localStorage.removeItem('isp_gredir'); } catch (e) {}
+                if (!at || Date.now() - at > 15 * 60000) return;
+                const h = window.firebaseAuthHelpers;
+                if (!h || !h.getRedirectResult || !window.firebaseAuth) return;
+                this._googleBusy = true; this._authFlowInProgress = true; this._googleBtns(true);
+                let handed = false;
+                try {
+                    const res = await h.getRedirectResult(window.firebaseAuth, h.browserPopupRedirectResolver);
+                    if (res && res.user) handed = await this._googleAfter(res);
+                    else { this.showToast('ما كمل الدخول بـ Google'); if (this._iosStandalone()) this._googleOfferSafari(); }
+                } catch (e) {
+                    console.warn('Google sign-in (redirect) failed:', e);
+                    this._googleErr(e);
+                    if (this._iosStandalone()) this._googleOfferSafari();
+                } finally { this._googleBusy = false; this._googleBtns(false); if (!handed) this._authFlowInProgress = false; }
             },
             // finish the sign-in that came back from Google's page
             async _googleBack(b) {
