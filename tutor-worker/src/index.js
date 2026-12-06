@@ -16,6 +16,7 @@
 //   mode "turn": {} -> JSON { iceServers }  (short-lived Cloudflare TURN credentials for voice calls,
 //     when the TURN_KEY_ID and TURN_KEY_API_TOKEN secrets are set; works without a model key)
 // context: a short report of the student's studying, written by the app, used to hold them to it.
+import * as TJ from './tgjoin.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { GoogleGenAI, ApiError as GeminiError } from '@google/genai';
@@ -881,6 +882,17 @@ export default {
             return new Response(bytes, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } });
         }
         if (req.method !== 'POST') return json(405, { error: 'method' }, headers);
+        // messages to the channel bot (Telegram calls this, with the secret header given to it in tgsetup)
+        if (new URL(req.url).pathname === '/tg/hook') {
+            if (!env.TG_BOT_TOKEN || req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== await TJ.hookSecret(env.TG_BOT_TOKEN)) return new Response('no', { status: 403 });
+            const upd = await req.json().catch(() => null);
+            const db = makeDb(env);
+            if (upd && db.ok) {
+                ctx.waitUntil(TJ.handleUpdate(upd, { db, api: TJ.tgApi(env), channel: TJ.chanOf(env.TG_CHANNEL), appUrl: env.APP_URL || '', now: Date.now() })
+                    .then((r) => console.log('tg hook', JSON.stringify(r))).catch((e) => console.error('tg hook', e && e.message)));
+            }
+            return new Response('ok');
+        }
         // sign in with a phone number: the person is not signed in yet, so this one runs before the sign-in check.
         // One number per request, limited per caller; a number with no account gets the same answer shape as one with.
         const early = await req.clone().json().catch(() => null);
@@ -899,6 +911,28 @@ export default {
         if (!uid) return json(401, { error: 'signin' }, headers);
         let body;
         try { body = await req.json(); } catch { return json(400, { error: 'bad_json' }, headers); }
+        // the channel check for the free giveaways (see src/tgjoin.js)
+        if (body.mode === 'tglink' || body.mode === 'tgcheck' || body.mode === 'tgsetup') {
+            const channel = TJ.chanOf(env.TG_CHANNEL);
+            if (!env.TG_BOT_TOKEN || !channel) return json(503, { error: 'no_bot' }, headers);
+            const db = makeDb(env);
+            if (!db.ok) return json(503, { error: 'no_db' }, headers);
+            if (env.PER_NOTIFY) {
+                const { success } = await env.PER_NOTIFY.limit({ key: 'tg' + uid });
+                if (!success) return json(429, { error: 'slow_down' }, headers);
+            }
+            const api = TJ.tgApi(env);
+            try {
+                if (body.mode === 'tglink') return json(200, { code: await TJ.makeLink(db, uid, Date.now()), bot: String(env.TG_BOT_NAME || ''), channel: channel.slice(1) }, headers);
+                if (body.mode === 'tgcheck') return json(200, await TJ.recheck(db, api, channel, uid, Date.now()), headers);
+                if (!env.ADMIN_EMAIL || who.email !== String(env.ADMIN_EMAIL).toLowerCase()) return json(403, { error: 'admin' }, headers);
+                const r = await TJ.setup(api, channel, new URL(req.url).origin + '/tg/hook', await TJ.hookSecret(env.TG_BOT_TOKEN), body.force === true);
+                return json(200, r, headers);
+            } catch (e) {
+                console.error('tg', body.mode, e && e.message, e && e.desc);
+                return json(502, { error: 'telegram', why: String((e && (e.desc || e.message)) || '').slice(0, 160) }, headers);
+            }
+        }
         if (body.mode === 'turn') {
             if (env.PER_CALL) {
                 const { success } = await env.PER_CALL.limit({ key: uid });

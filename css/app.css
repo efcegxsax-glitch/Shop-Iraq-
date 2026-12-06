@@ -3273,6 +3273,32 @@ body.mm-on #bottomNav, body.mm-on #appHeaderBar { display: none !important; }
 .ini-wait.fail .ini-bad svg { width: 54px; height: 54px; }
 .ini-wait.fail > b { color: #DC2626; font-size: 20px; }
 .ini-wait.fail .sh-buy { width: min(260px, 80%); margin-top: 12px; }
+/* the Telegram channel check before asking */
+.tg-wait { display: flex; flex-direction: column; align-items: center; gap: 18px; padding: 40px 16px calc(var(--safe-b) + 50px); }
+.tg-wait b { font-size: 16px; font-weight: 900; color: var(--text); }
+.tg-gate { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 8px 16px calc(var(--safe-b) + 22px); text-align: center; }
+.tg-logo { width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: linear-gradient(160deg, #37AEE2, #1E96C8); box-shadow: 0 14px 30px -12px #229ED9; animation: iniPop .5s cubic-bezier(.2, 1.5, .4, 1) both; }
+.tg-logo svg { width: 40px; height: 40px; fill: #fff; margin-inline-end: 4px; }
+.tg-gate h3 { margin: 4px 0 0; font-size: 18px; font-weight: 900; color: var(--text); line-height: 1.5; }
+.tg-gate > p { margin: 0; font-size: 13.5px; line-height: 1.8; color: var(--text2); }
+.tg-gate > p b { color: #229ED9; }
+.tg-msg { width: 100%; display: flex; align-items: flex-start; gap: 8px; padding: 11px 12px; border-radius: 14px; text-align: right; font-size: 13px; font-weight: 700; line-height: 1.7; color: #0369A1; background: rgba(14, 165, 233, .1); }
+.tg-msg svg { width: 18px; height: 18px; flex: none; margin-top: 3px; }
+.tg-msg.no { color: #B91C1C; background: rgba(220, 38, 38, .09); }
+.tg-steps { width: 100%; display: flex; flex-direction: column; gap: 10px; margin-top: 4px; }
+.tg-step { display: flex; align-items: center; gap: 12px; width: 100%; padding: 12px 14px; border-radius: 16px; text-align: right; color: var(--text); background: var(--input-bg); border: 1.5px solid var(--border); }
+.tg-step em { width: 34px; height: 34px; flex: none; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; color: #fff; background: #229ED9; }
+.tg-step span { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.tg-step b { font-size: 15px; font-weight: 900; }
+.tg-step small { font-size: 12px; font-weight: 700; color: var(--text2); text-align: right; }
+.tg-step > svg { width: 20px; height: 20px; flex: none; color: #229ED9; }
+.tg-step.go { color: #fff; background: linear-gradient(135deg, #10B981, #059669); border-color: transparent; box-shadow: 0 12px 24px -14px #10B981; }
+.tg-step.go em { color: #059669; background: #fff; }
+.tg-step.go small, .tg-step.go > svg { color: rgba(255, 255, 255, .85); }
+.tg-step.busy { opacity: .7; }
+.tg-step.busy > svg { animation: iniSpin 1s linear infinite; }
+.tg-gate .ini-hint { text-align: right; align-items: flex-start; }
+.tg-gate .ini-hint svg { margin-top: 3px; }
 .ini-load { display: grid; gap: 14px; }
 .ini-load i { height: 230px; border-radius: 20px; background: linear-gradient(90deg, var(--input-bg), var(--border), var(--input-bg)); background-size: 200% 100%; animation: shShim 1.2s linear infinite; }
 .sh-search { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 14px; border-radius: 14px; background: var(--input-bg); border: 1px solid var(--border); color: var(--text2); }

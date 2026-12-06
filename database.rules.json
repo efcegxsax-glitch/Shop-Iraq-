@@ -861,13 +861,32 @@
             ".validate": "newData.isNumber()"
           }
         }
+      },
+      "initTg": {
+        "on": {
+          ".validate": "newData.isBoolean()"
+        },
+        "ch": {
+          ".validate": "newData.isString() && newData.val().length <= 40 && newData.val().matches(/^[A-Za-z][A-Za-z0-9_]{3,31}$/)"
+        },
+        "bot": {
+          ".validate": "newData.isString() && newData.val().length <= 40 && newData.val().matches(/^[A-Za-z][A-Za-z0-9_]{3,31}$/)"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "tgMember": {
+      "$uid": {
+        ".read": "(auth != null && auth.uid == $uid)"
       }
     },
     "shopInitReq": {
       "$id": {
         "$uid": {
           ".read": "(auth != null && auth.uid == $uid)",
-          ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && ((!newData.exists() && data.child('st').val() == 'new') || (!data.exists() && root.child('shop/inits/' + $id + '/t').exists() && root.child('shop/inits/' + $id + '/h').val() != true && (!root.child('shop/inits/' + $id + '/end').exists() || root.child('shop/inits/' + $id + '/end').val() > now) && newData.parent().parent().parent().child('shopInitJoin/' + $id + '/' + $uid).exists()))))",
+          ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && ((!newData.exists() && data.child('st').val() == 'new') || (!data.exists() && root.child('shop/inits/' + $id + '/t').exists() && root.child('shop/inits/' + $id + '/h').val() != true && (!root.child('shop/inits/' + $id + '/end').exists() || root.child('shop/inits/' + $id + '/end').val() > now) && newData.parent().parent().parent().child('shopInitJoin/' + $id + '/' + $uid).exists() && (root.child('shop/initTg/on').val() !== true || (root.child('tgMember/' + $uid + '/ok').val() === true && root.child('tgMember/' + $uid + '/at').val() > now - 1800000))))))",
           ".validate": "(data.exists() || (newData.hasChildren(['at', 'n', 'phone', 'gov', 'dist', 'near', 'st']) && newData.child('at').val() == now && newData.child('st').val() == 'new'))",
           "n": {
             ".validate": "newData.isString() && newData.val().length <= 60"

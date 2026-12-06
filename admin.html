@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="d4ff811b13">
+    <meta name="admin-build" content="5c1b6f8478">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -1910,6 +1910,22 @@
                     <label class="ds-chk"><input type="checkbox" id="ini_hide"><span>مخفية (ما تطلع للطلاب)</span></label>
                     <button class="btn mt-4" id="ini_save">نشر المبادرة</button>
                     <button class="btn-sm" id="ini_cancel" style="display:none;width:100%;margin-top:8px;padding:10px;">إلغاء التعديل</button>
+                </div>
+                <div class="card" id="tgCard">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="send"></i></div>
+                        <div><h3>بس المشتركين بقناة التلكرام</h3><p>إذا تشغّله، الطالب ما يكدر يطلب شي مجاني إلا إذا بوت القناة تأكد إنه مشترك بالقناة. البوت لازم يكون ادمن بالقناة، وتوكن البوت لازم يكون مضاف بأسرار GitHub باسم TG_BOT_TOKEN.</p></div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label>القناة</label><input type="text" id="tg_ch" dir="ltr" maxlength="40" value="akadmy6"></div>
+                        <div class="field"><label>البوت</label><input type="text" id="tg_bot" dir="ltr" maxlength="40" value="Six999t_Bot"></div>
+                    </div>
+                    <button class="btn" id="tg_setup">ربط البوت وفحصه</button>
+                    <p id="tg_status" style="font-size:13px;margin:10px 0 0;line-height:1.8;"></p>
+                    <div class="sw-row" style="margin-top:12px;">
+                        <div class="sw-text"><strong>لازم يكون مشترك بالقناة حتى يطلب</strong></div>
+                        <label class="switch"><input type="checkbox" id="tg_on" aria-label="لازم يكون مشترك بالقناة"><span class="track"></span></label>
+                    </div>
                 </div>
                 <div class="card">
                     <div class="card-head">
@@ -5788,7 +5804,7 @@
         }
 
         // ---------- initiatives (shop/inits) and who joined them (shopInitJoin/{id}/{uid} = { at, n }) ----------
-        let inits = [], iniReqs = {}, iniEdit = null, iniImg = null, iniOpen = '';
+        let inits = [], iniReqs = {}, iniEdit = null, iniImg = null, iniOpen = '', tgMembers = {}, tgCfg = {};
         const dayEnd = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).getTime() : 0; };
         const iniYmd = (t) => ymd(new Date(Number(t)));
         function loadInits() {
@@ -5798,6 +5814,44 @@
                 renderInits();
             });
             onValue(ref(db, 'shopInitReq'), (snap) => { iniReqs = snap.val() || {}; renderInits(); });
+            onValue(ref(db, 'tgMember'), (snap) => { tgMembers = snap.val() || {}; renderInits(); }, () => {});
+            onValue(ref(db, 'shop/initTg'), (snap) => {
+                tgCfg = snap.val() || {};
+                el('tg_on').checked = tgCfg.on === true;
+                if (tgCfg.ch && document.activeElement !== el('tg_ch')) el('tg_ch').value = tgCfg.ch;
+                if (tgCfg.bot && document.activeElement !== el('tg_bot')) el('tg_bot').value = tgCfg.bot;
+            });
+            const tgName = (v) => String(v || '').trim().replace(/^(https?:\/\/)?t\.me\//i, '').replace(/^@/, '').split(/[/?#]/)[0];
+            const tgSay = (t, bad) => { el('tg_status').textContent = t; el('tg_status').style.color = bad ? '#DC2626' : '#16A34A'; };
+            async function tgSetup(force) {
+                const ch = tgName(el('tg_ch').value), bot = tgName(el('tg_bot').value);
+                if (!/^[A-Za-z]\w{3,31}$/.test(ch) || !/^[A-Za-z]\w{3,31}$/.test(bot)) { tgSay('اكتب اسم القناة واسم البوت صح (مثل akadmy6)', true); return false; }
+                const cu = String(((siteConfig || {}).tutorUrl) || '').trim().replace(/\/+$/, '');
+                const url = /^https:\/\/[^\s]+$/.test(cu) ? cu : 'https://isp-tutor.efceg-xsax.workers.dev';
+                el('tg_setup').disabled = true; tgSay('جاري الفحص...');
+                try {
+                    const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await auth.currentUser.getIdToken()) }, body: JSON.stringify({ mode: 'tgsetup', force: !!force }) });
+                    const j = await r.json().catch(() => ({}));
+                    if (r.status === 503 && j.error === 'no_bot') { tgSay('توكن البوت مو مضاف بعد. ضيفه بأسرار GitHub باسم TG_BOT_TOKEN وانتظر يخلص نشر السيرفر، وبعدين اضغط مرة ثانية.', true); return false; }
+                    if (!r.ok) { tgSay('ما نجح: ' + (j.why || j.error || r.status), true); return false; }
+                    if (j.other) {
+                        if (await ask({ icon: 'alert-triangle', tone: 'warn', title: 'البوت مربوط بخدمة ثانية', text: 'رسائل البوت هسه تروح لـ: ' + j.other + '\nإذا تكمل، البوت يشتغل للتحقق بس، والخدمة الثانية توقف عن استلام رسائله.', ok: 'كمّل واربطه' })) return tgSetup(true);
+                        tgSay('ما غيّرت شي. البوت بعده مربوط بالخدمة الثانية.', true); return false;
+                    }
+                    if (!j.admin) { tgSay('البوت @' + (j.bot || bot) + ' مو ادمن بالقناة @' + ch + ' (أو القناة مو موجودة). خليه ادمن بالقناة وجرّب مرة ثانية.' + (j.why && j.why !== 'not_admin' ? ' (' + j.why + ')' : ''), true); return false; }
+                    if (String(j.channel || '').slice(1).toLowerCase() !== ch.toLowerCase()) { tgSay('السيرفر مضبوط على قناة ثانية: ' + j.channel, true); return false; }
+                    await update(ref(db, 'shop/initTg'), { ch, bot: j.bot || bot });
+                    tgSay('تمام! البوت @' + (j.bot || bot) + ' ادمن بقناة "' + (j.title || ch) + '" وصار يستلم رسائل الطلاب.');
+                    return true;
+                } catch (e) { tgSay('ما وصلت للسيرفر، تأكد من النت', true); return false; }
+                finally { el('tg_setup').disabled = false; }
+            }
+            el('tg_setup').addEventListener('click', () => tgSetup(false));
+            el('tg_on').addEventListener('change', async () => {
+                const on = el('tg_on').checked;
+                if (on && !(await tgSetup(false))) { el('tg_on').checked = false; return; }
+                try { await update(ref(db, 'shop/initTg'), { on }); toast(on ? 'صار لازم يكون مشترك بالقناة' : 'انطفى شرط القناة'); } catch (e) { toast('فشل الحفظ، تأكد إن القواعد منشورة', false); el('tg_on').checked = !on; }
+            });
             el('ini_pic').addEventListener('click', () => el('ini_file').click());
             el('ini_file').addEventListener('change', async () => {
                 const f = el('ini_file').files && el('ini_file').files[0];
@@ -5886,7 +5940,7 @@
                     ${iniOpen === x.id ? `<div style="padding:4px 8px 8px;font-size:13px;display:flex;flex-direction:column;gap:8px;">${people.length ? people.map((p) => {
                         const st = INI_ST[p.st] || INI_ST.new, wa = String(p.phone || '').replace(/^0/, '964');
                         return `<div style="border:1px solid var(--border);border-radius:12px;padding:10px;border-inline-start:4px solid ${st[1]};">
-                            <div style="display:flex;gap:8px;align-items:center;"><b style="flex:1;min-width:0;">${escapeHtml(p.n || 'طالب')}</b><small style="color:${st[1]};font-weight:800;">${st[0]}</small></div>
+                            <div style="display:flex;gap:8px;align-items:center;"><b style="flex:1;min-width:0;">${escapeHtml(p.n || 'طالب')}${tgMembers[p.u] ? ` <a href="https://t.me/${escapeHtml(tgMembers[p.u].u || '')}" target="_blank" rel="noopener" dir="ltr" style="font-size:12px;color:#229ED9;font-weight:800;${tgMembers[p.u].u ? '' : 'pointer-events:none;'}">${tgMembers[p.u].u ? '@' + escapeHtml(tgMembers[p.u].u) : 'تلكرام'} ${tgMembers[p.u].ok ? '✓' : '✗'}</a>` : ''}</b><small style="color:${st[1]};font-weight:800;">${st[0]}</small></div>
                             <div style="margin-top:4px;">${escapeHtml(p.gov || '')} · ${escapeHtml(p.dist || '')}</div>
                             <div style="opacity:.8;">أقرب نقطة: ${escapeHtml(p.near || '')}</div>
                             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
