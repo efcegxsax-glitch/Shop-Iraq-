@@ -17,6 +17,7 @@
 //     when the TURN_KEY_ID and TURN_KEY_API_TOKEN secrets are set; works without a model key)
 // context: a short report of the student's studying, written by the app, used to hold them to it.
 import * as TJ from './tgjoin.js';
+import { handPut, handGet } from './ghand.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { GoogleGenAI, ApiError as GeminiError } from '@google/genai';
@@ -896,6 +897,20 @@ export default {
         // sign in with a phone number: the person is not signed in yet, so this one runs before the sign-in check.
         // One number per request, limited per caller; a number with no account gets the same answer shape as one with.
         const early = await req.clone().json().catch(() => null);
+        // Google sign-in hand-off for the iPhone home-screen app (see src/ghand.js); the student is not signed in yet
+        if (early && (early.mode === 'ghput' || early.mode === 'ghget')) {
+            const lim = early.mode === 'ghput' ? env.PER_PHONE : env.PER_NOTIFY;
+            if (lim) {
+                const { success } = await lim.limit({ key: 'gh' + (early.mode === 'ghput' ? (req.headers.get('CF-Connecting-IP') || 'x') : String(early.code || '').slice(0, 40)) });
+                if (!success) return json(429, { error: 'slow_down' }, headers);
+            }
+            const db = makeDb(env);
+            if (!db.ok) return json(503, { error: 'no_db' }, headers);
+            try {
+                const r = early.mode === 'ghput' ? await handPut(db, early.code, early.t, Date.now()) : await handGet(db, early.code, Date.now());
+                return json(r.error ? 400 : 200, r, headers);
+            } catch { return json(503, { error: 'db' }, headers); }
+        }
         if (early && early.mode === 'phonelogin') {
             if (env.PER_PHONE) {
                 const { success } = await env.PER_PHONE.limit({ key: 'ph' + (req.headers.get('CF-Connecting-IP') || 'x') });
