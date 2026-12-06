@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="1c4ce4dcf5">
+    <meta name="admin-build" content="340366131e">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -2456,6 +2456,17 @@
                 </div>
                 <div class="card">
                     <div class="card-head">
+                        <div class="ic"><i data-lucide="smartphone"></i></div>
+                        <div><h3>فك ربط جهاز برقمه</h3><p>الطالب يشوف "رقم جهازك" بشاشة القفل. الصقه هنا: يطلعلك الجهاز مربوط بيا حساب، وتكدر تخليه يقبل أكثر من حساب. (بالآيفون، Safari والتطبيق المثبّت إلهم رقمين مختلفين)</p></div>
+                    </div>
+                    <div class="field" style="display:flex;gap:8px;">
+                        <input type="text" id="dev_q" dir="ltr" maxlength="40" placeholder="رقم الجهاز" style="flex:1;min-width:0;">
+                        <button class="btn-sm" id="dev_go" style="padding:10px 16px;">اعرض</button>
+                    </div>
+                    <div id="devOut"></div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
                         <div class="ic"><i data-lucide="list"></i></div>
                         <div><h3>المحظورون</h3><p>رفع الحظر يرجعله حسابه وجهازه</p></div>
                     </div>
@@ -3647,6 +3658,28 @@
             const upd = {};
             devsOf(uid).forEach((d) => { if (/^[a-z0-9]{16,40}$/.test(d)) { upd['deviceOwners/' + d] = null; upd['deviceMulti/' + d] = true; } });
             try { await update(ref(db), upd); toast('انفك ربط الجهاز، يقبل أكثر من حساب هسه'); } catch (e) { console.warn(e); toast('فشل، تأكد إن القواعد الجديدة منشورة', false); }
+        };
+        // one phone by its id (shown to the student on the lock screen)
+        async function showDevice() {
+            const id = String(el('dev_q').value || '').trim().toLowerCase();
+            if (!/^[a-z0-9]{16,40}$/.test(id)) { toast('رقم الجهاز مو صحيح', false); return; }
+            try {
+                const [o, m, bn] = await Promise.all([get(ref(db, 'deviceOwners/' + id)), get(ref(db, 'deviceMulti/' + id)), get(ref(db, 'bannedDevices/' + id))]);
+                const ou = o.val(), who = ou ? userLine(ou)[0] : '';
+                el('devOut').innerHTML = `<div class="row-item" style="flex-wrap:wrap;gap:8px;"><div style="flex:1;min-width:0;">
+                    <b dir="ltr" style="display:block;">${escapeHtml(id)}</b>
+                    <small style="opacity:.75;">${bn.exists() ? '⛔ محظور · ' : ''}${m.exists() ? 'مفكوك: يقبل أكثر من حساب' : ou ? 'مربوط بـ: ' + escapeHtml(who || ou) : 'مو مربوط بأي حساب'}</small></div>
+                    ${m.exists() ? `<button class="btn-sm" onclick="lockOneDevice(${jsArg(id)})">رجّع الربط</button>` : `<button class="btn-sm" onclick="freeOneDevice(${jsArg(id)})">فك الربط (أكثر من حساب)</button>`}</div>`;
+            } catch (e) { toast('ما كدرت أقرا الجهاز', false); }
+        }
+        el('dev_go').addEventListener('click', showDevice);
+        el('dev_q').addEventListener('keydown', (e) => { if (e.key === 'Enter') showDevice(); });
+        window.freeOneDevice = async (id) => {
+            try { await update(ref(db), { ['deviceOwners/' + id]: null, ['deviceMulti/' + id]: true }); toast('انفك ربط الجهاز، يقبل أكثر من حساب هسه'); showDevice(); }
+            catch (e) { toast('فشل، تأكد إن القواعد الجديدة منشورة', false); }
+        };
+        window.lockOneDevice = async (id) => {
+            try { await set(ref(db, 'deviceMulti/' + id), null); toast('رجع الجهاز يقبل حساب واحد'); showDevice(); } catch (e) { toast('فشل', false); }
         };
         window.lockDevices = async (uid) => {
             const upd = {};
