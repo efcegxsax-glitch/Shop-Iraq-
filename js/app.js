@@ -6006,7 +6006,7 @@
                 if (standalone || this._wtn() || this._isNative()) return;
                 let later = 0, pop = {};
                 try { later = Number(localStorage.getItem('isp_install_later')) || 0; } catch (e) {}
-                try { pop = JSON.parse(localStorage.getItem('isp_inst_pop') || '{}') || {}; } catch (e) {}
+                try { pop = JSON.parse(localStorage.getItem('isp_inst_pop2') || '{}') || {}; } catch (e) {}
                 const barOk = Date.now() - later >= 14 * 86400000;
                 // a new visitor (or 3 days after "بعدين", at most 3 times) gets the install popup with the steps for their phone (js/install.js)
                 const popDue = !pop.done && (pop.n || 0) < 3 && (!pop.at || Date.now() - pop.at > 3 * 86400000);

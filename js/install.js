@@ -7,7 +7,7 @@
 //   iPhone: Apple lets no website install itself, so one line (Share, then "Add to Home Screen").
 // Loaded on demand by app._need('install').
 (function () {
-    const KEY = 'isp_inst_pop';
+    const KEY = 'isp_inst_pop2';
     const ua = navigator.userAgent || '';
     const isIOS = /iPhone|iPad|iPod/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
     const isAndroid = /Android/i.test(ua);
@@ -63,6 +63,11 @@
 .ipp-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 14px; font-size: 13px; font-weight: 700; line-height: 1.8; color: #92400E; background: rgba(245, 158, 11, .13); text-align: right; }
 .ipp-sh { display: inline-grid; place-items: center; width: 30px; height: 30px; margin: 0 2px; vertical-align: middle; border-radius: 9px; color: #0A84FF; background: var(--input-bg); }
 .ipp-sh svg { width: 18px; height: 18px; }
+.ipp-go.wait { opacity: .8; font-size: 15px; }
+.ipp-go.ready { animation: ippReady .6s ease 2; }
+@keyframes ippReady { 50% { transform: scale(1.04); } }
+.ipp-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, .4); border-top-color: #fff; animation: iniSpin .8s linear infinite; }
+@keyframes iniSpin { to { transform: rotate(360deg); } }
 .ipp-done { color: #047857; font-weight: 900; font-size: 15px; margin: 6px 0 0; }
 @media (prefers-reduced-motion: reduce) { .ipp-ic img, .ipp-st, .ipp-arrow { animation: none; } }
 `;
@@ -84,8 +89,8 @@
         installPop(force) {
             if (!force && !this.installPopDue()) return;
             if (document.getElementById('installPop')) return;
-            // Android and computers: the popup comes only when one tap installs (the browser's own install), never with steps
-            if (!isIOS && !inApp && !this._installEvt) {
+            // a computer: only when the browser offers installing
+            if (!isIOS && !isAndroid && !inApp && !this._installEvt) {
                 if (!this._ippWaiting) {
                     this._ippWaiting = true;
                     window.addEventListener('beforeinstallprompt', () => setTimeout(() => this.installPop(), 600));
@@ -93,8 +98,6 @@
                 return;
             }
             if (!document.getElementById('ippCss')) { const st = document.createElement('style'); st.id = 'ippCss'; st.textContent = CSS; document.head.appendChild(st); }
-            const r = read();
-            save({ n: (r.n || 0) + 1, at: Date.now() });
             this.hideInstallBar && this.hideInstallBar();
             const el = document.createElement('div');
             el.id = 'installPop'; el.className = 'ipp';
@@ -124,7 +127,12 @@
                 return this._ippHead('ثبّت أكـادمي السادس', '') +
                     (isAndroid ? `<a class="ipp-go" href="${chrome}">${SVG.down}تثبيت</a>` : `<button class="ipp-go" onclick="app._ippCopy()">${SVG.copy}انسخ الرابط وافتحه بـ Safari</button>`) + this._ippLater();
             }
-            if (this._installEvt) return this._ippHead('ثبّت أكـادمي السادس', '') + `<button class="ipp-go" onclick="app._ippInstall()">${SVG.down}تثبيت</button>` + this._ippLater();
+            if (this._installEvt) return this._ippHead('ثبّت أكـادمي السادس', '') + `<button class="ipp-go" id="ippGo" onclick="app._ippInstall()">${SVG.down}تثبيت</button>` + this._ippLater();
+            // Android before Chrome offers installing (it waits for a tap and some seconds on the page): the button gets ready by itself
+            if (isAndroid) {
+                this._ippWaitOffer();
+                return this._ippHead('ثبّت أكـادمي السادس', '') + `<button class="ipp-go wait" id="ippGo" onclick="app._ippInstall()"><span class="ipp-spin"></span>لحظة، يتجهز التثبيت...</button><p class="ipp-sub" id="ippHint" style="margin:10px 0 0;display:none"></p>` + this._ippLater();
+            }
             // iPhone: Apple lets no website install itself; the one thing to do, in one line
             return this._ippHead('ثبّت أكـادمي السادس', `اضغط <b class="ipp-sh">${SVG.share}</b> بعدين "إضافة إلى الشاشة الرئيسية"`) +
                 `<button class="ipp-go" onclick="app.installPopClose(true)">تمام</button>` + this._ippLater();
@@ -142,11 +150,24 @@
         },
         _ippRefresh() {
             const p = document.querySelector('#installPop .ipp-p');
-            if (p && this._installEvt && !inApp) p.innerHTML = this._ippBody();
+            if (p && this._installEvt && !inApp) { p.innerHTML = this._ippBody(); document.getElementById('ippGo')?.classList.add('ready'); }
+        },
+        // Chrome has not offered installing yet: wait for it (a tap on the page counts); after 40s it is not coming
+        // (already installed, or Chrome said no): then the one place it can be done from
+        _ippWaitOffer() {
+            clearTimeout(this._ippT);
+            this._ippT = setTimeout(() => {
+                if (this._installEvt) return;
+                const g = document.getElementById('ippGo'), h = document.getElementById('ippHint');
+                if (!g || !h) return;
+                g.outerHTML = `<button class="ipp-go" onclick="app.installPopClose(true)">تمام</button>`;
+                h.style.display = '';
+                h.innerHTML = 'من قائمة <b>⋮</b> فوك اختار "تثبيت التطبيق"';
+            }, 40000);
         },
         async _ippInstall() {
             const e = this._installEvt;
-            if (!e) return this._ippRefresh();
+            if (!e) return;            // still getting ready: the tap itself helps Chrome offer it
             this._installEvt = null;
             try {
                 e.prompt();
@@ -166,9 +187,12 @@
             try { await navigator.clipboard.writeText(u); this.showToast('انتسخ الرابط، الصقه بالمتصفح'); }
             catch (e) { window.prompt('انسخ الرابط:', u); }
         },
+        // counted only when the visitor answers it (a popup lost to a page reload shows again next time)
         installPopClose(understood) {
             document.getElementById('ippArrow')?.remove();
-            if (understood) { const r = read(); save({ n: Math.max(r.n || 0, 2), at: Date.now() }); this._ippArrow(); }
+            const r = read();
+            if (!r.done) save({ n: understood ? Math.max((r.n || 0) + 1, 2) : (r.n || 0) + 1, at: Date.now() });
+            if (understood) this._ippArrow();
             const el = document.getElementById('installPop');
             if (!el) return;
             el.classList.remove('in');
