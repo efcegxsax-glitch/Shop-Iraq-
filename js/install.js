@@ -68,6 +68,47 @@
 @keyframes ippReady { 50% { transform: scale(1.04); } }
 .ipp-spin { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, .4); border-top-color: #fff; animation: iniSpin .8s linear infinite; }
 @keyframes iniSpin { to { transform: rotate(360deg); } }
+/* the iPhone picture guide */
+.ipt { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; margin: 0 -18px; padding: 2px 18px 4px; }
+.ipt::-webkit-scrollbar { display: none; }
+.ipt-card { flex: 0 0 100%; scroll-snap-align: center; display: flex; flex-direction: column; gap: 10px; box-sizing: border-box; }
+.ipt-cap { display: flex; align-items: center; gap: 9px; justify-content: center; font-size: 15.5px; font-weight: 800; line-height: 1.5; }
+.ipt-cap em { width: 28px; height: 28px; flex: none; border-radius: 50%; display: grid; place-items: center; font-style: normal; font-weight: 900; font-size: 14px; color: #fff; background: #0A84FF; }
+.ipt-cap b { color: #0A84FF; }
+.ipt-scr { position: relative; height: 176px; border-radius: 22px; overflow: hidden; background: #F2F2F7; border: 6px solid #1C1C1E; box-sizing: border-box; display: flex; flex-direction: column; justify-content: flex-end; direction: rtl; }
+.ipt-page { flex: 1; padding: 12px; display: flex; flex-direction: column; gap: 7px; align-items: flex-start; }
+.ipt-page img { width: 34px; height: 34px; border-radius: 9px; }
+.ipt-page i { display: block; width: 80%; height: 9px; border-radius: 5px; background: #D9D9E0; }
+.ipt-page i.s { width: 50%; }
+.ipt-bar { display: flex; align-items: center; gap: 6px; padding: 8px 8px 10px; background: rgba(255, 255, 255, .92); direction: ltr; }
+.ipt-b { width: 32px; height: 32px; flex: none; border-radius: 50%; display: grid; place-items: center; background: #E5E5EA; color: #3A3A3C; font-size: 16px; font-weight: 700; }
+.ipt-url { flex: 1; min-width: 0; height: 34px; display: flex; align-items: center; gap: 6px; padding: 0 8px; border-radius: 17px; background: #E5E5EA; color: #3A3A3C; }
+.ipt-url small { flex: 1; min-width: 0; font-size: 11px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ipt-url > b { position: relative; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 8px; font-size: 17px; }
+.ipt-menu { margin: 10px; border-radius: 14px; overflow: visible; background: #fff; box-shadow: 0 8px 24px -10px rgba(0, 0, 0, .35); }
+.ipt-menu > div { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; height: 34px; font-size: 13px; font-weight: 700; color: #1C1C1E; border-bottom: 1px solid #E5E5EA; }
+.ipt-menu > div:last-child { border-bottom: 0; }
+.ipt-menu span { display: grid; place-items: center; width: 20px; color: #0A84FF; font-size: 15px; }
+.ipt-menu span svg { width: 17px; height: 17px; }
+.ipt-add { flex: 1; display: flex; flex-direction: column; background: #F2F2F7; }
+.ipt-top { position: relative; display: flex; align-items: center; justify-content: space-between; padding: 10px 12px; font-size: 12.5px; color: #0A84FF; font-weight: 700; background: #fff; }
+.ipt-top b { color: #1C1C1E; font-size: 12px; }
+.ipt-app { display: flex; align-items: center; gap: 10px; margin: 12px; padding: 10px; border-radius: 12px; background: #fff; text-align: right; }
+.ipt-app img { width: 44px; height: 44px; border-radius: 11px; }
+.ipt-app b { display: block; font-size: 13.5px; color: #1C1C1E; }
+.ipt-app small { font-size: 10.5px; color: #8E8E93; }
+.ipt-hot { position: relative; z-index: 1; background: rgba(10, 132, 255, .14) !important; color: #0A84FF !important; box-shadow: 0 0 0 2px #0A84FF; animation: iptGlow 1.4s ease-in-out infinite; }
+.ipt-hot.add { padding: 3px 9px; border-radius: 9px; font-weight: 900; }
+@keyframes iptGlow { 50% { box-shadow: 0 0 0 5px rgba(10, 132, 255, .35); } }
+.ipt-fin { position: absolute; z-index: 2; bottom: -18px; left: 50%; font-size: 26px; transform: translateX(-30%); animation: iptTap 1.4s ease-in-out infinite; pointer-events: none; filter: drop-shadow(0 3px 4px rgba(0, 0, 0, .3)); }
+.ipt-menu .ipt-fin { bottom: auto; top: 2px; left: 22%; }
+.ipt-top .ipt-fin { bottom: -22px; left: 40%; }
+@keyframes iptTap { 0%, 100% { transform: translate(-30%, 6px); } 50% { transform: translate(-30%, -2px) scale(.92); } }
+.ipt-alt { display: flex; align-items: center; justify-content: center; gap: 4px; font-size: 11.5px; font-weight: 700; color: var(--text2); }
+.ipt-alt svg { width: 15px; height: 15px; color: #0A84FF; }
+.ipt-dots { display: flex; justify-content: center; gap: 6px; margin: 10px 0 12px; }
+.ipt-dots i { width: 7px; height: 7px; border-radius: 4px; background: var(--border); transition: width .25s, background .25s; cursor: pointer; }
+.ipt-dots i.on { width: 20px; background: #0A84FF; }
 .ipp-done { color: #047857; font-weight: 900; font-size: 15px; margin: 6px 0 0; }
 @media (prefers-reduced-motion: reduce) { .ipp-ic img, .ipp-st, .ipp-arrow { animation: none; } }
 `;
@@ -133,9 +174,50 @@
                 this._ippWaitOffer();
                 return this._ippHead('ثبّت أكـادمي السادس', '') + `<button class="ipp-go wait" id="ippGo" onclick="app._ippInstall()"><span class="ipp-spin"></span>لحظة، يتجهز التثبيت...</button><p class="ipp-sub" id="ippHint" style="margin:10px 0 0;display:none"></p>` + this._ippLater();
             }
-            // iPhone: Apple lets no website install itself; the one thing to do, in one line
-            return this._ippHead('ثبّت أكـادمي السادس', `اضغط <b class="ipp-sh">${SVG.share}</b> (أو <b class="ipp-sh">≡</b> يم الرابط ثم "مشاركة") بعدين <b>"إضافة إلى الشاشة الرئيسية"</b>`) +
-                `<button class="ipp-go" onclick="app.installPopClose(true)">تمام</button>` + this._ippLater();
+            // iPhone: Apple lets no website install itself; a picture guide of Safari, card by card
+            setTimeout(() => this._ippTour(), 50);
+            return `<button class="ipp-x" onclick="app.installPopClose()" aria-label="سد">${SVG.x}</button>
+                <h3 style="margin-top:6px">ثبّت أكـادمي السادس على الآيفون</h3><p class="ipp-sub" style="margin-bottom:10px">4 ضغطات بـ Safari، شوف الصور:</p>
+                ${this._ippCards()}
+                <button class="ipp-go" onclick="app.installPopClose(true)">فهمت، خليني أثبّته</button>` + this._ippLater();
+        },
+
+        // drawn pictures of Safari (not screenshots): the thing to tap glows, with a finger on it
+        _ippCards() {
+            const fin = '<span class="ipt-fin">👆</span>';
+            const cards = [
+                ['اضغط <b>≡</b> يم الرابط تحت', `<div class="ipt-scr"><div class="ipt-page"><img src="icons/icon-192.png" alt=""><i></i><i></i><i class="s"></i></div>
+                    <div class="ipt-bar"><span class="ipt-b">⧉</span><span class="ipt-url"><span>↻</span><small>efcegxsax-glitch.github.io</small><b class="ipt-hot">≡${fin}</b></span><span class="ipt-b">›</span></div></div>
+                    <small class="ipt-alt">بالآيفونات الأقدم: زر المشاركة ${SVG.share} بنص الشريط تحت</small>`],
+                ['اختار <b>مشاركة</b>', `<div class="ipt-scr"><div class="ipt-menu"><div>إضافة إلى المفضلة <span>☆</span></div><div class="ipt-hot">مشاركة <span>${SVG.share}</span>${fin}</div><div>البحث في الصفحة <span>⌕</span></div><div>إعدادات الموقع <span>⚙</span></div></div></div>`],
+                ['انزل واختار <b>إضافة إلى الشاشة الرئيسية</b>', `<div class="ipt-scr"><div class="ipt-menu"><div>نسخ <span>${SVG.copy}</span></div><div>إضافة إلى قائمة القراءة <span>◎</span></div><div class="ipt-hot">إضافة إلى الشاشة الرئيسية <span>${SVG.plus}</span>${fin}</div><div>طباعة <span>⎙</span></div></div></div>`],
+                ['اضغط <b>إضافة</b> فوك', `<div class="ipt-scr"><div class="ipt-add"><div class="ipt-top"><span>إلغاء</span><b>إضافة إلى الشاشة الرئيسية</b><span class="ipt-hot add">إضافة${fin}</span></div>
+                    <div class="ipt-app"><img src="icons/icon-192.png" alt=""><div><b>أكـادمي السادس</b><small>efcegxsax-glitch.github.io</small></div></div></div></div>`],
+            ];
+            return `<div class="ipt" id="ipTour">${cards.map((c, i) => `<div class="ipt-card"><div class="ipt-cap"><em>${i + 1}</em><span>${c[0]}</span></div>${c[1]}</div>`).join('')}</div>
+                <div class="ipt-dots" id="ipDots">${cards.map((c, i) => `<i class="${i ? '' : 'on'}" onclick="app._ippGo(${i})"></i>`).join('')}</div>`;
+        },
+        // the cards move by themselves every 3.2 s (a swipe or a dot takes over)
+        _ippTour() {
+            const t = document.getElementById('ipTour');
+            if (!t) return;
+            clearInterval(this._ipTI);
+            let i = 0;
+            const dots = () => { const n = Math.round(Math.abs(t.scrollLeft) / t.clientWidth); document.querySelectorAll('#ipDots i').forEach((d, k) => d.classList.toggle('on', k === n)); };
+            t.addEventListener('scroll', dots, { passive: true });
+            t.addEventListener('touchstart', () => clearInterval(this._ipTI), { passive: true, once: true });
+            this._ipTI = setInterval(() => {
+                if (!document.getElementById('ipTour')) return clearInterval(this._ipTI);
+                i = (Math.round(Math.abs(t.scrollLeft) / t.clientWidth) + 1) % t.children.length;
+                this._ippGo(i, true);
+            }, 3200);
+        },
+        _ippGo(i, auto) {
+            const t = document.getElementById('ipTour');
+            if (!t) return;
+            if (!auto) clearInterval(this._ipTI);
+            const card = t.children[i];
+            if (card) card.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
         },
 
         // after "فهمت" on an iPhone: an arrow points at the share button for a few seconds
