@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="5c1b6f8478">
+    <meta name="admin-build" content="711cb1556e">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -1911,11 +1911,14 @@
                     <button class="btn mt-4" id="ini_save">نشر المبادرة</button>
                     <button class="btn-sm" id="ini_cancel" style="display:none;width:100%;margin-top:8px;padding:10px;">إلغاء التعديل</button>
                 </div>
-                <div class="card" id="tgCard">
+                <div class="card" id="iniTgCard">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="send"></i></div>
-                        <div><h3>بس المشتركين بقناة التلكرام</h3><p>إذا تشغّله، الطالب ما يكدر يطلب شي مجاني إلا إذا بوت القناة تأكد إنه مشترك بالقناة. البوت لازم يكون ادمن بالقناة، وتوكن البوت لازم يكون مضاف بأسرار GitHub باسم TG_BOT_TOKEN.</p></div>
+                        <div><h3>بس المشتركين بقناة التلكرام</h3><p>إذا تشغّله، الطالب ما يكدر يطلب شي مجاني إلا إذا بوت القناة تأكد إنه مشترك بالقناة. البوت لازم يكون ادمن بالقناة.</p></div>
                     </div>
+                    <div class="field"><label>توكن البوت (من BotFather)</label>
+                        <div style="display:flex;gap:8px;"><input type="password" id="tg_tok" dir="ltr" autocomplete="off" maxlength="80" placeholder="123456789:AA..." style="flex:1;min-width:0;"><button class="btn-sm" id="tg_tok_save" style="padding:10px 16px;">حفظ</button></div>
+                        <small id="tg_tok_st" style="display:block;margin-top:6px;opacity:.8;"></small></div>
                     <div class="field-grid field-grid-2">
                         <div class="field"><label>القناة</label><input type="text" id="tg_ch" dir="ltr" maxlength="40" value="akadmy6"></div>
                         <div class="field"><label>البوت</label><input type="text" id="tg_bot" dir="ltr" maxlength="40" value="Six999t_Bot"></div>
@@ -5832,7 +5835,8 @@
                 try {
                     const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await auth.currentUser.getIdToken()) }, body: JSON.stringify({ mode: 'tgsetup', force: !!force }) });
                     const j = await r.json().catch(() => ({}));
-                    if (r.status === 503 && j.error === 'no_bot') { tgSay('توكن البوت مو مضاف بعد. ضيفه بأسرار GitHub باسم TG_BOT_TOKEN وانتظر يخلص نشر السيرفر، وبعدين اضغط مرة ثانية.', true); return false; }
+                    if (r.status === 503 && j.error === 'no_bot') { tgSay('توكن البوت مو محفوظ بعد. الصقه فوك واضغط حفظ.', true); return false; }
+                    if (r.status === 503 && j.error === 'no_db') { tgSay('السيرفر ما عنده صلاحية قاعدة البيانات (سر FIREBASE_SERVICE_ACCOUNT ناقص بـGitHub).', true); return false; }
                     if (!r.ok) { tgSay('ما نجح: ' + (j.why || j.error || r.status), true); return false; }
                     if (j.other) {
                         if (await ask({ icon: 'alert-triangle', tone: 'warn', title: 'البوت مربوط بخدمة ثانية', text: 'رسائل البوت هسه تروح لـ: ' + j.other + '\nإذا تكمل، البوت يشتغل للتحقق بس، والخدمة الثانية توقف عن استلام رسائله.', ok: 'كمّل واربطه' })) return tgSetup(true);
@@ -5847,6 +5851,17 @@
                 finally { el('tg_setup').disabled = false; }
             }
             el('tg_setup').addEventListener('click', () => tgSetup(false));
+            onValue(ref(db, 'tgBotKey'), (snap) => {
+                const v = String(snap.val() || '');
+                el('tg_tok_st').textContent = v ? 'محفوظ ✓ (ينتهي بـ ' + v.slice(-4) + ')' : 'ما محفوظ بعد. الصقه هنا مرة وحدة بس.';
+                el('tg_tok_st').style.color = v ? '#16A34A' : '';
+            }, () => {});
+            el('tg_tok_save').addEventListener('click', async () => {
+                const v = el('tg_tok').value.trim();
+                if (!/^[0-9]{5,15}:[A-Za-z0-9_-]{30,60}$/.test(v)) { toast('هذا مو توكن بوت. لازم يكون مثل 123456789:AA...', false); return; }
+                try { await set(ref(db, 'tgBotKey'), v); el('tg_tok').value = ''; toast('انحفظ التوكن'); await tgSetup(false); }
+                catch (e) { toast('فشل الحفظ، تأكد إن القواعد الجديدة منشورة', false); }
+            });
             el('tg_on').addEventListener('change', async () => {
                 const on = el('tg_on').checked;
                 if (on && !(await tgSetup(false))) { el('tg_on').checked = false; return; }

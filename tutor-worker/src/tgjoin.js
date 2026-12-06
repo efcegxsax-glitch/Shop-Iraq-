@@ -8,6 +8,20 @@
 // The database rules accept a request only while tgMember/{uid} says ok and was checked in the last 30 minutes.
 // One Telegram account can stand for one app account only (tgUsers/{telegram id} = uid).
 
+// the bot's token: the TG_BOT_TOKEN secret, or the one the admin pasted in the panel (tgBotKey, read only by the
+// admin and this Worker's service account), kept here for 5 minutes
+export const TOKEN_RE = /^\d{5,15}:[A-Za-z0-9_-]{30,60}$/;
+let tokCache = { v: '', at: 0 };
+export async function botToken(env, db, now = Date.now()) {
+    if (env.TG_BOT_TOKEN) return env.TG_BOT_TOKEN;
+    if (tokCache.at > now - 300000) return tokCache.v;
+    let v = '';
+    try { v = db && db.ok !== false ? String((await db.get('tgBotKey')) || '') : ''; } catch { v = ''; }
+    tokCache = { v: TOKEN_RE.test(v) ? v : '', at: now };
+    return tokCache.v;
+}
+export const forgetToken = () => { tokCache = { v: '', at: 0 }; };
+
 export const CODE_RE = /^[A-Za-z0-9]{16,40}$/;
 const CODE_LIFE = 15 * 60000;
 

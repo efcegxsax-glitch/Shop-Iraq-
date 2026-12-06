@@ -882,6 +882,9 @@
         ".read": "(auth != null && auth.uid == $uid)"
       }
     },
+    "tgBotKey": {
+      ".validate": "newData.isString() && newData.val().matches(/^[0-9]{5,15}:[A-Za-z0-9_-]{30,60}$/)"
+    },
     "shopInitReq": {
       "$id": {
         "$uid": {

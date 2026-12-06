@@ -14,6 +14,19 @@ const c1 = TJ.newCode(), c2 = TJ.newCode();
 t('codes: random, the right shape', c1 !== c2 && TJ.CODE_RE.test(c1) && c1.length === 20);
 t('hook secret: fixed for a token, different per token, allowed characters', (await TJ.hookSecret('a')) === (await TJ.hookSecret('a')) && (await TJ.hookSecret('a')) !== (await TJ.hookSecret('b')) && /^[a-f0-9]{48}$/.test(await TJ.hookSecret('a')));
 
+// ---- the token: the secret first, else the one pasted in the panel
+{
+    const fdb = (v) => ({ ok: true, get: async (p) => (p === 'tgBotKey' ? v : null) });
+    TJ.forgetToken();
+    t('token: the secret wins', (await TJ.botToken({ TG_BOT_TOKEN: 'S' }, fdb('123456:' + 'a'.repeat(35)))) === 'S');
+    TJ.forgetToken();
+    t('token: else the panel one', (await TJ.botToken({}, fdb('123456:' + 'a'.repeat(35)))) === '123456:' + 'a'.repeat(35));
+    TJ.forgetToken();
+    t('token: junk in the panel is ignored', (await TJ.botToken({}, fdb('not a token'))) === '');
+    TJ.forgetToken();
+    t('token: no database', (await TJ.botToken({}, { ok: false })) === '' && (await TJ.botToken({}, { ok: true, get: async () => { throw new Error('db'); } }, Date.now() + 999999)) === '');
+    TJ.forgetToken();
+}
 // ---- fakes
 const mkDb = () => {
     const D = {};
