@@ -6003,12 +6003,26 @@
             // dialog, so it gets a one-line hint (Share, then Add to Home Screen).
             initInstallBar() {
                 const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone;
-                if (standalone || this._wtn()) return;
-                let later = 0;
+                if (standalone || this._wtn() || this._isNative()) return;
+                let later = 0, pop = {};
                 try { later = Number(localStorage.getItem('isp_install_later')) || 0; } catch (e) {}
-                if (Date.now() - later < 14 * 86400000) return;
-                window.addEventListener('beforeinstallprompt', (e) => { e.preventDefault(); this._installEvt = e; this.showInstallBar(false); });
+                try { pop = JSON.parse(localStorage.getItem('isp_inst_pop') || '{}') || {}; } catch (e) {}
+                const barOk = Date.now() - later >= 14 * 86400000;
+                // a new visitor (or 3 days after "بعدين", at most 3 times) gets the install popup with the steps for their phone (js/install.js)
+                const popDue = !pop.done && (pop.n || 0) < 3 && (!pop.at || Date.now() - pop.at > 3 * 86400000);
+                window.addEventListener('beforeinstallprompt', (e) => {
+                    e.preventDefault(); this._installEvt = e;
+                    if (!document.getElementById('installPop') && barOk && !popDue) this.showInstallBar(false);
+                });
                 window.addEventListener('appinstalled', () => { this.hideInstallBar(); this.showToast('تثبّت التطبيق على شاشتك'); });
+                if (popDue) {
+                    setTimeout(() => {
+                        if (document.hidden) return;
+                        this._need('install').then(() => this.installPop()).catch(() => {});
+                    }, 4000);
+                    return;
+                }
+                if (!barOk) return;
                 const ua = navigator.userAgent;
                 if (/iphone|ipad|ipod/i.test(ua) && /safari/i.test(ua) && !/crios|fxios|edgios/i.test(ua) && location.protocol === 'https:') {
                     setTimeout(() => this.showInstallBar(true), 8000);
