@@ -76,7 +76,7 @@
                 if (this.currentView === 'storeView' && s.tab === 'ini') this._shRender();
             }, () => { s.nl = true; this._shRender(); });
             const offT = onValue(ref(window.firebaseDb, 'shop/initTg'), (snap) => { s.tg = snap.val() || {}; }, () => {});
-            s.off = () => { offC(); offI(); offR(); offN(); offT(); if (s.offTm) s.offTm(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
+            s.off = () => { offC(); offI(); offR(); offN(); offT(); if (s.offTm) s.offTm(); if (s.offMine) s.offMine(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
         },
 
         _shRender() {
@@ -407,6 +407,8 @@
             const s = this._sh;
             if (s.offJ || !window.firebaseDb || !this.isLoggedIn || !this.authUid) return;
             const { ref, onValue } = window.firebaseDbHelpers;
+            // my own channel check (to skip the check screen for a student already found in the channel)
+            if (!s.offMine) s.offMine = onValue(ref(window.firebaseDb, 'tgMember/' + this.authUid), (snap) => { s.tgMine = snap.val(); }, () => {});
             s.offJ = onValue(ref(window.firebaseDb, 'shopInitJoin'), (snap) => {
                 s.joins = snap.val() || {};
                 this._iniReqWatch();
@@ -550,7 +552,11 @@
             if (this._iniOver(x)) return this.showToast('هذي المبادرة خلصت');
             if (this._iniMine(id)) return this.iniShow(id);
             if (this._iniLeft(x) <= 0) return this.showToast('خلصت الكمية');
-            if (this._iniTgOn() && !(Date.now() - (s.tgOkAt || 0) < 20 * 60000)) return this._iniGate(id, 'check');
+            if (this._iniTgOn() && !(Date.now() - (s.tgOkAt || 0) < 20 * 60000)) {
+                // checked before and found in the channel: no check screen, the form opens now and Telegram is asked quietly
+                if (!(s.tgMine && s.tgMine.ok === true && Number(s.tgMine.id))) return this._iniGate(id, 'check');
+                this._iniTgQuiet(id);
+            }
             let d = {};
             try { d = JSON.parse(localStorage.getItem('iniAddr') || '{}') || {}; } catch (e) {}
             const u = this.currentUser || {};
@@ -591,7 +597,14 @@
             lucide.createIcons();
             const { ref, update, serverTimestamp } = window.firebaseDbHelpers, uid = this.authUid;
             if (this._iniTgOn() && !(Date.now() - (s.tgOkAt || 0) < 20 * 60000)) {
-                try { const c = await this._iniWorker('tgcheck'); if (c.ok) s.tgOkAt = Date.now(); } catch (e) {}
+                let c = null;
+                try { c = await this._iniWorker('tgcheck'); if (c.ok) s.tgOkAt = Date.now(); } catch (e) {}
+                // left the channel since: stop here and ask them to join again
+                if (c && c.linked && !c.ok) {
+                    this._iniBusy = false;
+                    this._iniGate(id, 'no', { u: c.u, left: true });
+                    return;
+                }
             }
             const write = update(ref(window.firebaseDb), {
                 ['shopInitReq/' + id + '/' + uid]: { at: serverTimestamp(), n: String((this.currentUser && this.currentUser.fullName) || 'طالب').slice(0, 60), phone, gov, dist: dist.slice(0, 60), near: near.slice(0, 150), st: 'new' },
@@ -661,7 +674,8 @@
                     <span class="tg-logo"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21.9 4.6 18.7 19.7c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5L18 6.5c.4-.4-.1-.6-.6-.2L6.2 13.4 1.4 11.9c-1-.3-1.1-1 .2-1.5L20.5 3.1c.9-.3 1.6.2 1.4 1.5Z"/></svg></span>
                     <h3>${needBot ? 'ضغطة وحدة وتطلب' : 'لازم تكون مشترك بقناتنا على التلكرام'}</h3>
                     <p>${needBot ? 'الأشياء المجانية لمشتركين قناة <b dir="ltr">@' + esc(ch) + '</b>. اضغط الزر، ينفتح بوت القناة، اضغط <b>Start</b> وارجع. إذا انت مشترك من قبل لا تطلع ولا ترجع.' : 'الأشياء المجانية لمشتركين قناة <b dir="ltr">@' + esc(ch) + '</b>.'}</p>
-                    ${step === 'no' ? `<div class="tg-msg no"><i data-lucide="circle-x"></i><span>${info && info.u ? 'حساب التلكرام <b dir="ltr">@' + esc(info.u) + '</b> مو مشترك بالقناة.' : 'حساب التلكرام اللي ربطته مو مشترك بالقناة.'} اشترك بالقناة بنفس هذا الحساب وارجع اضغط تحقق.</span></div>` : ''}
+                    ${step === 'no' && info && info.left ? `<div class="tg-msg no"><i data-lucide="circle-x"></i><span>يبين طلعت من القناة${info.u ? ' (حسابك <b dir="ltr">@' + esc(info.u) + '</b>)' : ''}. حتى تطلب لازم ترجع تشترك، وبعدها اضغط تحقق.</span></div>` : ''}
+                    ${step === 'no' && !(info && info.left) ? `<div class="tg-msg no"><i data-lucide="circle-x"></i><span>${info && info.u ? 'حساب التلكرام <b dir="ltr">@' + esc(info.u) + '</b> مو مشترك بالقناة.' : 'حساب التلكرام اللي ربطته مو مشترك بالقناة.'} اشترك بالقناة بنفس هذا الحساب وارجع اضغط تحقق.</span></div>` : ''}
                     ${step === 'err' ? `<div class="tg-msg no"><i data-lucide="wifi-off"></i><span>${esc((info && info.msg) || 'ما كدرنا نتحقق هسه، حاول مرة ثانية.')}</span></div>` : ''}
                     ${step === 'wait' ? `<div class="tg-msg"><i data-lucide="loader"></i><span>انفتح البوت بالتلكرام. اضغط <b>Start</b> (أو <b>بدء</b>) هناك وارجع هنا، التحقق يصير وحده.</span></div>` : ''}
                     ${needBot ? `<div class="tg-steps one">${step2}</div><button class="tg-other" onclick="app._iniTgJoin()">مو مشترك بعد؟ اشترك بالقناة</button>`
@@ -696,6 +710,14 @@
             if (r.ok) return this._iniTgPassed(id);
             if (r.linked) { if (!(quiet && s.gate.step === 'wait' && !s.tgFresh)) this._iniGate(id, 'no', { u: r.u }); return; }
             if (!quiet) this._iniGate(id, 'join');
+        },
+        // the quiet check behind an open form: only a student who left the channel sees anything
+        async _iniTgQuiet(id) {
+            const s = this._sh;
+            let r;
+            try { r = await this._iniWorker('tgcheck'); } catch (e) { return; }   // no answer: the send checks again
+            if (r.ok) { s.tgOkAt = Date.now(); return; }
+            if (r.linked && !this._iniBusy && s.open === 'ini:' + id && document.getElementById('iniForm')) this._iniGate(id, 'no', { u: r.u, left: true });
         },
         _iniTgPassed(id) {
             const s = this._sh;
