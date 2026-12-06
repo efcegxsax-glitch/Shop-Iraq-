@@ -784,6 +784,8 @@
                 this.initOffline();
                 // a shared room link (?yr=...) opens that room once the student is signed in
                 try { const m = location.search.match(/[?&]yr=([a-z0-9]{6,20})/i); if (m) this._yrPending = m[1].toLowerCase(); } catch (e) {}
+                // opened in Safari by the iPhone home-screen app to sign in with Google (js/ghand.js)
+                try { const m = location.search.match(/[?&]gh=([A-Za-z0-9]{24,40})(?:&|$)/); if (m && !this._iosStandalone()) this._ghPage = m[1]; } catch (e) {}
                 // a push about a teacher's new video (?tube=<video id>) opens that video
                 try { const m = location.search.match(/[?&]tube=([A-Za-z0-9_-]{11})(?:&|$)/); if (m) this._tubePending = m[1]; } catch (e) {}
                 try { const m = location.search.match(/[?&]tg=([A-Za-z][A-Za-z0-9_]{3,31})(?:&|$)/); if (m) this._tgPending = m[1]; } catch (e) {}
@@ -854,7 +856,8 @@
                 this.initGolden();
                 setTimeout(() => this.pingDevice(), 3000);
                 window.addEventListener('pointerdown', () => { this._touchedOnce = true; }, { once: true, passive: true });
-                this.initInstallBar();
+                if (this._ghPage) this._need('ghand').then(() => this.ghShow(this._ghPage)).catch(() => {});
+                else this.initInstallBar();
                 setTimeout(() => { if ('Notification' in window && Notification.permission === 'granted') this.initPushNotifications(); this.syncNativePush(); }, 4000);
                 setTimeout(() => this._skewCheck(), 6000);
                 setTimeout(() => this._connWatch(), 3000);
@@ -1299,7 +1302,14 @@
                     const cred = h.GoogleAuthProvider.credential(idToken);
                     return reauthUser ? h.reauthenticateWithCredential(reauthUser, cred) : h.signInWithCredential(auth, cred);
                 }
-                if (this._iosStandalone()) throw { code: 'isp/ios-standalone' };
+                // the iPhone home-screen app: Google's pop-up cannot come back here, so sign in through Safari (js/ghand.js).
+                // Safari is opened right now, inside the tap, before anything waits.
+                if (this._iosStandalone()) {
+                    const abc = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789', rnd = crypto.getRandomValues(new Uint8Array(28));
+                    const code = Array.from(rnd, (x) => abc[x % abc.length]).join('');
+                    window.open(location.origin + location.pathname + '?gh=' + code, '_blank');
+                    return this._need('ghand').then(() => this._ghWait(code, reauthUser));
+                }
                 const provider = new h.GoogleAuthProvider();
                 provider.setCustomParameters({ prompt: 'select_account' });
                 const run = reauthUser ? h.reauthenticateWithPopup(reauthUser, provider, h.browserPopupRedirectResolver) : h.signInWithPopup(auth, provider, h.browserPopupRedirectResolver);
