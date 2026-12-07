@@ -773,6 +773,7 @@
                 this.initErrorReporting();
                 this.initImageFallback();
                 setTimeout(() => this.renderInviteBanner(), 0);
+                this._studyClock();
                 setTimeout(() => { if (!(this.siteConfig && this.siteConfig.features && this.siteConfig.features.mascot === false)) this._need('mascot').catch(() => {}); }, 6000);
                 this.initOffline();
                 // a shared room link (?yr=...) opens that room once the student is signed in
@@ -12363,6 +12364,36 @@
                         console.warn('Task notification failed:', e);
                     }
                 }
+            },
+
+            // ==================== ONE STUDY CLOCK FOR EVERY TIMER ====================
+            // While any study timer runs (المؤقت, the study timer, focus mode, the forest, the governorates' war, the garden,
+            // the flight, YouTube study), each real minute is added to today's userActivity/{uid}/{day}/cm, finished or not.
+            // Switching from one timer to another keeps adding up; two at once still count one minute per minute.
+            // The challenges (js/chal.js) count a day as the larger of cm and the minutes of finished sessions.
+            _studyNow() {
+                try {
+                    if (this.studyTimerRunning || this._focus || this._forest || this._gwar || this._garden || this._flightOn || this.youtubeStudySessionActive) return true;
+                    // المؤقت (js/timer.js) keeps its state on the phone, so it is read even when its page is closed
+                    const o = JSON.parse(localStorage.getItem('isp:tm:v1') || 'null'), now = Date.now();
+                    if (o && o.runs) return Object.keys(o.runs).some((k) => { const R = o.runs[k]; return R && R.running && (R.ph === 'sw' || ((R.ph === 'f' || R.ph === 'cd') && Number(R.end) > now)); });
+                } catch (e) {}
+                return false;
+            },
+            _studyClock() {
+                if (this._sclk) return;
+                let last = Date.now(), acc = 0;
+                this._sclk = setInterval(() => {
+                    const now = Date.now(), d = Math.max(0, Math.min(now - last, 70000));   // a phone asleep for long is not counted
+                    last = now;
+                    if (!this.isLoggedIn || !this.authUid || !window.firebaseDb || !this._studyNow()) return;
+                    acc += d;
+                    if (acc < 60000) return;
+                    const m = Math.floor(acc / 60000);
+                    acc -= m * 60000;
+                    const { ref, runTransaction } = window.firebaseDbHelpers;
+                    runTransaction(ref(window.firebaseDb, 'userActivity/' + this.authUid + '/' + this.localDateStr() + '/cm'), (v) => Math.min(1440, (Number(v) || 0) + m)).catch(() => { acc += m * 60000; });
+                }, 10000);
             },
 
             // ==================== MONTHLY CALENDAR / PROGRESS ====================

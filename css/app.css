@@ -7282,3 +7282,6 @@ details.ch-how li b { font-size: inherit; }
 .ch-pz img { max-height: 202px; }
 .ch-sh-top img { max-height: 224px; }
 .ch-pz, .ch-sh-top { overflow: hidden; }
+.ch-lost { display: flex; align-items: center; gap: 7px; padding: 10px 12px; border-radius: 13px; font-size: 13px; font-weight: 800; color: #B91C1C; background: rgba(239, 68, 68, .1); }
+.dark .ch-lost { color: #FCA5A5; }
+.ch-lost svg { width: 17px; height: 17px; flex: none; }

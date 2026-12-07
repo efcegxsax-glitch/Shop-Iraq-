@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="5c47a8169f">
+    <meta name="admin-build" content="0794d25377">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -1931,7 +1931,7 @@
                 <div class="card">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="list-checks"></i></div>
-                        <div><h3>التحديات وطلبات الجوائز</h3><p id="chCount">قبل ما توافق، اضغط "سجل الدراسة" وشوف دقائق دراسة الطالب كل يوم. الموافقة تضيفه لشريط الفائزين وتوصله إشعار</p></div>
+                        <div><h3>التحديات وطلبات الجوائز</h3><p id="chCount">كل مؤقتات التطبيق تنحسب وتنجمع، وبتحدي الأيام المتواصلة اليوم اللي ما يدرس بيه يخسر. قبل ما توافق، اضغط "سجل الدراسة" وشوف دقائق دراسة الطالب كل يوم. الموافقة تضيفه لشريط الفائزين وتوصله إشعار</p></div>
                     </div>
                     <div id="chList"></div>
                 </div>
@@ -6054,7 +6054,7 @@
                 const from = new Date(Math.max(Number(x.s) || 0, joinAt)); from.setHours(0, 0, 0, 0);
                 const to = new Date(Math.min(Date.now(), Number(x.e) || Date.now()));
                 const rows = [];
-                for (let d = new Date(from); d <= to && rows.length < 120; d.setDate(d.getDate() + 1)) { const k = ymd(d), mm = Math.round(Number(act[k] && act[k].minutes) || 0); rows.push([k, mm]); }
+                for (let d = new Date(from); d <= to && rows.length < 120; d.setDate(d.getDate() + 1)) { const k = ymd(d), mm = Math.round(Math.max(Number(act[k] && act[k].minutes) || 0, Number(act[k] && act[k].cm) || 0)); rows.push([k, mm]); }
                 const need = x.k === 'hours' ? 0 : Number(x.m) || 60, tot = rows.reduce((a, r) => a + r[1], 0);
                 box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:4px;">${rows.map(([k, mm]) => `<span title="${k}" style="font-size:11px;padding:3px 6px;border-radius:6px;background:${need && mm >= need ? '#16A34A' : mm ? '#F59E0B' : 'var(--panel)'};color:${mm ? '#fff' : 'inherit'}">${k.slice(5)}: ${mm} د</span>`).join('')}</div>
                     <small style="opacity:.8;">المجموع ${Math.round(tot / 60 * 10) / 10} ساعة${need ? ' · الأخضر = يوم انحسب (' + need + ' دقيقة أو أكثر)' : ''}. ${rows.some((r) => r[1] > 600) ? '<b style="color:#DC2626">انتبه: يوم بيه أكثر من 10 ساعات</b>' : ''}</small>`;
