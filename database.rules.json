@@ -419,7 +419,7 @@
       "$n": {
         ".read": "auth != null",
         ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (auth != null && (!data.exists() || data.val() == auth.uid) && (!newData.exists() || newData.val() == auth.uid) && (!newData.exists() || data.exists() || root.child('users/' + auth.uid + '/studentNumber').val() == $n || ($n.length == 5 && !root.child('users/' + auth.uid + '/studentNumber').exists()) || ($n.length >= 3 && $n.length <= 8 && newData.parent().parent().child('users/' + auth.uid + '/studentNumber').val() == $n && (root.child('users/' + auth.uid + '/gems').isNumber() ? root.child('users/' + auth.uid + '/gems').val() : 0) - newData.parent().parent().child('users/' + auth.uid + '/gems').val() >= (($n.length == 3 ? root.child('gemShop/cfg/idp/3').val() : ($n.length == 4 ? root.child('gemShop/cfg/idp/4').val() : ($n.length == 5 ? root.child('gemShop/cfg/idp/5').val() : ($n.length == 6 ? root.child('gemShop/cfg/idp/6').val() : ($n.length == 7 ? root.child('gemShop/cfg/idp/7').val() : ($n.length == 8 ? root.child('gemShop/cfg/idp/8').val() : 1000000)))))))))))",
-        ".validate": "!newData.exists() || ($n.matches(/^[0-9]{3,12}$/) && newData.isString())"
+        ".validate": "!newData.exists() || ($n.matches(/^[0-9]{1,12}$/) && newData.isString())"
       }
     },
     "leaderboard": {
