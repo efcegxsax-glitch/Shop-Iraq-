@@ -12374,6 +12374,7 @@
             _studyNow() {
                 try {
                     if (this.studyTimerRunning || this._focus || this._forest || this._gwar || this._garden || this._flightOn || this.youtubeStudySessionActive) return true;
+                    if (typeof this._rmStudying === 'function' && this._rmStudying()) return true;   // غرفتنا (also while a video plays there)
                     // المؤقت (js/timer.js) keeps its state on the phone, so it is read even when its page is closed
                     const o = JSON.parse(localStorage.getItem('isp:tm:v1') || 'null'), now = Date.now();
                     if (o && o.runs) return Object.keys(o.runs).some((k) => { const R = o.runs[k]; return R && R.running && (R.ph === 'sw' || ((R.ph === 'f' || R.ph === 'cd') && Number(R.end) > now)); });

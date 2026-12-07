@@ -305,7 +305,7 @@ export class StudyRoom3D {
             if (c && c.defId !== m.char) { this._removeChar(m.uid); c = null; }
             if (!c) c = this._addChar(m);
             else if (Number.isInteger(m.seat) && m.seat >= 0 && m.seat < MAXSEAT && m.seat !== c.seat && ![...this.chars.values()].some((o) => o !== c && o.seat === m.seat)) { c.seat = m.seat; c.root.position.copy(this.seatPos[m.seat]); }
-            c.name = m.name; c.mins = m.mins || 0; c.state = m.state; c.me = !!m.me; this._label(c);
+            c.name = m.name; c.mins = m.mins || 0; c.state = m.state; c.me = !!m.me; c.yt = !!m.yt; this._label(c);
         });
         [...this.chars.keys()].forEach((u) => { if (!keep.has(u)) this._removeChar(u); });
         this._fit();
@@ -344,7 +344,7 @@ export class StudyRoom3D {
     _setExpr(c, e) { if (c.expr === e) return; c.expr = e; drawHead(c.def, e, c.q, c.headC); c.headT.needsUpdate = true; }
     _label(c) {
         c.el.className = 'rm-tag' + (c.me ? ' me' : '') + (c.state === 'sleep' ? ' zz' : '');
-        c.el.innerHTML = '<i class="' + c.state + '"></i><b>' + escapeHtml(String(c.name || '').split(' ')[0]) + '</b>';
+        c.el.innerHTML = '<i class="' + c.state + '"></i><b>' + escapeHtml(String(c.name || '').split(' ')[0]) + '</b>' + (c.yt ? '<u class="rm-tag-yt" title="يدرس من يوتيوب"></u>' : '');
     }
     screenPos(uid) {
         const c = this.chars.get(uid); if (!c) return null;
@@ -469,7 +469,7 @@ export class StudyRoom3D {
             this._animate(c, dt, t);
             v.copy(c.root.position); v.y += 1.7 * c.root.scale.y; v.project(this.camera);
             const x = (v.x * 0.5 + 0.5) * w, y = (-v.y * 0.5 + 0.5) * h, vis = v.z < 1;
-            c.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (y - 4).toFixed(1) + 'px) translate(-50%,-100%)'; c.el.style.display = vis && (c.me || c.tagUntil > now) ? '' : 'none';
+            c.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (y - 4).toFixed(1) + 'px) translate(-50%,-100%)'; c.el.style.display = vis && (c.me || c.yt || c.tagUntil > now) ? '' : 'none';
             const b = this.bubbles.get(c.uid);
             if (b) { if (now > b.until) b.el.style.opacity = '0'; b.el.style.transform = 'translate(' + x.toFixed(1) + 'px,' + (y - 44).toFixed(1) + 'px) translate(-50%,-100%)'; }
         });

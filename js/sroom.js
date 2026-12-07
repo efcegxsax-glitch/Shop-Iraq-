@@ -5,7 +5,8 @@
 // a student studies in the room, the more characters open up for them. Loaded on demand by app._need('sroom').
 //
 // rmRooms/{rid}/meta     {host, title, at, pm?}      pm = {k: 'f' focus | 'b' break, e: end time}
-//              /members/{uid} {n, c, s, st, at, m, j}  c = character, s = seat, st = s study | r rest | z asleep
+//              /members/{uid} {n, c, s, st, at, m, j, y?}  c = character, s = seat, st = s study | r rest | z asleep,
+//                                                    y = studying from a YouTube video (the screen is split, see rmYt)
 //              /kicked/{uid} true
 //              /ev/{id}  {u, t, at, to?}              t = poke | pet | shake | hi | cheer (short-lived)
 //              /chat/{id} {u, m, at}
@@ -27,6 +28,26 @@
     let PORT = null; // portraits
     let ART = null; // the characters' art (js/anime.js), light: no 3D needed for the lobby
     const loadArt = () => ART ? Promise.resolve(ART) : import(new URL('js/anime.js?v=' + (window.APP_VER || '1'), document.baseURI).href).then((m) => (ART = m));
+
+    // a YouTube link (watch, youtu.be, shorts, live, embed) or a bare video id -> the 11-character id
+    const ytIdOf = (v) => { const t = String(v || '').trim(), m = t.match(/(?:youtu\.be\/|[?&]v=|\/shorts\/|\/live\/|\/embed\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : /^[A-Za-z0-9_-]{11}$/.test(t) ? t : ''; };
+    const YT_HIST = 'isp:rm:yt';
+    let ytApiP = null;
+    const ytApi = () => {
+        if (window.YT && window.YT.Player) return Promise.resolve();
+        if (ytApiP) return ytApiP;
+        ytApiP = new Promise((resolve, reject) => {
+            const prev = window.onYouTubeIframeAPIReady;
+            window.onYouTubeIframeAPIReady = () => { if (typeof prev === 'function') try { prev(); } catch (e) {} resolve(); };
+            const sc = document.createElement('script'); sc.src = 'https://www.youtube.com/iframe_api';
+            sc.onerror = () => { ytApiP = null; sc.remove(); reject(new Error('yt api')); };
+            document.head.appendChild(sc);
+            setTimeout(() => { if (!(window.YT && window.YT.Player)) { ytApiP = null; reject(new Error('yt slow')); } }, 15000);
+        });
+        return ytApiP;
+    };
+    const ytHist = () => { try { const a = JSON.parse(localStorage.getItem(YT_HIST) || '[]'); return Array.isArray(a) ? a.filter((x) => x && ytIdOf(x.v)) : []; } catch (e) { return []; } };
+    const ytHistPut = (it) => { try { const a = ytHist().filter((x) => x.v !== it.v); a.unshift(it); localStorage.setItem(YT_HIST, JSON.stringify(a.slice(0, 12))); } catch (e) {} };
 
     const loadMod = () => MOD ? Promise.resolve(MOD) : import(new URL('js/room3d.js?v=' + (window.APP_VER || '1'), document.baseURI).href).then((m) => (MOD = m));
     const webgl = () => { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } };
@@ -222,10 +243,13 @@
             Object.keys(ST.members).forEach((uid) => {
                 const m = ST.members[uid]; if (!m || typeof m.c !== 'string') return;
                 if (uid !== this.authUid && now - (m.at || 0) > GONE) return;
-                list.push({ uid, name: m.n || 'طالب', char: m.c, state: st3[m.st] || 'study', mins: m.m || 0, seat: m.s, j: m.j || 0, me: uid === this.authUid });
+                list.push({ uid, name: m.n || 'طالب', char: m.c, state: st3[m.st] || 'study', mins: m.m || 0, seat: m.s, j: m.j || 0, me: uid === this.authUid, yt: m.y === true });
             });
             list.sort((a, b) => a.j - b.j);
             ST.room.setMembers(list);
+            // somebody started studying from a video: a short bubble over their character
+            ST.ytSeen = ST.ytSeen || {};
+            list.forEach((x) => { if (x.yt && !ST.ytSeen[x.uid] && !x.me) ST.room.say(x.uid, '▶ يدرس من يوتيوب', 3000); ST.ytSeen[x.uid] = x.yt; });
             ST.count = list.length; const c = document.getElementById('rmCount'); if (c) c.textContent = list.length;
         },
 
@@ -251,7 +275,8 @@
             if (!ST) return; const p = document.getElementById('rmPop'); if (!p) return;
             if (!p.hidden && ST.popKind === 'self') { this._rmPopClose(); return; }
             const s = ST.me.st;
-            p.innerHTML = `<button onclick="app.rmWrite()"><i data-lucide="message-circle"></i><span>اكتب</span></button>
+            p.innerHTML = `<button onclick="app._rmPopClose();app.rmYt()"><i data-lucide="circle-play"></i><span>يوتيوب</span></button>
+                <button onclick="app.rmWrite()"><i data-lucide="message-circle"></i><span>اكتب</span></button>
                 <button onclick="app.rmToggle();app._rmPopClose()"><i data-lucide="${s === 'r' ? 'book-open' : 'coffee'}"></i><span>${s === 'r' ? 'ادرس' : 'استراحة'}</span></button>
                 <button onclick="app._rmPopClose();app.rmChars()"><i data-lucide="sparkles"></i><span>شخصيتي</span></button>
                 <button onclick="app._rmPopClose();app.rmShakeBtn()"><i data-lucide="vibrate"></i><span>هزّة</span></button>`;
@@ -267,18 +292,22 @@
         _rmPopPlace() {
             if (!ST || !ST.room) return; const p = document.getElementById('rmPop'); if (!p || p.hidden) return;
             const pos = ST.room.screenPos(this.authUid), W = ST.el.clientWidth, H = ST.el.clientHeight; if (!pos) return;
-            const w = p.offsetWidth || 240, x = Math.max(8 + w / 2, Math.min(W - 8 - w / 2, pos.x)), y = Math.max(120, Math.min(H - 90, pos.y + 76));
+            const box = document.getElementById('rm3d'), ox = box ? box.offsetLeft : 0, oy = box ? box.offsetTop : 0;
+            const w = p.offsetWidth || 240, x = Math.max(8 + w / 2, Math.min(W - 8 - w / 2, pos.x + ox)), y = Math.max(ST.yt ? oy + 10 : 120, Math.min(H - 90, pos.y + oy + 76));
             p.style.left = x + 'px'; p.style.top = y + 'px';
         },
         rmToggle() { if (!ST) return; this._rmState(ST.me.st === 's' ? 'r' : 's'); },
         rmBack() {
             if (!ST) return;
             if (ST.sheet) { this._rmCloseSheet(); return; }
+            if (ST.yt) { this.rmYtClose(); return; }
             this._rmLeaveScene(); this.rmOpen();
         },
         _rmLeaveScene(silent) {
             if (!ST) return;
-            const s = ST; ST = null;
+            const s = ST;
+            try { this._rmYtStop(s, true); } catch (e) {}
+            ST = null;
             try { clearInterval(s.beat); clearInterval(s.tick); clearInterval(s.dayT); clearTimeout(s.hint); } catch (e) {}
             try { s.un.forEach((u) => { try { u(); } catch (e) {} }); } catch (e) {}
             try { if (s.mref) { H().onDisconnect(s.mref).cancel(); H().remove(s.mref).catch(() => {}); } } catch (e) {}
@@ -296,6 +325,7 @@
         _rmTick(force) {
             if (!ST) return;
             const now = Date.now();
+            if (ST.yt && ST.yt.playing) ST.last = now;      // watching a lesson is studying, not idling
             if (!ST.idle && ST.me.st === 's' && now - ST.last > IDLE) { ST.idle = true; this._rmState('z', true); this.showToast('نمت الشخصية... المس الشاشة وصحّيها'); }
             const counting = ST.me.st === 's' && document.visibilityState === 'visible';
             if (counting && !force) {
@@ -411,6 +441,142 @@
             if (!hit && pos && !neg) ST.room.react(v.u, 'cheer');
         },
 
+        // ---------- YouTube in the room: the screen splits in two, the video on top (or on the side when the phone is
+        // turned), the room below with my character still at its desk. Everybody in the room sees a ▶ on my name. ----------
+        _rmStudying() { return !!(ST && ST.me && ST.me.st === 's' && !ST.idle && document.visibilityState === 'visible'); },
+        rmYt() {
+            if (!ST) return;
+            const hist = ytHist();
+            const row = (x) => `<button class="rm-yti" data-v="${esc(x.v)}" data-t="${esc(x.t || '')}" data-s="${Math.floor(Number(x.s) || 0)}" onclick="app.rmYtPick(this)"><span class="rm-yti-im"><img src="https://i.ytimg.com/vi/${esc(x.v)}/mqdefault.jpg" alt="" loading="lazy">${x.s > 20 ? '<i style="width:' + Math.min(100, Math.round((x.s / Math.max(1, x.d || x.s * 2)) * 100)) + '%"></i>' : ''}</span><span class="rm-yti-t"><b>${esc(x.t || 'فيديو يوتيوب')}</b>${x.c ? `<small>${esc(x.c)}</small>` : ''}</span></button>`;
+            this._rmSheet(`<div class="rm-sh-t">ادرس من يوتيوب</div>
+                <p class="rm-mut rm-c">الفيديو يطلع فوك، وشخصيتك تبقى تدرس بالغرفة تحت.</p>
+                <form class="rm-ytq" onsubmit="event.preventDefault();app.rmYtGo()"><input id="rmYtQ" type="search" maxlength="200" placeholder="الصق رابط الفيديو أو اكتب شنو تدوّر" enterkeyhint="search" autocomplete="off"><button type="submit" aria-label="بحث"><i data-lucide="search"></i></button></form>
+                <div id="rmYtRes"></div>
+                ${hist.length ? `<div class="rm-yth">كمّل من وين وكفت</div><div class="rm-ytl">${hist.slice(0, 6).map(row).join('')}</div>` : ''}
+                <div class="rm-yth">فيديوهات الأساتذة</div><div class="rm-ytl" id="rmYtFeed"><p class="rm-mut rm-c">لحظة...</p></div>`, 'yt');
+            this._rmYtRow = row;
+            this._rmYtFeed();
+        },
+        rmYtPick(b) { if (!b) return; this._rmCloseSheet(); this.rmYtPlay(b.dataset.v, b.dataset.t, Number(b.dataset.s) || 0); },
+        rmYtGo() {
+            const q = String((document.getElementById('rmYtQ') || {}).value || '').trim();
+            if (!q) return;
+            const v = ytIdOf(q);
+            if (v) { this._rmCloseSheet(); this.rmYtPlay(v, '', 0); return; }
+            this._rmYtSearch(q);
+        },
+        async _rmYtSearch(q) {
+            const box = document.getElementById('rmYtRes'); if (!box) return;
+            const norm = q.replace(/\s+/g, ' ').toLowerCase();
+            let cache = {}; try { cache = JSON.parse(localStorage.getItem('isp_yts') || '{}') || {}; } catch (e) {}
+            const show = (items) => { const b = document.getElementById('rmYtRes'); if (b) { b.innerHTML = items.length ? `<div class="rm-yth">نتائج البحث</div><div class="rm-ytl">${items.map((x) => this._rmYtRow(x)).join('')}</div>` : '<p class="rm-mut rm-c">ما لكيت شي، جرّب كلمات ثانية.</p>'; lucide.createIcons(); } };
+            if (cache[norm] && Date.now() - cache[norm].at < 86400000) { show(cache[norm].items); return; }
+            box.innerHTML = '<p class="rm-mut rm-c">جاي أدوّر...</p>';
+            const c = this.siteConfig || {}; let key = c.ytKey ? String(c.ytKey) : ''; try { key = key || window.firebaseDb.app.options.apiKey || ''; } catch (e) {}
+            try {
+                const r = await fetch('https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&safeSearch=strict&maxResults=12&relevanceLanguage=ar&regionCode=IQ&q=' + encodeURIComponent(q) + '&key=' + encodeURIComponent(key));
+                const j = await r.json(); if (j.error) throw j.error;
+                const dec = (t) => { const d = document.createElement('textarea'); d.innerHTML = t || ''; return d.value; };
+                const items = (j.items || []).filter((x) => x.id && x.id.videoId).map((x) => ({ v: x.id.videoId, t: dec(x.snippet.title).slice(0, 100), c: dec(x.snippet.channelTitle).slice(0, 40) }));
+                cache[norm] = { at: Date.now(), items }; try { localStorage.setItem('isp_yts', JSON.stringify(cache)); } catch (e) {}
+                show(items);
+            } catch (e) {
+                const why = String((e && e.errors && e.errors[0] && e.errors[0].reason) || (e && e.status) || (e && e.message) || '');
+                const b = document.getElementById('rmYtRes');
+                if (b) b.innerHTML = '<p class="rm-mut rm-c">' + (/quota|dailyLimit|rateLimit|accessNotConfigured|SERVICE_DISABLED|BLOCKED|forbidden|PERMISSION|keyInvalid|API_KEY/i.test(why) ? 'البحث مو متوفر هسه. افتح الفيديو بيوتيوب، انسخ رابطه، والصقه هنا.' : 'ما اشتغل البحث، تأكد من النت.') + '</p>';
+            }
+        },
+        // the newest videos of the teachers the admin added (the same list as تيوب المدرسين), kept for 30 minutes
+        async _rmYtFeed() {
+            const box = () => document.getElementById('rmYtFeed');
+            const paint = (list, msg) => { const b = box(); if (!b) return; b.innerHTML = list && list.length ? list.slice(0, 20).map((x) => this._rmYtRow(x)).join('') : '<p class="rm-mut rm-c">' + (msg || 'ماكو فيديوهات أساتذة هسه. ابحث أو الصق رابط.') + '</p>'; lucide.createIcons(); };
+            let cache = null; try { cache = JSON.parse(localStorage.getItem('isp:rm:ytfeed') || 'null'); } catch (e) {}
+            if (cache && Date.now() - cache.at < 1800000) { paint(cache.v); return; }
+            try {
+                const snap = await H().get(R('ytChannels')), ch = snap.exists() ? snap.val() : {};
+                const list = Object.keys(ch).map((k) => ch[k]).filter((c) => c && /^UC[A-Za-z0-9_-]{22}$/.test(String(c.id || ''))), names = {};
+                list.forEach((c) => { names[c.id] = String(c.n || '').slice(0, 40); });
+                if (!list.length) { paint([]); return; }
+                const cu = String((this.siteConfig && this.siteConfig.tutorUrl) || '').trim().replace(/\/+$/, ''), base = /^https:\/\/[^\s]+$/.test(cu) ? cu : 'https://isp-tutor.efceg-xsax.workers.dev';
+                const user = window.firebaseAuth && window.firebaseAuth.currentUser; if (!user) throw new Error('signin');
+                const r = await fetch(base, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await user.getIdToken()) }, body: JSON.stringify({ mode: 'ytfeed', ids: list.map((c) => c.id).slice(0, 12) }) });
+                if (!r.ok) throw new Error('http ' + r.status);
+                const v = ((await r.json()).videos || []).filter((x) => x && ytIdOf(x.v)).slice(0, 30).map((x) => ({ v: x.v, t: String(x.t || '').slice(0, 100), c: names[x.c] || '' }));
+                try { localStorage.setItem('isp:rm:ytfeed', JSON.stringify({ at: Date.now(), v })); } catch (e) {}
+                paint(v);
+            } catch (e) { paint(cache && cache.v, 'ما كدرت أجيب فيديوهات الأساتذة. ابحث أو الصق رابط.'); }
+        },
+        rmYtPlay(v, title, start) {
+            if (!ST || !(v = ytIdOf(v))) return;
+            const s = ST;
+            if (s.yt && s.yt.pl && s.yt.ready && s.yt.v !== v) {
+                // another video in the same player
+                this._rmYtSave(s); s.yt.v = v; s.yt.t = title || ''; s.yt.err = false;
+                try { s.yt.pl.loadVideoById({ videoId: v, startSeconds: start || 0 }); } catch (e) {}
+                this._rmYtBar(); return;
+            }
+            if (s.yt) this._rmYtStop(s, true);
+            s.yt = { v, t: title || '', big: false, ready: false, playing: false };
+            s.el.classList.add('yt');
+            const panel = document.createElement('div'); panel.className = 'rm-ytp'; panel.id = 'rmYtp';
+            panel.innerHTML = `<div class="rm-ytv"><div id="rmYtFrame"></div><div class="rm-ytload" id="rmYtLoad"><span></span><span></span><span></span></div></div><div class="rm-ytbar" id="rmYtBar"></div>`;
+            s.el.insertBefore(panel, s.el.firstChild);
+            this._rmYtBar();
+            if (s.mref) H().update(s.mref, { y: true }).catch(() => {});
+            this._rmPopClose();
+            const mine = s.yt;
+            ytApi().then(() => {
+                if (!ST || ST !== s || s.yt !== mine) return;
+                mine.pl = new YT.Player('rmYtFrame', {
+                    videoId: v, width: '100%', height: '100%',
+                    playerVars: { playsinline: 1, rel: 0, modestbranding: 1, autoplay: 1, iv_load_policy: 3, fs: 1, start: Math.max(0, Math.floor(start || 0)) },
+                    events: {
+                        onReady: () => {
+                            mine.ready = true; document.getElementById('rmYtLoad')?.remove();
+                            try { mine.pl.playVideo(); } catch (e) {}
+                            try { const d = mine.pl.getVideoData && mine.pl.getVideoData(); if (d && d.title && !mine.t) { mine.t = String(d.title).slice(0, 100); this._rmYtBar(); } } catch (e) {}
+                        },
+                        onStateChange: (e) => {
+                            mine.playing = e && e.data === 1;
+                            if (mine.playing && ST) { ST.last = Date.now(); if (ST.idle) { ST.idle = false; this._rmState('s', true); } if (!mine.t) { try { const d = mine.pl.getVideoData(); if (d && d.title) { mine.t = String(d.title).slice(0, 100); this._rmYtBar(); } } catch (x) {} } }
+                            if (e && e.data === 0) { this._rmYtSave(s, true); this.showToast('خلص الفيديو. عاشت إيدك! 👏'); }
+                        },
+                        onError: (e) => {
+                            const code = e && e.data; mine.err = true; document.getElementById('rmYtLoad')?.remove();
+                            const msg = code === 101 || code === 150 || code === 152 || code === 153 ? 'صاحب هذا الفيديو مانع تشغيله خارج يوتيوب. اختار فيديو ثاني.' : code === 100 ? 'الفيديو محذوف أو خاص.' : 'ما اشتغل الفيديو. جرّب فيديو ثاني.';
+                            const f = document.querySelector('#rmYtp .rm-ytv');
+                            if (f) { const d = document.createElement('div'); d.className = 'rm-yterr'; d.innerHTML = `<i data-lucide="circle-alert"></i><b>${msg}</b><button onclick="app.rmYt()">اختار فيديو ثاني</button>`; f.appendChild(d); lucide.createIcons(); }
+                        },
+                    },
+                });
+            }).catch(() => { if (ST === s && s.yt === mine) { this.showToast('ما انحمّل مشغّل يوتيوب، تأكد من النت'); this.rmYtClose(); } });
+        },
+        _rmYtBar() {
+            const b = document.getElementById('rmYtBar'); if (!b || !ST || !ST.yt) return;
+            b.innerHTML = `<span class="rm-ytbadge" aria-hidden="true"></span><b class="rm-ytt">${esc(ST.yt.t || 'فيديو يوتيوب')}</b>
+                <button onclick="app.rmYt()" aria-label="فيديو ثاني"><i data-lucide="list-video"></i></button>
+                <button onclick="app.rmYtSize()" aria-label="${ST.yt.big ? 'صغّر' : 'كبّر'}"><i data-lucide="${ST.yt.big ? 'minimize-2' : 'maximize-2'}"></i></button>
+                <button onclick="app.rmYtClose()" aria-label="سد الفيديو"><i data-lucide="x"></i></button>`;
+            lucide.createIcons();
+        },
+        // half and half, or a bigger video with a smaller room
+        rmYtSize() { if (!ST || !ST.yt) return; ST.yt.big = !ST.yt.big; ST.el.classList.toggle('ytbig', ST.yt.big); this._rmYtBar(); },
+        rmYtClose() { if (!ST || !ST.yt) return; this._rmYtStop(ST); },
+        _rmYtSave(s, ended) {
+            const y = s && s.yt; if (!y || !y.v || y.err) return;
+            let t = 0, d = 0; try { t = y.pl && y.pl.getCurrentTime ? y.pl.getCurrentTime() || 0 : 0; d = y.pl && y.pl.getDuration ? y.pl.getDuration() || 0 : 0; } catch (e) {}
+            ytHistPut({ v: y.v, t: y.t || '', s: ended || (d && t > d - 15) ? 0 : Math.floor(t), d: Math.floor(d) });
+        },
+        _rmYtStop(s, quiet) {
+            if (!s || !s.yt) return;
+            this._rmYtSave(s);
+            try { s.yt.pl && s.yt.pl.destroy(); } catch (e) {}
+            s.yt = null;
+            s.el.querySelector('#rmYtp')?.remove();
+            s.el.classList.remove('yt', 'ytbig');
+            if (!quiet && s.mref) H().update(s.mref, { y: null }).catch(() => {});
+        },
+
         // ---------- sheets: characters, menu, invite, share ----------
         _rmSheet(html, kind) {
             this._rmCloseSheet(true);
@@ -431,6 +597,7 @@
             this._rmSheet(`<div class="rm-sh-t">${esc(ST.meta ? ST.meta.title : '')}</div>
                 <button class="rm-menu-i" onclick="app._rmCloseSheet();app.rmWrite()"><i data-lucide="message-circle"></i>اكتب رسالة</button>
                 <button class="rm-menu-i" onclick="app.rmChat()"><i data-lucide="messages-square"></i>سجل الدردشة${ST.unread ? ' (' + ST.unread + ')' : ''}</button>
+                <button class="rm-menu-i yt" onclick="${ST.yt ? 'app._rmCloseSheet();app.rmYtClose()' : 'app.rmYt()'}"><i data-lucide="${ST.yt ? 'circle-x' : 'circle-play'}"></i>${ST.yt ? 'سد الفيديو' : 'ادرس من يوتيوب'}</button>
                 <button class="rm-menu-i" onclick="app.rmToggle();app._rmCloseSheet()"><i data-lucide="${s === 'r' ? 'book-open' : 'coffee'}"></i>${s === 'r' ? 'ارجع ادرس' : 'استراحة'}</button>
                 <button class="rm-menu-i" onclick="app._rmCloseSheet();app.rmChars()"><i data-lucide="sparkles"></i>غيّر شخصيتي</button>
                 <button class="rm-menu-i" onclick="app._rmCloseSheet();app.rmShakeBtn()"><i data-lucide="vibrate"></i>هزّة للغرفة</button>
