@@ -18,6 +18,13 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- iqstudent://open : the Telegram bot's "back to the app" button (tutor-worker /tgback) brings the app to the front -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="iqstudent" />
+            </intent-filter>
         </activity>
 
         <!-- the full-screen incoming call (over the lock screen), opened by the call notification's full-screen intent -->

@@ -50,21 +50,30 @@ const api = async (method, p) => {
 };
 const NOW = 1_800_000_000_000, CH = '@akadmy6';
 const msg = (id, text, extra) => ({ message: { from: { id, username: 'u' + id, first_name: 'علي' }, chat: { id, type: 'private' }, text, ...(extra || {}) } });
-const run = (db, upd, now = NOW) => TJ.handleUpdate(upd, { db, api, channel: CH, appUrl: 'https://app.test/', now });
+const BACK = 'https://w.test/tgback';
+const run = (db, upd, now = NOW) => TJ.handleUpdate(upd, { db, api, channel: CH, backUrl: BACK, now });
+const btns = (m) => (m && m.reply_markup ? m.reply_markup.inline_keyboard.flat() : []);
 
 {
     const db = mkDb();
-    const code = await TJ.makeLink(db, 'uidA', NOW);
-    t('link: code saved for the account', db.D['tgLink/' + code].u === 'uidA');
+    const code = await TJ.makeLink(db, 'uidA', NOW, 'app');
+    t('link: code saved for the account, with where the student came from', db.D['tgLink/' + code].u === 'uidA' && db.D['tgLink/' + code].v === 'app');
+    t('link: an unknown "via" becomes web', (await TJ.makeLink(db, 'uidZ', NOW, '<x>')) && Object.values(db.D).some((v) => v && v.u === 'uidZ' && v.v === 'web'));
     let r = await run(db, msg(111, '/start ' + code));
-    t('member: verified, saved, code used up', r.done === 'member' && db.D['tgMember/uidA'].ok === true && db.D['tgMember/uidA'].id === 111 && db.D['tgMember/uidA'].u === 'u111' && db.D['tgUsers/111'] === 'uidA' && !db.D['tgLink/' + code], r);
-    t('member: told in the chat, no button that would open the website', /تم التحقق/.test(sent.at(-1).text) && !sent.at(-1).reply_markup);
+    t('member: verified, saved, code marked used by this Telegram account', r.done === 'member' && db.D['tgMember/uidA'].ok === true && db.D['tgMember/uidA'].id === 111 && db.D['tgMember/uidA'].u === 'u111' && db.D['tgMember/uidA'].n === 'علي' && db.D['tgUsers/111'] === 'uidA' && db.D['tgLink/' + code].used === 111, r);
+    t('member: told in the chat, with a button back to the app', /تم التحقق/.test(sent.at(-1).text) && btns(sent.at(-1)).some((b) => b.url === BACK + '?v=app'));
     r = await run(db, msg(111, '/start ' + code));
-    t('a used code does nothing', r.done === 'expired' && db.D['tgMember/uidA'].ok === true);
+    t('Start pressed again by the same account: answered again, not "expired"', r.done === 'member' && /تم التحقق/.test(sent.at(-1).text), r);
+    r = await run(db, msg(333, '/start ' + code));
+    t('a used code from another Telegram account: refused', r.done === 'expired' && db.D['tgMember/uidA'].id === 111, r);
 
     const c3 = await TJ.makeLink(db, 'uidB', NOW);
     r = await run(db, msg(222, '/start ' + c3));
-    t('not in the channel: saved as not ok, told to join', r.done === 'not_member' && db.D['tgMember/uidB'].ok === false && /مو مشترك/.test(sent.at(-1).text) && sent.at(-1).reply_markup.inline_keyboard.flat().some((b) => b.url === 'https://t.me/akadmy6') && !sent.at(-1).reply_markup.inline_keyboard.flat().some((b) => b.url === 'https://app.test/'), r);
+    t('not in the channel: saved as not ok, told to join, which account, pending requests, the way back', r.done === 'not_member' && db.D['tgMember/uidB'].ok === false && /مو مشترك/.test(sent.at(-1).text) && /@u222/.test(sent.at(-1).text) && /موافقة/.test(sent.at(-1).text) && btns(sent.at(-1)).some((b) => b.url === 'https://t.me/akadmy6') && btns(sent.at(-1)).some((b) => b.url.startsWith(BACK)), r);
+    members[222] = 'member';
+    r = await run(db, msg(222, '/start ' + c3));
+    t('joins, presses Start again on the same link: now verified', r.done === 'member' && db.D['tgMember/uidB'].ok === true, r);
+    members[222] = 'left';
 
     const c4 = await TJ.makeLink(db, 'uidC', NOW);
     r = await run(db, msg(111, '/start ' + c4));
@@ -74,9 +83,13 @@ const run = (db, upd, now = NOW) => TJ.handleUpdate(upd, { db, api, channel: CH,
     r = await run(db, msg(444, '/start ' + c5));
     t('a Telegram account never seen in the channel = not a member', r.done === 'not_member' && db.D['tgMember/uidD'].ok === false, r);
 
-    const c6 = await TJ.makeLink(db, 'uidE', NOW - 16 * 60000);
+    const c6 = await TJ.makeLink(db, 'uidE', NOW - 31 * 60000);
     r = await run(db, msg(333, '/start ' + c6));
-    t('an old code (over 15 minutes) is refused', r.done === 'expired' && !db.D['tgMember/uidE'], r);
+    t('an old code (over 30 minutes) is refused', r.done === 'expired' && !db.D['tgMember/uidE'], r);
+    const c6b = await TJ.makeLink(db, 'uidE', NOW - 20 * 60000);
+    r = await run(db, msg(333, '/start ' + c6b));
+    t('a 20-minute-old code still works', r.done === 'member', r);
+    delete db.D['tgUsers/333']; delete db.D['tgMember/uidE'];
 
     r = await run(db, msg(333, 'مرحبا'));
     t('any other message gets the how-to', r.done === 'hello' && /تحقق من اشتراكي/.test(sent.at(-1).text));
@@ -88,7 +101,11 @@ const run = (db, upd, now = NOW) => TJ.handleUpdate(upd, { db, api, channel: CH,
     down = true;
     const c7 = await TJ.makeLink(db, 'uidF', NOW);
     r = await run(db, msg(333, '/start ' + c7));
-    t('Telegram cannot answer: nothing saved, the code still works later', r.done === 'error' && !db.D['tgMember/uidF'] && !!db.D['tgLink/' + c7], r);
+    t('Telegram cannot answer: nothing saved, the code still works later, the student is told', r.done === 'error' && !db.D['tgMember/uidF'] && !!db.D['tgLink/' + c7] && /مشغول/.test(sent.at(-1).text), r);
+    const bdb = { get: async () => { throw new Error('db down'); }, update: async () => {} };
+    const n0 = sent.length;
+    r = await run(bdb, msg(333, '/start ' + TJ.newCode()));
+    t('anything breaks: still answers the student', r.done === 'error' && sent.length === n0 + 1 && /مرة ثانية/.test(sent.at(-1).text), r);
     down = false;
     r = await run(db, msg(333, '/start ' + c7));
     t('...and works once Telegram answers', r.done === 'member' && db.D['tgMember/uidF'].ok === true, r);
@@ -100,12 +117,42 @@ const run = (db, upd, now = NOW) => TJ.handleUpdate(upd, { db, api, channel: CH,
 
     // rechecks
     let q = await TJ.recheck(db, api, CH, 'uidA', NOW + 5000);
-    t('recheck: still a member', q.linked && q.ok && db.D['tgMember/uidA'].at === NOW + 5000, q);
+    t('recheck: a member found minutes ago is trusted without asking Telegram', q.linked && q.ok && q.n === 'علي' && db.D['tgMember/uidA'].at === NOW, q);
+    q = await TJ.recheck(db, api, CH, 'uidA', NOW + 11 * 60000);
+    t('recheck: after 5 minutes asks Telegram again', q.linked && q.ok && db.D['tgMember/uidA'].at === NOW + 11 * 60000, q);
     members[111] = 'left';
-    q = await TJ.recheck(db, api, CH, 'uidA', NOW + 6000);
+    q = await TJ.recheck(db, api, CH, 'uidA', NOW + 22 * 60000);
     t('recheck: left the channel -> not ok', q.linked && !q.ok && db.D['tgMember/uidA'].ok === false, q);
+    members[111] = 'member';
+    q = await TJ.recheck(db, api, CH, 'uidA', NOW + 22 * 60000 + 1);
+    t('recheck: a "no" is never cached, joining counts at once', q.ok === true, q);
+    members[111] = 'left';
+    q = await TJ.recheck(db, api, CH, 'uidA', NOW + 22 * 60000 + 2, true);
+    t('recheck: the panel asks for a fresh answer', q.ok === false, q);
     q = await TJ.recheck(db, api, CH, 'nobody', NOW);
     t('recheck: never linked', !q.linked && !q.ok);
+}
+
+// ---- Telegram's API: one more try when busy (429) or broken (5xx); a hung call is stopped
+{
+    let calls = 0, waited = 0;
+    const seq = (answers) => async () => { const a = answers[Math.min(calls++, answers.length - 1)]; return { status: a.status || 200, json: async () => a.j }; };
+    let A = TJ.tgApi({ TG_BOT_TOKEN: 't' }, seq([{ status: 429, j: { ok: false, error_code: 429, parameters: { retry_after: 2 } } }, { j: { ok: true, result: { status: 'member' } } }]), async (ms) => { waited = ms; });
+    t('api: 429 waits as asked and tries again', (await A('getChatMember', {})).status === 'member' && calls === 2 && waited === 2000);
+    calls = 0;
+    A = TJ.tgApi({ TG_BOT_TOKEN: 't' }, seq([{ status: 429, j: { ok: false, error_code: 429, parameters: { retry_after: 60 } } }, { j: { ok: true, result: 1 } }]), async (ms) => { waited = ms; });
+    t('api: never waits more than 3 s', (await A('x')) === 1 && waited === 3000);
+    calls = 0;
+    A = TJ.tgApi({ TG_BOT_TOKEN: 't' }, seq([{ status: 502, j: {} }, { status: 502, j: {} }]), async () => {});
+    let err = ''; try { await A('x'); } catch (e) { err = e.message; }
+    t('api: two server errors -> fails (only one more try)', err === 'tg_x_502' && calls === 2, err);
+    calls = 0;
+    A = TJ.tgApi({ TG_BOT_TOKEN: 't' }, seq([{ status: 400, j: { ok: false, error_code: 400, description: 'Bad Request: user not found' } }]), async () => {});
+    err = ''; try { await A('x'); } catch (e) { err = e.message + '|' + e.desc; }
+    t('api: a plain "no" is not retried', calls === 1 && /_400\|.*user not found/.test(err), err);
+    calls = 0;
+    A = TJ.tgApi({ TG_BOT_TOKEN: 't' }, async () => { calls++; if (calls === 1) throw new Error('network'); return { status: 200, json: async () => ({ ok: true, result: 7 }) }; }, async () => {});
+    t('api: a network failure is tried again', (await A('x')) === 7 && calls === 2);
 }
 
 // ---- setup (admin)
@@ -143,6 +190,13 @@ const run = (db, upd, now = NOW) => TJ.handleUpdate(upd, { db, api, channel: CH,
     t('tglink needs a signed-in student', r.status === 401);
     const r2 = await worker.fetch(new Request('https://w.test/tg/hook', { method: 'POST', headers: { 'X-Telegram-Bot-Api-Secret-Token': await TJ.hookSecret('x') }, body: '{}' }), { ...env, TG_BOT_TOKEN: '' }, { waitUntil() {} });
     t('no bot token: the hook is closed', r2.status === 403);
+    const back = (v, ua) => worker.fetch(new Request('https://w.test/tgback?v=' + v, { headers: { 'User-Agent': ua } }), { ...env, APP_URL: 'https://site.test/' }, { waitUntil() {} }).then((x) => x.text());
+    const A1 = await back('app', 'Mozilla/5.0 (Linux; Android 14)');
+    t('back page: Android app -> opens the app, the site if it is missing', A1.includes('intent://open#Intent;scheme=iqstudent;package=iq.studentplatform.app') && A1.includes(encodeURIComponent('https://site.test/')));
+    const A2 = await back('web', 'Mozilla/5.0 (Linux; Android 14)');
+    t('back page: Android web -> the site', A2.includes('url=https://site.test/') && !A2.includes('intent://'));
+    const A3 = await back('app', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
+    t('back page: iPhone -> says to go back to the app', /ارجع لتطبيق/.test(A3) && !A3.includes('location.replace'));
 }
 
 console.log(bad ? `${bad} FAILED, ${ok} passed` : `all ${ok} passed`);
