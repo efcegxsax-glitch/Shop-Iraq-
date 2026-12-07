@@ -785,6 +785,8 @@
                 try { const m = location.search.match(/[?&]ch=(UC[\w-]{22})(?:&|$)/); if (m) this._tuWant = m[1]; } catch (e) {}
                 // a notification about a news, new handouts or the day-off page (?go=news&id=...)
                 try { const q = new URLSearchParams(location.search), g = q.get('go'); if (g && /^(news|res|holiday)$/.test(g)) this._goPending = { go: g, id: String(q.get('id') || '') }; } catch (e) {}
+                // back from the Telegram bot (its button, or the app opened again soon after): the giveaway request opens by itself
+                try { let p = null; try { p = JSON.parse(localStorage.getItem('isp_tg_pend') || 'null'); } catch (e) {} if (/[?&]go=ini(&|$)/.test(location.search) || (p && Date.now() - Number(p.at) < 30 * 60000)) { this._iniResumeSoon(); try { history.replaceState(history.state, '', location.pathname); } catch (e) {} } } catch (e) {}
                 setTimeout(() => { if (!this._pushReady) { this._pushReady = true; this._pushRun(); } }, 6000);   // a visitor who is not signed in
                 try { const m = location.search.match(/[?&]rm=([a-z0-9]{4,12})/i); if (m) this._rmPending = m[1].toLowerCase(); } catch (e) {}
                 try { const m = location.search.match(/[?&]dl=([a-z0-9]{6})(?![a-z0-9])/i); if (m) this._dlPending = m[1].toLowerCase(); } catch (e) {}
@@ -5567,6 +5569,26 @@
                 this.chOpen();
             },
 
+            // ===== back from the Telegram bot: open the giveaway the student was asking for =====
+            _iniResumeSoon(warm) {
+                if (this._iniResT) return;
+                this._iniResT = setTimeout(() => { this._iniResT = 0; this._iniResume(warm); }, warm ? 300 : 1500);
+            },
+            async _iniResume(warm) {
+                let p = null; try { p = JSON.parse(localStorage.getItem('isp_tg_pend') || 'null'); } catch (e) {}
+                if (!p || !p.id || Date.now() - Number(p.at) > 60 * 60000) return;
+                // already on the check screen of that giveaway (the app stayed open): it checks by itself
+                if (warm && this.currentView === 'storeView' && this._sh && this._sh.gate && this._sh.gate.id === p.id) { this._iniTgRun && this._iniTgRun(p.id, true); return; }
+                for (let i = 0; i < 40 && !(this.isLoggedIn && this.authUid); i++) await new Promise((r) => setTimeout(r, 250));
+                if (!this.isLoggedIn) return;
+                try { localStorage.setItem('shTab', 'ini'); } catch (e) {}
+                this.goToStore();
+                for (let i = 0; i < 60 && !(this._sh && this._sh.nl && typeof this.iniForm === 'function'); i++) await new Promise((r) => setTimeout(r, 250));
+                if (!(this._sh && this._sh.nl)) return;
+                if (this._sh.tab !== 'ini' && this.shTab) this.shTab('ini');
+                if (this._sh.inits.some((x) => x.id === p.id)) this.iniForm(p.id);
+            },
+
             // ===== صندوق الأفكار: students suggest features and vote (js/ideas.js) =====
             goToIdeas() {
                 this.switchView('ideasView');
@@ -6018,6 +6040,9 @@
                     if (P.App) {
                         // the phone's back button works like the page's back arrow, and leaves the app from the home page
                         P.App.addListener('backButton', () => { if (!this.nativeBack()) P.App.exitApp(); });
+                        // iqstudent://open?go=ini (the bot's back button): bring the request back
+                        P.App.addListener('appUrlOpen', (d) => { if (/go=ini/.test(String((d && d.url) || ''))) this._iniResumeSoon(true); });
+                        try { P.App.getLaunchUrl && P.App.getLaunchUrl().then((d) => { if (d && /go=ini/.test(String(d.url || ''))) this._iniResumeSoon(); }).catch(() => {}); } catch (e) {}
                         P.App.addListener('appStateChange', (st) => { if (st && st.isActive) setTimeout(() => { this._nutTick(); this._tbTick(); }, 800); });
                     }
                     if (P.StatusBar && !window.IspNative) { P.StatusBar.setStyle({ style: 'DARK' }); }

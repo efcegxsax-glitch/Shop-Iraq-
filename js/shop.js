@@ -859,6 +859,7 @@
             const s = this._sh;
             this._iniTgPollStop();
             s.tgOkAt = Date.now(); s.gate = null; s.tgCode = null;
+            try { localStorage.removeItem('isp_tg_pend'); } catch (e) {}
             this.showToast('تم التحقق، انت مشترك بالقناة');
             this.iniForm(id);
         },
@@ -887,6 +888,8 @@
         _iniTgRelink(id) { this._sh.tgCode = null; this._iniGate(id, 'join'); },
         _iniTgOpened(id) {
             const s = this._sh;
+            // remembered for when the student comes back (the bot's button may open the app afresh)
+            try { localStorage.setItem('isp_tg_pend', JSON.stringify({ id, at: Date.now() })); } catch (e) {}
             // after the link has done its work, show the waiting note (the code stays usable for a second tap)
             setTimeout(() => { if (s.gate && s.gate.id === id && s.gate.step !== 'wait') this._iniGate(id, 'wait'); }, 300);
         },

@@ -861,13 +861,21 @@ async function ytUploads(id, cont, ctx, env) {
 // Android web: the site (Chrome hands it to the installed web app if there is one). iPhone: Apple lets no page open a web app
 // added to the home screen, so it says where to go.
 function tgBackPage(v, ua, env) {
-    const site = String(env.APP_URL || 'https://efcegxsax-glitch.github.io/Shop-Iraq-/');
-    const android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua);
-    const to = android && v === 'app' ? 'intent://open#Intent;scheme=iqstudent;package=iq.studentplatform.app;S.browser_fallback_url=' + encodeURIComponent(site) + ';end' : site;
+    // Telegram opens this page in its own browser, which refuses to jump to an app by itself: the student taps a big button.
+    const site = String(env.APP_URL || 'https://efcegxsax-glitch.github.io/Shop-Iraq-/'), back = site + (site.includes('?') ? '&' : '?') + 'go=ini';
+    const android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua), q = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+    const u = new URL(back);
+    const to = android && v === 'app' ? 'intent://open?go=ini#Intent;scheme=iqstudent;package=iq.studentplatform.app;S.browser_fallback_url=' + encodeURIComponent(back) + ';end'
+        : android ? 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(back) + ';end'
+        : back;
+    const css = 'body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f766e;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;color:#fff}'
+        + '.c{width:100%;max-width:420px;padding:28px 22px;text-align:center}.ok{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:#fff;color:#0f766e;display:grid;place-items:center;font-size:46px;font-weight:900}'
+        + 'h1{font-size:24px;margin:0 0 8px}p{font-size:16px;line-height:1.9;margin:0 0 22px;opacity:.95}a.b{display:block;padding:18px;border-radius:18px;background:#fff;color:#0f766e;font-size:19px;font-weight:900;text-decoration:none;box-shadow:0 12px 30px rgba(0,0,0,.25)}'
+        + 'ol{text-align:right;font-size:16px;line-height:2;margin:0 0 8px;padding-inline-start:22px;background:rgba(255,255,255,.12);border-radius:16px;padding:14px 34px 14px 16px}small{display:block;margin-top:16px;opacity:.8;font-size:13px}';
     const body = ios
-        ? '<div style="font:17px system-ui;text-align:center;margin:30vh 20px 0;line-height:1.9" dir="rtl"><b style="font-size:22px">✅ تمام</b><br>سكّر هاي الصفحة وارجع لتطبيق <b>أكـادمي السادس</b>، الطلب ينفتح وحده.</div>'
-        : '<meta http-equiv="refresh" content="0;url=' + to.replace(/"/g, '&quot;') + '"><p style="font:16px system-ui;text-align:center;margin-top:40vh" dir="rtl"><a href="' + to.replace(/"/g, '&quot;') + '">اضغط هنا إذا ما رجعت للتطبيق</a></p><script>location.replace(' + JSON.stringify(to) + ')</script>';
-    return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أكـادمي السادس</title>' + body, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+        ? '<div class="c"><div class="ok">✓</div><h1>تم التحقق!</h1><p>بقت خطوة وحدة:</p><ol><li>سكّر هاي الصفحة (✕ أو «تم» فوك).</li><li>اطلع من تلكرام.</li><li>افتح تطبيق <b>أكـادمي السادس</b>، طلبك ينفتح وحده وتكمّله.</li></ol></div>'
+        : '<div class="c"><div class="ok">✓</div><h1>تم التحقق!</h1><p>اضغط الزر وارجع للتطبيق، طلبك ينفتح وحده وتكمّله.</p><a class="b" href="' + q(to) + '">↩️ ارجع للتطبيق وكمّل</a><small>إذا ما رجعت: سكّر تلكرام وافتح التطبيق بنفسك.</small></div>';
+    return new Response('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أكـادمي السادس</title><style>' + css + '</style>' + body + '</html>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
 export default {
@@ -902,7 +910,7 @@ export default {
             if (!tok || req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== await TJ.hookSecret(tok)) return new Response('no', { status: 403 });
             const upd = await req.json().catch(() => null);
             if (upd && db.ok) {
-                ctx.waitUntil(TJ.handleUpdate(upd, { db, api: TJ.tgApi({ ...env, TG_BOT_TOKEN: tok }), channel: TJ.chanOf(env.TG_CHANNEL), backUrl: new URL(req.url).origin + '/tgback', now: Date.now() })
+                ctx.waitUntil(TJ.handleUpdate(upd, { db, api: TJ.tgApi({ ...env, TG_BOT_TOKEN: tok }), channel: TJ.chanOf(env.TG_CHANNEL), backUrl: new URL(req.url).origin + '/tgback', now: Date.now(), bot: String(env.TG_BOT_NAME || '') })
                     .then((r) => console.log('tg hook', JSON.stringify(r))).catch((e) => console.error('tg hook', e && e.message)));
             }
             return new Response('ok');
