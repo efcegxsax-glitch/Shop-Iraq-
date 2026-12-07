@@ -4918,7 +4918,9 @@
                     // hidden channels (the student's "أساتذتي" choice) get no pushes either; an older version saved the opposite list
                     const lcn = (x) => String(x).toLowerCase(); let hide = null;
                     try { const r = localStorage.getItem('isp_tg_hide'); if (r != null) hide = new Set(JSON.parse(r).map(lcn)); else if (localStorage.getItem('isp_tg_sel') === '1') { const m = new Set(JSON.parse(localStorage.getItem('isp_tg_mine') || '[]').map(lcn)); hide = new Set(names.map(lcn).filter((n) => !m.has(n))); } } catch (e) {}
-                    names.forEach((n) => { const off = all || set.has(lcn(n)) || (hide && hide.has(lcn(n))); if (off) anyOff = true; t['tg_' + lcn(n)] = off ? 'off' : 'on'; });
+                    const offL = [];
+                    names.forEach((n) => { const off = all || set.has(lcn(n)) || (hide && hide.has(lcn(n))); if (off) { anyOff = true; offL.push(lcn(n)); } t['tg_' + lcn(n)] = off ? 'off' : 'on'; });
+                    if (JSON.stringify(offL) !== JSON.stringify(this._tgOffList || [])) { this._tgOffList = offL; this._pnNative(); }
                     const sig = JSON.stringify(t);
                     if (Object.keys(t).length && sig !== this._tgSig && this._pnTags(t) !== false) this._tgSig = sig;
                     try { localStorage.setItem('isp_tg_dirty', anyOff ? '1' : '0'); } catch (e) {}
@@ -5915,7 +5917,7 @@
                         O.Notifications.addEventListener('foregroundWillDisplay', (ev) => {
                             try {
                                 const n = ev.getNotification ? ev.getNotification() : ev.notification;
-                                if (n && n.additionalData && (n.additionalData.tb || this._pushIsRedundant(n.additionalData))) { ev.preventDefault(); return; }
+                                if (n && n.additionalData && (n.additionalData.tb || this._pushIsRedundant(n.additionalData) || this._pushOff(n.additionalData))) { ev.preventDefault(); return; }
                                 if (ev.getNotification) ev.getNotification().display();
                             } catch (e) {}
                         });
@@ -5932,7 +5934,8 @@
                         });
                         this._os = {
                             login: (id) => O.login(String(id)),
-                            User: { addTags: (t) => O.User.addTags(t), addTag: (k, v) => O.User.addTag(k, v), removeTags: (k) => O.User.removeTags(k) },
+                            User: { addTags: (t) => O.User.addTags(t), addTag: (k, v) => O.User.addTag(k, v), removeTags: (k) => O.User.removeTags(k),
+                                PushSubscription: { optOut: () => O.User.pushSubscription.optOut(), optIn: () => O.User.pushSubscription.optIn() } },
                             Notifications: { requestPermission: () => Promise.resolve(O.Notifications.requestPermission(true)).then((g) => { this._nativePerm = g ? 'granted' : 'denied'; return g; }) },
                             Slidedown: { promptPush: () => this._os.Notifications.requestPermission() },
                         };
@@ -5968,7 +5971,7 @@
                         });
                         this._os = OneSignal;
                         // a lecture reminder pushed by the server: while the app is open its own popup shows it
-                        try { OneSignal.Notifications.addEventListener('foregroundWillDisplay', (e) => { try { if (e.notification && e.notification.additionalData && (e.notification.additionalData.tb || this._pushIsRedundant(e.notification.additionalData))) e.preventDefault(); } catch (x) {} }); } catch (x) {}
+                        try { OneSignal.Notifications.addEventListener('foregroundWillDisplay', (e) => { try { if (e.notification && e.notification.additionalData && (e.notification.additionalData.tb || this._pushIsRedundant(e.notification.additionalData) || this._pushOff(e.notification.additionalData))) e.preventDefault(); } catch (x) {} }); } catch (x) {}
                         OneSignal.Notifications.addEventListener('permissionChange', () => {
                             this.syncWebPush();
                             if (this.currentView === 'holidaysView') this.renderDayStatus();
@@ -5994,7 +5997,8 @@
                 const gov = this._myGov() || this._dsGov();
                 try {
                     if (this.isLoggedIn && this.authUid) Promise.resolve(OS.login(String(this.authUid))).catch(() => {});
-                    OS.User.addTags({ gov: this.GOV_CODES[gov] || '', gov_name: gov || '', member: this.isLoggedIn ? '1' : '0' });
+                    OS.User.addTags({ gov: this.GOV_CODES[gov] || '', member: this.isLoggedIn ? '1' : '0' });
+                    if (!this._gnRm) { this._gnRm = true; try { OS.User.removeTags(['gov_name']); } catch (e) {} }
                     this._pnSync();
                 } catch (e) {
                     console.warn('OneSignal tags failed:', e);
@@ -12474,6 +12478,8 @@
                 t.tube = this._pnOn('tube') ? 'on' : 'off'; t.coach = this._pnOn('coach') ? 'on' : 'off';
                 this._pnTags(t, rm);
                 this._tgTagSync();
+                this._pnNative();
+                this._pnOptOut();
                 if (this.isLoggedIn && this.authUid && window.firebaseDb) {
                     const off = {}; ['msg', 'call'].forEach((k) => { if (!this._pnOn(k)) off[k] = false; });
                     // friends whose chat he muted get no phone notification either, and the quiet hours for messages
@@ -12486,6 +12492,41 @@
                     const { ref, set } = window.firebaseDbHelpers;
                     set(ref(window.firebaseDb, 'pushPrefs/' + this.authUid), Object.keys(off).length ? off : null).catch(() => { this._pnSig = ''; });
                 }
+            },
+            // Is this push of a kind the student switched off? (the same rules as the Android app's PushFilter.java)
+            _pushOff(d) {
+                if (!d) return false;
+                if (d.kind === 'msg' || d.kind === 'call') return !this._pnOn(d.kind);
+                if (d.cat && this.PN_LIST.some((x) => x[0] === d.cat) && !this._pnOn(d.cat)) return true;
+                if (d.nb && !this._pnOn('tgnews')) return true;
+                if (d.motiv && !this._pnOn('motiv')) return true;
+                if (d.coach && !this._pnOn('coach')) return true;
+                if (d.tube && !this._pnOn('tube')) return true;
+                if (d.tb && !this._pnOn('lec')) return true;
+                if (d.tg) return !this._pnOn('tg') || (this._tgOffList || []).includes(String(d.tg).toLowerCase());
+                return false;
+            },
+            // Android app: the switches are kept on the phone too, and a push of a switched-off kind is dropped before it shows
+            // (OneSignal keeps only a few tags per user on its free plan, so the server-side switches cannot be trusted alone)
+            _pnNative() {
+                try {
+                    const N = window.IspNative;
+                    if (!N || typeof N.setOff !== 'function') return;
+                    const off = this.PN_LIST.map((x) => x[0]).filter((k) => !this._pnOn(k)).join(',');
+                    N.setOff(off, (this._tgOffList || []).join(','));
+                } catch (e) {}
+            },
+            // Every kind switched off: the phone / browser stops being a push subscriber at all (works whatever the tags say);
+            // any kind back on: subscribed again
+            _pnOptOut() {
+                try {
+                    const P = this._os && this._os.User && this._os.User.PushSubscription;
+                    if (!P || typeof P.optOut !== 'function') return;
+                    const allOff = this.PN_LIST.every(([k]) => !this._pnOn(k));
+                    let was = false; try { was = localStorage.getItem('isp_pn_out') === '1'; } catch (e) {}
+                    if (allOff) { Promise.resolve(P.optOut()).catch(() => {}); try { localStorage.setItem('isp_pn_out', '1'); } catch (e) {} }
+                    else if (was && this._pushPerm() === 'granted') { Promise.resolve(P.optIn()).catch(() => {}); try { localStorage.removeItem('isp_pn_out'); } catch (e) {} }
+                } catch (e) {}
             },
             _pnSyncSoon() { clearTimeout(this._pnSoonT); this._pnSoonT = setTimeout(() => { try { this._pnSync(); } catch (e) {} }, 2000); },
             // quiet hours for message notifications: { f: from hour, t: to hour } in Iraq time, or null
@@ -12502,6 +12543,7 @@
             pnAll(on) {
                 this.PN_LIST.forEach(([k]) => { if (k === 'coach') { const c = this._coachGet(); if (c.on !== on) { c.on = on; this._coachSave(c); this._coachTag(on); } } else this.notifPrefs[k] = on; });
                 this.saveNotifPrefs(); this._pnSync(); this.updateNotifBadges();
+                if (this._tbPushSync) this._tbPushSync(true);
                 if (this.currentView === 'notificationsView') this.renderNotificationsList();
                 this.openNotifPreferences();
             },

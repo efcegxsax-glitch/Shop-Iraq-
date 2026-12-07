@@ -14,6 +14,8 @@ public class CallNotificationExtension implements INotificationServiceExtension 
     public void onNotificationReceived(INotificationReceivedEvent event) {
         try {
             JSONObject d = event.getNotification().getAdditionalData();
+            // a kind the student switched off in the app's notification settings: not shown at all
+            if (PushFilter.blocked(event.getContext(), d)) { event.preventDefault(); return; }
             if (d == null || !"call".equals(d.optString("kind"))) { applyChosenSound(event); return; }
             if (MainActivity.foreground) return;
             Context ctx = event.getContext();
