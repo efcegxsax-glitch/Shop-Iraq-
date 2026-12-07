@@ -83,7 +83,9 @@ const say = (api, chat, text, buttons) => api('sendMessage', { chat_id: chat, te
 
 const nameOf = (from) => String([from.first_name, from.last_name].filter(Boolean).join(' ')).slice(0, 60);
 // the "back to the app" button: a page on this Worker that opens the Android app, the installed web app or the site (src/index.js /tgback)
-const backBtn = (backUrl, via) => (backUrl ? [{ text: '↩️ ارجع للتطبيق', url: backUrl + '?v=' + encodeURIComponent(via || 'web') }] : []);
+const backBtn = (backUrl, via) => (backUrl ? [{ text: '↩️ ارجع للتطبيق وكمّل طلبك', url: backUrl + '?v=' + encodeURIComponent(via || 'web') }] : []);
+// the same link again, opened inside Telegram (no website needed): checks again after joining the channel
+const againBtn = (bot, code) => (/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(String(bot || '')) ? [{ text: '✅ اشتركت، تحقق مرة ثانية', url: 'https://t.me/' + bot + '?start=' + code }] : []);
 
 // one update from Telegram. db = { get, update } (the service account), api = tgApi(env). Never leaves the student without an answer.
 export async function handleUpdate(upd, ctx) {
@@ -96,7 +98,7 @@ export async function handleUpdate(upd, ctx) {
     }
 }
 
-async function handleStart(msg, { db, api, channel, backUrl, now }) {
+async function handleStart(msg, { db, api, channel, backUrl, now, bot }) {
     const from = msg.from, chat = msg.chat.id, chanUrl = 'https://t.me/' + channel.slice(1);
     const m = /^\/start(?:@\w+)?(?:\s+(\S+))?/.exec(msg.text.trim());
     if (!m || !m[1] || !CODE_RE.test(m[1])) {
@@ -132,8 +134,8 @@ async function handleStart(msg, { db, api, channel, backUrl, now }) {
     // the app account moves to another Telegram account: free the old one
     if (old && Number(old.id) && Number(old.id) !== tgId) upd2['tgUsers/' + Number(old.id)] = null;
     await db.update(upd2);
-    if (ok) await say(api, chat, '✅ تم التحقق، انت مشترك بالقناة.\nارجع للتطبيق، طلبك ينفتح وحده.', backBtn(backUrl, via));
-    else await say(api, chat, '❌ حساب التلكرام هذا (' + (from.username ? '@' + from.username : nameOf(from) || 'حسابك') + ') مو مشترك بالقناة.\n\n• اشترك بالقناة، وبعدين اضغط Start مرة ثانية هنا.\n• إذا طلبت الانضمام وبعده ينتظر موافقة، انتظر لحد ما ينقبل.\n• إذا انت مشترك بحساب تلكرام ثاني، افتح البوت من ذاك الحساب.', [{ text: 'اشترك بالقناة', url: chanUrl }, ...backBtn(backUrl, via)]);
+    if (ok) await say(api, chat, '✅ تم التحقق، انت مشترك بالقناة.\n\nاضغط الزر تحت 👇 وارجع للتطبيق، طلبك ينفتح وحده وتكمّله.', backBtn(backUrl, via));
+    else await say(api, chat, '❌ حساب التلكرام هذا (' + (from.username ? '@' + from.username : nameOf(from) || 'حسابك') + ') مو مشترك بالقناة.\n\n1️⃣ اضغط «اشترك بالقناة» واشترك.\n2️⃣ ارجع هنا واضغط «✅ اشتركت، تحقق مرة ثانية».\n\n• إذا طلبت الانضمام وبعده ينتظر موافقة، انتظر لحد ما ينقبل.\n• إذا انت مشترك بحساب تلكرام ثاني، افتح البوت من ذاك الحساب.', [{ text: '1️⃣ اشترك بالقناة', url: chanUrl }, ...againBtn(bot, code), ...backBtn(backUrl, via)]);
     return { done: ok ? 'member' : 'not_member', uid };
 }
 

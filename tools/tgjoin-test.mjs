@@ -51,7 +51,7 @@ const api = async (method, p) => {
 const NOW = 1_800_000_000_000, CH = '@akadmy6';
 const msg = (id, text, extra) => ({ message: { from: { id, username: 'u' + id, first_name: 'علي' }, chat: { id, type: 'private' }, text, ...(extra || {}) } });
 const BACK = 'https://w.test/tgback';
-const run = (db, upd, now = NOW) => TJ.handleUpdate(upd, { db, api, channel: CH, backUrl: BACK, now });
+const run = (db, upd, now = NOW) => TJ.handleUpdate(upd, { db, api, channel: CH, backUrl: BACK, now, bot: 'Six999t_Bot' });
 const btns = (m) => (m && m.reply_markup ? m.reply_markup.inline_keyboard.flat() : []);
 
 {
@@ -70,6 +70,7 @@ const btns = (m) => (m && m.reply_markup ? m.reply_markup.inline_keyboard.flat()
     const c3 = await TJ.makeLink(db, 'uidB', NOW);
     r = await run(db, msg(222, '/start ' + c3));
     t('not in the channel: saved as not ok, told to join, which account, pending requests, the way back', r.done === 'not_member' && db.D['tgMember/uidB'].ok === false && /مو مشترك/.test(sent.at(-1).text) && /@u222/.test(sent.at(-1).text) && /موافقة/.test(sent.at(-1).text) && btns(sent.at(-1)).some((b) => b.url === 'https://t.me/akadmy6') && btns(sent.at(-1)).some((b) => b.url.startsWith(BACK)), r);
+    t('not in the channel: a button to check again inside Telegram (the same link)', btns(sent.at(-1)).some((b) => b.url === 'https://t.me/Six999t_Bot?start=' + c3));
     members[222] = 'member';
     r = await run(db, msg(222, '/start ' + c3));
     t('joins, presses Start again on the same link: now verified', r.done === 'member' && db.D['tgMember/uidB'].ok === true, r);
@@ -192,11 +193,13 @@ const btns = (m) => (m && m.reply_markup ? m.reply_markup.inline_keyboard.flat()
     t('no bot token: the hook is closed', r2.status === 403);
     const back = (v, ua) => worker.fetch(new Request('https://w.test/tgback?v=' + v, { headers: { 'User-Agent': ua } }), { ...env, APP_URL: 'https://site.test/' }, { waitUntil() {} }).then((x) => x.text());
     const A1 = await back('app', 'Mozilla/5.0 (Linux; Android 14)');
-    t('back page: Android app -> opens the app, the site if it is missing', A1.includes('intent://open#Intent;scheme=iqstudent;package=iq.studentplatform.app') && A1.includes(encodeURIComponent('https://site.test/')));
+    t('back page: Android app -> a button that opens the app (go=ini), the site if it is missing', A1.includes('intent://open?go=ini#Intent;scheme=iqstudent;package=iq.studentplatform.app') && A1.includes(encodeURIComponent('https://site.test/?go=ini')) && A1.includes('class="b"') && !A1.includes('location.replace'));
     const A2 = await back('web', 'Mozilla/5.0 (Linux; Android 14)');
-    t('back page: Android web -> the site', A2.includes('url=https://site.test/') && !A2.includes('intent://'));
+    t('back page: Android web -> a button that opens Chrome out of Telegram, the site as fallback', A2.includes('intent://site.test/?go=ini#Intent;scheme=https;package=com.android.chrome') && A2.includes('class="b"'));
     const A3 = await back('app', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
-    t('back page: iPhone -> says to go back to the app', /ارجع لتطبيق/.test(A3) && !A3.includes('location.replace'));
+    t('back page: iPhone -> steps to go back to the app', /افتح تطبيق/.test(A3) && !A3.includes('location.replace') && !A3.includes('intent://'));
+    const A4 = await back('web', 'Mozilla/5.0 (Windows NT 10.0)');
+    t('back page: computer -> the site with go=ini', A4.includes('href="https://site.test/?go=ini"'));
 }
 
 console.log(bad ? `${bad} FAILED, ${ok} passed` : `all ${ok} passed`);
