@@ -6041,8 +6041,8 @@
                         // the phone's back button works like the page's back arrow, and leaves the app from the home page
                         P.App.addListener('backButton', () => { if (!this.nativeBack()) P.App.exitApp(); });
                         // iqstudent://open?go=ini (the bot's back button): bring the request back
-                        P.App.addListener('appUrlOpen', (d) => { if (/go=ini/.test(String((d && d.url) || ''))) this._iniResumeSoon(true); });
-                        try { P.App.getLaunchUrl && P.App.getLaunchUrl().then((d) => { if (d && /go=ini/.test(String(d.url || ''))) this._iniResumeSoon(); }).catch(() => {}); } catch (e) {}
+                        P.App.addListener('appUrlOpen', (d) => { if (/go=ini|\/tgback/.test(String((d && d.url) || ''))) this._iniResumeSoon(true); });
+                        try { P.App.getLaunchUrl && P.App.getLaunchUrl().then((d) => { if (d && /go=ini|\/tgback/.test(String(d.url || ''))) this._iniResumeSoon(); }).catch(() => {}); } catch (e) {}
                         P.App.addListener('appStateChange', (st) => { if (st && st.isActive) setTimeout(() => { this._nutTick(); this._tbTick(); }, 800); });
                     }
                     if (P.StatusBar && !window.IspNative) { P.StatusBar.setStyle({ style: 'DARK' }); }

@@ -18,6 +18,14 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
+            <!-- the Telegram bot's "back to the app" button (https://isp-tutor.../tgback): opens the app itself (App Link, verified by
+                 the Worker's /.well-known/assetlinks.json); without the app it is a page with a button -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" android:host="isp-tutor.efceg-xsax.workers.dev" android:pathPrefix="/tgback" />
+            </intent-filter>
             <!-- iqstudent://open : the Telegram bot's "back to the app" button (tutor-worker /tgback) brings the app to the front -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />

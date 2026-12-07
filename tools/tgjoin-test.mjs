@@ -198,6 +198,9 @@ const btns = (m) => (m && m.reply_markup ? m.reply_markup.inline_keyboard.flat()
     t('back page: Android web -> a button that opens Chrome out of Telegram, the site as fallback', A2.includes('intent://site.test/?go=ini#Intent;scheme=https;package=com.android.chrome') && A2.includes('class="b"'));
     const A3 = await back('app', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
     t('back page: iPhone -> steps to go back to the app', /افتح تطبيق/.test(A3) && !A3.includes('location.replace') && !A3.includes('intent://'));
+    const al = await worker.fetch(new Request('https://w.test/.well-known/assetlinks.json'), env, { waitUntil() {} });
+    const alj = await al.json();
+    t('App Links file: the Android app and its signing key', al.headers.get('Content-Type') === 'application/json' && alj[0].target.package_name === 'iq.studentplatform.app' && /^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(alj[0].target.sha256_cert_fingerprints[0]));
     const A4 = await back('web', 'Mozilla/5.0 (Windows NT 10.0)');
     t('back page: computer -> the site with go=ini', A4.includes('href="https://site.test/?go=ini"'));
 }
