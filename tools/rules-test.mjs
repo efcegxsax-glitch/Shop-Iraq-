@@ -1286,6 +1286,47 @@ await ok('free my phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzzzzzz1111')
 await seed('deviceOwners/zzzzzzzzzzzzzzzz2222', 'z2');
 await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzzzzzz2222'), null));
 
+// ----- التحديات (challenges) -----
+{
+    const C = { t: '4 أيام متواصلة', p: 'رزمة ورق', k: 'streak', n: 4, m: 30, s: now - 86400000, at: now };
+    await ok('admin posts a challenge', set(ref(db('adm'), 'chal/c1'), C));
+    await no('student posts a challenge', set(ref(db('u1'), 'chal/c2'), C));
+    await no('challenge with an unknown kind', set(ref(db('adm'), 'chal/c3'), { ...C, k: 'magic' }));
+    await no('challenge with an extra field', set(ref(db('adm'), 'chal/c3'), { ...C, zz: 1 }));
+    await ok('guest reads challenges', get(ref(db(null), 'chal')));
+    await seed('chal/old', { ...C, e: now - 1000 });
+    await seed('chal/hid', { ...C, h: true });
+    const TSV = { '.sv': 'timestamp' };
+    await ok('student joins', set(ref(db('k1'), 'chalJoin/c1/k1'), { at: TSV, g: 'بغداد' }));
+    await no('join for someone else', set(ref(db('k1'), 'chalJoin/c1/k2'), { at: TSV }));
+    await no('join with a made-up time', set(ref(db('k2'), 'chalJoin/c1/k2'), { at: now - 99999999 }));
+    await no('join an ended challenge', set(ref(db('k2'), 'chalJoin/old/k2'), { at: TSV }));
+    await no('join a hidden challenge', set(ref(db('k2'), 'chalJoin/hid/k2'), { at: TSV }));
+    await no('join a missing challenge', set(ref(db('k2'), 'chalJoin/nope/k2'), { at: TSV }));
+    await ok('signed student reads who joined', get(ref(db('k9'), 'chalJoin')));
+    await no('guest reads who joined', get(ref(db(null), 'chalJoin')));
+    let at1 = 0; await env.withSecurityRulesDisabled(async (c) => { at1 = (await get(ref(c.database(), 'chalJoin/c1/k1/at'))).val(); });
+    const cl = (u) => ({ at: TSV, n: 'علي', phone: '07701234567', gov: 'بغداد', dist: 'الكرخ', near: 'قرب الجامع', st: 'new', v: 1500 });
+    await no('marked as won without a claim', set(ref(db('k1'), 'chalJoin/c1/k1'), { at: at1, w: true }));
+    await no('claim without joining', set(ref(db('k3'), 'chalClaim/c1/k3'), cl('k3')));
+    await ok('claim the prize (with the mark)', update(ref(db('k1')), { 'chalClaim/c1/k1': cl('k1'), 'chalJoin/c1/k1': { at: at1, w: true } }));
+    await no('claim already approved: no second write', set(ref(db('k1'), 'chalClaim/c1/k1'), { ...cl('k1'), st: 'new' }));
+    await no('claim as approved', update(ref(db('k4')), { 'chalJoin/c1/k4': { at: TSV } }).then(() => set(ref(db('k4'), 'chalClaim/c1/k4'), { ...cl('k4'), st: 'approved' })));
+    await no('claim with a bad phone', set(ref(db('k4'), 'chalClaim/c1/k4'), { ...cl('k4'), phone: '123' }));
+    await ok('student reads own claim', get(ref(db('k1'), 'chalClaim/c1/k1')));
+    await no('another student reads the claim', get(ref(db('k2'), 'chalClaim/c1/k1')));
+    await no('leave after claiming', set(ref(db('k1'), 'chalJoin/c1/k1'), null));
+    await ok('take the claim back while new (with the mark)', update(ref(db('k1')), { 'chalClaim/c1/k1': null, 'chalJoin/c1/k1': { at: at1 } }));
+    await ok('leave the challenge', set(ref(db('k1'), 'chalJoin/c1/k1'), null));
+    await ok('student joins again', set(ref(db('k1'), 'chalJoin/c1/k1'), { at: TSV }));
+    let at2 = 0; await env.withSecurityRulesDisabled(async (c) => { at2 = (await get(ref(c.database(), 'chalJoin/c1/k1/at'))).val(); });
+    await ok('claims again', update(ref(db('k1')), { 'chalClaim/c1/k1': cl('k1'), 'chalJoin/c1/k1': { at: at2, w: true } }));
+    await ok('admin approves', update(ref(db('adm')), { 'chalClaim/c1/k1/st': 'approved', 'chalClaim/c1/k1/msg': 'مبروك', 'chalWins/w1': { n: 'علي', t: C.t, p: C.p, g: 'بغداد', at: now } }));
+    await no('student takes back an approved claim', set(ref(db('k1'), 'chalClaim/c1/k1'), null));
+    await no('student writes the winners list', set(ref(db('k1'), 'chalWins/w2'), { n: 'أنا', t: 'x', p: 'y', at: now }));
+    await ok('guest reads the winners list', get(ref(db(null), 'chalWins')));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);
