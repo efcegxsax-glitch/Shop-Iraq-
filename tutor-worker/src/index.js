@@ -857,6 +857,19 @@ async function ytUploads(id, cont, ctx, env) {
     return { fail: why.join(',') };
 }
 
+// The bot's "back to the app" button. Android app (v=app): opens it (iqstudent:// scheme, set in AndroidManifest), else the site.
+// Android web: the site (Chrome hands it to the installed web app if there is one). iPhone: Apple lets no page open a web app
+// added to the home screen, so it says where to go.
+function tgBackPage(v, ua, env) {
+    const site = String(env.APP_URL || 'https://efcegxsax-glitch.github.io/Shop-Iraq-/');
+    const android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua);
+    const to = android && v === 'app' ? 'intent://open#Intent;scheme=iqstudent;package=iq.studentplatform.app;S.browser_fallback_url=' + encodeURIComponent(site) + ';end' : site;
+    const body = ios
+        ? '<div style="font:17px system-ui;text-align:center;margin:30vh 20px 0;line-height:1.9" dir="rtl"><b style="font-size:22px">✅ تمام</b><br>سكّر هاي الصفحة وارجع لتطبيق <b>أكـادمي السادس</b>، الطلب ينفتح وحده.</div>'
+        : '<meta http-equiv="refresh" content="0;url=' + to.replace(/"/g, '&quot;') + '"><p style="font:16px system-ui;text-align:center;margin-top:40vh" dir="rtl"><a href="' + to.replace(/"/g, '&quot;') + '">اضغط هنا إذا ما رجعت للتطبيق</a></p><script>location.replace(' + JSON.stringify(to) + ')</script>';
+    return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أكـادمي السادس</title>' + body, { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
+}
+
 export default {
     async scheduled(event, env, ctx) {
         // each schedule is named in src/cron.js; one that is not named does nothing
@@ -874,6 +887,7 @@ export default {
         if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
         // a student's small photo, shown in the push notification (public on purpose: the phone fetches it without signing in)
         if (req.method === 'GET') {
+            if (new URL(req.url).pathname === '/tgback') return tgBackPage(new URL(req.url).searchParams.get('v'), req.headers.get('User-Agent') || '', env);
             const m = /^\/a\/([A-Za-z0-9]{20,40})\.jpg$/.exec(new URL(req.url).pathname);
             const b64 = m && env.AVATARS ? await env.AVATARS.get('a:' + m[1]) : null;
             if (!b64) return new Response('not found', { status: 404 });
@@ -888,7 +902,7 @@ export default {
             if (!tok || req.headers.get('X-Telegram-Bot-Api-Secret-Token') !== await TJ.hookSecret(tok)) return new Response('no', { status: 403 });
             const upd = await req.json().catch(() => null);
             if (upd && db.ok) {
-                ctx.waitUntil(TJ.handleUpdate(upd, { db, api: TJ.tgApi({ ...env, TG_BOT_TOKEN: tok }), channel: TJ.chanOf(env.TG_CHANNEL), appUrl: env.APP_URL || '', now: Date.now() })
+                ctx.waitUntil(TJ.handleUpdate(upd, { db, api: TJ.tgApi({ ...env, TG_BOT_TOKEN: tok }), channel: TJ.chanOf(env.TG_CHANNEL), backUrl: new URL(req.url).origin + '/tgback', now: Date.now() })
                     .then((r) => console.log('tg hook', JSON.stringify(r))).catch((e) => console.error('tg hook', e && e.message)));
             }
             return new Response('ok');
@@ -930,11 +944,11 @@ export default {
                 if (!isAdmin) return json(403, { error: 'admin' }, headers);
                 const who2 = String(body.uid || '');
                 if (!UID_RE.test(who2)) return json(400, { error: 'bad' }, headers);
-                try { return json(200, await TJ.recheck(db, api, channel, who2, Date.now()), headers); }
+                try { return json(200, await TJ.recheck(db, api, channel, who2, Date.now(), true), headers); }
                 catch (e) { return json(502, { error: 'telegram', why: String((e && (e.desc || e.message)) || '').slice(0, 160) }, headers); }
             }
             try {
-                if (body.mode === 'tglink') return json(200, { code: await TJ.makeLink(db, uid, Date.now()), bot: String(env.TG_BOT_NAME || ''), channel: channel.slice(1) }, headers);
+                if (body.mode === 'tglink') return json(200, { code: await TJ.makeLink(db, uid, Date.now(), body.via), bot: String(env.TG_BOT_NAME || ''), channel: channel.slice(1) }, headers);
                 if (body.mode === 'tgcheck') return json(200, await TJ.recheck(db, api, channel, uid, Date.now()), headers);
                 if (!env.ADMIN_EMAIL || who.email !== String(env.ADMIN_EMAIL).toLowerCase()) return json(403, { error: 'admin' }, headers);
                 const r = await TJ.setup(api, channel, new URL(req.url).origin + '/tg/hook', await TJ.hookSecret(tok), body.force === true);

@@ -38,7 +38,7 @@
                 this._shVis = true;
                 document.addEventListener('visibilitychange', () => {
                     const g = this._sh && this._sh.gate;
-                    if (document.visibilityState === 'visible' && g && (g.step === 'wait' || g.step === 'join')) this._iniTgRun(g.id, true);
+                    if (document.visibilityState === 'visible' && g && (g.step === 'wait' || g.step === 'join' || g.step === 'no')) this._iniTgRun(g.id, true);
                 });
             }
             this._shTabs();
@@ -700,18 +700,30 @@
                 // left the channel since: stop here and ask them to join again
                 if (c && c.linked && !c.ok) {
                     this._iniBusy = false;
-                    this._iniGate(id, 'no', { u: c.u, left: true });
+                    this._iniGate(id, 'no', { u: c.u, n: c.n, left: true });
                     return;
                 }
             }
-            const write = update(ref(window.firebaseDb), {
+            const send = () => update(ref(window.firebaseDb), {
                 ['shopInitReq/' + id + '/' + uid]: { at: serverTimestamp(), n: String((this.currentUser && this.currentUser.fullName) || 'طالب').slice(0, 60), phone, gov, dist: dist.slice(0, 60), near: near.slice(0, 150), st: 'new' },
                 ['shopInitJoin/' + id + '/' + uid]: { at: serverTimestamp(), g: gov },
-            }).then(() => true, (e) => { console.warn('initiative request', e && (e.code || e.message)); return false; });
+            }).then(() => true, (e) => { console.warn('initiative request', e && (e.code || e.message)); return /permission/i.test(String(e && (e.code || e.message))) ? 'denied' : false; });
+            // refused by the database: usually the channel check is older than 30 minutes; ask Telegram again and send once more
+            const write = send().then(async (r) => {
+                if (r !== 'denied') return r;
+                if (!this._iniTgOn()) return false;
+                let c = null;
+                try { c = await this._iniWorker('tgcheck'); } catch (e) { return false; }
+                if (!c.ok) return c.linked ? 'left' : false;
+                s.tgOkAt = Date.now();
+                return (await send()) === true;
+            });
             // no answer for a long time (no internet): stop waiting and say so
             const slow = new Promise((r) => setTimeout(() => r(false), 20000));
-            const [ok] = await Promise.all([Promise.race([write, slow]), new Promise((r) => setTimeout(r, 5000))]);
+            const [res] = await Promise.all([Promise.race([write, slow]), new Promise((r) => setTimeout(r, 5000))]);
             this._iniBusy = false;
+            if (res === 'left') { s.tgOkAt = 0; return this._iniGate(id, 'no', { left: true }); }
+            const ok = res === true;
             const wait = document.getElementById('iniWait');
             if (!ok) {
                 if (!wait) return this.showToast('ما وصل الطلب، حاول مرة ثانية');
@@ -747,7 +759,14 @@
             const url = this._tutorUrl();
             if (!window.firebaseAuth || !window.firebaseAuth.currentUser) throw new Error('signin');
             const token = await window.firebaseAuth.currentUser.getIdToken();
-            const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ mode }) });
+            const native = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+            const via = native ? 'app' : /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'ios' : 'web';
+            // a slow network never leaves the screen spinning: 12 s and it counts as "no answer"
+            const ac = typeof AbortController === 'function' ? new AbortController() : null, t = ac ? setTimeout(() => ac.abort(), 12000) : 0;
+            let r;
+            try { r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ mode, via }), ...(ac ? { signal: ac.signal } : {}) }); }
+            catch (e) { const x = new Error('net'); x.code = 'net'; throw x; }
+            finally { if (t) clearTimeout(t); }
             const j = await r.json().catch(() => ({}));
             if (!r.ok) { const e = new Error(j.error || 'http_' + r.status); e.code = j.error || ''; throw e; }
             return j;
@@ -774,15 +793,15 @@
                     <h3>${needBot ? 'ضغطة وحدة وتطلب' : 'لازم تكون مشترك بقناتنا على التلكرام'}</h3>
                     <p>${needBot ? 'الأشياء المجانية لمشتركين قناة <b dir="ltr">@' + esc(ch) + '</b>. اضغط الزر، ينفتح بوت القناة، اضغط <b>Start</b> وارجع. إذا انت مشترك من قبل لا تطلع ولا ترجع.' : 'الأشياء المجانية لمشتركين قناة <b dir="ltr">@' + esc(ch) + '</b>.'}</p>
                     ${step === 'no' && info && info.left ? `<div class="tg-msg no"><i data-lucide="circle-x"></i><span>يبين طلعت من القناة${info.u ? ' (حسابك <b dir="ltr">@' + esc(info.u) + '</b>)' : ''}. حتى تطلب لازم ترجع تشترك، وبعدها اضغط تحقق.</span></div>` : ''}
-                    ${step === 'no' && !(info && info.left) ? `<div class="tg-msg no"><i data-lucide="circle-x"></i><span>${info && info.u ? 'حساب التلكرام <b dir="ltr">@' + esc(info.u) + '</b> مو مشترك بالقناة.' : 'حساب التلكرام اللي ربطته مو مشترك بالقناة.'} اشترك بالقناة بنفس هذا الحساب وارجع اضغط تحقق.</span></div>` : ''}
+                    ${step === 'no' && !(info && info.left) ? `<div class="tg-msg no"><i data-lucide="circle-x"></i><span>${info && (info.u || info.n) ? 'حساب التلكرام <b dir="' + (info.u ? 'ltr' : 'auto') + '">' + esc(info.u ? '@' + info.u : info.n) + '</b> مو مشترك بالقناة.' : 'حساب التلكرام اللي ربطته مو مشترك بالقناة.'} اشترك بالقناة بنفس هذا الحساب وارجع اضغط تحقق.<br><small>• إذا طلبت الانضمام وبعده ينتظر موافقة، انتظر لحد ما ينقبل.<br>• إذا مشترك بحساب تلكرام ثاني، اضغط "اربط حساب تلكرام ثاني" تحت.</small></span></div>` : ''}
                     ${step === 'err' ? `<div class="tg-msg no"><i data-lucide="wifi-off"></i><span>${esc((info && info.msg) || 'ما كدرنا نتحقق هسه، حاول مرة ثانية.')}</span></div>` : ''}
-                    ${step === 'wait' ? `<div class="tg-msg"><i data-lucide="loader"></i><span>انفتح البوت بالتلكرام. اضغط <b>Start</b> (أو <b>بدء</b>) هناك وارجع هنا، التحقق يصير وحده.</span></div>` : ''}
+                    ${step === 'wait' ? `<div class="tg-msg"><i data-lucide="loader"></i><span>${info && info.long ? 'بعدنا ننتظر جواب البوت. تأكد ضغطت <b>Start</b> بالبوت، أو اضغط الزر مرة ثانية.' : 'انفتح البوت بالتلكرام. اضغط <b>Start</b> (أو <b>بدء</b>) هناك وارجع هنا، التحقق يصير وحده.'}</span></div>` : ''}
                     ${needBot ? `<div class="tg-steps one">${step2}</div><button class="tg-other" onclick="app._iniTgJoin()">مو مشترك بعد؟ اشترك بالقناة</button>`
                         : `<div class="tg-steps">
                         <button class="tg-step" onclick="app._iniTgJoin()"><em>1</em><span><b>اشترك بالقناة</b><small dir="ltr">t.me/${esc(ch)}</small></span><i data-lucide="external-link"></i></button>
                         ${step2}
                     </div>`}
-                    ${step === 'no' ? `<button class="tg-other" onclick="app._iniTgRelink(${jsArg(id)})">مشترك بحساب تلكرام ثاني؟ اربطه</button>` : ''}
+                    ${step === 'no' ? `<button class="tg-step tg-relink" onclick="app._iniTgRelink(${jsArg(id)})"><span><b>اربط حساب تلكرام ثاني</b><small>إذا اشتراكك بحساب غير هذا</small></span><i data-lucide="repeat"></i></button>` : ''}
                     <p class="ini-hint"><i data-lucide="info"></i>هاي بس أول مرة. بعدها التحقق يصير وحده من التطبيق بدون ما تسوي شي.</p>
                 </div>`;
             // keep the bot's answer listener across redraws of this screen
@@ -793,6 +812,7 @@
             s.gate = { id, step };
             if (step === 'check') this._iniTgRun(id);
             if (needBot) { this._iniTgListen(id); if (!linkReady) this._iniTgPrep(id); }
+            if (step === 'wait') this._iniTgPoll(id); else this._iniTgPollStop();
         },
         _iniTgJoin() { try { window.open('https://t.me/' + encodeURIComponent(String((this._sh.tg || {}).ch)), '_blank', 'noopener'); } catch (e) { this.showToast('ما انفتح التلكرام'); } },
         // ask the server about the linked Telegram account. quiet: called on coming back to the app while waiting for Start
@@ -802,13 +822,15 @@
             try { r = await this._iniWorker('tgcheck'); }
             catch (e) {
                 if (quiet || !(s.gate && s.gate.id === id)) return;
-                this._iniGate(id, 'err', { msg: e.code === 'no_bot' ? 'التحقق مو شغال هسه، حاول بعدين.' : e.code === 'slow_down' ? 'انتظر دقيقة وحاول مرة ثانية.' : 'ما كدرنا نتحقق، تأكد من النت وحاول مرة ثانية.', relink: s.gate.step === 'join' || s.gate.step === 'wait' });
+                this._iniGate(id, 'err', { msg: e.code === 'no_bot' ? 'التحقق مو شغال هسه، حاول بعدين.' : e.code === 'slow_down' ? 'انتظر دقيقة وحاول مرة ثانية.' : e.code === 'telegram' ? 'التلكرام ما رد علينا هسه، حاول بعد دقيقة.' : 'ما كدرنا نتحقق، تأكد من النت وحاول مرة ثانية.', relink: s.gate.step === 'join' || s.gate.step === 'wait' });
                 return;
             }
             if (!(s.gate && s.gate.id === id)) return;
             if (r.ok) return this._iniTgPassed(id);
-            if (r.linked) { if (!(quiet && s.gate.step === 'wait' && !s.tgFresh)) this._iniGate(id, 'no', { u: r.u }); return; }
-            if (!quiet) this._iniGate(id, 'join');
+            // quiet (back from Telegram, or the wait screen asking again): only good news changes the screen; a "no" comes from the bot's answer
+            if (quiet) return;
+            if (r.linked) this._iniGate(id, 'no', { u: r.u, n: r.n });
+            else this._iniGate(id, 'join');
         },
         // the quiet check behind an open form: only a student who left the channel sees anything
         async _iniTgQuiet(id) {
@@ -816,10 +838,25 @@
             let r;
             try { r = await this._iniWorker('tgcheck'); } catch (e) { return; }   // no answer: the send checks again
             if (r.ok) { s.tgOkAt = Date.now(); return; }
-            if (r.linked && !this._iniBusy && s.open === 'ini:' + id && document.getElementById('iniForm')) this._iniGate(id, 'no', { u: r.u, left: true });
+            if (r.linked && !this._iniBusy && s.open === 'ini:' + id && document.getElementById('iniForm')) this._iniGate(id, 'no', { u: r.u, n: r.n, left: true });
         },
+        // while the wait screen is up, ask the server every 8 s (for 3 minutes): the answer arrives even if the phone
+        // dropped the live connection while Telegram was open (the server allows 12 asks a minute)
+        _iniTgPoll(id) {
+            const s = this._sh;
+            if (s.tgPoll && s.tgPoll.id === id) return;
+            this._iniTgPollStop();
+            const started = Date.now();
+            s.tgPoll = { id, t: setInterval(() => {
+                if (!(s.gate && s.gate.id === id && s.gate.step === 'wait') || s.open !== 'ini:' + id) return this._iniTgPollStop();
+                if (Date.now() - started > 180000) { this._iniTgPollStop(); return this._iniGate(id, 'wait', { long: true }); }
+                if (document.visibilityState === 'visible') this._iniTgRun(id, true);
+            }, 8000) };
+        },
+        _iniTgPollStop() { const s = this._sh; if (s && s.tgPoll) { clearInterval(s.tgPoll.t); s.tgPoll = null; } },
         _iniTgPassed(id) {
             const s = this._sh;
+            this._iniTgPollStop();
             s.tgOkAt = Date.now(); s.gate = null; s.tgCode = null;
             this.showToast('تم التحقق، انت مشترك بالقناة');
             this.iniForm(id);
@@ -849,7 +886,6 @@
         _iniTgRelink(id) { this._sh.tgCode = null; this._iniGate(id, 'join'); },
         _iniTgOpened(id) {
             const s = this._sh;
-            s.tgFresh = false;
             // after the link has done its work, show the waiting note (the code stays usable for a second tap)
             setTimeout(() => { if (s.gate && s.gate.id === id && s.gate.step !== 'wait') this._iniGate(id, 'wait'); }, 300);
         },
@@ -867,7 +903,7 @@
                 if (stamp === prev || !v || !(s.gate && s.gate.id === id)) return;
                 prev = stamp;
                 if (v.ok) this._iniTgPassed(id);
-                else { s.tgFresh = true; this._iniGate(id, 'no', { u: v.u }); }
+                else this._iniGate(id, 'no', { u: v.u, n: v.n });
             }, () => {});
         },
 
