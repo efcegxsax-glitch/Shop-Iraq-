@@ -868,7 +868,9 @@ function tgBackPage(v, ua, env) {
     const android = /Android/i.test(ua), ios = /iPhone|iPad|iPod/i.test(ua), q = (x) => String(x).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
     const u = new URL(back);
     const to = android && v === 'app' ? 'intent://open?go=ini#Intent;scheme=iqstudent;package=iq.studentplatform.app;S.browser_fallback_url=' + encodeURIComponent(back) + ';end'
-        : android ? 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(back) + ';end'
+        // no browser named: Android hands the link to the web app the student added to the home screen (it owns the site's
+        // address), or else to the browser, out of Telegram
+        : android ? 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(back) + ';end'
         : back;
     const css = 'body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f766e;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;color:#fff}'
         + '.c{width:100%;max-width:420px;padding:28px 22px;text-align:center}.ok{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:#fff;color:#0f766e;display:grid;place-items:center;font-size:46px;font-weight:900}'

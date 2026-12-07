@@ -195,7 +195,7 @@ const btns = (m) => (m && m.reply_markup ? m.reply_markup.inline_keyboard.flat()
     const A1 = await back('app', 'Mozilla/5.0 (Linux; Android 14)');
     t('back page: Android app -> a button that opens the app (go=ini), the site if it is missing', A1.includes('intent://open?go=ini#Intent;scheme=iqstudent;package=iq.studentplatform.app') && A1.includes(encodeURIComponent('https://site.test/?go=ini')) && A1.includes('class="b"') && !A1.includes('location.replace'));
     const A2 = await back('web', 'Mozilla/5.0 (Linux; Android 14)');
-    t('back page: Android web -> a button that opens Chrome out of Telegram, the site as fallback', A2.includes('intent://site.test/?go=ini#Intent;scheme=https;package=com.android.chrome') && A2.includes('class="b"'));
+    t('back page: Android web -> a button that leaves Telegram for the installed web app or the browser', A2.includes('intent://site.test/?go=ini#Intent;scheme=https;S.browser_fallback_url=') && !A2.includes('package=com.android.chrome') && A2.includes('class="b"'));
     const A3 = await back('app', 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)');
     t('back page: iPhone -> steps to go back to the app', /افتح تطبيق/.test(A3) && !A3.includes('location.replace') && !A3.includes('intent://'));
     const al = await worker.fetch(new Request('https://w.test/.well-known/assetlinks.json'), env, { waitUntil() {} });
