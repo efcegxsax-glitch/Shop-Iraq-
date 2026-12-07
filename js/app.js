@@ -1047,6 +1047,7 @@
                     this._nativeAuth(user);
                     if (user) {
                         this.authUid = user.uid;
+                        this._evCheck(user);
                         // FIX: Firebase fires this observer *before* the promise returned by
                         // signInWithEmailAndPassword/createUserWithEmailAndPassword resolves.
                         // Both paths used to load the profile: on registration the observer
@@ -1060,6 +1061,8 @@
                             this.loadUserFromDatabase(user.uid);
                         }
                     } else {
+                        document.getElementById('evGate')?.remove();
+                        document.getElementById('phGate')?.remove();
                         this.authUid = null;
                         this._stateLoadedFor = null;
                         // the ban watch belongs to the account that just signed out
@@ -1274,6 +1277,129 @@
             // On the website it is Firebase's Google pop-up. Inside the phone app Google refuses to open in the web view,
             // so the Android code (MainActivity: IspNative.googleSignIn) asks the phone's own Google account picker for an ID
             // token and Firebase signs in with it. That needs the Web client ID, which the admin panel keeps in siteConfig/google.
+            // ===== Real accounts only: a phone number is required, and an email account works only after its email is confirmed =====
+            // an Iraqi mobile number as 07XXXXXXXXX ('' when it is not one). Arabic digits, spaces, +964 / 00964 are accepted.
+            _regPhone(v) {
+                let d = String(v || '').replace(/[٠-٩]/g, (c) => '٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[۰-۹]/g, (c) => '۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/\D/g, '');
+                if (d.startsWith('00964')) d = d.slice(5); else if (d.startsWith('964')) d = d.slice(3);
+                if (d.length === 10 && d.startsWith('7')) d = '0' + d;
+                return /^07[3-9]\d{8}$/.test(d) ? d : '';
+            },
+            // is this number already the sign-in number of another account? (the same lookup as signing in with a phone)
+            async _phoneTaken(p, mine) {
+                if (!p) return false;
+                for (const k of [p, '964' + p.slice(1), p.slice(1)]) {
+                    try {
+                        const e = await this._phoneToEmail(k);
+                        if (e && !(mine && String(e).toLowerCase() === String(mine).toLowerCase())) return true;
+                    } catch (e) { return false; }   // can't check now (busy): the database still refuses a number another account holds
+                }
+                return false;
+            },
+            // accounts made with email + password from this day on must confirm the email; older ones only when the panel says so
+            EV_FROM: Date.UTC(2026, 11, 7, 12, 0, 0),
+            _strictOld() { const a = this.siteConfig && this.siteConfig.auth; return !!(a && a.strictOld === true); },
+            _evNeeded(user) {
+                if (!user || user.emailVerified || !user.email) return false;
+                if (!(user.providerData || []).some((p) => p && p.providerId === 'password')) return false;
+                if ((user.providerData || []).some((p) => p && p.providerId === 'google.com')) return false;
+                const made = Date.parse((user.metadata && user.metadata.creationTime) || '') || 0;
+                return made >= this.EV_FROM || this._strictOld();
+            },
+            _evSend(user, quiet) {
+                const h = window.firebaseAuthHelpers;
+                if (!user || !h || !h.sendEmailVerification) return Promise.resolve(false);
+                try { localStorage.setItem('isp_ev_sent', String(Date.now())); } catch (e) {}
+                return h.sendEmailVerification(user).then(() => true, (e) => {
+                    console.warn('verification email', e && e.code);
+                    if (!quiet) this.showToast(e && e.code === 'auth/too-many-requests' ? 'دزّينا هواية، انتظر شوية وجرب' : 'ما كدرنا ندز الرابط، تأكد من النت');
+                    return false;
+                });
+            },
+            _evCheck(user) {
+                user = user || (window.firebaseAuth && window.firebaseAuth.currentUser);
+                if (this._evNeeded(user)) this._evGate(user);
+                else document.getElementById('evGate')?.remove();
+            },
+            // the screen that stays until the email is confirmed
+            _evGate(user) {
+                if (document.getElementById('evGate')) return;
+                const el = document.createElement('div');
+                el.id = 'evGate'; el.className = 'ev-gate';
+                el.innerHTML = `<div class="ev-card" role="dialog" aria-modal="true">
+                    <span class="ev-ic"><i data-lucide="mail-check"></i></span>
+                    <h3>أكّد بريدك الإلكتروني</h3>
+                    <p>دزّينا رابط تأكيد على<br><b dir="ltr">${escapeHtml(user.email || '')}</b><br>افتح بريدك (وشوف مجلد <b>Spam</b> أو <b>الرسائل غير المرغوبة</b>)، اضغط الرابط، وارجع هنا.</p>
+                    <button class="ev-go" id="evDone" onclick="app.evDone()"><i data-lucide="check"></i>أكدت بريدي</button>
+                    <button class="ev-sec" id="evAgain" onclick="app.evAgain()"><i data-lucide="send"></i>ما وصلني، دز الرابط مرة ثانية</button>
+                    <div class="ev-row"><button onclick="app.evWrong()">البريد غلط؟ احذف الحساب وسوّي جديد</button><button onclick="app.evOut()">تسجيل خروج</button></div>
+                    <small>الحساب ما يشتغل بدون تأكيد البريد، حتى نتأكد إن كل الحسابات حقيقية.</small>
+                </div>`;
+                document.body.appendChild(el);
+                lucide.createIcons();
+                if (!this._evVis) {
+                    this._evVis = true;
+                    // back from the email app: check by itself
+                    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && document.getElementById('evGate')) this.evDone(true); });
+                }
+                // never sent (an account from before), or sent long ago: send now
+                let last = 0; try { last = Number(localStorage.getItem('isp_ev_sent')) || 0; } catch (e) {}
+                if (Date.now() - last > 10 * 60000) this._evSend(user, true);
+            },
+            async evDone(quiet) {
+                const user = window.firebaseAuth && window.firebaseAuth.currentUser, b = document.getElementById('evDone');
+                if (!user) return;
+                if (b && !quiet) { b.disabled = true; b.classList.add('busy'); }
+                try { await user.reload(); } catch (e) {}
+                if (b) { b.disabled = false; b.classList.remove('busy'); }
+                const u = window.firebaseAuth.currentUser;
+                if (u && u.emailVerified) {
+                    try { await u.getIdToken(true); } catch (e) {}
+                    document.getElementById('evGate')?.remove();
+                    this.showToast('تم تأكيد بريدك، أهلاً بيك');
+                } else if (!quiet) this.showToast('بعد ما تأكد. اضغط الرابط اللي بالبريد أول');
+            },
+            async evAgain() {
+                const user = window.firebaseAuth && window.firebaseAuth.currentUser, b = document.getElementById('evAgain');
+                let last = 0; try { last = Number(localStorage.getItem('isp_ev_sent')) || 0; } catch (e) {}
+                const wait = 60000 - (Date.now() - last);
+                if (wait > 0) { this.showToast('انتظر ' + Math.ceil(wait / 1000) + ' ثانية وجرب'); return; }
+                if (b) b.disabled = true;
+                if (await this._evSend(user)) this.showToast('دزّينا الرابط، شوف بريدك');
+                if (b) b.disabled = false;
+            },
+            evWrong() { this.openDeleteAccount(); },
+            async evOut() { document.getElementById('evGate')?.remove(); await this._signOutHere(); },
+            // older accounts with no phone number, when the panel turns it on: the number is asked once
+            _phCheck() {
+                const u = this.currentUser;
+                if (!this.isLoggedIn || !u || !this._strictOld() || this._regPhone(u.phone) || document.getElementById('phGate')) return;
+                const el = document.createElement('div');
+                el.id = 'phGate'; el.className = 'ev-gate';
+                el.innerHTML = `<div class="ev-card" role="dialog" aria-modal="true">
+                    <span class="ev-ic"><i data-lucide="phone"></i></span>
+                    <h3>أضف رقم هاتفك</h3>
+                    <p>صار رقم الهاتف شرط لكل الحسابات. اكتب رقمك حتى تكمل.</p>
+                    <input id="phIn" class="ev-in" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0770 123 4567">
+                    <button class="ev-go" id="phGo" onclick="app.phSave()"><i data-lucide="check"></i>حفظ</button>
+                    <div class="ev-row"><button onclick="app.evOut()">تسجيل خروج</button></div>
+                </div>`;
+                document.body.appendChild(el);
+                lucide.createIcons();
+            },
+            async phSave() {
+                const p = this._regPhone((document.getElementById('phIn') || {}).value), b = document.getElementById('phGo');
+                if (!p) { this.showToast('اكتب رقم هاتفك الصحيح (11 رقم يبدي بـ 07)'); return; }
+                if (b) b.disabled = true;
+                if (await this._phoneTaken(p, (this.currentUser || {}).email)) { if (b) b.disabled = false; this.showToast('هذا الرقم مسجّل بحساب ثاني'); return; }
+                this.currentUser.phone = p;
+                this.saveUserData();
+                const ok = await this.syncUserToDatabase().catch(() => false);
+                if (b) b.disabled = false;
+                if (ok === false) { this.showToast('ما انحفظ، تأكد من النت وحاول'); return; }
+                document.getElementById('phGate')?.remove();
+                this.showToast('تم حفظ رقمك');
+            },
             _emailSignupOn() { const f = this.siteConfig && this.siteConfig.features; return !(f && f.emailSignup === false); },
             _googleClientId() { const g = this.siteConfig && this.siteConfig.google; return String((g && g.webClientId) || window.GOOGLE_WEB_CLIENT_ID || '').trim(); },
             _googleViaOnly(user) { const p = (user && user.providerData) || []; return p.some((x) => x.providerId === 'google.com') && !p.some((x) => x.providerId === 'password'); },
@@ -1375,7 +1501,7 @@
                         <div><b>أهلاً، أكمل بياناتك</b><small dir="ltr">${escapeHtml(user.email || '')}</small></div></div>
                     <label>الاسم الثلاثي<input id="gpName" type="text" maxlength="60" value="${escapeHtml(user.displayName || '')}" placeholder="مثال: أحمد محمد علي"></label>
                     <label>المحافظة<select id="gpGov"><option value="" selected disabled>اختر المحافظة</option>${opts.replace(/<option value="" disabled>[^<]*<\/option>/, '')}</select></label>
-                    <label>رقم الهاتف (اختياري)<input id="gpPhone" type="tel" dir="ltr" placeholder="0770 123 4567"></label>
+                    <label>رقم الهاتف<input id="gpPhone" type="tel" dir="ltr" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="0770 123 4567"></label>
                     <button class="gp-go" id="gpGo" onclick="app.googleProfileSubmit()">إنشاء الحساب</button>
                     <button class="gp-no" onclick="app.googleProfileCancel()">إلغاء</button></div>`;
                 document.body.appendChild(el);
@@ -1386,11 +1512,17 @@
                 const user = el._user;
                 const fullName = filterBadWords(String((document.getElementById('gpName') || {}).value || '').trim()).clean;
                 const governorate = (document.getElementById('gpGov') || {}).value || '';
-                const phone = String((document.getElementById('gpPhone') || {}).value || '').trim();
+                const phone = this._regPhone((document.getElementById('gpPhone') || {}).value);
                 if (!fullName) { this.showToast('أدخل اسمك الثلاثي'); return; }
                 if (!governorate) { this.showToast('اختر محافظتك'); return; }
+                if (!phone) { this.showToast('اكتب رقم هاتفك الصحيح (11 رقم يبدي بـ 07)'); document.getElementById('gpPhone')?.focus(); return; }
                 el._busy = true;
                 const btn = document.getElementById('gpGo'); if (btn) { btn.disabled = true; btn.textContent = 'جاري الإنشاء...'; }
+                if (await this._phoneTaken(phone)) {
+                    el._busy = false; if (btn) { btn.disabled = false; btn.textContent = 'إنشاء الحساب'; }
+                    this.showToast('هذا الرقم مسجّل بحساب ثاني. إذا هو رقمك سجّل دخول بحسابك القديم');
+                    return;
+                }
                 try {
                     await this._completeRegistration(user, { fullName, governorate, phone, email: user.email || '' });
                     el.remove();
@@ -1470,7 +1602,7 @@
                 const formData = new FormData(event.target);
                 const fullName = filterBadWords(String(formData.get('fullName') || '').trim()).clean;
                 const governorate = formData.get('governorate');
-                const phone = String(formData.get('phone') || '').trim();
+                const phone = this._regPhone(formData.get('phone'));
                 if (!this._emailSignupOn()) { this.showToast('التسجيل بالبريد متوقف حالياً، استخدم حساب Google'); return; }
                 const email = String(formData.get('email') || '').trim();
                 const password = formData.get('password');
@@ -1492,16 +1624,25 @@
                     this.showToast('البريد الإلكتروني مطلوب لإنشاء الحساب');
                     return;
                 }
+                if (!phone) {
+                    this.showToast('اكتب رقم هاتفك الصحيح (11 رقم يبدي بـ 07)');
+                    event.target.querySelector('[name="phone"]')?.focus();
+                    return;
+                }
                 if (!window.firebaseAuth) {
                     this.showToast('لا يوجد اتصال بخدمة المصادقة');
                     return;
                 }
+                if (await this._phoneTaken(phone)) { this.showToast('هذا الرقم مسجّل بحساب ثاني. إذا هو رقمك سجّل دخول بحسابك القديم'); return; }
                 if (!(await this._deviceFreeForNewAccount())) return;
                 this._authFlowInProgress = true;
                 try {
                     const { createUserWithEmailAndPassword } = window.firebaseAuthHelpers;
                     const credential = await createUserWithEmailAndPassword(window.firebaseAuth, email, password);
+                    // a link to the email: the account works only once it is clicked (a made-up email never gets it)
+                    this._evSend(credential.user, true);
                     await this._completeRegistration(credential.user, { fullName, governorate, phone, email });
+                    this._evCheck(credential.user);
                 } catch (error) {
                     console.warn('Register failed:', error);
                     const code = error && error.code;
@@ -3002,6 +3143,7 @@
                         console.warn('User news state load failed:', stateErr);
                     }
                     this.updateProfileView();
+                    setTimeout(() => this._phCheck(), 1500);
                     this.listenForOwnUserRecord(); this.listenForMods(); this._npPull();
                     this.initPushNotifications();
                     this.syncNativePush();
