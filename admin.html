@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="89583f6063">
+    <meta name="admin-build" content="5c47a8169f">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -511,6 +511,7 @@
                 <button class="tab" data-tab="topup"><span class="tab-ic"><i data-lucide="credit-card"></i></span><span>أكواد تعبئة</span></button>
                 <button class="tab" data-tab="premium"><span class="tab-ic"><i data-lucide="crown"></i></span><span>اشتراك Premium</span></button>
                 <button class="tab" data-tab="store"><span class="tab-ic"><i data-lucide="store"></i></span><span>متجر</span></button>
+                <button class="tab" data-tab="chal"><span class="tab-ic"><i data-lucide="trophy"></i></span><span>التحديات</span><b class="tab-badge hidden" id="chalBadge"></b></button>
                 <button class="tab" data-tab="auction"><span class="tab-ic"><i data-lucide="gavel"></i></span><span>مزاد النقاط</span></button>
             </div>
             <div class="nav-group" data-g="system">
@@ -1889,6 +1890,69 @@
                 </div>
             </div>
 
+            <!-- التحديات: study challenges with prizes -->
+            <div id="sec-chal" class="hidden">
+                <div class="card" id="chCard">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="trophy"></i></div>
+                        <div><h3 id="ch_title">تحدي جديد</h3><p>مثلاً: يدرس 4 أيام متواصلة ويحصل رزمة ورق مجانية. الدراسة تنحسب وحدها من التطبيق (مؤقت المذاكرة، وضع التركيز، الغابة، الحرب، شجرتي). يطلع للطلاب بصفحة "التحديات" وبالواجهة الرئيسية، ومن يكمل يطلب الجائزة وتوصلك هنا</p></div>
+                    </div>
+                    <div class="field">
+                        <label>صورة الجائزة (اختياري)</label>
+                        <button type="button" class="shp-pic" id="ch_pic"><span>اضغط واختار صورة</span></button>
+                        <input type="file" id="ch_file" accept="image/*" hidden>
+                    </div>
+                    <div class="field"><label>اسم التحدي *</label><input type="text" id="ch_t" maxlength="80" placeholder="مثلاً: 4 أيام دراسة متواصلة"></div>
+                    <div class="field"><label>الجائزة *</label><input type="text" id="ch_p" maxlength="120" placeholder="مثلاً: رزمة ورق A4 مجانية"></div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label>نوع التحدي *</label><select id="ch_k">
+                            <option value="streak">أيام متواصلة (ورا بعض)</option>
+                            <option value="days">عدد أيام دراسة (مو لازم ورا بعض)</option>
+                            <option value="hours">عدد ساعات دراسة</option>
+                        </select></div>
+                        <div class="field"><label id="ch_n_l">كم يوم *</label><input type="text" id="ch_n" inputmode="numeric" dir="ltr" maxlength="4" placeholder="4"></div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field" id="ch_m_box"><label>كم دقيقة باليوم حتى ينحسب اليوم</label><input type="text" id="ch_m" inputmode="numeric" dir="ltr" maxlength="4" placeholder="60"></div>
+                        <div class="field"><label>عدد الجوائز (اختياري)</label><input type="text" id="ch_q" inputmode="numeric" dir="ltr" maxlength="6" placeholder="50"><small style="display:block;margin-top:6px;opacity:.75;">أول هذا العدد يكملون ويطلبون ياخذونها. فارغ = بدون حد</small></div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label>يبدي من</label><input type="date" id="ch_s" dir="ltr"><small style="display:block;margin-top:6px;opacity:.75;">فارغ = من اليوم</small></div>
+                        <div class="field"><label>ينتهي بتاريخ (اختياري)</label><input type="date" id="ch_e" dir="ltr"></div>
+                    </div>
+                    <div class="field"><label>لون البطاقة</label><select id="ch_c">
+                        <option value="">تلقائي حسب النوع</option><option value="fire">ناري (برتقالي وأحمر)</option><option value="ocean">بحري (أزرق)</option><option value="grape">عنبي (بنفسجي ووردي)</option><option value="mint">نعناعي (أخضر)</option><option value="sun">شمسي (ذهبي)</option>
+                    </select></div>
+                    <div class="field"><label>شرح وشروط (اختياري)</label><textarea id="ch_d" maxlength="1500" rows="3" placeholder="مثلاً: الجائزة توصل لكل المحافظات، والتوصيل مجاني"></textarea></div>
+                    <label class="ds-chk"><input type="checkbox" id="ch_h"><span>مخفي (ما يطلع للطلاب)</span></label>
+                    <button class="btn mt-4" id="ch_save">نشر التحدي</button>
+                    <button class="btn-sm" id="ch_cancel" style="display:none;width:100%;margin-top:8px;padding:10px;">إلغاء التعديل</button>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="list-checks"></i></div>
+                        <div><h3>التحديات وطلبات الجوائز</h3><p id="chCount">قبل ما توافق، اضغط "سجل الدراسة" وشوف دقائق دراسة الطالب كل يوم. الموافقة تضيفه لشريط الفائزين وتوصله إشعار</p></div>
+                    </div>
+                    <div id="chList"></div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="megaphone"></i></div>
+                        <div><h3>شريط الفائزين</h3><p>يتحرك بصفحة التحديات والواجهة الرئيسية. ينضاف له الفائز وحده لما توافق، وتكدر تضيف فائزين من برا التطبيق أو تحذف</p></div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label>الاسم</label><input type="text" id="chw_n" maxlength="40" placeholder="علي"></div>
+                        <div class="field"><label>المحافظة (اختياري)</label><input type="text" id="chw_g" maxlength="30" placeholder="بغداد"></div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label>التحدي</label><input type="text" id="chw_t" maxlength="80" placeholder="4 أيام متواصلة"></div>
+                        <div class="field"><label>الجائزة</label><input type="text" id="chw_p" maxlength="120" placeholder="رزمة ورق"></div>
+                    </div>
+                    <button class="btn-sm" id="chw_add" style="padding:10px 18px;">إضافة للشريط</button>
+                    <div id="chWins" style="margin-top:12px;"></div>
+                </div>
+            </div>
+
             <!-- Store / Marketplace -->
             <div id="sec-store" class="hidden">
                 <div class="card" id="iniCard">
@@ -2512,7 +2576,7 @@
                 tab.addEventListener('click', () => {
                     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
                     tab.classList.add('active');
-                    ['notices', 'site', 'users', 'student', 'mods', 'news', 'newsbot', 'res', 'notif', 'motiv', 'imgs', 'ticker', 'exams', 'tests', 'prizes', 'holidays', 'polls', 'errors', 'forest', 'war', 'uni', 'voice', 'dreams', 'topup', 'store', 'orders', 'spots', 'vent', 'ideas', 'auction', 'reports', 'tamper', 'premium', 'ban'].forEach(k => el('sec-' + k).classList.toggle('hidden', k !== tab.dataset.tab));
+                    ['notices', 'site', 'users', 'student', 'mods', 'news', 'newsbot', 'res', 'notif', 'motiv', 'imgs', 'ticker', 'exams', 'tests', 'prizes', 'holidays', 'polls', 'errors', 'forest', 'war', 'uni', 'voice', 'dreams', 'topup', 'store', 'chal', 'orders', 'spots', 'vent', 'ideas', 'auction', 'reports', 'tamper', 'premium', 'ban'].forEach(k => el('sec-' + k).classList.toggle('hidden', k !== tab.dataset.tab));
                 });
             });
 
@@ -5857,6 +5921,174 @@
             loadInits();
         }
 
+        // ---------- التحديات: chal/{id}, chalJoin/{id}/{uid}, chalClaim/{id}/{uid}, chalWins (see js/chal.js) ----------
+        let chals = [], chJoins = {}, chClaims = {}, chWinsV = {}, chEdit = null, chImg = null, chOpen = '';
+        const CH_K = { streak: 'أيام متواصلة', days: 'أيام دراسة', hours: 'ساعات دراسة' };
+        const CH_ST = { new: ['جديد', '#F59E0B', 'وصل طلب جائزتك'], approved: ['موافق', '#0D9488', 'مبروك! انقبل طلب جائزتك'], sent: ['بالطريق', '#8B5CF6', 'جائزتك بالطريق إلك'], done: ['وصلت', '#16A34A', 'وصلتك الجائزة، بالعافية'], rejected: ['مرفوض', '#DC2626', 'انرفض طلب جائزتك'] };
+        const chDay = (v, end) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3], end ? 23 : 0, end ? 59 : 0, end ? 59 : 0).getTime() : 0; };
+        function loadChal() {
+            onValue(ref(db, 'chal'), (snap) => { const v = snap.val() || {}; chals = Object.keys(v).filter((k) => v[k]).map((k) => ({ ...v[k], id: k })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)); renderChal(); }, () => {});
+            onValue(ref(db, 'chalJoin'), (snap) => { chJoins = snap.val() || {}; renderChal(); }, () => {});
+            onValue(ref(db, 'chalClaim'), (snap) => { chClaims = snap.val() || {}; renderChal(); }, () => {});
+            onValue(ref(db, 'chalWins'), (snap) => { chWinsV = snap.val() || {}; renderChWins(); }, () => {});
+            const kindUi = () => { const k = el('ch_k').value; el('ch_n_l').textContent = k === 'hours' ? 'كم ساعة *' : 'كم يوم *'; el('ch_m_box').style.display = k === 'hours' ? 'none' : ''; };
+            el('ch_k').addEventListener('change', kindUi); kindUi();
+            el('ch_pic').addEventListener('click', () => el('ch_file').click());
+            el('ch_file').addEventListener('change', async () => {
+                const f = el('ch_file').files && el('ch_file').files[0];
+                el('ch_file').value = '';
+                if (!f || !/^image\//.test(f.type)) return;
+                try { let m = 1100, q = 0.84, pic = await shrinkPic(f, m, q); while (pic.length > 390000 && m > 400) { m -= 200; q -= 0.05; pic = await shrinkPic(f, m, q); } chImg = pic; showChPic(chImg); } catch (e) { toast('ما كدرت أقرا الصورة', false); }
+            });
+            el('ch_save').addEventListener('click', saveChal);
+            el('ch_cancel').addEventListener('click', resetChForm);
+            el('chw_add').addEventListener('click', async () => {
+                const n = el('chw_n').value.trim(), t = el('chw_t').value.trim(), p = el('chw_p').value.trim(), g = el('chw_g').value.trim();
+                if (!n || !t || !p) { toast('اكتب الاسم والتحدي والجائزة', false); return; }
+                try { await set(ref(db, 'chalWins/m' + Date.now().toString(36)), { n: n.slice(0, 40), t: t.slice(0, 80), p: p.slice(0, 120), at: Date.now(), ...(g ? { g: g.slice(0, 30) } : {}) }); ['chw_n', 'chw_t', 'chw_p', 'chw_g'].forEach((k) => { el(k).value = ''; }); toast('انضاف للشريط'); } catch (e) { toast('فشل الحفظ، تأكد إن القواعد منشورة', false); }
+            });
+        }
+        function showChPic(src) { el('ch_pic').innerHTML = src ? `<img src="${escapeHtml(src)}" alt="">` : '<span>اضغط واختار صورة</span>'; el('ch_pic').classList.toggle('has', !!src); }
+        function resetChForm() {
+            chEdit = null; chImg = null;
+            ['ch_t', 'ch_p', 'ch_n', 'ch_m', 'ch_q', 'ch_s', 'ch_e', 'ch_d'].forEach((k) => { el(k).value = ''; });
+            el('ch_k').value = 'streak'; el('ch_c').value = ''; el('ch_h').checked = false; el('ch_k').dispatchEvent(new Event('change'));
+            showChPic(''); el('ch_title').textContent = 'تحدي جديد'; el('ch_save').textContent = 'نشر التحدي'; el('ch_cancel').style.display = 'none';
+        }
+        window.editChal = (id) => {
+            const x = chals.find((y) => y.id === id); if (!x) return;
+            chEdit = id; chImg = null;
+            el('ch_t').value = x.t || ''; el('ch_p').value = x.p || ''; el('ch_k').value = x.k || 'streak'; el('ch_n').value = x.n || ''; el('ch_m').value = x.m || '';
+            el('ch_q').value = x.q || ''; el('ch_s').value = Number(x.s) > 0 ? ymd(new Date(Number(x.s))) : ''; el('ch_e').value = Number(x.e) > 0 ? ymd(new Date(Number(x.e))) : '';
+            el('ch_d').value = x.d || ''; el('ch_c').value = x.c || ''; el('ch_h').checked = !!x.h; el('ch_k').dispatchEvent(new Event('change'));
+            showChPic(shpImgSrc(x.img)); el('ch_title').textContent = 'تعديل التحدي'; el('ch_save').textContent = 'حفظ التعديل'; el('ch_cancel').style.display = '';
+            el('chCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        };
+        async function saveChal() {
+            const t = el('ch_t').value.trim(), p = el('ch_p').value.trim(), k = el('ch_k').value, n = parsePd(el('ch_n').value), m = parsePd(el('ch_m').value), q = parsePd(el('ch_q').value);
+            const sDay = chDay(el('ch_s').value), eDay = chDay(el('ch_e').value, true);
+            if (!t) { toast('اكتب اسم التحدي', false); return; }
+            if (!p) { toast('اكتب الجائزة', false); return; }
+            if (!(n >= 1 && n <= (k === 'hours' ? 1000 : 365))) { toast(k === 'hours' ? 'اكتب عدد الساعات (1 إلى 1000)' : 'اكتب عدد الأيام (1 إلى 365)', false); return; }
+            if (k !== 'hours' && m && m > 1440) { toast('الدقائق باليوم لازم أقل من 1440', false); return; }
+            if (el('ch_e').value && !eDay) { toast('تاريخ النهاية مو صحيح', false); return; }
+            const old = chEdit ? chals.find((y) => y.id === chEdit) : null;
+            const start = sDay || (old && old.s) || chDay(ymd(new Date()));
+            if (eDay && eDay <= start) { toast('تاريخ النهاية لازم بعد البداية', false); return; }
+            const id = chEdit || 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+            const x = { t: t.slice(0, 80), p: p.slice(0, 120), k, n, s: start, at: old && old.at ? old.at : Date.now() };
+            if (k !== 'hours') x.m = m || 60;
+            if (q) x.q = q;
+            if (eDay) x.e = eDay;
+            const d = el('ch_d').value.trim(), img = chImg || (old && old.img) || '', c = el('ch_c').value;
+            if (d) x.d = d.slice(0, 1500);
+            if (img) x.img = img;
+            if (c) x.c = c;
+            if (el('ch_h').checked) x.h = true;
+            if (old && old.o != null) x.o = old.o;
+            el('ch_save').disabled = true;
+            try { await set(ref(db, 'chal/' + id), x); toast(chEdit ? 'انحفظ التعديل' : 'انتشر التحدي 🔥'); resetChForm(); } catch (e) { toast('فشل الحفظ، تأكد إن القواعد منشورة', false); }
+            el('ch_save').disabled = false;
+        }
+        window.delChal = async (id) => {
+            const x = chals.find((y) => y.id === id);
+            if (!x || !(await ask({ icon: 'trash-2', tone: 'danger', title: 'تحذف التحدي؟', text: x.t + ' — ويروح وياه المشاركين وطلبات الجوائز', ok: 'احذف' }))) return;
+            try { await update(ref(db), { ['chal/' + id]: null, ['chalJoin/' + id]: null, ['chalClaim/' + id]: null }); toast('انحذف'); } catch (e) { toast('فشل الحذف', false); }
+        };
+        window.hideChal = async (id) => { const x = chals.find((y) => y.id === id); if (!x) return; try { await set(ref(db, 'chal/' + id + '/h'), x.h ? null : true); } catch (e) { toast('فشل', false); } };
+        window.chToggle = (id) => { chOpen = chOpen === id ? '' : id; renderChal(); };
+        function renderChal() {
+            const box = el('chList');
+            if (!box) return;
+            let fresh = 0;
+            Object.values(chClaims).forEach((m) => Object.values(m || {}).forEach((r) => { if (r && r.st === 'new') fresh++; }));
+            const bd = el('chalBadge'); if (bd) { bd.textContent = fresh; bd.classList.toggle('hidden', !fresh); }
+            const now = Date.now();
+            box.innerHTML = chals.length ? chals.map((x) => {
+                const j = chJoins[x.id] || {}, cl = chClaims[x.id] || {}, people = Object.keys(cl).map((u) => ({ u, ...cl[u] })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+                const over = Number(x.e) > 0 && Number(x.e) <= now, nNew = people.filter((p) => p.st === 'new').length, won = people.filter((p) => p.st !== 'rejected').length;
+                const goal = x.k === 'hours' ? x.n + ' ساعة' : x.n + ' يوم' + (x.m ? ' (' + x.m + ' د/يوم)' : '');
+                return `<div style="border-bottom:1px solid var(--border);padding:8px 0;">
+                    <div class="row-item" style="${x.h ? 'opacity:.55;' : ''}border:0;">
+                        ${shpImgSrc(x.img) ? `<img src="${escapeHtml(shpImgSrc(x.img))}" style="width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;">` : '<span style="width:48px;height:48px;border-radius:10px;display:grid;place-items:center;background:var(--panel);flex:none;">🏆</span>'}
+                        <div style="flex:1;min-width:0;">
+                            <b style="display:block;">${escapeHtml(x.t)}${x.h ? ' · مخفي' : ''}${over ? ' · خلص' : ''}</b>
+                            <small style="opacity:.75;">${CH_K[x.k] || ''}: ${escapeHtml(goal)} · الجائزة: ${escapeHtml(x.p)}</small><br>
+                            <small style="opacity:.75;">${Object.keys(j).length} مشارك · ${won} طلب جائزة${x.q ? ' من ' + x.q : ''}${nNew ? ` · <b style="color:#F59E0B">${nNew} جديد</b>` : ''}${x.e ? ' · ينتهي ' + ymd(new Date(Number(x.e))) : ''}</small>
+                        </div>
+                        <div style="display:flex;flex-direction:column;gap:4px;">
+                            <button class="btn-sm" onclick="chToggle('${x.id}')">${chOpen === x.id ? 'سد' : 'الطلبات'}</button>
+                            <button class="btn-sm" onclick="editChal('${x.id}')">تعديل</button>
+                            <button class="btn-sm" onclick="hideChal('${x.id}')">${x.h ? 'إظهار' : 'إخفاء'}</button>
+                            <button class="btn-sm" style="color:#DC2626" onclick="delChal('${x.id}')">حذف</button>
+                        </div>
+                    </div>
+                    ${chOpen === x.id ? (people.length ? people.map((p) => {
+                        const st = CH_ST[p.st] || CH_ST.new;
+                        return `<div class="row-item" style="flex-wrap:wrap;align-items:flex-start;">
+                            <div style="flex:1;min-width:180px;">
+                                <b>${escapeHtml(p.n)}</b> <span style="font-size:11px;padding:2px 8px;border-radius:99px;color:#fff;background:${st[1]}">${st[0]}</span><br>
+                                <small dir="ltr" style="font-weight:700;">${escapeHtml(iniPh(p.phone))}</small> · <small>${escapeHtml(p.gov)} · ${escapeHtml(p.dist)} · ${escapeHtml(p.near)}</small><br>
+                                <small style="opacity:.7;">${p.at ? new Date(Number(p.at)).toLocaleString('ar-IQ') : ''}${p.v ? ' · التقدم وقت الطلب: ' + (x.k === 'hours' ? Math.round(p.v / 60) + ' ساعة' : p.v + ' يوم') : ''}</small>
+                                ${p.msg ? `<br><small style="opacity:.8;">ملاحظتك: ${escapeHtml(p.msg)}</small>` : ''}
+                                <div id="chLog_${x.id}_${p.u}" style="margin-top:6px;"></div>
+                            </div>
+                            <div style="display:flex;flex-direction:column;gap:4px;min-width:130px;">
+                                <button class="btn-sm" onclick="chLog('${x.id}','${p.u}')">سجل الدراسة</button>
+                                <select onchange="setChClaim('${x.id}','${p.u}',this.value)" style="padding:6px;border-radius:8px;">${Object.keys(CH_ST).map((k) => `<option value="${k}" ${k === p.st ? 'selected' : ''}>${CH_ST[k][0]}</option>`).join('')}</select>
+                                <button class="btn-sm" onclick="noteChClaim('${x.id}','${p.u}')">ملاحظة للطالب</button>
+                            </div>
+                        </div>`;
+                    }).join('') : '<p style="opacity:.7;font-size:13px;padding:6px 12px;">ماكو طلبات جوائز بعد</p>') : ''}
+                </div>`;
+            }).join('') : '<p style="opacity:.7;">ماكو تحديات بعد. سوّ أول تحدي من فوك.</p>';
+            lucide.createIcons();
+        }
+        // the student's study minutes per day since the challenge started (and since they joined)
+        window.chLog = async (cid, uid) => {
+            const box = el('chLog_' + cid + '_' + uid), x = chals.find((y) => y.id === cid);
+            if (!box || !x) return;
+            box.innerHTML = '<small>جاي يقرا...</small>';
+            try {
+                const act = (await get(ref(db, 'userActivity/' + uid))).val() || {}, joinAt = Number(((chJoins[cid] || {})[uid] || {}).at) || 0;
+                const from = new Date(Math.max(Number(x.s) || 0, joinAt)); from.setHours(0, 0, 0, 0);
+                const to = new Date(Math.min(Date.now(), Number(x.e) || Date.now()));
+                const rows = [];
+                for (let d = new Date(from); d <= to && rows.length < 120; d.setDate(d.getDate() + 1)) { const k = ymd(d), mm = Math.round(Number(act[k] && act[k].minutes) || 0); rows.push([k, mm]); }
+                const need = x.k === 'hours' ? 0 : Number(x.m) || 60, tot = rows.reduce((a, r) => a + r[1], 0);
+                box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:4px;">${rows.map(([k, mm]) => `<span title="${k}" style="font-size:11px;padding:3px 6px;border-radius:6px;background:${need && mm >= need ? '#16A34A' : mm ? '#F59E0B' : 'var(--panel)'};color:${mm ? '#fff' : 'inherit'}">${k.slice(5)}: ${mm} د</span>`).join('')}</div>
+                    <small style="opacity:.8;">المجموع ${Math.round(tot / 60 * 10) / 10} ساعة${need ? ' · الأخضر = يوم انحسب (' + need + ' دقيقة أو أكثر)' : ''}. ${rows.some((r) => r[1] > 600) ? '<b style="color:#DC2626">انتبه: يوم بيه أكثر من 10 ساعات</b>' : ''}</small>`;
+            } catch (e) { box.innerHTML = '<small style="color:#DC2626">ما كدرت أقرا السجل</small>'; }
+        };
+        window.setChClaim = async (cid, uid, st) => {
+            const x = chals.find((y) => y.id === cid), p = (chClaims[cid] || {})[uid];
+            if (!x || !p || !CH_ST[st] || st === p.st) return;
+            const upd = { ['chalClaim/' + cid + '/' + uid + '/st']: st };
+            // the first approval puts the winner on the public ticker
+            if ((st === 'approved' || st === 'sent' || st === 'done') && !p.x) {
+                upd['chalWins/' + cid + '_' + uid] = { n: String(p.n || 'طالب').trim().split(/\s+/)[0].slice(0, 40), t: String(x.t).slice(0, 80), p: String(x.p).slice(0, 120), at: Date.now(), ...(p.gov ? { g: String(p.gov).slice(0, 30) } : {}) };
+                upd['chalClaim/' + cid + '/' + uid + '/x'] = true;
+            }
+            if (st === 'rejected' && p.x) { upd['chalWins/' + cid + '_' + uid] = null; upd['chalClaim/' + cid + '/' + uid + '/x'] = null; }
+            try {
+                await update(ref(db), upd);
+                const pr = await pushPhones(CH_ST[st][2], x.t + (p.msg ? ' — ' + p.msg : ''), [], '', { uids: [uid] });
+                toast('انحفظ' + (pr && pr.ok && pr.id ? ' ووصل إشعار للطالب' : ''));
+            } catch (e) { toast('فشل الحفظ', false); }
+        };
+        window.noteChClaim = async (cid, uid) => {
+            const p = (chClaims[cid] || {})[uid]; if (!p) return;
+            const t = await ask({ icon: 'message-square', title: 'ملاحظة تطلع للطالب', text: p.msg ? 'الحالية: ' + p.msg : '', input: 'مثلاً: الجائزة توصلك يوم الخميس', ok: 'حفظ' });
+            if (t == null) return;
+            try { await set(ref(db, 'chalClaim/' + cid + '/' + uid + '/msg'), String(t).trim().slice(0, 300) || null); toast('انحفظت'); } catch (e) { toast('فشل', false); }
+        };
+        function renderChWins() {
+            const box = el('chWins'); if (!box) return;
+            const list = Object.keys(chWinsV).map((k) => ({ k, ...chWinsV[k] })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+            box.innerHTML = list.length ? list.slice(0, 60).map((w) => `<div class="row-item"><span style="flex:1;">🏆 <b>${escapeHtml(w.n)}</b>${w.g ? ' من ' + escapeHtml(w.g) : ''} · ${escapeHtml(w.t)} · ${escapeHtml(w.p)}</span><button class="btn-sm" style="color:#DC2626" onclick="delChWin('${w.k}')">حذف</button></div>`).join('') : '<p style="opacity:.7;font-size:13px;">الشريط فارغ</p>';
+        }
+        window.delChWin = async (k) => { try { await set(ref(db, 'chalWins/' + k), null); } catch (e) { toast('فشل', false); } };
+
         // ---------- initiatives (shop/inits) and who joined them (shopInitJoin/{id}/{uid} = { at, n }) ----------
         // the public numbers students see (shop/initStats/{id} = { n asked, done delivered, prog on the way }), kept from the private requests
         let iniStats = {}, iniExtra = {};
@@ -7046,6 +7278,7 @@
             loadTutorUrl();
             loadGemShop();
             loadShopAdmin();
+            loadChal();
             loadSpotsAdmin();
             loadVentAdmin();
             loadIdeasAdmin();

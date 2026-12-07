@@ -787,6 +787,85 @@ rules = {
             "$other": {".validate": False},
         }},
     },
+    # ----- التحديات: study challenges with prizes (js/chal.js, admin.html "التحديات") -----
+    # chal/{id} = { t, d?, p, img?, k: streak|days|hours, n, m?, s, e?, q?, h?, o?, at } is posted by the admin.
+    # chalJoin/{id}/{uid} = { at, g?, w? } marks who joined (count, live list); w = claimed the prize, written
+    # together with the claim. chalClaim/{id}/{uid} = { at, n, phone, gov, dist, near, st, msg?, v?, x? } is the
+    # prize request, read by its owner and the admin; the admin checks the student's study record (userActivity)
+    # before approving. chalWins/{key} = { n, t, p, g?, at } is the public winners' ticker, written by the admin.
+    "chal": {
+        ".read": True, ".write": ADMIN,
+        "$id": {
+            ".validate": ands("newData.hasChildren(['t', 'p', 'k', 'n', 's', 'at'])", s_max("newData.child('t')", 80), "newData.child('t').val().length > 0",
+                              s_max("newData.child('p')", 120), "newData.child('k').val().matches(/^(streak|days|hours)$/)",
+                              "newData.child('n').isNumber()", "newData.child('n').val() >= 1", "newData.child('n').val() <= 1000",
+                              "newData.child('s').isNumber()", "newData.child('at').isNumber()"),
+            "d": {".validate": s_max("newData", 1500)},
+            "img": {".validate": s_max("newData", 400000)},
+            "m": {".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1440"},
+            "e": {".validate": "newData.isNumber()"}, "q": {".validate": "newData.isNumber() && newData.val() >= 1"},
+            "h": {".validate": "newData.isBoolean()"}, "o": {".validate": "newData.isNumber()"},
+            "c": {".validate": "newData.isString() && newData.val().matches(/^(fire|ocean|grape|mint|sun)$/)"},
+            "t": {".validate": True}, "p": {".validate": True}, "k": {".validate": True}, "n": {".validate": True}, "s": {".validate": True}, "at": {".validate": True},
+            "$other": {".validate": False},
+        },
+    },
+    "chalJoin": {
+        ".read": SIGNED,
+        ".write": ADMIN,
+        "$id": {"$uid": {
+            ".write": ors(ADMIN, ands(OWNER, ors(
+                # join while the challenge is up
+                ands("!data.exists()", "newData.exists()", "root.child('chal/' + $id + '/t').exists()", "root.child('chal/' + $id + '/h').val() != true",
+                     ors("!root.child('chal/' + $id + '/e').exists()", "root.child('chal/' + $id + '/e').val() > now")),
+                # w set together with the claim, or taken away together with taking the claim back
+                ands("data.exists()", "newData.exists()", "newData.child('at').val() == data.child('at').val()",
+                     ors(ands("newData.child('w').val() == true", "newData.parent().parent().parent().child('chalClaim/' + $id + '/' + $uid).exists()"),
+                         ands("!newData.child('w').exists()", "!newData.parent().parent().parent().child('chalClaim/' + $id + '/' + $uid).exists()"))),
+                # leave (not after asking for the prize)
+                ands("!newData.exists()", "!root.child('chalClaim/' + $id + '/' + $uid).exists()")))),
+            ".validate": ands("newData.hasChildren(['at'])", "newData.child('at').isNumber()", ors("data.exists()", "newData.child('at').val() == now")),
+            "at": {".validate": True},
+            "g": {".validate": "newData.isString() && newData.val().matches(" + GOV_RE + ")"},
+            "w": {".validate": "newData.val() == true"},
+            "$other": {".validate": False},
+        }},
+    },
+    "chalClaim": {
+        "$id": {"$uid": {
+            ".read": OWNER,
+            ".write": ors(ADMIN, ands(OWNER, ors(
+                ands("!newData.exists()", "data.child('st').val() == 'new'"),
+                ands("!data.exists()", "root.child('chal/' + $id + '/t').exists()", "root.child('chal/' + $id + '/h').val() != true",
+                     "root.child('chalJoin/' + $id + '/' + $uid).exists()",
+                     # up to a week after the end, for a student who finished in time
+                     ors("!root.child('chal/' + $id + '/e').exists()", "root.child('chal/' + $id + '/e').val() > now - 604800000"))))),
+            ".validate": ors("data.exists()", ands(
+                "newData.hasChildren(['at', 'n', 'phone', 'gov', 'dist', 'near', 'st'])",
+                "newData.child('at').val() == now", "newData.child('st').val() == 'new'")),
+            "at": {".validate": "newData.isNumber()"},
+            "n": {".validate": s_max("newData", 60)},
+            "phone": {".validate": "newData.isString() && newData.val().matches(/^07[0-9]{9}$/)"},
+            "gov": {".validate": "newData.isString() && newData.val().matches(" + GOV_RE + ")"},
+            "dist": {".validate": s_max("newData", 60)},
+            "near": {".validate": s_max("newData", 150)},
+            "st": {".validate": "newData.isString() && newData.val().matches(/^(new|approved|sent|done|rejected)$/)"},
+            "msg": {".validate": s_max("newData", 300)},
+            "v": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000000"},
+            "x": {".validate": "newData.val() == true"},
+            "$other": {".validate": False},
+        }},
+    },
+    "chalWins": {
+        ".read": True, ".write": ADMIN,
+        "$k": {
+            ".validate": ands("newData.hasChildren(['n', 't', 'p', 'at'])", s_max("newData.child('n')", 40), s_max("newData.child('t')", 80),
+                              s_max("newData.child('p')", 120), "newData.child('at').isNumber()"),
+            "g": {".validate": s_max("newData", 30)},
+            "n": {".validate": True}, "t": {".validate": True}, "p": {".validate": True}, "at": {".validate": True},
+            "$other": {".validate": False},
+        },
+    },
     "shopInitJoin": {
         ".read": SIGNED,
         ".write": ADMIN,
