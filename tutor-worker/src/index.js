@@ -860,6 +860,8 @@ async function ytUploads(id, cont, ctx, env) {
 // The bot's "back to the app" button. Android app (v=app): opens it (iqstudent:// scheme, set in AndroidManifest), else the site.
 // Android web: the site (Chrome hands it to the installed web app if there is one). iPhone: Apple lets no page open a web app
 // added to the home screen, so it says where to go.
+const ASSET_LINKS = [{ relation: ['delegate_permission/common.handle_all_urls'], target: { namespace: 'android_app', package_name: 'iq.studentplatform.app', sha256_cert_fingerprints: ['BD:42:24:AC:6F:F9:FB:E8:64:ED:53:8A:69:28:38:FC:D0:38:F5:87:20:CF:A9:E9:15:3C:D7:5E:67:0F:EB:97'] } }];
+
 function tgBackPage(v, ua, env) {
     // Telegram opens this page in its own browser, which refuses to jump to an app by itself: the student taps a big button.
     const site = String(env.APP_URL || 'https://efcegxsax-glitch.github.io/Shop-Iraq-/'), back = site + (site.includes('?') ? '&' : '?') + 'go=ini';
@@ -895,6 +897,9 @@ export default {
         if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
         // a student's small photo, shown in the push notification (public on purpose: the phone fetches it without signing in)
         if (req.method === 'GET') {
+            // Android App Links: this Worker's /tgback links belong to the Android app (signed with android/app/debug.keystore),
+            // so the bot's 'back to the app' button opens the app itself with one tap, without the page in between
+            if (new URL(req.url).pathname === '/.well-known/assetlinks.json') return new Response(JSON.stringify(ASSET_LINKS), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=3600' } });
             if (new URL(req.url).pathname === '/tgback') return tgBackPage(new URL(req.url).searchParams.get('v'), req.headers.get('User-Agent') || '', env);
             const m = /^\/a\/([A-Za-z0-9]{20,40})\.jpg$/.exec(new URL(req.url).pathname);
             const b64 = m && env.AVATARS ? await env.AVATARS.get('a:' + m[1]) : null;
