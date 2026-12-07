@@ -7234,3 +7234,51 @@ body:has(.ev-gate) #toastContainer { z-index: 9600 !important; }
 @keyframes chFall { to { top: 105%; transform: translateX(40px) rotate(720deg); } }
 
 @media (prefers-reduced-motion: reduce) { .ch-tk-t, .ch-hero-bg i, .ch-hero-ic, .ch-btn.win, .ch-cta.win { animation: none !important; } }
+
+/* التحديات, simpler: the prize is the headline and its picture is shown whole */
+.ch-intro { display: flex; flex-direction: column; gap: 3px; padding: 2px 4px; }
+.ch-intro b { font-size: 20px; font-weight: 900; color: var(--text); }
+.ch-intro span { font-size: 13.5px; font-weight: 600; color: var(--text2); line-height: 1.7; }
+.ch-card { border-radius: 22px; }
+.ch-pz { position: relative; height: 230px; display: grid; place-items: center; padding: 14px; background: linear-gradient(180deg, #FFFFFF, #F1F5F9); border-bottom: 1px solid var(--border); }
+.dark .ch-pz, .dark .ch-sh-top { background: linear-gradient(180deg, #1E293B, #0F172A); }
+.ch-pz img { max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 12px; }
+.ch-pz-ic { width: 92px; height: 92px; border-radius: 28px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--a), var(--b)); }
+.ch-pz-ic svg { width: 46px; height: 46px; }
+.ch-pz .ch-tag { top: 12px; left: 12px; color: var(--text); background: var(--surface); border: 1px solid var(--border); backdrop-filter: none; }
+.ch-pz .ch-tag svg { color: var(--a); }
+.ch-body { display: flex; flex-direction: column; gap: 8px; padding: 14px 16px 16px; }
+.ch-lbl { font-size: 12px; font-weight: 800; color: var(--a); }
+.ch-body h3 { font-size: 21px; font-weight: 900; color: var(--text); line-height: 1.35; margin-top: -4px; }
+.ch-body .ch-goal { font-size: 14px; font-weight: 700; color: var(--text2); line-height: 1.6; align-items: flex-start; }
+.ch-body .ch-goal svg { margin-top: 3px; }
+.ch-body .ch-btn, .ch-body .ch-st, .ch-body .ch-prog { margin-top: 4px; }
+.ch-body .ch-btn { height: 48px; font-size: 15.5px; }
+.ch-prog { display: flex; flex-direction: column; gap: 6px; }
+.ch-prog small { font-size: 12.5px; font-weight: 800; color: var(--text2); }
+.ch-left { font-size: 12px; font-weight: 700; color: var(--text2); text-align: center; }
+details.ch-how { padding: 0; }
+details.ch-how summary { list-style: none; display: flex; align-items: center; gap: 8px; padding: 14px 16px; font-size: 14.5px; font-weight: 900; color: var(--text); cursor: pointer; }
+details.ch-how summary::-webkit-details-marker { display: none; }
+details.ch-how summary svg { width: 17px; height: 17px; color: #0EA5E9; }
+details.ch-how .ch-how-a { margin-inline-start: auto; color: var(--text2); transition: transform .2s; }
+details.ch-how[open] .ch-how-a { transform: rotate(180deg); }
+details.ch-how ol { padding: 0 16px 16px 16px; gap: 8px; }
+details.ch-how li { padding-inline-start: 36px; font-size: 13.5px; color: var(--text2); line-height: 1.7; }
+details.ch-how li::before { width: 24px; height: 24px; font-size: 12.5px; }
+details.ch-how li b { font-size: inherit; }
+/* the sheet */
+.ch-sh-top { height: 260px; padding: 18px; background: linear-gradient(180deg, #FFFFFF, #F1F5F9); border-bottom: 1px solid var(--border); }
+.ch-sh-top img { position: static; max-width: 100%; max-height: 100%; width: auto; height: auto; object-fit: contain; border-radius: 14px; }
+.ch-sh-top .ch-x { color: var(--text); background: var(--surface); border: 1px solid var(--border); backdrop-filter: none; }
+.ch-sh-h { display: flex; flex-direction: column; gap: 4px; }
+.ch-sh-h h2 { font-size: 23px; font-weight: 900; color: var(--text); line-height: 1.35; }
+.ch-sh-h .ch-goal { font-size: 14.5px; align-items: flex-start; margin-top: 2px; }
+.ch-sh-h .ch-goal svg { margin-top: 3px; }
+.ch-info-l { display: flex; flex-direction: column; gap: 10px; padding: 14px; border-radius: 16px; background: var(--input-bg); }
+.ch-info-l li { display: flex; gap: 8px; font-size: 13.5px; font-weight: 700; color: var(--text); line-height: 1.6; }
+.ch-info-l svg { width: 17px; height: 17px; flex: none; color: var(--a); margin-top: 2px; }
+.ch-note { font-size: 12.5px; color: var(--text2); text-align: center; }
+.ch-pz img { max-height: 202px; }
+.ch-sh-top img { max-height: 224px; }
+.ch-pz, .ch-sh-top { overflow: hidden; }

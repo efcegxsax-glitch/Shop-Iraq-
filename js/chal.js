@@ -33,6 +33,16 @@
         return d >= 2 ? 'باقي ' + d + ' أيام' : d === 1 ? 'باقي يوم و' + h + ' ساعة' : h >= 1 ? 'باقي ' + h + ' ساعة' : 'باقي دقايق';
     };
 
+    const dayW = (n) => (n === 1 ? 'يوم واحد' : n === 2 ? 'يومين' : n <= 10 ? n + ' أيام' : n + ' يوم');
+    const minW = (m) => (m % 60 === 0 ? (m === 60 ? 'ساعة' : m === 120 ? 'ساعتين' : m / 60 + ' ساعات') : m + ' دقيقة');
+    // the goal in one plain sentence
+    const goalOf = (c) => {
+        const n = Number(c.n) || 0, m = Math.max(1, Number(c.m) || 30);
+        if (c.k === 'hours') return 'ادرس ' + (n === 1 ? 'ساعة' : n === 2 ? 'ساعتين' : n <= 10 ? n + ' ساعات' : n + ' ساعة') + ' بالتطبيق';
+        if (c.k === 'days') return 'ادرس ' + dayW(n) + '، كل يوم ' + minW(m) + ' (مو لازم ورا بعض)';
+        return 'ادرس ' + dayW(n) + ' ورا بعض، كل يوم ' + minW(m);
+    };
+
     Object.assign(app, {
         // ---------- data ----------
         _chState() {
@@ -163,37 +173,23 @@
             const s = this._chState();
             if (!s.loaded) { box.innerHTML = '<div class="ch-load"><i></i><i></i><i></i></div>'; return; }
             const live = s.list.filter((c) => !this._chOver(c)), past = s.list.filter((c) => this._chOver(c));
-            const joined = Object.keys(s.joins).reduce((a, k) => a + Object.keys(s.joins[k] || {}).length, 0);
-            const people = new Set(); Object.values(s.joins).forEach((j) => Object.keys(j || {}).forEach((u) => people.add(u)));
             const mineDone = live.filter((c) => this._chMine(c.id) && !s.claims[c.id] && this._chProg(c).done).length;
             box.innerHTML = `
-                <section class="ch-hero">
-                    <div class="ch-hero-bg"><i></i><i></i><i></i></div>
-                    <div class="ch-hero-in">
-                        <span class="ch-hero-ic"><i data-lucide="trophy"></i></span>
-                        <h2>تحدّى نفسك واربح</h2>
-                        <p>ادرس بالتطبيق، كمّل التحدي، والجائزة توصلك لباب البيت</p>
-                        <div class="ch-stats">
-                            <span><b>${num(live.length)}</b>تحدي شغّال</span>
-                            <span><b>${num(people.size || joined)}</b>طالب مشارك</span>
-                            <span><b>${num(s.wins.length)}</b>فائز</span>
-                        </div>
-                    </div>
-                </section>
-                ${this._chTicker(s.wins)}
-                ${!this.isLoggedIn ? `<button class="ch-login" onclick="app.goToAuth('login')"><i data-lucide="log-in"></i>سجّل دخولك حتى تنضم للتحديات</button>` : ''}
+                <div class="ch-intro"><b>اربح جوائز بالدراسة</b><span>انضم لتحدي، ادرس بالتطبيق، والجائزة توصلك لباب البيت مجاناً.</span></div>
+                ${s.wins.length ? this._chTicker(s.wins) : ''}
+                ${!this.isLoggedIn ? `<button class="ch-login" onclick="app.goToAuth('login')"><i data-lucide="log-in"></i>سجّل دخولك حتى تنضم</button>` : ''}
                 ${mineDone ? `<div class="ch-alert"><i data-lucide="party-popper"></i><span>كملت ${mineDone === 1 ? 'تحدي' : mineDone + ' تحديات'}! افتحه واستلم جائزتك</span></div>` : ''}
                 ${live.length ? `<div class="ch-list">${live.map((c) => this._chCard(c)).join('')}</div>`
-                    : `<div class="ch-empty"><span><i data-lucide="hourglass"></i></span><b>ماكو تحدي شغّال هسه</b><p>أول ما ننزل تحدي جديد راح تشوفه هنا. خليك تدرس حتى تكون جاهز!</p></div>`}
+                    : `<div class="ch-empty"><span><i data-lucide="hourglass"></i></span><b>ماكو تحدي هسه</b><p>أول ما ننزل تحدي جديد راح تشوفه هنا.</p></div>`}
                 ${past.length ? `<h3 class="ch-sec">تحديات خلصت</h3><div class="ch-list past">${past.slice(0, 6).map((c) => this._chCard(c)).join('')}</div>` : ''}
-                <section class="ch-how">
-                    <h3><i data-lucide="info"></i>شلون تشتغل؟</h3>
+                <details class="ch-how">
+                    <summary><i data-lucide="info"></i>شلون تشتغل؟<i data-lucide="chevron-down" class="ch-how-a"></i></summary>
                     <ol>
-                        <li><b>انضم للتحدي</b><span>اضغط "انضم" على التحدي اللي يعجبك.</span></li>
-                        <li><b>ادرس بالتطبيق</b><span>مؤقت المذاكرة، وضع التركيز، الغابة، حرب المحافظات، شجرتي... كل دقيقة تنحسب وحدها.</span></li>
-                        <li><b>استلم جائزتك</b><span>من تكمّل الهدف يطلع لك زر "استلم جائزتك"، نراجع دراستك ونوصلها إلك.</span></li>
+                        <li>اضغط <b>انضم</b> على التحدي.</li>
+                        <li>ادرس بالتطبيق (المؤقت، وضع التركيز، الغابة...) والدقائق تنحسب وحدها.</li>
+                        <li>من تكمّل يطلع زر <b>استلم جائزتك</b>، نراجع دراستك ونوصلها إلك.</li>
                     </ol>
-                </section>`;
+                </details>`;
             lucide.createIcons();
             this._chTickerGo();
         },
@@ -211,35 +207,23 @@
             document.querySelectorAll('.ch-tk-t').forEach((t) => { const w = t.scrollWidth / 2; t.style.animationDuration = Math.max(14, Math.round(w / 55)) + 's'; });
         },
         _chCard(c) {
-            const [a, b] = themeOf(c), K = KIND[c.k], pic = imgSrc(c.img), over = this._chOver(c), soon = this._chSoon(c), out = this._chOut(c);
-            const p = this._chProg(c), cnt = this._chCount(c.id), cl = this._ch.claims[c.id];
-            const R = 34, L = 2 * Math.PI * R, off = L * (1 - p.pct / 100);
-            const badge = over ? '<span class="ch-tag gray">خلص</span>' : soon ? `<span class="ch-tag">يبدي ${new Date(Number(c.s)).toLocaleDateString('ar-IQ', { day: 'numeric', month: 'long' })}</span>` : c.e ? `<span class="ch-tag"><i data-lucide="clock"></i>${left(c.e)}</span>` : '<span class="ch-tag"><i data-lucide="zap"></i>شغّال</span>';
-            let foot;
-            if (cl) foot = `<span class="ch-st ${ST[cl.st] ? ST[cl.st][2] : 'wait'}"><i data-lucide="${ST[cl.st] ? ST[cl.st][1] : 'hourglass'}"></i>${ST[cl.st] ? ST[cl.st][0] : ''}</span>`;
-            else if (p.joined && p.done && !over) foot = `<button class="ch-btn win" onclick="event.stopPropagation(); app.chClaim(${jsArg(c.id)})"><i data-lucide="gift"></i>استلم جائزتك</button>`;
-            else if (p.joined) foot = `<div class="ch-bar"><i style="width:${p.pct}%"></i></div><small class="ch-val">${esc(this._chValText(c, p))}</small>`;
-            else if (over) foot = `<small class="ch-val">${num(cnt.won)} فازوا من ${num(cnt.joined)} مشارك</small>`;
-            else foot = `<button class="ch-btn" ${out || soon ? 'disabled' : ''} onclick="event.stopPropagation(); app.chJoin(${jsArg(c.id)})"><i data-lucide="${out ? 'package-x' : 'rocket'}"></i>${out ? 'خلصت الجوائز' : soon ? 'قريباً' : 'انضم للتحدي'}</button>`;
+            const [a, b] = themeOf(c), pic = imgSrc(c.img), over = this._chOver(c), soon = this._chSoon(c), out = this._chOut(c);
+            const p = this._chProg(c), cnt = this._chCount(c.id), cl = this._ch.claims[c.id], rest = Math.max(0, Number(c.q) - cnt.won);
+            const tag = over ? '<span class="ch-tag gray">خلص</span>' : soon ? `<span class="ch-tag">يبدي ${new Date(Number(c.s)).toLocaleDateString('ar-IQ', { day: 'numeric', month: 'long' })}</span>` : c.e ? `<span class="ch-tag"><i data-lucide="clock"></i>${left(c.e)}</span>` : '';
+            let act;
+            if (cl) act = `<span class="ch-st ${ST[cl.st] ? ST[cl.st][2] : 'wait'}"><i data-lucide="${ST[cl.st] ? ST[cl.st][1] : 'hourglass'}"></i>${ST[cl.st] ? ST[cl.st][0] : ''}</span>`;
+            else if (p.joined && p.done && !over) act = `<button class="ch-btn win" onclick="event.stopPropagation(); app.chClaim(${jsArg(c.id)})"><i data-lucide="gift"></i>استلم جائزتك</button>`;
+            else if (p.joined) act = `<div class="ch-prog"><div class="ch-bar"><i style="width:${p.pct}%"></i></div><small>تقدمك: ${esc(this._chValText(c, p))}</small></div>`;
+            else if (over) act = '';
+            else act = `<button class="ch-btn" ${out || soon ? 'disabled' : ''} onclick="event.stopPropagation(); app.chJoin(${jsArg(c.id)})">${out ? 'خلصت الجوائز' : soon ? 'قريباً' : 'انضم للتحدي'}</button>`;
             return `<article class="ch-card${over ? ' over' : ''}${p.done && p.joined ? ' done' : ''}" style="--a:${a};--b:${b}" onclick="app.chShow(${jsArg(c.id)})">
-                <div class="ch-top">
-                    ${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : `<span class="ch-top-ic"><i data-lucide="${K.ic}"></i></span>`}
-                    <div class="ch-top-sh"></div>
-                    ${badge}
-                    <span class="ch-kind"><i data-lucide="${K.ic}"></i>${K.name}</span>
-                </div>
-                <div class="ch-mid">
-                    ${p.joined ? `<div class="ch-ring"><svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="${R}" class="bg"/><circle cx="40" cy="40" r="${R}" class="fg" stroke-dasharray="${L.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><b>${p.pct}%</b></div>` : ''}
-                    <div class="ch-info">
-                        <h3>${esc(c.t)}</h3>
-                        <p class="ch-goal"><i data-lucide="target"></i>${esc(K.unit(Number(c.n)))}${c.k !== 'hours' ? ` <small>(${num(p.m)} دقيقة باليوم)</small>` : ''}</p>
-                        <p class="ch-prize"><i data-lucide="gift"></i><span>الجائزة: <b>${esc(c.p)}</b></span></p>
-                    </div>
-                </div>
-                ${p.dots.length && p.joined && p.dots.length <= 14 ? `<div class="ch-dots">${p.dots.map((d) => `<i class="${d}"></i>`).join('')}</div>` : ''}
-                <div class="ch-foot">
-                    <div class="ch-meta"><span><i data-lucide="users"></i>${num(cnt.joined)}</span>${Number(c.q) > 0 ? `<span><i data-lucide="gift"></i>باقي ${num(Math.max(0, Number(c.q) - cnt.won))}</span>` : ''}</div>
-                    <div class="ch-act">${foot}</div>
+                <div class="ch-pz">${pic ? `<img src="${esc(pic)}" alt="${esc(c.p)}" loading="lazy">` : `<span class="ch-pz-ic"><i data-lucide="gift"></i></span>`}${tag}</div>
+                <div class="ch-body">
+                    <small class="ch-lbl">الجائزة</small>
+                    <h3>${esc(c.p)}</h3>
+                    <p class="ch-goal"><i data-lucide="target"></i>${esc(goalOf(c))}</p>
+                    ${act}
+                    ${Number(c.q) > 0 && !over && !cl ? `<small class="ch-left">${rest ? (rest === 1 ? 'باقي جائزة وحدة بس' : 'باقي ' + num(rest) + ' جوائز') + '، الأسرع ياخذها' : 'خلصت الجوائز'}</small>` : ''}
                 </div>
             </article>`;
         },
@@ -258,16 +242,14 @@
                 ${cl.st === 'new' ? `<button class="ch-link" onclick="app.chUnclaim(${jsArg(id)})">ألغي الطلب</button>` : ''}`;
             else if (p.joined && p.done) main = `<button class="ch-cta win" onclick="app.chClaim(${jsArg(id)})"><i data-lucide="gift"></i>استلم جائزتك</button>`;
             else if (p.joined && !over) main = `<button class="ch-cta" onclick="app.chClose(); app.goToStudyTimer()"><i data-lucide="play"></i>ابدأ الدراسة هسه</button><button class="ch-link" onclick="app.chLeave(${jsArg(id)})">انسحب من التحدي</button>`;
-            else if (!p.joined && !over) main = `<button class="ch-cta" ${out || soon ? 'disabled' : ''} onclick="app.chJoin(${jsArg(id)})"><i data-lucide="rocket"></i>${out ? 'خلصت الجوائز' : soon ? 'يبدي قريباً' : 'انضم للتحدي'}</button>`;
+            else if (!p.joined && !over) main = `<button class="ch-cta" ${out || soon ? 'disabled' : ''} onclick="app.chJoin(${jsArg(id)})">${out ? 'خلصت الجوائز' : soon ? 'يبدي قريباً' : 'انضم للتحدي'}</button>`;
             else main = `<div class="ch-claim-st no"><i data-lucide="flag"></i><div><b>التحدي خلص</b><small>${num(cnt.won)} فازوا من ${num(cnt.joined)} مشارك</small></div></div>`;
             const html = `<div class="ch-sh-top" style="--a:${a};--b:${b}">
-                    ${pic ? `<img src="${esc(pic)}" alt="">` : `<span class="ch-top-ic"><i data-lucide="${K.ic}"></i></span>`}
-                    <div class="ch-top-sh"></div>
+                    ${pic ? `<img src="${esc(pic)}" alt="${esc(c.p)}">` : `<span class="ch-pz-ic"><i data-lucide="gift"></i></span>`}
                     <button class="ch-x" onclick="app.chClose()" aria-label="سد"><i data-lucide="x"></i></button>
-                    <div class="ch-sh-t"><span class="ch-kind"><i data-lucide="${K.ic}"></i>${K.name}</span><h2>${esc(c.t)}</h2></div>
                 </div>
                 <div class="ch-sh-in" style="--a:${a};--b:${b}">
-                    <div class="ch-prize-big"><span><i data-lucide="gift"></i></span><div><small>الجائزة</small><b>${esc(c.p)}</b></div></div>
+                    <div class="ch-sh-h"><small class="ch-lbl">الجائزة</small><h2>${esc(c.p)}</h2><p class="ch-goal"><i data-lucide="target"></i>${esc(goalOf(c))}</p></div>
                     ${p.joined ? `<div class="ch-big">
                         <div class="ch-ring big${p.done ? ' done' : ''}"><svg viewBox="0 0 140 140"><defs><linearGradient id="chG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><circle cx="70" cy="70" r="${R}" class="bg"/><circle cx="70" cy="70" r="${R}" class="fg" stroke="url(#chG)" stroke-dasharray="${L.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><div><b>${p.pct}%</b><small>${p.done ? 'كملت!' : 'تقدمك'}</small></div></div>
                         <div class="ch-big-r">
@@ -279,14 +261,14 @@
                     </div>
                     ${p.dots.length ? `<div class="ch-days">${p.dots.map((d, i) => `<span class="${d}"><i>${d === 'on' ? '✓' : i + 1}</i><small>${d === 'now' ? 'اليوم' : 'يوم ' + (i + 1)}</small></span>`).join('')}</div>` : ''}` : ''}
                     ${main}
-                    <div class="ch-facts">
-                        <span><i data-lucide="target"></i><b>${esc(K.unit(Number(c.n)))}</b>${c.k !== 'hours' ? `<small>اليوم ينحسب إذا درست ${num(p.m)} دقيقة أو أكثر</small>` : '<small>كل دقيقة دراسة بالتطبيق تنحسب</small>'}</span>
-                        <span><i data-lucide="users"></i><b>${num(cnt.joined)} مشارك</b><small>${num(cnt.won)} وصلوا للهدف</small></span>
-                        ${Number(c.q) > 0 ? `<span><i data-lucide="package"></i><b>باقي ${num(Math.max(0, Number(c.q) - cnt.won))} جائزة</b><small>من ${num(c.q)}، الأسرع يفوز</small></span>` : ''}
-                        ${c.e ? `<span><i data-lucide="clock"></i><b>${over ? 'خلص' : left(c.e)}</b><small>ينتهي ${new Date(Number(c.e)).toLocaleDateString('ar-IQ', { weekday: 'long', day: 'numeric', month: 'long' })}</small></span>` : ''}
-                    </div>
+                    <ul class="ch-info-l">
+                        ${c.e ? `<li><i data-lucide="clock"></i>${over ? 'خلص التحدي' : 'ينتهي ' + new Date(Number(c.e)).toLocaleDateString('ar-IQ', { weekday: 'long', day: 'numeric', month: 'long' }) + ' (' + left(c.e) + ')'}</li>` : ''}
+                        ${Number(c.q) > 0 ? `<li><i data-lucide="gift"></i>${Math.max(0, Number(c.q) - cnt.won) ? 'باقي ' + num(Math.max(0, Number(c.q) - cnt.won)) + ' من ' + num(c.q) + ' جوائز، الأسرع ياخذها' : 'خلصت الجوائز'}</li>` : ''}
+                        ${cnt.joined ? `<li><i data-lucide="users"></i>${num(cnt.joined)} طالب مشارك${cnt.won ? '، ' + num(cnt.won) + ' وصلوا للهدف' : ''}</li>` : ''}
+                        <li><i data-lucide="shield-check"></i>تنحسب الدراسة بالتطبيق بس، ونراجع سجلك قبل ما نرسل الجائزة.</li>
+                    </ul>
                     ${c.d ? `<div class="ch-desc">${esc(c.d).replace(/\n/g, '<br>')}</div>` : ''}
-                    <p class="ch-rule"><i data-lucide="shield-check"></i>الدراسة تنحسب من مؤقت المذاكرة ووضع التركيز والغابة وحرب المحافظات وشجرتي. قبل ما نرسل الجائزة نراجع سجل دراستك.</p>
+                    ${c.t && c.t !== c.p ? `<p class="ch-note">${esc(c.t)}</p>` : ''}
                 </div>`;
             let el = document.getElementById('chSheet');
             if (el && quiet) { el.querySelector('.ch-panel').innerHTML = html; lucide.createIcons(); return; }
