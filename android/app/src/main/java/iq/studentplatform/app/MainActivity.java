@@ -257,6 +257,10 @@ public class MainActivity extends BridgeActivity {
                 NotifSounds.ensure(MainActivity.this);
             }
 
+            // the notification switches (kinds switched off, and muted teacher channels): pushes of those kinds are dropped on the phone
+            @JavascriptInterface
+            public void setOff(String off, String tgOff) { PushFilter.save(MainActivity.this, off, tgOff); }
+
             @JavascriptInterface
             public void bg(final String hex) {
                 try { getSharedPreferences("isp", MODE_PRIVATE).edit().putInt("bg", android.graphics.Color.parseColor(hex)).apply(); } catch (Throwable ignored) {}
@@ -321,7 +325,7 @@ public class MainActivity extends BridgeActivity {
             + "recStart:function(){return c('recStart');},recStop:function(k){c('recStop',[!!k]);},"
             + "callAudio:function(o){c('callAudio',[!!o]);},speaker:function(o){c('speaker',[!!o]);},"
             + "notifOn:function(){return c('notifOn')==='true';},notifSettings:function(){c('notifSettings');},"
-            + "setSound:function(i){c('setSound',[String(i)]);},bg:function(h){c('bg',[String(h)]);},takeAccept:function(){return c('takeAccept');},setAuth:function(u,r,k,d){c('setAuth',[String(u),String(r),String(k),String(d)]);},googleSignIn:function(i){c('googleSignIn',[String(i)]);}};})();";
+            + "setSound:function(i){c('setSound',[String(i)]);},setOff:function(o,t){c('setOff',[String(o),String(t)]);},bg:function(h){c('bg',[String(h)]);},takeAccept:function(){return c('takeAccept');},setAuth:function(u,r,k,d){c('setAuth',[String(u),String(r),String(k),String(d)]);},googleSignIn:function(i){c('googleSignIn',[String(i)]);}};})();";
         WebViewCompat.addDocumentStartJavaScript(web, js, getBridge().getAllowedOriginRules());
     }
 
@@ -337,6 +341,7 @@ public class MainActivity extends BridgeActivity {
         void notifSettings();
         void bg(String hex);
         void setSound(String id);
+        void setOff(String off, String tgOff);
         String takeAccept();
         void setAuth(String uid, String refresh, String key, String db);
         void googleSignIn(String clientId);
@@ -354,6 +359,7 @@ public class MainActivity extends BridgeActivity {
             case "notifSettings": n.notifSettings(); return "";
             case "bg": n.bg(v.optString(0)); return "";
             case "setSound": n.setSound(v.optString(0)); return "";
+            case "setOff": n.setOff(v.optString(0), v.optString(1)); return "";
             case "takeAccept": return n.takeAccept();
             case "setAuth": n.setAuth(v.optString(0), v.optString(1), v.optString(2), v.optString(3)); return "";
             case "googleSignIn": n.googleSignIn(v.optString(0)); return "";

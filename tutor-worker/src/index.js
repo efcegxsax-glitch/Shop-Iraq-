@@ -751,7 +751,7 @@ function newsDeps(env, ctx) {
                     body: JSON.stringify({
                         app_id: env.ONESIGNAL_APP_ID, target_channel: 'push', ...target, headings: { en: title, ar: title }, contents: { en: text, ar: text },
                         ...PUSH_LOOK(env), web_url: goUrl(env.APP_URL || 'https://efcegxsax-glitch.github.io/Shop-Iraq-/', goData('news', x.id)),
-                        data: { ...(kind ? { cat: kind } : {}), ...goData('news', x.id) }, idempotency_key: await uuidOf('nb-' + x.id),
+                        data: { ...(kind ? { cat: kind } : {}), nb: 1, ...goData('news', x.id) }, idempotency_key: await uuidOf('nb-' + x.id),
                     }),
                 });
                 if (!res.ok) console.error('news push', res.status, (await res.text().catch(() => '')).slice(0, 200));
