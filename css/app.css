@@ -6993,3 +6993,23 @@ html.lite .view-in-fwd, html.lite .view-in-back, html.lite .view-in-tab { animat
     #bottomNav::before, .tk::before { width: 112%; height: auto; aspect-ratio: 1; }
     .tk:has(.tk-list)::before { width: 150vmax; }
 }
+
+/* real accounts: confirm the email / add a phone number (full screen until done) */
+.ev-gate { position: fixed; inset: 0; z-index: 9000; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, .72); backdrop-filter: blur(6px); }
+.ev-card { width: 100%; max-width: 400px; background: var(--card, #fff); color: var(--text); border-radius: 24px; padding: 24px 20px 18px; text-align: center; display: flex; flex-direction: column; gap: 10px; box-shadow: 0 30px 60px -20px rgba(0, 0, 0, .5); }
+.ev-ic { width: 64px; height: 64px; margin: 0 auto 4px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, rgb(var(--p)), #6366F1); }
+.ev-ic svg { width: 30px; height: 30px; }
+.ev-card h3 { font-size: 19px; font-weight: 900; }
+.ev-card p { font-size: 14px; line-height: 1.9; color: var(--text2); }
+.ev-card p b { color: var(--text); }
+.ev-card p b[dir="ltr"] { word-break: break-all; }
+.ev-go, .ev-sec { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 48px; border-radius: 14px; font-weight: 900; font-size: 15px; }
+.ev-go { color: #fff; background: linear-gradient(135deg, #10B981, #059669); }
+.ev-go.busy { opacity: .6; }
+.ev-sec { color: var(--text); background: var(--input-bg); border: 1px solid var(--border); font-size: 14px; }
+.ev-go svg, .ev-sec svg { width: 18px; height: 18px; }
+.ev-row { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.ev-row button { font-size: 12px; font-weight: 700; color: var(--text2); text-decoration: underline; padding: 6px 2px; }
+.ev-card small { font-size: 11px; color: var(--text2); line-height: 1.7; }
+.ev-in { width: 100%; height: 48px; border-radius: 14px; padding: 0 14px; font-size: 16px; text-align: center; background: var(--input-bg); color: var(--text); border: 1.5px solid var(--border); }
+body:has(.ev-gate) #toastContainer { z-index: 9600 !important; }

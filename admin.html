@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="e876d260d7">
+    <meta name="admin-build" content="89583f6063">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -794,6 +794,10 @@
                     <div class="sw-row">
                         <div class="sw-text"><strong>السماح بالتسجيل بالبريد وكلمة المرور</strong><span>طفّيه حتى ما ينفتح حساب جديد إلا بحساب Google (الحسابات القديمة تبقى تشتغل)</span></div>
                         <label class="switch"><input type="checkbox" data-cfg="features.emailSignup" aria-label="التسجيل بالبريد وكلمة المرور"><span class="track"></span></label>
+                    </div>
+                    <div class="sw-row">
+                        <div class="sw-text"><strong>شدّد على الحسابات القديمة أيضاً</strong><span>الحسابات الجديدة دائماً: رقم الهاتف إجباري والبريد لازم يتأكد برابط. هذا يطبّق نفس الشي على الحسابات القديمة: اللي بريده غير مؤكد ما يكدر يستخدم الحساب لحد ما يأكده (البريد الوهمي يتوقف)، واللي ما عنده رقم يضيفه</span></div>
+                        <label class="switch"><input type="checkbox" data-cfg="auth.strictOld" aria-label="شدّد على الحسابات القديمة"><span class="track"></span></label>
                     </div>
                     <div class="field mt-3">
                         <label for="cfg_google_cid">Web client ID (للتطبيق على الموبايل فقط)</label>
