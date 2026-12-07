@@ -119,38 +119,31 @@
             const days = [];
             for (let t = from; t <= endDay && days.length < 400; t += DAY) {
                 const k = dKey(t + 3 * 3600000);   // noon-ish, so a clock change never skips a day
-                days.push({ k, t, min: Math.max(0, Number(act[k] && act[k].minutes) || 0) });
+                // every timer's live minutes (cm), or the finished sessions' minutes, whichever is larger
+                days.push({ k, t, min: Math.max(0, Number(act[k] && act[k].minutes) || 0, Number(act[k] && act[k].cm) || 0) });
             }
             const todayMin = days.length && days[days.length - 1].k === dKey(today + 3 * 3600000) ? days[days.length - 1].min : 0;
-            let val = 0, best = 0, cur = 0, run = 0;
+            const todayK = dKey(today + 3 * 3600000);
+            let val = 0, lost = false, lostDay = '';
             if (c.k === 'hours') val = days.reduce((a, d) => a + d.min, 0);
             else if (c.k === 'days') val = days.filter((d) => d.min >= m).length;
             else {
-                days.forEach((d) => { run = d.min >= m ? run + 1 : 0; best = Math.max(best, run); });
-                // the run that is still alive: today counts once it is met, and an unfinished today does not break yesterday's run
-                cur = 0;
-                for (let i = days.length - 1; i >= 0; i--) {
+                // days in a row: a day without enough study (before today) loses the challenge. The first day is forgiven
+                // when it is not met (the student may have joined late in the evening): the run then starts the next day.
+                const i0 = days.length > 1 && days[0].min < m && days[0].k !== todayK ? 1 : 0;
+                for (let i = i0; i < days.length && val < goal; i++) {
                     const d = days[i];
-                    if (d.min >= m) cur++;
-                    else if (i === days.length - 1 && d.k === dKey(today + 3 * 3600000)) continue;
-                    else break;
+                    if (d.min >= m) val++;
+                    else if (d.k !== todayK) { lost = true; lostDay = d.k; break; }
                 }
-                val = Math.max(best >= goal ? best : cur, 0);
             }
-            const done = c.k === 'streak' ? best >= goal : val >= goal;
+            const done = val >= goal;
+            if (done) lost = false;
             if (done) val = Math.max(val, goal);
             // the dots of a streak / days challenge: the last `goal` days, plus the days still to come
             let dots = [];
-            if (c.k !== 'hours') {
-                const lastN = c.k === 'streak' ? Math.min(cur, goal) : 0;
-                if (c.k === 'streak') {
-                    for (let i = 0; i < goal; i++) dots.push(done || i < lastN ? 'on' : i === lastN && todayMin < m ? 'now' : 'off');
-                } else {
-                    for (let i = 0; i < goal; i++) dots.push(i < val ? 'on' : i === val && todayMin < m ? 'now' : 'off');
-                }
-            }
-            const broken = c.k === 'streak' && !done && best > 0 && cur === 0 && days.length > 1;
-            return { done, val, goal, pct: Math.max(0, Math.min(100, Math.round((val / goal) * 100))), m, todayMin, dots, broken, joined: !!mine };
+            if (c.k !== 'hours' && !lost) for (let i = 0; i < goal; i++) dots.push(done || i < val ? 'on' : i === val && todayMin < m ? 'now' : 'off');
+            return { done, val, goal, pct: Math.max(0, Math.min(100, Math.round((val / goal) * 100))), m, todayMin, dots, lost, lostDay, joined: !!mine };
         },
         _chValText(c, p) {
             if (c.k === 'hours') { const h = Math.floor(p.val / 60), mm = p.val % 60; return (h ? h + ' ساعة' : '') + (h && mm ? ' و' : '') + (mm || !h ? mm + ' دقيقة' : '') + ' من ' + c.n + ' ساعة'; }
@@ -212,6 +205,7 @@
             const tag = over ? '<span class="ch-tag gray">خلص</span>' : soon ? `<span class="ch-tag">يبدي ${new Date(Number(c.s)).toLocaleDateString('ar-IQ', { day: 'numeric', month: 'long' })}</span>` : c.e ? `<span class="ch-tag"><i data-lucide="clock"></i>${left(c.e)}</span>` : '';
             let act;
             if (cl) act = `<span class="ch-st ${ST[cl.st] ? ST[cl.st][2] : 'wait'}"><i data-lucide="${ST[cl.st] ? ST[cl.st][1] : 'hourglass'}"></i>${ST[cl.st] ? ST[cl.st][0] : ''}</span>`;
+            else if (p.joined && p.lost && !over) act = `<div class="ch-lost"><i data-lucide="heart-crack"></i>خسرت التحدي: فاتك يوم بدون دراسة</div><button class="ch-btn" onclick="event.stopPropagation(); app.chRestart(${jsArg(c.id)})">ابدأ من جديد</button>`;
             else if (p.joined && p.done && !over) act = `<button class="ch-btn win" onclick="event.stopPropagation(); app.chClaim(${jsArg(c.id)})"><i data-lucide="gift"></i>استلم جائزتك</button>`;
             else if (p.joined) act = `<div class="ch-prog"><div class="ch-bar"><i style="width:${p.pct}%"></i></div><small>تقدمك: ${esc(this._chValText(c, p))}</small></div>`;
             else if (over) act = '';
@@ -240,6 +234,7 @@
             if (!this.isLoggedIn) main = `<button class="ch-cta" onclick="app.chClose(); app.goToAuth('login')"><i data-lucide="log-in"></i>سجّل دخولك حتى تنضم</button>`;
             else if (cl) main = `<div class="ch-claim-st ${ST[cl.st] ? ST[cl.st][2] : 'wait'}"><i data-lucide="${ST[cl.st] ? ST[cl.st][1] : 'hourglass'}"></i><div><b>${ST[cl.st] ? ST[cl.st][0] : ''}</b>${cl.msg ? `<p>${esc(cl.msg)}</p>` : ''}<small>${esc(cl.gov)} · ${esc(cl.dist)} · <span dir="ltr">${esc(cl.phone)}</span></small></div></div>
                 ${cl.st === 'new' ? `<button class="ch-link" onclick="app.chUnclaim(${jsArg(id)})">ألغي الطلب</button>` : ''}`;
+            else if (p.joined && p.lost && !over) main = `<div class="ch-claim-st no"><i data-lucide="heart-crack"></i><div><b>خسرت التحدي</b><p>يوم ${esc(new Date(p.lostDay + 'T12:00:00').toLocaleDateString('ar-IQ', { weekday: 'long', day: 'numeric', month: 'long' }))} ما درست ${esc(minW(p.m))}. بالتحدي هذا لازم تدرس كل يوم بدون ما يفوتك يوم.</p></div></div><button class="ch-cta" onclick="app.chRestart(${jsArg(id)})"><i data-lucide="rotate-ccw"></i>ابدأ من جديد من اليوم</button>`;
             else if (p.joined && p.done) main = `<button class="ch-cta win" onclick="app.chClaim(${jsArg(id)})"><i data-lucide="gift"></i>استلم جائزتك</button>`;
             else if (p.joined && !over) main = `<button class="ch-cta" onclick="app.chClose(); app.goToStudyTimer()"><i data-lucide="play"></i>ابدأ الدراسة هسه</button><button class="ch-link" onclick="app.chLeave(${jsArg(id)})">انسحب من التحدي</button>`;
             else if (!p.joined && !over) main = `<button class="ch-cta" ${out || soon ? 'disabled' : ''} onclick="app.chJoin(${jsArg(id)})">${out ? 'خلصت الجوائز' : soon ? 'يبدي قريباً' : 'انضم للتحدي'}</button>`;
@@ -250,13 +245,12 @@
                 </div>
                 <div class="ch-sh-in" style="--a:${a};--b:${b}">
                     <div class="ch-sh-h"><small class="ch-lbl">الجائزة</small><h2>${esc(c.p)}</h2><p class="ch-goal"><i data-lucide="target"></i>${esc(goalOf(c))}</p></div>
-                    ${p.joined ? `<div class="ch-big">
+                    ${p.joined && !p.lost ? `<div class="ch-big">
                         <div class="ch-ring big${p.done ? ' done' : ''}"><svg viewBox="0 0 140 140"><defs><linearGradient id="chG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${a}"/><stop offset="1" stop-color="${b}"/></linearGradient></defs><circle cx="70" cy="70" r="${R}" class="bg"/><circle cx="70" cy="70" r="${R}" class="fg" stroke="url(#chG)" stroke-dasharray="${L.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><div><b>${p.pct}%</b><small>${p.done ? 'كملت!' : 'تقدمك'}</small></div></div>
                         <div class="ch-big-r">
                             <b>${esc(this._chValText(c, p))}</b>
                             ${c.k !== 'hours' && !p.done ? `<div class="ch-today"><span>اليوم: ${num(p.todayMin)} من ${num(p.m)} دقيقة</span><div class="ch-bar"><i style="width:${todayPct}%"></i></div><small>${p.todayMin >= p.m ? '✅ يوم اليوم انحسب، كمّل باچر' : 'باقي ' + num(p.m - p.todayMin) + ' دقيقة حتى ينحسب اليوم'}</small></div>` : ''}
                             ${c.k === 'hours' && !p.done ? `<small class="ch-hint">باقي ${num(Math.ceil((p.goal - p.val) / 60))} ساعة تقريباً</small>` : ''}
-                            ${p.broken ? `<small class="ch-hint warn"><i data-lucide="heart-crack"></i>انقطعت السلسلة، بس ماكو مشكلة: ابدأ من جديد اليوم!</small>` : ''}
                         </div>
                     </div>
                     ${p.dots.length ? `<div class="ch-days">${p.dots.map((d, i) => `<span class="${d}"><i>${d === 'on' ? '✓' : i + 1}</i><small>${d === 'now' ? 'اليوم' : 'يوم ' + (i + 1)}</small></span>`).join('')}</div>` : ''}` : ''}
@@ -265,7 +259,9 @@
                         ${c.e ? `<li><i data-lucide="clock"></i>${over ? 'خلص التحدي' : 'ينتهي ' + new Date(Number(c.e)).toLocaleDateString('ar-IQ', { weekday: 'long', day: 'numeric', month: 'long' }) + ' (' + left(c.e) + ')'}</li>` : ''}
                         ${Number(c.q) > 0 ? `<li><i data-lucide="gift"></i>${Math.max(0, Number(c.q) - cnt.won) ? 'باقي ' + num(Math.max(0, Number(c.q) - cnt.won)) + ' من ' + num(c.q) + ' جوائز، الأسرع ياخذها' : 'خلصت الجوائز'}</li>` : ''}
                         ${cnt.joined ? `<li><i data-lucide="users"></i>${num(cnt.joined)} طالب مشارك${cnt.won ? '، ' + num(cnt.won) + ' وصلوا للهدف' : ''}</li>` : ''}
-                        <li><i data-lucide="shield-check"></i>تنحسب الدراسة بالتطبيق بس، ونراجع سجلك قبل ما نرسل الجائزة.</li>
+                        ${c.k === 'streak' ? `<li><i data-lucide="alert-triangle"></i>إذا فاتك يوم ما درست بيه ${esc(minW(Math.max(1, Number(c.m) || 30)))}، تخسر التحدي.</li>` : ''}
+                        <li><i data-lucide="timer"></i>كل المؤقتات تنحسب وتنجمع: المؤقت، وضع التركيز، الغابة، حرب المحافظات، شجرتي، الرحلة، يوتيوب دراسة. حتى لو وكفت المؤقت بالنص، الدقايق اللي درستها تنحسب.</li>
+                        <li><i data-lucide="shield-check"></i>نراجع سجل دراستك قبل ما نرسل الجائزة.</li>
                     </ul>
                     ${c.d ? `<div class="ch-desc">${esc(c.d).replace(/\n/g, '<br>')}</div>` : ''}
                     ${c.t && c.t !== c.p ? `<p class="ch-note">${esc(c.t)}</p>` : ''}
@@ -310,6 +306,17 @@
             if (!(await this.ask({ icon: 'log-out', title: 'تنسحب من التحدي؟', text: 'تقدمك يبقى محسوب من دراستك، بس تطلع من المشاركين.', ok: 'انسحب', cancel: 'لا، أكمل' }))) return;
             const { ref, set } = window.firebaseDbHelpers;
             try { await set(ref(window.firebaseDb, 'chalJoin/' + id + '/' + this.authUid), null); this.chClose(); this.showToast('انسحبت من التحدي'); } catch (e) { this.showToast('ما صار، حاول مرة ثانية'); }
+        },
+
+        // lost a days-in-a-row challenge: join again, counted from today
+        async chRestart(id) {
+            if (!(await this.ask({ icon: 'rotate-ccw', title: 'تبدي التحدي من جديد؟', text: 'العداد يرجع صفر ويبدي من اليوم.', ok: 'ابدأ', cancel: 'لا' }))) return;
+            const { ref, set } = window.firebaseDbHelpers;
+            try {
+                await set(ref(window.firebaseDb, 'chalJoin/' + id + '/' + this.authUid), null);
+                const s = this._chState(); if (s.joins[id]) delete s.joins[id][this.authUid];
+                await this.chJoin(id);
+            } catch (e) { this.showToast('ما صار، حاول مرة ثانية'); }
         },
 
         // ---------- the prize ----------
