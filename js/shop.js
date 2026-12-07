@@ -18,9 +18,9 @@
     const IG_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="2.5" width="19" height="19" rx="5.5" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="12" cy="12" r="4.3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="17.4" cy="6.6" r="1.3" fill="currentColor"/></svg>';
     const TG_SVG = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21.9 4.6 18.7 19.7c-.2 1.1-.9 1.3-1.8.8l-4.9-3.6-2.4 2.3c-.3.3-.5.5-1 .5l.4-5L18 6.5c.4-.4-.1-.6-.6-.2L6.2 13.4 1.4 11.9c-1-.3-1.1-1 .2-1.5L20.5 3.1c.9-.3 1.6.2 1.4 1.5Z"/></svg>';
     const contactBtns = (sm) => sm
-        ? `<div class="ini-contact sm"><a class="ini-cbtn ig" href="${IG_URL}" target="_blank" rel="noopener noreferrer">${IG_SVG}<b>انستكرام</b></a><a class="ini-cbtn tg" href="${TG_GROUP}" target="_blank" rel="noopener noreferrer">${TG_SVG}<b>تلكرام</b></a></div>`
+        ? `<div class="ini-contact sm"><a class="ini-cbtn ig" href="${IG_URL}" target="_blank" rel="noopener noreferrer">${IG_SVG}<b>انستكرام</b></a><a class="ini-cbtn tg" ${app.tgAttrs(TG_GROUP)}>${TG_SVG}<b>تلكرام</b></a></div>`
         : `<div class="ini-contact"><a class="ini-cbtn ig" href="${IG_URL}" target="_blank" rel="noopener noreferrer">${IG_SVG}<span><b>تواصل معي انستكرام</b><small dir="ltr">@x.hxw</small></span></a>
-        <a class="ini-cbtn tg" href="${TG_GROUP}" target="_blank" rel="noopener noreferrer">${TG_SVG}<span><b>تواصل تلكرام</b><small>مجموعتنا على التلكرام</small></span></a></div>`;
+        <a class="ini-cbtn tg" ${app.tgAttrs(TG_GROUP)}>${TG_SVG}<span><b>تواصل تلكرام</b><small>مجموعتنا على التلكرام</small></span></a></div>`;
     const fmt = (n) => Math.round(Number(n) || 0).toLocaleString('en-US');
     const PHONE = /^(\+?964|0)?7[0-9]{9}$/;
     const ST = { new: ['جديد', 'clock'], prep: ['يتجهز', 'package'], sent: ['بالطريق', 'truck'], done: ['وصل', 'circle-check'], cancel: ['ملغي', 'circle-x'] };
@@ -780,10 +780,11 @@
             if (!x) return;
             const ch = String(g.ch), linkReady = s.tgCode && Date.now() - s.tgCode.got < 10 * 60000;
             const botHref = linkReady ? 'https://t.me/' + encodeURIComponent(s.tgCode.bot) + '?start=' + encodeURIComponent(s.tgCode.code) : '';
+            // straight into the Telegram app (the t.me website is blocked on some networks), see app.tgHref
             // step 2: open the bot (a real link, so no phone blocks it) when no account is linked, else ask Telegram again from here
             const needBot = step === 'join' || step === 'wait' || (step === 'err' && info && info.relink);
             const step2 = needBot
-                ? (botHref ? `<a class="tg-step go big" id="tgCheck" href="${esc(botHref)}" target="_blank" rel="noopener" onclick="app._iniTgOpened(${jsArg(id)})"><span><b>${step === 'wait' ? 'افتح البوت مرة ثانية' : 'تحقق من اشتراكي'}</b><small>يفتح بوت القناة، اضغط Start</small></span><i data-lucide="shield-check"></i></a>`
+                ? (botHref ? `<a class="tg-step go big" id="tgCheck" ${app.tgAttrs(botHref)} onclick="app._iniTgOpened(${jsArg(id)})"><span><b>${step === 'wait' ? 'افتح البوت مرة ثانية' : 'تحقق من اشتراكي'}</b><small>يفتح بوت القناة، اضغط Start</small></span><i data-lucide="shield-check"></i></a>`
                     : `<button class="tg-step go big busy" id="tgCheck" disabled><span><b>لحظة...</b><small>نجهز رابط البوت</small></span><i data-lucide="loader"></i></button>`)
                 : `<button class="tg-step go" id="tgCheck" onclick="app._iniTgCheck(${jsArg(id)})"><em>2</em><span><b>${step === 'no' ? 'اشتركت، تحقق مرة ثانية' : 'تحقق من اشتراكي'}</b><small>عن طريق بوت القناة</small></span><i data-lucide="shield-check"></i></button>`;
             const body = step === 'check'
@@ -814,7 +815,7 @@
             if (needBot) { this._iniTgListen(id); if (!linkReady) this._iniTgPrep(id); }
             if (step === 'wait') this._iniTgPoll(id); else this._iniTgPollStop();
         },
-        _iniTgJoin() { try { window.open('https://t.me/' + encodeURIComponent(String((this._sh.tg || {}).ch)), '_blank', 'noopener'); } catch (e) { this.showToast('ما انفتح التلكرام'); } },
+        _iniTgJoin() { this.openTg('https://t.me/' + encodeURIComponent(String((this._sh.tg || {}).ch))); },
         // ask the server about the linked Telegram account. quiet: called on coming back to the app while waiting for Start
         async _iniTgRun(id, quiet) {
             const s = this._sh;
