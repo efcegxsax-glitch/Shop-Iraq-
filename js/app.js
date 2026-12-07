@@ -773,6 +773,7 @@
                 this.initErrorReporting();
                 this.initImageFallback();
                 setTimeout(() => this.renderInviteBanner(), 0);
+                this._tgCatch();
                 this._studyClock();
                 setTimeout(() => { if (!(this.siteConfig && this.siteConfig.features && this.siteConfig.features.mascot === false)) this._need('mascot').catch(() => {}); }, 6000);
                 this.initOffline();
@@ -9226,8 +9227,59 @@
                 this.showToast('تم تطبيق الصورة — اضغط "حفظ التعديلات" لتثبيتها');
             },
 
-            openSupportChannel() {
-                window.open('https://t.me/Iraqistudentplatfor', '_blank', 'noopener');
+            openSupportChannel() { this.openTg('https://t.me/Iraqistudentplatfor'); },
+
+            // ===== Telegram links: straight into the Telegram app =====
+            // The t.me website is blocked or cut on some Iraqi networks (the page stays black or says ERR_CONNECTION_ABORTED),
+            // while the Telegram app itself works. So in the Android app a t.me link opens the app with its own tg:// address
+            // (and only if Telegram is not installed, the website); in Chrome on Android an intent:// link does the same with
+            // the website as its fallback. The iPhone and computers keep t.me (they hand it to the Telegram app themselves).
+            _tgParse(u) {
+                const m = String(u || '').match(/^https?:\/\/(?:t\.me|telegram\.me)\/(.+)$/i); if (!m) return '';
+                const [path, q] = m[1].split('?'), p = new URLSearchParams(q || ''), seg = path.split('/').filter(Boolean);
+                const ok = (x) => /^[A-Za-z0-9_]{3,64}$/.test(x || ''), enc = encodeURIComponent;
+                if (!seg.length) return '';
+                if (seg[0] === 'share' && seg[1] === 'url') return 'msg_url?url=' + enc(p.get('url') || '') + (p.get('text') ? '&text=' + enc(p.get('text')) : '');
+                if (seg[0][0] === '+') return /^\+[A-Za-z0-9_-]{6,64}$/.test(seg[0]) ? 'join?invite=' + enc(seg[0].slice(1)) : '';
+                if (seg[0] === 'joinchat') return /^[A-Za-z0-9_-]{6,64}$/.test(seg[1] || '') ? 'join?invite=' + enc(seg[1]) : '';
+                if (!ok(seg[0])) return '';
+                let t = 'resolve?domain=' + enc(seg[0]);
+                if (/^\d{1,12}$/.test(seg[1] || '')) t += '&post=' + seg[1];
+                if (p.get('start') && /^[A-Za-z0-9_-]{1,64}$/.test(p.get('start'))) t += '&start=' + enc(p.get('start'));
+                return t;
+            },
+            _tgWhere() {
+                const native = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
+                return native && /Android/i.test(navigator.userAgent) ? 'app' : /Android/i.test(navigator.userAgent) ? 'android' : 'web';
+            },
+            // the address to put on a link for this phone
+            tgHref(u) {
+                const t = this._tgParse(u), w = this._tgWhere();
+                if (!t || w === 'web') return u;
+                return w === 'app' ? 'tg://' + t : 'intent://' + t + '#Intent;scheme=tg;S.browser_fallback_url=' + encodeURIComponent(u) + ';end';
+            },
+            // the attributes of an <a> that opens Telegram (the app's link catcher adds the website fallback)
+            tgAttrs(u) {
+                const h = this.tgHref(u), web = h === u;
+                return 'href="' + escapeHtml(h) + '" data-tgweb="' + escapeHtml(u) + '"' + (web ? ' target="_blank" rel="noopener noreferrer"' : '');
+            },
+            openTg(u) {
+                const h = this.tgHref(u);
+                if (h === u) { try { window.open(u, '_blank', 'noopener'); } catch (e) { this.showToast('ما انفتح التلكرام'); } return; }
+                this._tgFallback(u);
+                location.href = h;
+            },
+            // in the Android app: Telegram not installed -> nothing opened, the page is still on screen: open the website instead
+            _tgFallback(u) {
+                if (this._tgWhere() !== 'app') return;
+                clearTimeout(this._tgFbT);
+                let left = false; const hide = () => { if (document.visibilityState === 'hidden') left = true; };
+                document.addEventListener('visibilitychange', hide);
+                this._tgFbT = setTimeout(() => { document.removeEventListener('visibilitychange', hide); if (!left && document.visibilityState === 'visible') { try { window.open(u, '_blank', 'noopener'); } catch (e) {} } }, 1800);
+            },
+            _tgCatch() {
+                if (this._tgCaught) return; this._tgCaught = true;
+                document.addEventListener('click', (e) => { const a = e.target && e.target.closest && e.target.closest('a[data-tgweb]'); if (a && /^tg:/.test(a.getAttribute('href') || '')) this._tgFallback(a.dataset.tgweb); }, true);
             },
             openAppearanceSettings() {
                 const titleEl = document.getElementById('walletModalTitle');

@@ -213,7 +213,7 @@
         tgSearchInput() { S.shown = PAGE; paint(); },
         tgExpand(c, i) { const k = c + '/' + i; if (OPEN.has(k)) OPEN.delete(k); else OPEN.add(k); paint(); },
         // the real post (and its files) open in Telegram; the app never stores them
-        tgOpenPost(c, i) { try { window.open('https://t.me/' + encodeURIComponent(c) + '/' + Number(i), '_blank', 'noopener'); } catch (e) { app.showToast('ما انفتح تلكرام'); } },
+        tgOpenPost(c, i) { try { app.openTg('https://t.me/' + encodeURIComponent(c) + '/' + Number(i)); } catch (e) { app.showToast('ما انفتح تلكرام'); } },
         // a video plays right here (streamed from Telegram's servers, nothing is saved on the phone)
         tgPlayVideo(btn, u) {
             if (!/^https:\/\/[^\s"'<>]+$/.test(u || '') || !btn) return;

@@ -119,7 +119,7 @@
         async ivShare(ch) {
             const m = full(), enc = encodeURIComponent, l = link();
             if (ch === 'wa') open('https://wa.me/?text=' + enc(m));
-            else if (ch === 'tg') open('https://t.me/share/url?url=' + enc(l) + '&text=' + enc(m.replace(l, '').trim()));
+            else if (ch === 'tg') app.openTg('https://t.me/share/url?url=' + enc(l) + '&text=' + enc(m.replace(l, '').trim()));
             else if (ch === 'fb') open('https://www.facebook.com/sharer/sharer.php?u=' + enc(l) + '&quote=' + enc(m.replace(l, '').trim()));
             else if (ch === 'x') open('https://twitter.com/intent/tweet?text=' + enc(m.replace(l, '').trim()) + '&url=' + enc(l));
             else if (ch === 'sms') location.href = 'sms:?&body=' + enc(m);
