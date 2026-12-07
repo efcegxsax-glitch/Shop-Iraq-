@@ -773,7 +773,6 @@
                 this.initErrorReporting();
                 this.initImageFallback();
                 setTimeout(() => this.renderInviteBanner(), 0);
-                this._chHomeBoot();
                 setTimeout(() => { if (!(this.siteConfig && this.siteConfig.features && this.siteConfig.features.mascot === false)) this._need('mascot').catch(() => {}); }, 6000);
                 this.initOffline();
                 // a shared room link (?yr=...) opens that room once the student is signed in
@@ -1063,7 +1062,7 @@
                         }
                     } else {
                         document.getElementById('evGate')?.remove();
-                        if (this._ch) { const c = this._ch; try { c.offJ && c.offJ(); c.offA && c.offA(); Object.values(c.claimOff || {}).forEach((f) => f && f()); } catch (e) {} Object.assign(c, { uid: null, joins: {}, act: {}, claims: {}, claimOff: null, offJ: null, offA: null }); try { this.chHome(); } catch (e) {} }
+                        if (this._ch) { const c = this._ch; try { c.offJ && c.offJ(); c.offA && c.offA(); Object.values(c.claimOff || {}).forEach((f) => f && f()); } catch (e) {} Object.assign(c, { uid: null, joins: {}, act: {}, claims: {}, claimOff: null, offJ: null, offA: null }); }
                         document.getElementById('phGate')?.remove();
                         this.authUid = null;
                         this._stateLoadedFor = null;
@@ -1256,7 +1255,7 @@
                 } else {
                     this.showToast('تم إنشاء الحساب، لكن تعذر حفظ بياناتك في قاعدة البيانات — تحقق من صلاحيات (Rules) قاعدة بيانات Firebase');
                 }
-                this.listenForOwnUserRecord(); this.listenForMods(); this._npPull(); if (this._chUserListen) { this._chUserListen(); this.chHome(); }
+                this.listenForOwnUserRecord(); this.listenForMods(); this._npPull();
                 this.checkDailyStreak();
                 this._ttNudgeSoon();
                 this._smPing();
@@ -3146,7 +3145,7 @@
                     }
                     this.updateProfileView();
                     setTimeout(() => this._phCheck(), 1500);
-                    this.listenForOwnUserRecord(); this.listenForMods(); this._npPull(); if (this._chUserListen) { this._chUserListen(); this.chHome(); }
+                    this.listenForOwnUserRecord(); this.listenForMods(); this._npPull();
                     this.initPushNotifications();
                     this.syncNativePush();
                     this.checkDailyStreak();
@@ -5564,16 +5563,6 @@
                 this.switchView('chalView');
                 if (this._withPart('chal', () => typeof this.chOpen === 'function', 'chalView', () => this.goToChallenges())) return;
                 this.chOpen();
-            },
-            // the home page banner and the winners' ticker: the challenges file is loaded a little after the app opens
-            _chHomeBoot() {
-                if (this._chBoot) return;
-                this._chBoot = true;
-                setTimeout(() => {
-                    const f = this.siteConfig && this.siteConfig.features;
-                    if (f && f.chal === false) return;
-                    this._need('chal').then(() => { this._chListen(); this.chHome(); }).catch(() => { this._chBoot = false; });
-                }, 2500);
             },
 
             // ===== صندوق الأفكار: students suggest features and vote (js/ideas.js) =====

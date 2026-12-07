@@ -4,7 +4,7 @@
 // the study timer, focus mode, forest, war, garden ...), and once the goal is reached the student asks for the
 // prize with an address and a phone number; the admin checks the study record, approves, and the win shows on the
 // live winners' ticker for everyone. Data: chal, chalJoin, chalClaim, chalWins (see tools/rules.py).
-// Loaded on demand by app._need('chal'); also draws the challenge banner on the home page.
+// Loaded on demand by app._need('chal') when the page is opened from the sections menu (الأقسام).
 (function () {
     const esc = (s) => escapeHtml(String(s == null ? '' : s));
     const https = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : '');
@@ -88,7 +88,6 @@
             clearTimeout(this._chT);
             this._chT = setTimeout(() => {
                 if (this.currentView === 'chalView') this._chRender();
-                this.chHome();
                 const s = this._ch;
                 if (s && s.open && document.getElementById('chSheet')) this.chShow(s.open, true);
             }, 60);
@@ -408,33 +407,6 @@
             host.innerHTML = Array.from({ length: big ? 70 : 40 }, (_, i) => `<i style="left:${Math.random() * 100}%;background:${cols[i % cols.length]};animation-delay:${(Math.random() * 0.6).toFixed(2)}s;animation-duration:${(1.8 + Math.random() * 1.4).toFixed(2)}s;transform:rotate(${Math.round(Math.random() * 360)}deg)"></i>`).join('');
             document.body.appendChild(host);
             setTimeout(() => host.remove(), 3600);
-        },
-
-        // ---------- the home page banner ----------
-        // the challenges at a glance: the student's nearest goal (or an invitation) and the winners' ticker
-        chHome() {
-            const sec = document.getElementById('chHomeSection');
-            if (!sec) return;
-            const s = this._ch, cfg = this.siteConfig || {};
-            if (!s || !s.loaded || (cfg.features && cfg.features.chal === false)) { sec.classList.add('hidden'); return; }
-            const live = s.list.filter((c) => !this._chOver(c));
-            if (!live.length && !s.wins.length) { sec.classList.add('hidden'); return; }
-            const mine = live.filter((c) => this._chMine(c.id)).map((c) => ({ c, p: this._chProg(c) })).sort((x, y) => (y.p.done - x.p.done) || (y.p.pct - x.p.pct));
-            const top = mine[0], c0 = top ? top.c : live[0];
-            const [a, b] = c0 ? themeOf(c0) : THEME.fire;
-            let main;
-            if (top && top.p.done && !s.claims[top.c.id]) main = `<b>كملت «${esc(top.c.t)}»! 🎉</b><small>اضغط واستلم جائزتك: ${esc(top.c.p)}</small>`;
-            else if (top) main = `<b>${esc(top.c.t)}</b><small>${esc(this._chValText(top.c, top.p))}</small><div class="ch-bar lt"><i style="width:${top.p.pct}%"></i></div>`;
-            else if (c0) main = `<b>${live.length === 1 ? 'تحدي جديد بجائزة!' : live.length + ' تحديات بجوائز!'}</b><small>${esc(c0.t)} · الجائزة: ${esc(c0.p)}</small>`;
-            else main = `<b>التحديات</b><small>شوف منو فاز وانتظر التحدي الجاي</small>`;
-            sec.innerHTML = `<button class="ch-home" style="--a:${a};--b:${b}" onclick="app.goToChallenges()">
-                    <span class="ch-home-ic"><i data-lucide="${top && top.p.done ? 'party-popper' : 'trophy'}"></i></span>
-                    <span class="ch-home-t">${main}</span>
-                    <span class="ch-home-go">${top ? top.p.pct + '%' : '<i data-lucide="chevron-left"></i>'}</span>
-                </button>${this._chTicker(s.wins, true)}`;
-            sec.classList.remove('hidden');
-            lucide.createIcons();
-            this._chTickerGo();
         },
     });
 })();

@@ -7233,16 +7233,4 @@ body:has(.ev-gate) #toastContainer { z-index: 9600 !important; }
 .ch-conf i { position: absolute; top: -20px; width: 9px; height: 14px; border-radius: 2px; animation: chFall linear forwards; }
 @keyframes chFall { to { top: 105%; transform: translateX(40px) rotate(720deg); } }
 
-/* the home page banner */
-.ch-home { position: relative; display: flex; align-items: center; gap: 12px; width: 100%; padding: 14px; border-radius: 20px; text-align: right; color: #fff; overflow: hidden; background: linear-gradient(135deg, var(--a), var(--b)); box-shadow: 0 16px 30px -18px var(--a); }
-.ch-home::before { content: ''; position: absolute; width: 160px; height: 160px; left: -40px; top: -70px; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, .28), transparent 70%); }
-.ch-home-ic { position: relative; width: 48px; height: 48px; flex: none; border-radius: 15px; display: grid; place-items: center; background: rgba(255, 255, 255, .2); animation: chWiggle 3.2s ease-in-out infinite; }
-.ch-home-ic svg { width: 26px; height: 26px; }
-.ch-home-t { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
-.ch-home-t b { font-size: 15px; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ch-home-t small { font-size: 12px; font-weight: 700; opacity: .92; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ch-bar.lt { height: 7px; margin-top: 4px; background: rgba(255, 255, 255, .25); }
-.ch-bar.lt i { background: #fff; }
-.ch-home-go { position: relative; flex: none; min-width: 44px; height: 34px; padding: 0 8px; border-radius: 12px; display: grid; place-items: center; font-weight: 900; font-size: 14px; background: rgba(255, 255, 255, .22); }
-.ch-home-go svg { width: 20px; height: 20px; }
-@media (prefers-reduced-motion: reduce) { .ch-tk-t, .ch-hero-bg i, .ch-hero-ic, .ch-btn.win, .ch-cta.win, .ch-home-ic { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .ch-tk-t, .ch-hero-bg i, .ch-hero-ic, .ch-btn.win, .ch-cta.win { animation: none !important; } }
