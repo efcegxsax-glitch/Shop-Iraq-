@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="0794d25377">
+    <meta name="admin-build" content="07fa0c249f">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -3668,7 +3668,7 @@
                     const rec = { n: String(u.fullName || 'طالب').slice(0, 80), s: String(u.studentNumber || '').slice(0, 12), g: String(u.governorate || '').slice(0, 30) };
                     const cur = pub[uid] || {};
                     if (cur.n !== rec.n || (cur.s || '') !== rec.s || (cur.g || '') !== rec.g) upd['pub/' + uid] = rec;
-                    if (/^[0-9]{3,12}$/.test(rec.s) && !idx[rec.s]) { upd['numIndex/' + rec.s] = uid; idx[rec.s] = uid; }
+                    if (/^[0-9]{1,12}$/.test(rec.s) && !idx[rec.s]) { upd['numIndex/' + rec.s] = uid; idx[rec.s] = uid; }
                 });
                 const keys = Object.keys(upd);
                 for (let i = 0; i < keys.length; i += 400) {
@@ -5494,7 +5494,8 @@
         // phone / governorate that other places keep (pub, leaderboard, numIndex, phoneIndex) are changed in the same write, so nothing is left behind.
         const ST_FIELDS = [
             ['fullName', 'الاسم', 'text'], ['phone', 'الهاتف', 'phone'], ['governorate', 'المحافظة', 'gov'], ['grade', 'الفرع', 'grade'],
-            ['studentNumber', 'رقم الطالب', 'num'], ['points', 'النقاط', 'int', 0, 1000000000], ['balance', 'الرصيد', 'int', 0, 100000], ['gems', 'الماس', 'int', 0, 1000000], ['loginStreak', 'أيام الدخول المتتالية', 'int', 0, 100000],
+            ['studentNumber', 'رقم الطالب (من رقم واحد إلى 12)', 'num'], ['points', 'النقاط', 'int', 0, 1000000000], ['balance', 'الرصيد', 'int', 0, 100000], ['gems', 'الماس', 'int', 0, 1000000], ['loginStreak', 'أيام الدخول المتتالية', 'int', 0, 100000],
+            ['school', 'المدرسة', 'opt'], ['studySessions', 'جلسات المذاكرة', 'int', 0, 10000000], ['forestTrees', 'أشجار الغابة', 'int', 0, 10000000],
         ];
         const ST_LABEL = Object.fromEntries(ST_FIELDS.map((f) => [f[0], f[1]]));
         const stDigits = (s) => String(s == null ? '' : s).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6F0)).trim();
@@ -5585,7 +5586,7 @@
         function modSearch() {
             const q = stDigits(val('md_q')), box = el('md_res'); if (!q) { toast('اكتب رقم الطالب', false); return; }
             const ql = q.toLowerCase();
-            let found = /^[0-9]{3,12}$/.test(q) ? Object.keys(usersData).filter((id) => String((usersData[id] || {}).studentNumber || '') === q) : [];
+            let found = /^[0-9]{1,12}$/.test(q) ? Object.keys(usersData).filter((id) => String((usersData[id] || {}).studentNumber || '') === q) : [];
             if (!found.length) found = Object.keys(usersData).filter((id) => { const u = usersData[id] || {}; return String(u.fullName || '').toLowerCase().includes(ql) || String(u.studentNumber || '').includes(q); }).slice(0, 10);
             box.innerHTML = found.length ? found.map((id) => { const u = usersData[id] || {}, isM = !!modsData[id]; return `<div class="vf-row"><div class="vf-n"><b>${escapeHtml(u.fullName || 'بدون اسم')}</b><small>${escapeHtml([u.studentNumber ? 'رقم: ' + u.studentNumber : '', u.governorate || ''].filter(Boolean).join(' • '))}</small></div>${isM ? '<span style="font-size:12px;font-weight:700;color:#16a34a">مشرف أصلاً</span>' : `<button class="vf-on" type="button" onclick="modAdd(${jsArg(id)})">ارفعه مشرف</button>`}</div>`; }).join('') : '<p class="list-empty">ما لكيت طالب بهذا الرقم أو الاسم</p>';
         }
@@ -5644,7 +5645,7 @@
         function stSearch() {
             const q = stDigits(val('st_q')), box = el('st_res'); if (!q) { toast('اكتب رقم الطالب', false); return; }
             const uids = Object.keys(usersData), ql = q.toLowerCase();
-            let found = /^[0-9]{3,12}$/.test(q) ? uids.filter((id) => String((usersData[id] || {}).studentNumber || '') === q) : [];
+            let found = /^[0-9]{1,12}$/.test(q) ? uids.filter((id) => String((usersData[id] || {}).studentNumber || '') === q) : [];
             if (!found.length) found = uids.filter((id) => { const u = usersData[id] || {}; return String(u.fullName || '').toLowerCase().includes(ql) || String(u.studentNumber || '').includes(q) || stPhoneKey(u.phone) === stPhoneKey(q) && stPhoneKey(q) !== '' || id === q; }).slice(0, 15);
             if (found.length === 1) { box.innerHTML = ''; stOpen(found[0]); return; }
             el('st_card').classList.add('hidden');
@@ -5700,6 +5701,30 @@
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${ST_FIELDS.map(input).join('')}</div>
                 <div class="field" style="margin-top:10px"><label>الإيميل (للقراءة فقط، من نظام الدخول)</label><input value="${escapeHtml(u.email || '')}" readonly dir="ltr" style="opacity:.7"></div>
                 <div class="flex gap-2" style="flex-wrap:wrap;margin-top:6px"><button class="btn" type="button" id="st_save">حفظ التعديلات</button><button class="btn-sm" type="button" id="st_reset">رجّع القيم</button><button class="btn-sm" type="button" id="st_diag">فحص إشعارات هذا الطالب</button></div>
+                <div class="card-head" style="margin-top:16px"><div><h3 style="font-size:15px">تحكم سريع</h3></div></div>
+                <div class="flex gap-2" style="flex-wrap:wrap">
+                    <button class="btn-sm" type="button" onclick="setVerified('${uid}', ${ver ? 'false' : 'true'}).then(() => setTimeout(stRender, 500))">${ver ? 'شيل التوثيق' : 'وثّق الحساب ✔'}</button>
+                    ${banned ? `<button class="btn-sm" type="button" onclick="unbanUser('${uid}').then(() => setTimeout(stRender, 500))">ارفع الحظر</button>` : `<button class="btn-sm" type="button" style="color:#DC2626" onclick="stBan('${uid}')">احظر الحساب</button>`}
+                    <button class="btn-sm" type="button" onclick="freeDevices('${uid}')">فك ربط أجهزته</button>
+                    <button class="btn-sm" type="button" onclick="stPush('${uid}')">دز إشعار للطالب</button>
+                    <button class="btn-sm" type="button" onclick="stResetPass('${uid}')">دز رابط تغيير كلمة السر</button>
+                    ${stImg(u.avatar) ? `<button class="btn-sm" type="button" onclick="stNoPhoto('${uid}')">احذف صورته</button>` : ''}
+                </div>
+                <div class="flex gap-2" style="flex-wrap:wrap;align-items:center;margin-top:8px">
+                    <span style="font-size:13px;font-weight:700">Premium: ${(() => { const pm = (typeof premData !== 'undefined' && premData[uid]) || null; return pm && (typeof pm.until !== 'number' || pm.until > Date.now()) ? (pm.until ? 'لحد ' + new Date(pm.until).toLocaleDateString('ar-IQ') : 'دائم') : 'ما عنده'; })()}</span>
+                    <input id="st_pmdays" inputmode="numeric" dir="ltr" placeholder="أيام (فارغ = دائم)" style="max-width:150px">
+                    <button class="btn-sm" type="button" onclick="stPrem('${uid}', true)">امنح Premium</button>
+                    <button class="btn-sm" type="button" onclick="stPrem('${uid}', false)">ألغي Premium</button>
+                </div>
+                <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">تعديل أي حقل بالحساب (حرية كاملة)</summary>
+                    <p style="font-size:12.5px;opacity:.75;margin:8px 0">اكتب اسم الحقل (مثل fullName أو أي حقل من "كل تفاصيل الحساب" تحت) وقيمته. القيمة الفارغة مع "احذف" تشيل الحقل.</p>
+                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
+                        <input id="st_fk" dir="ltr" placeholder="اسم الحقل" autocomplete="off">
+                        <input id="st_fv" placeholder="القيمة" autocomplete="off">
+                        <select id="st_ft"><option value="s">نص</option><option value="n">رقم</option><option value="b">صح/خطأ (true/false)</option><option value="d">احذف الحقل</option></select>
+                        <button class="btn-sm" type="button" onclick="stRaw('${uid}')">احفظ الحقل</button>
+                    </div>
+                </details>
                 <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">كل تفاصيل الحساب (للقراءة)</summary><pre dir="ltr" style="white-space:pre-wrap;word-break:break-all;font-size:11.5px;opacity:.85;margin-top:8px">${escapeHtml(tech)}</pre></details>`;
             el('st_save').addEventListener('click', stSave);
             el('st_reset').addEventListener('click', stRender);
@@ -5712,10 +5737,12 @@
             for (const [f, lab, type, lo, hi] of ST_FIELDS) {
                 const inp = el('stf_' + f); if (!inp) continue;
                 let v = inp.value.trim(), old = u[f] == null ? '' : u[f];
+                if (type === 'int' && v === '' && (u[f] == null || u[f] === '')) continue;   // a number the account never had: left alone
                 if (type === 'int') { v = stDigits(v); if (!/^[0-9]{1,12}$/.test(v) || Number(v) < lo || Number(v) > hi) return bad(lab + ': رقم صحيح من ' + lo + ' إلى ' + hi); v = Number(v); old = Number(old) || 0; }
-                else if (type === 'num') { v = stDigits(v); if (!/^[0-9]{3,12}$/.test(v)) return bad('رقم الطالب: أرقام فقط، من 3 إلى 12 رقم'); old = String(old); }
+                else if (type === 'num') { v = stDigits(v); if (!/^[0-9]{1,12}$/.test(v)) return bad('رقم الطالب: أرقام فقط، من رقم واحد إلى 12 رقم'); old = String(old); }
                 else if (type === 'phone') { v = stDigits(v); if (v && !stPhoneKey(v)) return bad('الهاتف: من 7 إلى 20 رقم'); old = String(old); }
                 else if (type === 'text') { if (v.length < 2 || v.length > 80) return bad('الاسم: من حرفين إلى 80 حرف'); old = String(old); }
+                else if (type === 'opt') { if (v.length > 120) return bad(lab + ': أقصى شي 120 حرف'); old = String(old); }
                 else if (type === 'grade') { if (v !== 'scientific' && v !== 'literary') return bad('الفرع غير صحيح'); old = old || 'scientific'; }
                 else old = String(old);
                 if (v !== old) ch[f] = [old, v];
@@ -5743,7 +5770,7 @@
                 if (ch.studentNumber) {
                     if (pub) up['pub/' + uid + '/s'] = numNew;
                     up['numIndex/' + numNew] = uid;
-                    const o = String(ch.studentNumber[0] || ''); if (/^[0-9]{3,12}$/.test(o) && o !== numNew && (await get(ref(db, 'numIndex/' + o))).val() === uid) up['numIndex/' + o] = null;
+                    const o = String(ch.studentNumber[0] || ''); if (/^[0-9]{1,12}$/.test(o) && o !== numNew && (await get(ref(db, 'numIndex/' + o))).val() === uid) up['numIndex/' + o] = null;
                 }
                 if (ch.phone) {
                     if (oldPk && oldPk !== newPk && ((await get(ref(db, 'phoneIndex/' + oldPk))).val() || {}).u === uid) up['phoneIndex/' + oldPk] = null;
@@ -5757,6 +5784,58 @@
             } catch (e) { toast('ما انحفظ: ' + (e.message || e), false); }
             btn.disabled = false;
         }
+
+        // ---------- the student's profile: quick actions and any field ----------
+        const stLog = (uid, k, extra) => ({ ['auditLog/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)]: { at: Date.now(), by: { t: 'panel', e: String((auth.currentUser && auth.currentUser.email) || '').slice(0, 60) }, k, uid, num: String((usersData[uid] || {}).studentNumber || ''), name: String((usersData[uid] || {}).fullName || '').slice(0, 80), ...(extra || {}) } });
+        window.stBan = async (uid) => {
+            const r = await ask({ icon: 'ban', tone: 'warn', title: 'تحظر ' + ((usersData[uid] || {}).fullName || 'الطالب') + '؟', text: 'يطلع من المنصة فوراً، ويتحظر جهازه هم.', input: 'سبب الحظر (اختياري)', ok: 'احظر' });
+            if (r == null) return;
+            const upd = { ['bannedUsers/' + uid]: { reason: String(r).slice(0, 200), name: String((usersData[uid] || {}).fullName || 'طالب').slice(0, 80), at: serverTimestamp() } };
+            devsOf(uid).forEach((d) => { if (/^[a-z0-9]{16,40}$/.test(d)) upd['bannedDevices/' + d] = { uid, reason: String(r).slice(0, 200), at: serverTimestamp() }; });
+            try { await update(ref(db), upd); toast('انحظر'); setTimeout(stRender, 500); } catch (e) { toast('فشل الحظر', false); }
+        };
+        window.stPush = async (uid) => {
+            const t = await ask({ icon: 'bell', title: 'إشعار لهذا الطالب بس', input: 'نص الإشعار', ok: 'دز' });
+            if (!t) return;
+            const pr = await pushPhones('رسالة من الإدارة', String(t).slice(0, 300), [], '', { uids: [uid] });
+            toast(pr.ok && pr.id ? 'وصل الإشعار لهاتفه' : 'ما وصل: ' + (pr.why || 'الطالب ما مفعّل الإشعارات'), !!(pr.ok && pr.id));
+        };
+        window.stResetPass = async (uid) => {
+            const e = String((usersData[uid] || {}).email || '');
+            if (!e) { toast('ما عنده إيميل', false); return; }
+            if (!(await ask({ icon: 'key-round', title: 'دز رابط تغيير كلمة السر؟', text: 'يوصل على ' + e + '. حساب Google ما يحتاجه.', ok: 'دز' }))) return;
+            try { const m = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js'); await m.sendPasswordResetEmail(auth, e); toast('انرسل الرابط على إيميله'); } catch (x) { toast('ما انرسل: ' + ((x && x.code) || x), false); }
+        };
+        window.stNoPhoto = async (uid) => {
+            if (!(await ask({ icon: 'image-off', title: 'تحذف صورته؟', ok: 'احذف' }))) return;
+            const upd = { ['users/' + uid + '/avatar']: null, ...stLog(uid, 'userEdit', { ch: { avatar: ['صورة', ''] } }) };
+            try { if ((await get(ref(db, 'pub/' + uid + '/p'))).exists()) upd['pub/' + uid + '/p'] = null; } catch (e) {}
+            try { if ((await get(ref(db, 'leaderboard/' + uid + '/avatar'))).exists()) upd['leaderboard/' + uid + '/avatar'] = null; } catch (e) {}
+            try { await update(ref(db), upd); toast('انحذفت الصورة'); setTimeout(stRender, 500); } catch (e) { toast('فشل', false); }
+        };
+        window.stPrem = async (uid, on) => {
+            if (!on) { try { await set(ref(db, 'premium/' + uid), null); toast('انلغى Premium'); setTimeout(stRender, 500); } catch (e) { toast('فشل', false); } return; }
+            const dv = String((el('st_pmdays') || {}).value || '').trim(), days = dv === '' ? 0 : Math.round(Number(digitsOnly(dv)));
+            if (dv !== '' && !(days >= 1 && days <= 3650)) { toast('الأيام من 1 إلى 3650', false); return; }
+            const rec = { at: Date.now(), name: String((usersData[uid] || {}).fullName || 'طالب').slice(0, 80), by: 'panel' };
+            if (days) rec.until = Date.now() + days * 86400000;
+            try { await set(ref(db, 'premium/' + uid), rec); toast('انمنح Premium ' + (days ? 'لـ ' + days + ' يوم' : 'دائم')); setTimeout(stRender, 500); } catch (e) { toast('فشل', false); }
+        };
+        // any field of users/{uid}, for whatever the form above does not show
+        window.stRaw = async (uid) => {
+            const k = String((el('st_fk') || {}).value || '').trim(), raw = String((el('st_fv') || {}).value || ''), t = (el('st_ft') || {}).value;
+            if (!/^[A-Za-z0-9_]{1,60}$/.test(k)) { toast('اسم الحقل: حروف إنكليزية وأرقام و _ بس', false); return; }
+            let v;
+            if (t === 'd') v = null;
+            else if (t === 'n') { const x = stDigits(raw).replace(/,/g, ''); v = x === '' ? NaN : Number(x); if (!isFinite(v)) { toast('القيمة لازم رقم', false); return; } }
+            else if (t === 'b') { if (!/^(true|false|صح|خطأ)$/i.test(raw.trim())) { toast('اكتب true أو false', false); return; } v = /^(true|صح)$/i.test(raw.trim()); }
+            else v = raw.slice(0, 2000);
+            const u = usersData[uid] || {}, old = u[k] === undefined ? '(ماكو)' : String(typeof u[k] === 'object' ? JSON.stringify(u[k]).slice(0, 60) : u[k]);
+            if (k === 'studentNumber' || k === 'phone') { toast('رقم الطالب والهاتف عدّلهم من الخانات فوك (حتى يتحدث البحث والدخول بالرقم)', false); return; }
+            if (!(await ask({ icon: 'pencil', tone: 'warn', title: 'تحفظ الحقل؟', text: k + ': ' + old + '  ←  ' + (v === null ? '(يتحذف)' : String(v)), ok: 'احفظ' }))) return;
+            try { await update(ref(db), { ['users/' + uid + '/' + k]: v, ...stLog(uid, 'userEdit', { ch: { [k]: [old, v === null ? '' : String(v)] } }) }); toast('انحفظ'); setTimeout(stRender, 400); }
+            catch (e) { toast('ما انحفظ (القيمة مرفوضة من قواعد الحماية؟)', false); }
+        };
 
         // ---------- Forest companions ----------
         let botsCfg = null;

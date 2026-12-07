@@ -150,7 +150,7 @@
                 if (g < p) { app.showToast('ماسك ما يكفي (' + AR(g) + ' من ' + AR(p) + ')'); busy = false; paint(); this.gmTopup(); return; }
                 const old = String((app.currentUser && app.currentUser.studentNumber) || ''), id = newId(), t = Date.now();
                 const up = { ['users/' + uid + '/gems']: g - p, ['users/' + uid + '/studentNumber']: n, ['pub/' + uid + '/s']: n, ['numIndex/' + n]: uid, ['gemLog/' + uid + '/' + id]: { k: 'id', g: p, at: t, x: n } };
-                if (old && old !== n && /^[0-9]{3,12}$/.test(old)) up['numIndex/' + old] = null;
+                if (old && old !== n && /^[0-9]{1,12}$/.test(old)) up['numIndex/' + old] = null;
                 await H().update(H().ref(window.firebaseDb), up);
                 app.currentUser.gems = g - p; app.currentUser.studentNumber = n; app.saveUserData && app.saveUserData();
                 try { const wn = document.getElementById('walletCardNumber'); if (wn) wn.textContent = '#' + n; } catch (e) { /* the card redraws later */ }

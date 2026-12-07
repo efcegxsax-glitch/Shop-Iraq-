@@ -1736,7 +1736,7 @@
                         // added after the first release audit: everything else the account owns (see tools/rules.py; prizeClaims, bannedUsers and ventBan stay: they are the admin's records)
                         'hall/', 'chatNow/', 'npref/', 'sentFriendRequests/', 'duelMatch/', 'rmMe/', 'ventLast/', 'ventLastR/', 'chanReq/', 'chanReqLast/', 'noteBackup/']
                         .map((p) => p + uid);
-                    if (/^[0-9]{3,12}$/.test(String(u.studentNumber || ''))) paths.push('numIndex/' + u.studentNumber);
+                    if (/^[0-9]{1,12}$/.test(String(u.studentNumber || ''))) paths.push('numIndex/' + u.studentNumber);
                     if (pk) paths.push('phoneIndex/' + pk);
                     try { await this._need('flightmath'); await this._need('flights'); await this._flPurge(uid, db); } catch (e) {}
                     await Promise.all(paths.map(del));
@@ -12951,7 +12951,7 @@
                 this._pubLast = uid + key;
                 update(ref(window.firebaseDb, 'pub/' + uid), rec).catch(() => {});
                 this._avatarPush(uid, u);
-                if (/^[0-9]{3,12}$/.test(rec.s)) {
+                if (/^[0-9]{1,12}$/.test(rec.s)) {
                     get(ref(window.firebaseDb, 'numIndex/' + rec.s)).then((sn) => { if (!sn.exists()) return set(ref(window.firebaseDb, 'numIndex/' + rec.s), uid); }).catch(() => {});
                 }
             },
@@ -12992,7 +12992,7 @@
                 const { ref, get } = window.firebaseDbHelpers;
                 try {
                     const num = String(number || '').trim();
-                    if (!/^[0-9]{3,12}$/.test(num)) return null;
+                    if (!/^[0-9]{1,12}$/.test(num)) return null;
                     const snap = await get(ref(window.firebaseDb, 'numIndex/' + num));
                     const uid = snap.val();
                     if (typeof uid !== 'string') return null;

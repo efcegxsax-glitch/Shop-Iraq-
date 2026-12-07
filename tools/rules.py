@@ -451,7 +451,7 @@ rules = {
                                           ands("$n.length == 5", "!root.child('users/' + auth.uid + '/studentNumber').exists()"),
                                           ands("$n.length >= 3 && $n.length <= 8", "newData.parent().parent().child('users/' + auth.uid + '/studentNumber').val() == $n",
                                                G_PAID + " >= " + IDP)))),
-            ".validate": "!newData.exists() || ($n.matches(/^[0-9]{3,12}$/) && newData.isString())",
+            ".validate": "!newData.exists() || ($n.matches(/^[0-9]{1,12}$/) && newData.isString())",
         },
     },
     "leaderboard": {
