@@ -1157,8 +1157,9 @@ rules = {
                                                             "(!newData.child('st').exists() || (newData.child('st').isString() && newData.child('st').val().matches(/^(s|r|z)$/)))",
                                                             "(!newData.child('at').exists() || newData.child('at').isNumber())",
                                                             "(!newData.child('m').exists() || (newData.child('m').isNumber() && newData.child('m').val() >= 0 && newData.child('m').val() <= 100000))",
-                                                            "(!newData.child('j').exists() || newData.child('j').isNumber())") + ")",
-                "$other": {".validate": "$other == 'n' || $other == 'c' || $other == 's' || $other == 'st' || $other == 'at' || $other == 'm' || $other == 'j'"},
+                                                            "(!newData.child('j').exists() || newData.child('j').isNumber())",
+                                                            "(!newData.child('y').exists() || newData.child('y').val() === true)") + ")",
+                "$other": {".validate": "$other == 'n' || $other == 'c' || $other == 's' || $other == 'st' || $other == 'at' || $other == 'm' || $other == 'j' || $other == 'y'"},
             }},
             "kicked": {"$uid": {".write": RM_HOST}},
             "ev": {"$id": {
