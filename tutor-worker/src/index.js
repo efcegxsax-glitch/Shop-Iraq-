@@ -871,14 +871,16 @@ function tgBackPage(v, ua, env) {
         // no browser named: Android hands the link to the web app the student added to the home screen (it owns the site's
         // address), or else to the browser, out of Telegram
         : android ? 'intent://' + u.host + u.pathname + u.search + '#Intent;scheme=https;S.browser_fallback_url=' + encodeURIComponent(back) + ';end'
+        // iPhone: x-safari-https:// takes the student out of Telegram straight to Safari, where the app's page waits
+        : ios ? 'x-safari-' + back
         : back;
     const css = 'body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0f766e;font-family:system-ui,-apple-system,Segoe UI,Tahoma,sans-serif;color:#fff}'
         + '.c{width:100%;max-width:420px;padding:28px 22px;text-align:center}.ok{width:84px;height:84px;margin:0 auto 14px;border-radius:50%;background:#fff;color:#0f766e;display:grid;place-items:center;font-size:46px;font-weight:900}'
         + 'h1{font-size:24px;margin:0 0 8px}p{font-size:16px;line-height:1.9;margin:0 0 22px;opacity:.95}a.b{display:block;padding:18px;border-radius:18px;background:#fff;color:#0f766e;font-size:19px;font-weight:900;text-decoration:none;box-shadow:0 12px 30px rgba(0,0,0,.25)}'
         + 'ol{text-align:right;font-size:16px;line-height:2;margin:0 0 8px;padding-inline-start:22px;background:rgba(255,255,255,.12);border-radius:16px;padding:14px 34px 14px 16px}small{display:block;margin-top:16px;opacity:.8;font-size:13px}';
-    const body = ios
-        ? '<div class="c"><div class="ok">✓</div><h1>تم التحقق!</h1><p>بقت خطوة وحدة:</p><ol><li>سكّر هاي الصفحة (✕ أو «تم» فوك).</li><li>اطلع من تلكرام.</li><li>افتح تطبيق <b>أكـادمي السادس</b>، طلبك ينفتح وحده وتكمّله.</li></ol></div>'
-        : '<div class="c"><div class="ok">✓</div><h1>تم التحقق!</h1><p>اضغط الزر وارجع للتطبيق، طلبك ينفتح وحده وتكمّله.</p><a class="b" href="' + q(to) + '">↩️ ارجع للتطبيق وكمّل</a><small>إذا ما رجعت: سكّر تلكرام وافتح التطبيق بنفسك.</small></div>';
+    const body = '<div class="c"><div class="ok">✓</div><h1>تم التحقق!</h1><p>اضغط الزر وارجع للتطبيق، طلبك ينفتح وحده وتكمّله.</p><a class="b" href="' + q(to) + '">↩️ ارجع للتطبيق وكمّل</a><small>إذا ما رجعت: سكّر تلكرام وافتح التطبيق بنفسك.</small></div>'
+        // the iPhone goes on its own (no tap needed); the button stays for when the jump is refused
+        + (ios ? '<script>setTimeout(function(){location.href=' + JSON.stringify(to).replace(/</g, '\\u003c') + '},250)</script>' : '');
     return new Response('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أكـادمي السادس</title><style>' + css + '</style>' + body + '</html>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
