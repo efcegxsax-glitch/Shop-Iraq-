@@ -12,12 +12,14 @@
     <script>if (window.top === window.self) { var s = document.getElementById('antiFrame'); if (s) s.remove(); } else { try { window.top.location = window.self.location; } catch (e) {} }</script>
     <title>أكـادمي السادس</title>
     <script>
-        window.APP_VER = 'c347a1be7c';
+        window.APP_VER = '1bfae55335';
         // Errors are caught from the very first moment and reported once the app runs (app._reportError).
         window.__errq = [];
         (function () {
             function push(e) { if (window.__errReport) window.__errReport(e); else if (window.__errq.length < 20) window.__errq.push(e); }
             window.addEventListener('error', function (ev) { if (ev.message) push({ msg: ev.message, src: ev.filename, line: ev.lineno, col: ev.colno, stack: ev.error && ev.error.stack }); });
+            // A tap on a button before app.js has loaded (slow net) would throw "app is not defined": swallow it quietly.
+            window.addEventListener('click', function (ev) { if (window.app) return; var t = ev.target && ev.target.closest && ev.target.closest('[onclick*="app."]'); if (t) { ev.stopPropagation(); ev.preventDefault(); } }, true);
             window.addEventListener('unhandledrejection', function (ev) { var r = ev.reason; push({ msg: 'Promise: ' + ((r && r.message) || String(r)), stack: r && r.stack }); });
         })();
     </script>
@@ -2056,7 +2058,7 @@
     </nav>
 
     <script src="js/pickers.js?v=6fcde53c1a"></script>
-    <script src="js/app.js?v=caca576bc5"></script>
+    <script src="js/app.js?v=ab89951c00"></script>
     <script src="js/m3.js?v=5398b8c132"></script>
     <div id="maintenanceOverlay" class="hidden" role="alertdialog" aria-labelledby="mtTitle" aria-describedby="mtMsg">
         <canvas id="mtFx" aria-hidden="true"></canvas>

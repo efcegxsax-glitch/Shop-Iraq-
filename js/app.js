@@ -591,8 +591,8 @@
                 try {
                     if (!e || !e.msg || this._errSent >= 12) return;
                     const msg = String(e.msg).slice(0, 300);
-                    // noise that says nothing about the app: other sites' scripts and dropped connections
-                    if (/^Script error\.?$|ResizeObserver loop|Load failed|NetworkError|Failed to fetch|AbortError|The operation was aborted/i.test(msg)) return;
+                    // noise that says nothing about the app: other sites' scripts, the bridges in-app browsers (TikTok, Snapchat...) inject, and dropped connections
+                    if (/^Script error\.?$|ResizeObserver loop|WebViewJavascriptBridge|__gCrWeb|webkit\.messageHandlers|Load failed|NetworkError|Failed to fetch|AbortError|The operation was aborted/i.test(msg)) return;
                     if (!window.firebaseDb || !window.firebaseDbHelpers) {
                         (this._errWait = this._errWait || []).push(e);
                         if (!this._errWaitT) this._errWaitT = setTimeout(() => { const q = this._errWait || []; this._errWait = []; this._errWaitT = null; if (window.firebaseDb) q.forEach((x) => this._reportError(x)); }, 8000);
