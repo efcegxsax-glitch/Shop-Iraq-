@@ -934,7 +934,7 @@ export default {
             }
             const db = makeDb(env);
             if (!db.ok) return json(503, { error: 'no_db' }, headers);
-            try { const r = await phoneInfo(db, makeAuth(env), early.pk, Date.now()); return json(200, { e: r.e || null, ...(r.free ? { free: true } : {}) }, headers); }
+            try { const r = await phoneInfo(db, makeAuth(env), early.pk, Date.now()); return json(200, { e: r.e || null, ...(r.free ? { free: true } : {}), ...(r.ck === 0 ? { ck: 0 } : {}) }, headers); }
             catch { return json(503, { error: 'db' }, headers); }
         }
         const who = {};
