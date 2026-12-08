@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="880f79db68">
+    <meta name="admin-build" content="4a5e5df923">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -6255,6 +6255,13 @@
         let iniStats = {}, iniExtra = {};
         function syncIniStats() {
             const upd = {};
+            // the queue: a request that left it (on its way, delivered, refused, cancelled) carries s on its public mark
+            Object.keys(iniReqs).forEach((id) => Object.keys(iniReqs[id] || {}).forEach((u) => {
+                const r = iniReqs[id][u], j = (iniJoinsA[id] || {})[u];
+                if (!r || !j) return;
+                const out = /^(sent|done|rejected|cancel)$/.test(r.st || '');
+                if (!!j.s !== out) upd['shopInitJoin/' + id + '/' + u + '/s'] = out ? true : null;
+            }));
             inits.forEach((x) => {
                 const rs = Object.values(iniReqs[x.id] || {}).filter((r) => r && r.st !== 'cancel');
                 const want = { n: rs.length, done: rs.filter((r) => r.st === 'done').length, prog: rs.filter((r) => /^(processing|approved|sent)$/.test(r.st)).length };
@@ -6265,6 +6272,7 @@
             Object.keys(iniExtra).forEach((k) => { if (!inits.some((x) => x.id === k)) upd['shop/initExtra/' + k] = null; });
             if (Object.keys(upd).length) update(ref(db), upd).catch(() => {});
         }
+        let iniJoinsA = {};
         let inits = [], iniReqs = {}, iniEdit = null, iniImg = null, iniOpen = '', tgMembers = {}, tgCfg = {};
         const dayEnd = (v) => { const m = String(v || '').match(/^(\d{4})-(\d{2})-(\d{2})$/); return m ? new Date(+m[1], +m[2] - 1, +m[3], 23, 59, 59).getTime() : 0; };
         const iniYmd = (t) => ymd(new Date(Number(t)));
@@ -6275,6 +6283,7 @@
                 renderInits();
             });
             onValue(ref(db, 'shopInitReq'), (snap) => { iniReqs = snap.val() || {}; renderInits(); syncIniStats(); });
+            onValue(ref(db, 'shopInitJoin'), (snap) => { iniJoinsA = snap.val() || {}; syncIniStats(); }, () => {});
             onValue(ref(db, 'shop/initStats'), (snap) => { iniStats = snap.val() || {}; syncIniStats(); }, () => {});
             onValue(ref(db, 'shop/initExtra'), (snap) => { iniExtra = snap.val() || {}; renderInits(); }, () => {});
             onValue(ref(db, 'tgMember'), (snap) => { tgMembers = snap.val() || {}; renderInits(); }, () => {});

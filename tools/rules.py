@@ -909,8 +909,11 @@ rules = {
                 ands("!newData.exists()", "!newData.parent().parent().parent().child('shopInitReq/' + $id + '/' + $uid).exists()"),
                 ands("!data.exists()", "newData.parent().parent().parent().child('shopInitReq/' + $id + '/' + $uid).exists()",
                      "!root.child('shopInitReq/' + $id + '/' + $uid).exists()")))),
-            ".validate": ands("newData.hasChildren(['at'])", "newData.child('at').val() == now"),
+            # at: the time of asking (kept when the panel adds s); s: the panel took the request out of the queue (on its way,
+            # delivered, refused), so every student can count the requests still ahead of theirs (the queue number)
+            ".validate": ands("newData.hasChildren(['at'])", ors("newData.child('at').val() == now", "data.exists() && newData.child('at').val() == data.child('at').val()")),
             "at": {".validate": True},
+            "s": {".validate": "newData.val() == true"},
             # the governorate, for the live list ("a student from Basra asked...", no name)
             "g": {".validate": "newData.isString() && newData.val().matches(" + GOV_RE + ")"},
             "$other": {".validate": False},
