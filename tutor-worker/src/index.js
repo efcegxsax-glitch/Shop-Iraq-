@@ -28,10 +28,10 @@ import { PLAN_SYSTEM, PLAN_JSON_SCHEMA, cleanDays, planPrompt, cleanPlan } from 
 import { parseFeed, parseChannelPage, parseSearch, plan as ytPlan, ytHeaders, isChannelId , initialData, parseUploads, uploadsUrl } from './yt.js';
 import { motivDue } from './motiv.js';
 import { isTgName, tgNameOf, parseTgInfo, parseTgPosts, tgOldest, tgPushText } from './tg.js';
-import { makeDb } from './fbadmin.js';
+import { makeDb, makeAuth } from './fbadmin.js';
 import { modPush } from './modpush.js';
 import { routeCron, cronPeriod } from './cron.js';
-import { phoneEmail } from './phone.js';
+import { phoneInfo, phoneClaim } from './phone.js';
 import { featOn, GRADE_SYSTEM, gradePrompt, cleanGrade, SUMMARY_SYSTEM, cleanSummary, ytIdOf, ytTranscript } from './premium.js';
 import { newsRun, newsLoop, newsAct } from './newsrun.js';
 
@@ -129,7 +129,7 @@ async function verifyStudent(req, env, out) {
     jwks = jwks || createRemoteJWKSet(new URL(env.JWKS_URL || 'https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com'));
     try {
         const { payload } = await jwtVerify(m[1], jwks, { issuer: 'https://securetoken.google.com/' + env.FIREBASE_PROJECT_ID, audience: env.FIREBASE_PROJECT_ID });
-        if (out) out.email = typeof payload.email === 'string' ? payload.email.toLowerCase() : '';
+        if (out) { out.email = typeof payload.email === 'string' ? payload.email.toLowerCase() : ''; out.ev = payload.email_verified === true; }
         return payload.sub || null;
     } catch {
         return null;
@@ -932,7 +932,7 @@ export default {
             }
             const db = makeDb(env);
             if (!db.ok) return json(503, { error: 'no_db' }, headers);
-            try { return json(200, { e: (await phoneEmail(db, early.pk)) || null }, headers); }
+            try { const r = await phoneInfo(db, makeAuth(env), early.pk, Date.now()); return json(200, { e: r.e || null, ...(r.free ? { free: true } : {}) }, headers); }
             catch { return json(503, { error: 'db' }, headers); }
         }
         const who = {};
@@ -940,6 +940,14 @@ export default {
         if (!uid) return json(401, { error: 'signin' }, headers);
         let body;
         try { body = await req.json(); } catch { return json(400, { error: 'bad_json' }, headers); }
+        // take back one's own phone number from an account that never confirmed its email (see src/phone.js)
+        if (body.mode === 'phonefree') {
+            if (!who.ev || !who.email) return json(403, { error: 'verify_email' }, headers);
+            const db = makeDb(env);
+            if (!db.ok) return json(503, { error: 'no_db' }, headers);
+            try { return json(200, await phoneClaim(db, makeAuth(env), uid, who.email, String(body.pk || ''), Date.now()), headers); }
+            catch { return json(503, { error: 'db' }, headers); }
+        }
         // the channel check for the free giveaways (see src/tgjoin.js)
         if (body.mode === 'tglink' || body.mode === 'tgcheck' || body.mode === 'tgsetup' || body.mode === 'tgadmincheck') {
             const channel = TJ.chanOf(env.TG_CHANNEL);

@@ -1295,8 +1295,8 @@
                 if (!p) return false;
                 for (const k of [p, '964' + p.slice(1), p.slice(1)]) {
                     try {
-                        const e = await this._phoneToEmail(k);
-                        if (e && !(mine && String(e).toLowerCase() === String(mine).toLowerCase())) return true;
+                        const { e, free } = await this._phoneLook(k);
+                        if (e && !free && !(mine && String(e).toLowerCase() === String(mine).toLowerCase())) return true;
                     } catch (e) { return false; }   // can't check now (busy): the database still refuses a number another account holds
                 }
                 return false;
@@ -1324,7 +1324,7 @@
             _evCheck(user) {
                 user = user || (window.firebaseAuth && window.firebaseAuth.currentUser);
                 if (this._evNeeded(user)) this._evGate(user);
-                else document.getElementById('evGate')?.remove();
+                else { document.getElementById('evGate')?.remove(); if (user) setTimeout(() => this._phoneClaim(user), 5000); }
             },
             // the screen that stays until the email is confirmed
             _evGate(user) {
@@ -1362,6 +1362,7 @@
                     try { await u.getIdToken(true); } catch (e) {}
                     document.getElementById('evGate')?.remove();
                     this.showToast('تم تأكيد بريدك، أهلاً بيك');
+                    this._phoneClaim(u);
                 } else if (!quiet) this.showToast('بعد ما تأكد. اضغط الرابط اللي بالبريد أول');
             },
             async evAgain() {
@@ -3077,19 +3078,43 @@
             // phone number -> the account's email, for signing in with a phone. It goes through the Worker (one number per
             // request, rate limited) so the database no longer has to be readable by everyone. If the Worker cannot be
             // reached or is not ready, the old direct read is tried (it works until the database rules close it).
-            async _phoneToEmail(pk) {
+            async _phoneToEmail(pk) { return (await this._phoneLook(pk)).e; },
+            // -> { e, free }: free = the number is held by an account that never confirmed its email (the Worker asks Firebase),
+            // so a new account may take it
+            async _phoneLook(pk) {
                 const url = this._tutorUrl();
                 if (url) {
                     try {
                         const r = await fetch(url + '/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'phonelogin', pk }) });
-                        if (r.ok) { const j = await r.json(); return typeof j.e === 'string' ? j.e : null; }
+                        if (r.ok) { const j = await r.json(); return { e: typeof j.e === 'string' ? j.e : null, free: j.free === true }; }
                         if (r.status === 429) throw new Error('slow_down');
                     } catch (e) { if (e && e.message === 'slow_down') throw e; }
                 }
                 const { ref, get } = window.firebaseDbHelpers;
                 const snap = await get(ref(window.firebaseDb, 'phoneIndex/' + pk));
                 const v = snap && snap.exists() ? snap.val() : null;
-                return v && typeof v.e === 'string' ? v.e : null;
+                return { e: v && typeof v.e === 'string' ? v.e : null, free: false };
+            },
+            // A confirmed account whose number is still held by an old unconfirmed one (the student first gave a wrong email)
+            // takes it back, so signing in with the phone finds this account. Once per account and number on this phone.
+            async _phoneClaim(user) {
+                try {
+                    user = user || (window.firebaseAuth && window.firebaseAuth.currentUser);
+                    const pk = this._phoneKey((this.currentUser && this.currentUser.phone) || '');
+                    if (!user || !pk || !user.email || !window.firebaseDb || this._phClaiming) return;
+                    const flag = 'isp_pc:' + user.uid + ':' + pk;
+                    try { if (localStorage.getItem(flag)) return; } catch (e) {}
+                    this._phClaiming = true;
+                    const done = () => { try { localStorage.setItem(flag, '1'); } catch (e) {} };
+                    const { ref, update } = window.firebaseDbHelpers;
+                    try { await update(ref(window.firebaseDb, 'phoneIndex/' + pk), { e: user.email, u: user.uid }); done(); return; } catch (e) { /* held by another account */ }
+                    const google = (user.providerData || []).some((p) => p && p.providerId === 'google.com');
+                    const url = this._tutorUrl();
+                    if (!url || !(user.emailVerified || google)) return;
+                    const r = await fetch(url + '/', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await user.getIdToken()) }, body: JSON.stringify({ mode: 'phonefree', pk }) });
+                    const j = r.ok ? await r.json() : {};
+                    if (j.ok || j.why === 'taken' || j.why === 'not_mine') done();
+                } catch (e) {} finally { this._phClaiming = false; }
             },
             // Android only: gives the phone app's call screen what it needs to decline a call or see a hang-up while the app is closed
             // (the signed-in student's refresh token, kept in the app's private storage; empty values on sign-out clear it)

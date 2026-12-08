@@ -15,7 +15,7 @@ export async function saToken(sa, fetchFn, now) {
     if (hit && hit.exp > now + 120000) return hit.token;
     const iat = Math.floor(now / 1000);
     const head = enc({ alg: 'RS256', typ: 'JWT' });
-    const claims = enc({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email', aud: 'https://oauth2.googleapis.com/token', iat, exp: iat + 3600 });
+    const claims = enc({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/firebase.database https://www.googleapis.com/auth/userinfo.email https://www.googleapis.com/auth/identitytoolkit', aud: 'https://oauth2.googleapis.com/token', iat, exp: iat + 3600 });
     const der = Uint8Array.from(atob(String(sa.private_key).replace(/-----[A-Z ]+-----/g, '').replace(/\s+/g, '')), (c) => c.charCodeAt(0));
     const key = await crypto.subtle.importKey('pkcs8', der, { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
     const sig = b64url(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, new TextEncoder().encode(head + '.' + claims)));
@@ -42,5 +42,24 @@ export function makeDb(env, fetchFn = fetch, nowFn = Date.now) {
         put: (path, v) => call('PUT', path, v),
         update: (updates) => call('PATCH', '', updates),      // many paths at once: { 'a/b': value, 'c': null }
         del: (path) => call('DELETE', path),
+    };
+}
+
+// Reads one sign-in account (Firebase Auth) as the service account: -> { emailVerified, createdAt (ms), providers } or null when
+// there is no such account. Throws when it can't ask (no secret, no permission): callers then keep things as they are.
+export function makeAuth(env, fetchFn = fetch, nowFn = Date.now) {
+    const sa = parseSA(env.FIREBASE_SA), pid = String(env.FIREBASE_PROJECT_ID || '');
+    return {
+        ok: !!(sa && pid),
+        async lookup(uid) {
+            if (!sa || !pid) throw new Error('no_sa');
+            const t = await saToken(sa, fetchFn, nowFn());
+            const r = await fetchFn('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(pid) + '/accounts:lookup', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ localId: [String(uid)] }) });
+            if (!r.ok) throw new Error('auth_' + r.status);
+            const j = await r.json().catch(() => ({}));
+            const u = j && Array.isArray(j.users) ? j.users[0] : null;
+            if (!u) return null;
+            return { emailVerified: u.emailVerified === true, createdAt: Number(u.createdAt) || 0, providers: (u.providerUserInfo || []).map((x) => x && x.providerId).filter(Boolean) };
+        },
     };
 }
