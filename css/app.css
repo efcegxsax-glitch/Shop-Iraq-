@@ -7420,8 +7420,3 @@ details.ch-how li b { font-size: inherit; }
 .rw-oi.b { color: #7C3AED; background: rgba(139, 92, 246, .14); }
 .rw-oi.g { color: #059669; background: rgba(16, 185, 129, .14); }
 .rw-oi.r { color: #DC2626; background: rgba(239, 68, 68, .12); }
-.rw-how { border-radius: 16px; background: var(--surface); border: 1px solid var(--border); padding: 4px 14px; }
-.rw-how summary { display: flex; align-items: center; gap: 8px; padding: 10px 0; font-size: 14px; font-weight: 900; color: var(--text); cursor: pointer; list-style: none; }
-.rw-how summary::-webkit-details-marker { display: none; }
-.rw-how summary svg { width: 18px; height: 18px; color: #10B981; }
-.rw-how ul { margin: 0 0 10px; padding-inline-start: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: var(--text2); line-height: 1.6; }
