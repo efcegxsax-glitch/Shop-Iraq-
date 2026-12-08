@@ -49,15 +49,9 @@
             const body = document.getElementById('shBody');
             if (!body) return;
             const r = this._rwState();
-            const how = `<details class="rw-how"><summary><i data-lucide="shield-check"></i>شلون نضمن ماكو غش؟</summary><ul>
-                <li>النقاط تنجمع بس من الدراسة: كل دقيقة يشتغل بيها أي مؤقت (المؤقت، مؤقت المذاكرة، وضع التركيز، الغابة، غرفتنا...) = نقطة.</li>
-                <li>ما تنشترى ولا تنحول ولا تجي من أكواد أو هدايا. هي غير نقاط التطبيق العادية.</li>
-                <li>ما تزيد أسرع من الساعة: لو فتحت التطبيق على موبايلين أو شغلت مؤقتين سوه، تنحسب دقيقة وحدة بكل دقيقة.</li>
-                <li>أكثر شي ${DAY_CAP} نقطة باليوم (10 ساعات).</li>
-                <li>كل طلب تراجعه الإدارة وتشوف سجل دراستك قبل ما ترسل الجائزة. الطلب المرفوض ترجعلك نقاطه.</li></ul></details>`;
             if (!this.isLoggedIn) {
                 body.innerHTML = `<div class="rw"><div class="rw-top"><div class="rw-bal"><small>متجر الجوائز</small><b>ادرس واكسب جوائز حقيقية</b></div><p>كل دقيقة دراسة = نقطة. بدّل نقاطك بورق ودفاتر وأقلام وملازم توصلك لباب البيت.</p>
-                    <button class="sh-buy" onclick="app.goToAuth('login')"><i data-lucide="log-in"></i>سجل دخول وابدي تجمع</button></div>${this._rwItemsHtml(true)}${how}</div>`;
+                    <button class="sh-buy" onclick="app.goToAuth('login')"><i data-lucide="log-in"></i>سجل دخول وابدي تجمع</button></div>${this._rwItemsHtml(true)}</div>`;
                 lucide.createIcons();
                 return;
             }
@@ -77,7 +71,6 @@
                     const st = ST[o.st] || ST.new, it = items.find((x) => x.id === o.it);
                     return `<div class="rw-o"><span class="rw-oi ${st[2]}"><i data-lucide="${st[1]}"></i></span><div><b>${esc(it ? it.n : 'جائزة')}</b><small>${st[0]} · ${fmt(o.c)} نقطة</small>${o.msg ? `<small class="ini-adm">ملاحظة من الإدارة: ${esc(o.msg)}</small>` : ''}</div></div>`;
                 }).join('')}</div>` : ''}
-                ${how}
             </div>`;
             lucide.createIcons();
         },
@@ -115,7 +108,7 @@
                     <label class="ini-f"><span><i data-lucide="building-2"></i>القضاء أو المنطقة</span><input id="rwDist" maxlength="60" value="${esc(d.dist || '')}" placeholder="مثلاً: الكرخ، الزبير"></label>
                     <label class="ini-f"><span><i data-lucide="map-pin"></i>أقرب نقطة دالة</span><input id="rwNear" maxlength="150" value="${esc(d.near || '')}" placeholder="مثلاً: قرب جامع الرحمن"></label>
                     <label class="ini-f"><span><i data-lucide="phone"></i>رقم الهاتف</span><input id="rwPhone" type="tel" dir="ltr" inputmode="tel" maxlength="13" value="${esc(this._iniPhoneFmt ? this._iniPhoneFmt(phone) : phone)}" placeholder="07XX XXX XXXX"></label>
-                    <p class="ini-hint"><i data-lucide="shield-check"></i>الإدارة تراجع سجل دراستك قبل الإرسال. إذا انرفض الطلب ترجعلك النقاط.</p>
+                    <p class="ini-hint"><i data-lucide="truck"></i>راح نتواصل وياك على رقمك حتى نوصلك الجائزة.</p>
                     <button class="sh-buy" id="rwSend" onclick="app.rwSend('${esc(x.id)}')"><i data-lucide="send"></i>أكد الطلب</button>
                 </div>`);
         },
