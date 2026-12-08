@@ -44,7 +44,7 @@
         shOpen() {
             if (!this._sh) {
                 let tab = 'shop';
-                try { tab = localStorage.getItem('shTab') === 'ini' ? 'ini' : 'shop'; } catch (e) {}
+                try { const t0 = localStorage.getItem('shTab'); tab = t0 === 'ini' || t0 === 'rw' ? t0 : 'shop'; } catch (e) {}
                 this._sh = { cats: [], items: [], cat: '', q: '', full: {}, cl: false, il: false, rate: RATE, tab, inits: [], nl: false, joins: {} };
             }
             this._shListen();
@@ -110,6 +110,12 @@
             const s = this._sh, body = document.getElementById('shBody'), chips = document.getElementById('shCats');
             if (!body || !s) return;
             if (s.tab === 'ini') return this._iniRender();
+            if (s.tab === 'rw') {
+                if (typeof this._rwRender === 'function') return this._rwRender();
+                body.innerHTML = '<div class="sh-load">' + '<i></i>'.repeat(4) + '</div>';
+                this._need('rewards').then(() => { if (this._sh.tab === 'rw') this._rwRender(); }, () => { body.innerHTML = '<p class="sh-empty">ما انفتحت، تأكد من النت وارجع جرب</p>'; });
+                return;
+            }
             if (!s.cl || !s.il) { body.innerHTML = '<div class="sh-load">' + '<i></i>'.repeat(4) + '</div>'; return; }
             const byCat = {};
             s.items.forEach((x) => { (byCat[x.cat] = byCat[x.cat] || []).push(x); });
@@ -407,7 +413,7 @@
         shTab(t) {
             const s = this._sh;
             if (!s) return;
-            s.tab = t === 'ini' ? 'ini' : 'shop';
+            s.tab = t === 'ini' || t === 'rw' ? t : 'shop';
             try { localStorage.setItem('shTab', s.tab); } catch (e) {}
             this.shClose();
             this._shTabs();
@@ -415,17 +421,18 @@
             window.scrollTo({ top: 0 });
         },
         _shTabs() {
-            const s = this._sh, ini = s && s.tab === 'ini';
-            const a = document.getElementById('shTabIni'), b = document.getElementById('shTabShop');
+            const s = this._sh, ini = s && s.tab === 'ini', rw = s && s.tab === 'rw';
+            const a = document.getElementById('shTabIni'), b = document.getElementById('shTabShop'), c = document.getElementById('shTabRw');
             if (!a || !b) return;
-            a.classList.toggle('on', ini); b.classList.toggle('on', !ini);
-            a.setAttribute('aria-selected', String(ini)); b.setAttribute('aria-selected', String(!ini));
+            a.classList.toggle('on', ini); b.classList.toggle('on', !ini && !rw);
+            a.setAttribute('aria-selected', String(ini)); b.setAttribute('aria-selected', String(!ini && !rw));
+            if (c) { c.classList.toggle('on', rw); c.setAttribute('aria-selected', String(rw)); }
             const open = (s.inits || []).filter((x) => !this._iniOver(x) && (!this.isLoggedIn || this._iniLeft(x) > 0)).length, n = document.getElementById('shIniN');
             if (n) { n.textContent = open; n.classList.toggle('hidden', !open); }
-            document.querySelector('#storeView .sh-search')?.classList.toggle('hidden', ini);
-            if (ini) document.getElementById('shCats')?.classList.add('hidden');
+            document.querySelector('#storeView .sh-search')?.classList.toggle('hidden', ini || rw);
+            if (ini || rw) document.getElementById('shCats')?.classList.add('hidden');
             const t = document.querySelector('#storeView .sh-title b');
-            if (t) t.textContent = ini ? 'المبادرات' : 'المتجر';
+            if (t) t.textContent = ini ? 'المبادرات' : rw ? 'الجوائز' : 'المتجر';
             if (ini) this._iniJoinsListen();
         },
 

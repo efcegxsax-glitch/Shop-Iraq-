@@ -1129,6 +1129,122 @@
         }
       }
     },
+    "rw": {
+      "$uid": {
+        ".read": "(auth != null && auth.uid == $uid)",
+        ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && newData.exists() && ((!data.exists() && newData.child('m').val() == 0 && newData.child('s').val() == 0 && newData.child('dm').val() == 0 && newData.child('t').val() == now && !newData.child('o').exists() && (newData.child('d').isNumber() && newData.child('d').val() * 86400000 <= now + 10800000 && now + 10800000 < (newData.child('d').val() + 1) * 86400000)) || (data.exists() && newData.child('s').val() == data.child('s').val() && newData.child('o').val() == data.child('o').val() && newData.child('t').val() == now && newData.child('m').val() > data.child('m').val() && newData.child('m').val() - data.child('m').val() <= (now - data.child('t').val() + 15000) / 60000 && (newData.child('d').isNumber() && newData.child('d').val() * 86400000 <= now + 10800000 && now + 10800000 < (newData.child('d').val() + 1) * 86400000) && ((newData.child('d').val() == data.child('d').val() && newData.child('dm').val() == data.child('dm').val() + newData.child('m').val() - data.child('m').val()) || (newData.child('d').val() != data.child('d').val() && newData.child('dm').val() == newData.child('m').val() - data.child('m').val())) && newData.child('dm').val() <= 600) || (data.exists() && newData.child('m').val() == data.child('m').val() && newData.child('t').val() == data.child('t').val() && newData.child('d').val() == data.child('d').val() && newData.child('dm').val() == data.child('dm').val() && newData.child('s').val() > data.child('s').val() && newData.child('s').val() <= newData.child('m').val() && newData.child('o').isString() && newData.child('o').val() != data.child('o').val() && newData.parent().parent().child('rwOrders/' + $uid + '/' + newData.child('o').val() + '/c').val() == newData.child('s').val() - data.child('s').val() && !root.child('rwOrders/' + $uid + '/' + newData.child('o').val()).exists()))))",
+        "m": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "s": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "t": {
+          ".validate": "newData.isNumber()"
+        },
+        "d": {
+          ".validate": "newData.isNumber()"
+        },
+        "dm": {
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "o": {
+          ".validate": "newData.isString() && newData.val().length <= 40"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "rwItems": {
+      ".read": true,
+      ".write": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))",
+      "$it": {
+        ".validate": "(newData.hasChildren(['n', 'c', 'gap', 'at']) && newData.child('n').isString() && newData.child('n').val().length <= 80 && newData.child('n').val().length > 0)",
+        "n": {
+          ".validate": true
+        },
+        "c": {
+          ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000000"
+        },
+        "gap": {
+          ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 365"
+        },
+        "d": {
+          ".validate": "newData.isString() && newData.val().length <= 1500"
+        },
+        "img": {
+          ".validate": "newData.isString() && newData.val().length <= 400000"
+        },
+        "left": {
+          ".write": "(auth != null && data.isNumber() && data.val() > 0 && newData.val() == data.val() - 1 && newData.parent().parent().parent().child('rwOrders/' + auth.uid + '/' + newData.parent().parent().parent().child('rw/' + auth.uid + '/o').val() + '/it').val() == $it && !root.child('rwOrders/' + auth.uid + '/' + newData.parent().parent().parent().child('rw/' + auth.uid + '/o').val()).exists())",
+          ".validate": "newData.isNumber() && newData.val() >= 0"
+        },
+        "h": {
+          ".validate": "newData.isBoolean()"
+        },
+        "o": {
+          ".validate": "newData.isNumber()"
+        },
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "rwOrders": {
+      "$uid": {
+        ".read": "(auth != null && auth.uid == $uid)",
+        "$id": {
+          ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && !data.exists() && newData.exists()))",
+          ".validate": "(data.exists() || (newData.hasChildren(['it', 'c', 'n', 'phone', 'gov', 'dist', 'near', 'st', 'at']) && newData.child('at').val() == now && newData.child('st').val() == 'new' && root.child('rwItems/' + newData.child('it').val() + '/n').exists() && root.child('rwItems/' + newData.child('it').val() + '/h').val() != true && newData.child('c').val() == root.child('rwItems/' + newData.child('it').val() + '/c').val() && newData.parent().parent().parent().child('rw/' + $uid + '/o').val() == $id && newData.parent().parent().parent().child('rw/' + $uid + '/s').val() == root.child('rw/' + $uid + '/s').val() + newData.child('c').val() && newData.parent().parent().parent().child('rwMine/' + $uid + '/' + newData.child('it').val()).val() == now && (!root.child('rwMine/' + $uid + '/' + newData.child('it').val()).exists() || now - root.child('rwMine/' + $uid + '/' + newData.child('it').val()).val() >= root.child('rwItems/' + newData.child('it').val() + '/gap').val() * 86400000) && (!root.child('rwItems/' + newData.child('it').val() + '/left').exists() || newData.parent().parent().parent().child('rwItems/' + newData.child('it').val() + '/left').val() == root.child('rwItems/' + newData.child('it').val() + '/left').val() - 1)))",
+          "it": {
+            ".validate": "newData.isString() && newData.val().length <= 40"
+          },
+          "c": {
+            ".validate": "newData.isNumber()"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 60"
+          },
+          "phone": {
+            ".validate": "newData.isString() && newData.val().matches(/^07[0-9]{9}$/)"
+          },
+          "gov": {
+            ".validate": "newData.isString() && newData.val().matches(/^(بغداد|البصرة|نينوى|أربيل|السليمانية|دهوك|حلبجة|كركوك|الأنبار|صلاح الدين|ديالى|بابل|كربلاء|النجف|واسط|القادسية|ذي قار|ميسان|المثنى)$/)"
+          },
+          "dist": {
+            ".validate": "newData.isString() && newData.val().length <= 60"
+          },
+          "near": {
+            ".validate": "newData.isString() && newData.val().length <= 150"
+          },
+          "st": {
+            ".validate": "newData.isString() && newData.val().matches(/^(new|prep|sent|done|rejected)$/)"
+          },
+          "msg": {
+            ".validate": "newData.isString() && newData.val().length <= 300"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "rwMine": {
+      "$uid": {
+        ".read": "(auth != null && auth.uid == $uid)",
+        "$it": {
+          ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && newData.val() == now && newData.parent().parent().parent().child('rwOrders/' + $uid + '/' + newData.parent().parent().parent().child('rw/' + $uid + '/o').val() + '/it').val() == $it && !root.child('rwOrders/' + $uid + '/' + newData.parent().parent().parent().child('rw/' + $uid + '/o').val()).exists()))",
+          ".validate": "newData.isNumber()"
+        }
+      }
+    },
     "donations": {
       "$uid": {
         ".read": "(auth != null && auth.uid == $uid)",

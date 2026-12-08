@@ -12471,7 +12471,32 @@
                     acc -= m * 60000;
                     const { ref, runTransaction } = window.firebaseDbHelpers;
                     runTransaction(ref(window.firebaseDb, 'userActivity/' + this.authUid + '/' + this.localDateStr() + '/cm'), (v) => Math.min(1440, (Number(v) || 0) + m)).catch(() => { acc += m * 60000; });
+                    this._rwEarn(m);
                 }, 10000);
+            },
+            // متجر الجوائز: every study minute is one point in rw/{uid}. The database only lets the balance grow by the minutes
+            // that really passed since its last write (t, the server's time), at most 600 a day, so a second phone or a script
+            // can't count faster than the clock. Minutes the database refused (too soon) wait here for the next try.
+            async _rwEarn(m) {
+                this._rwPend = Math.min(30, (this._rwPend || 0) + m);
+                if (this._rwBusy || !this.authUid || !window.firebaseDb) return;
+                this._rwBusy = true;
+                const uid = this.authUid;
+                try {
+                    const { ref, get, set, serverTimestamp, onValue } = window.firebaseDbHelpers;
+                    if (!this._rwOffOn) { this._rwOffOn = true; onValue(ref(window.firebaseDb, '.info/serverTimeOffset'), (sn) => { this._rwOff = Number(sn.val()) || 0; }, () => {}); }
+                    const now = Date.now() + (this._rwOff || 0), day = Math.floor((now + 10800000) / 86400000);
+                    const r = ref(window.firebaseDb, 'rw/' + uid), v = (await get(r)).val();
+                    if (!v) { await set(r, { m: 0, s: 0, t: serverTimestamp(), d: day, dm: 0 }); return; }   // the minutes count from now on
+                    const dm = Number(v.d) === day ? Number(v.dm) || 0 : 0;
+                    const k = Math.min(this._rwPend, Math.floor((now - (Number(v.t) || now) + 10000) / 60000), 600 - dm);
+                    if (dm >= 600) { this._rwPend = 0; return; }
+                    if (k < 1) return;
+                    const nv = { m: (Number(v.m) || 0) + k, s: Number(v.s) || 0, t: serverTimestamp(), d: day, dm: dm + k };
+                    if (v.o) nv.o = v.o;
+                    await set(r, nv);
+                    this._rwPend -= k;
+                } catch (e) { /* refused or offline: the minutes stay waiting */ } finally { this._rwBusy = false; }
             },
 
             // ==================== MONTHLY CALENDAR / PROGRESS ====================
