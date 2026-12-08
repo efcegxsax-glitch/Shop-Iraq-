@@ -920,7 +920,7 @@
             if (!window.firebaseAuth || !window.firebaseAuth.currentUser) throw new Error('signin');
             const token = await window.firebaseAuth.currentUser.getIdToken();
             const native = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
-            const via = native ? 'app' : /iPhone|iPad|iPod/.test(navigator.userAgent) ? 'ios' : 'web';
+            const via = native ? 'app' : /iPhone|iPad|iPod/.test(navigator.userAgent) ? (navigator.standalone || (window.matchMedia && matchMedia('(display-mode: standalone)').matches) ? 'ipwa' : 'ios') : 'web';
             // a slow network never leaves the screen spinning: 12 s and it counts as "no answer"
             const ac = typeof AbortController === 'function' ? new AbortController() : null, t = ac ? setTimeout(() => ac.abort(), 12000) : 0;
             let r;

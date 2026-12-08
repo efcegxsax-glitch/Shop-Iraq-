@@ -83,7 +83,8 @@ const say = (api, chat, text, buttons) => api('sendMessage', { chat_id: chat, te
 
 const nameOf = (from) => String([from.first_name, from.last_name].filter(Boolean).join(' ')).slice(0, 60);
 // the "back to the app" button: a page on this Worker that opens the Android app, the installed web app or the site (src/index.js /tgback)
-const backBtn = (backUrl, via) => (backUrl ? [{ text: '↩️ ارجع للتطبيق وكمّل طلبك', url: backUrl + '?v=' + encodeURIComponent(via || 'web') }] : []);
+// ipwa = the web app added to an iPhone's home screen: nothing can open it from Telegram, so no button (the student goes back to it)
+const backBtn = (backUrl, via) => (backUrl && via !== 'ipwa' ? [{ text: '↩️ ارجع للتطبيق وكمّل طلبك', url: backUrl + '?v=' + encodeURIComponent(via || 'web') }] : []);
 // the same link again, opened inside Telegram (no website needed): checks again after joining the channel
 const againBtn = (bot, code) => (/^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(String(bot || '')) ? [{ text: '✅ اشتركت، تحقق مرة ثانية', url: 'https://t.me/' + bot + '?start=' + code }] : []);
 
@@ -134,7 +135,7 @@ async function handleStart(msg, { db, api, channel, backUrl, now, bot }) {
     // the app account moves to another Telegram account: free the old one
     if (old && Number(old.id) && Number(old.id) !== tgId) upd2['tgUsers/' + Number(old.id)] = null;
     await db.update(upd2);
-    if (ok) await say(api, chat, '✅ تم التحقق، انت مشترك بالقناة.\n\nاضغط الزر تحت 👇 وارجع للتطبيق، طلبك ينفتح وحده وتكمّله.', backBtn(backUrl, via));
+    if (ok) await say(api, chat, via === 'ipwa' ? '✅ تم التحقق، انت مشترك بالقناة.\n\nارجع لتطبيق أكـادمي السادس، طلبك ينفتح وحده وتكمّله.' : '✅ تم التحقق، انت مشترك بالقناة.\n\nاضغط الزر تحت 👇 وارجع للتطبيق، طلبك ينفتح وحده وتكمّله.', backBtn(backUrl, via));
     else await say(api, chat, '❌ حساب التلكرام هذا (' + (from.username ? '@' + from.username : nameOf(from) || 'حسابك') + ') مو مشترك بالقناة.\n\n1️⃣ اضغط «اشترك بالقناة» واشترك.\n2️⃣ ارجع هنا واضغط «✅ اشتركت، تحقق مرة ثانية».\n\n• إذا طلبت الانضمام وبعده ينتظر موافقة، انتظر لحد ما ينقبل.\n• إذا انت مشترك بحساب تلكرام ثاني، افتح البوت من ذاك الحساب.', [{ text: '1️⃣ اشترك بالقناة', url: chanUrl }, ...againBtn(bot, code), ...backBtn(backUrl, via)]);
     return { done: ok ? 'member' : 'not_member', uid };
 }
@@ -142,7 +143,7 @@ async function handleStart(msg, { db, api, channel, backUrl, now, bot }) {
 // mode tglink: a fresh one-time code for this app account
 export async function makeLink(db, uid, now, via) {
     const code = newCode();
-    await db.update({ ['tgLink/' + code]: { u: uid, at: now, v: /^(app|web|ios)$/.test(String(via || '')) ? via : 'web' } });
+    await db.update({ ['tgLink/' + code]: { u: uid, at: now, v: /^(app|web|ios|ipwa)$/.test(String(via || '')) ? via : 'web' } });
     return code;
 }
 
