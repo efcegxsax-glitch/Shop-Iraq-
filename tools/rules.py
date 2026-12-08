@@ -45,6 +45,24 @@ def counter(step_max=1):
     return ors(ADMIN, f"newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + {step_max}")
 
 
+# ---------- متجر الجوائز (study points) ----------
+RW_N, RW_O = "newData.child", "data.child"
+RW_DAY = ands("newData.child('d').isNumber()", "newData.child('d').val() * 86400000 <= now + 10800000", "now + 10800000 < (newData.child('d').val() + 1) * 86400000")
+RW_START = ands("!data.exists()", "newData.child('m').val() == 0", "newData.child('s').val() == 0", "newData.child('dm').val() == 0",
+                "newData.child('t').val() == now", "!newData.child('o').exists()", RW_DAY)
+RW_EARN = ands("data.exists()", "newData.child('s').val() == data.child('s').val()", "newData.child('o').val() == data.child('o').val()",
+               "newData.child('t').val() == now", "newData.child('m').val() > data.child('m').val()",
+               "newData.child('m').val() - data.child('m').val() <= (now - data.child('t').val() + 15000) / 60000", RW_DAY,
+               ors(ands("newData.child('d').val() == data.child('d').val()", "newData.child('dm').val() == data.child('dm').val() + newData.child('m').val() - data.child('m').val()"),
+                   ands("newData.child('d').val() != data.child('d').val()", "newData.child('dm').val() == newData.child('m').val() - data.child('m').val()")),
+               "newData.child('dm').val() <= 600")
+RW_SPEND = ands("data.exists()", "newData.child('m').val() == data.child('m').val()", "newData.child('t').val() == data.child('t').val()",
+                "newData.child('d').val() == data.child('d').val()", "newData.child('dm').val() == data.child('dm').val()",
+                "newData.child('s').val() > data.child('s').val()", "newData.child('s').val() <= newData.child('m').val()",
+                "newData.child('o').isString()", "newData.child('o').val() != data.child('o').val()",
+                "newData.parent().parent().child('rwOrders/' + $uid + '/' + newData.child('o').val() + '/c').val() == newData.child('s').val() - data.child('s').val()",
+                "!root.child('rwOrders/' + $uid + '/' + newData.child('o').val()).exists()")
+
 # ---------- points ----------
 # users/{uid}/points may: start at 0, go down, go up by at most 200 when users/{uid}/pAt moves on
 # by at least 20 seconds (and pAt can't be set in the future or moved back), or go up by an
@@ -872,6 +890,89 @@ rules = {
             "$other": {".validate": False},
         },
     },
+    # ----- متجر الجوائز: prizes bought with study points (js/rewards.js, admin.html "الجوائز") -----
+    # rw/{uid} = { m, s, t, d, dm, o? }: m = study minutes earned (1 minute = 1 point), s = points spent, t = the server time of
+    # the last write, d = the Baghdad day number, dm = minutes earned that day, o = the last order. A student's own write is one of:
+    #  - start: all zero, t = now;
+    #  - earn: m goes up by no more than the minutes since t (+15 s of slack), t = now, at most 600 minutes a day, s and o kept;
+    #    so a second phone or a script can't count faster than the clock;
+    #  - spend: s goes up by exactly the price of a new order written in the same update (rwOrders/{uid}/{o}), never past m.
+    # rwItems/{id} = { n, c, gap, d?, img?, left?, h?, o?, at }: the admin's prizes (c = price, gap = days between two of the same
+    # prize for one student, left = stock). rwOrders/{uid}/{id} = { it, c, n, phone, gov, dist, near, st, at, msg? }: written once by
+    # the student, then moved along by the admin. rwMine/{uid}/{it} = when the student last ordered that prize.
+    "rw": {"$uid": {
+        ".read": OWNER,
+        ".write": ors(ADMIN, ands(OWNER, "newData.exists()", ors(RW_START, RW_EARN, RW_SPEND))),
+        "m": {".validate": "newData.isNumber() && newData.val() >= 0"},
+        "s": {".validate": "newData.isNumber() && newData.val() >= 0"},
+        "t": {".validate": "newData.isNumber()"},
+        "d": {".validate": "newData.isNumber()"},
+        "dm": {".validate": "newData.isNumber() && newData.val() >= 0"},
+        "o": {".validate": "newData.isString() && newData.val().length <= 40"},
+        "$other": {".validate": False},
+    }},
+    "rwItems": {
+        ".read": True, ".write": ADMIN,
+        "$it": {
+            ".validate": ands("newData.hasChildren(['n', 'c', 'gap', 'at'])", s_max("newData.child('n')", 80), "newData.child('n').val().length > 0"),
+            "n": {".validate": True},
+            "c": {".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000000"},
+            "gap": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 365"},
+            "d": {".validate": s_max("newData", 1500)},
+            "img": {".validate": s_max("newData", 400000)},
+            # stock: the admin sets it; a student takes one with the order that buys it
+            "left": {
+                ".write": ands(SIGNED, "data.isNumber()", "data.val() > 0", "newData.val() == data.val() - 1",
+                               "newData.parent().parent().parent().child('rwOrders/' + auth.uid + '/' + newData.parent().parent().parent().child('rw/' + auth.uid + '/o').val() + '/it').val() == $it",
+                               "!root.child('rwOrders/' + auth.uid + '/' + newData.parent().parent().parent().child('rw/' + auth.uid + '/o').val()).exists()"),
+                ".validate": "newData.isNumber() && newData.val() >= 0"},
+            "h": {".validate": "newData.isBoolean()"}, "o": {".validate": "newData.isNumber()"},
+            "at": {".validate": "newData.isNumber()"},
+            "$other": {".validate": False},
+        },
+    },
+    "rwOrders": {"$uid": {
+        ".read": OWNER,
+        "$id": {
+            ".write": ors(ADMIN, ands(OWNER, "!data.exists()", "newData.exists()")),
+            ".validate": ors("data.exists()", ands(
+                "newData.hasChildren(['it', 'c', 'n', 'phone', 'gov', 'dist', 'near', 'st', 'at'])",
+                "newData.child('at').val() == now", "newData.child('st').val() == 'new'",
+                "root.child('rwItems/' + newData.child('it').val() + '/n').exists()",
+                "root.child('rwItems/' + newData.child('it').val() + '/h').val() != true",
+                "newData.child('c').val() == root.child('rwItems/' + newData.child('it').val() + '/c').val()",
+                # paid in the same write
+                "newData.parent().parent().parent().child('rw/' + $uid + '/o').val() == $id",
+                "newData.parent().parent().parent().child('rw/' + $uid + '/s').val() == root.child('rw/' + $uid + '/s').val() + newData.child('c').val()",
+                # not the same prize again too soon
+                "newData.parent().parent().parent().child('rwMine/' + $uid + '/' + newData.child('it').val()).val() == now",
+                ors("!root.child('rwMine/' + $uid + '/' + newData.child('it').val()).exists()",
+                    "now - root.child('rwMine/' + $uid + '/' + newData.child('it').val()).val() >= root.child('rwItems/' + newData.child('it').val() + '/gap').val() * 86400000"),
+                # one of the stock, when there is a stock
+                ors("!root.child('rwItems/' + newData.child('it').val() + '/left').exists()",
+                    "newData.parent().parent().parent().child('rwItems/' + newData.child('it').val() + '/left').val() == root.child('rwItems/' + newData.child('it').val() + '/left').val() - 1"))),
+            "it": {".validate": "newData.isString() && newData.val().length <= 40"},
+            "c": {".validate": "newData.isNumber()"},
+            "n": {".validate": s_max("newData", 60)},
+            "phone": {".validate": "newData.isString() && newData.val().matches(/^07[0-9]{9}$/)"},
+            "gov": {".validate": "newData.isString() && newData.val().matches(" + GOV_RE + ")"},
+            "dist": {".validate": s_max("newData", 60)},
+            "near": {".validate": s_max("newData", 150)},
+            "st": {".validate": "newData.isString() && newData.val().matches(/^(new|prep|sent|done|rejected)$/)"},
+            "msg": {".validate": s_max("newData", 300)},
+            "at": {".validate": "newData.isNumber()"},
+            "$other": {".validate": False},
+        },
+    }},
+    "rwMine": {"$uid": {
+        ".read": OWNER,
+        "$it": {
+            ".write": ors(ADMIN, ands(OWNER, "newData.val() == now",
+                                      "newData.parent().parent().parent().child('rwOrders/' + $uid + '/' + newData.parent().parent().parent().child('rw/' + $uid + '/o').val() + '/it').val() == $it",
+                                      "!root.child('rwOrders/' + $uid + '/' + newData.parent().parent().parent().child('rw/' + $uid + '/o').val()).exists()")),
+            ".validate": "newData.isNumber()",
+        },
+    }},
     # donations/{uid}/{id}: a student offers handouts / books (k book) or says they sent money (k money); read by its owner and
     # the admin, who moves it along (st) and may add a note (msg). The student can take it back while it is still new.
     "donations": {"$uid": {
