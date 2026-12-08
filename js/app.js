@@ -1652,7 +1652,7 @@
                             const credential = await window.firebaseAuthHelpers.signInWithEmailAndPassword(window.firebaseAuth, email, password);
                             await this._completeLogin(credential.user, email);
                         } catch (e) {
-                            this.showToast('عندك حساب من قبل بهذا الرقم والبريد. سجّل دخول، وإذا نسيت كلمة السر اضغط "نسيت كلمة المرور"');
+                            this.showToast('عندك حساب من قبل بهذا الرقم والبريد. سجّل دخول بكلمة السر اللي حطيتها أول مرة');
                             this.goToAuth('login');
                         } finally { this._authFlowInProgress = false; }
                         return;
