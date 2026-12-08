@@ -1192,9 +1192,12 @@
       "$id": {
         "$uid": {
           ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && ((!newData.exists() && !newData.parent().parent().parent().child('shopInitReq/' + $id + '/' + $uid).exists()) || (!data.exists() && newData.parent().parent().parent().child('shopInitReq/' + $id + '/' + $uid).exists() && !root.child('shopInitReq/' + $id + '/' + $uid).exists()))))",
-          ".validate": "(newData.hasChildren(['at']) && newData.child('at').val() == now)",
+          ".validate": "(newData.hasChildren(['at']) && (newData.child('at').val() == now || data.exists() && newData.child('at').val() == data.child('at').val()))",
           "at": {
             ".validate": true
+          },
+          "s": {
+            ".validate": "newData.val() == true"
           },
           "g": {
             ".validate": "newData.isString() && newData.val().matches(/^(بغداد|البصرة|نينوى|أربيل|السليمانية|دهوك|حلبجة|كركوك|الأنبار|صلاح الدين|ديالى|بابل|كربلاء|النجف|واسط|القادسية|ذي قار|ميسان|المثنى)$/)"

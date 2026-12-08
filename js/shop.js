@@ -454,6 +454,22 @@
                 }, () => {});
             });
         },
+        // the queue number: requests for this giveaway asked before mine that the panel has not taken out yet (on the way,
+        // delivered, refused: shopInitJoin/{id}/{uid}/s), mine included. 0 when mine is no longer waiting.
+        _iniPos(id) {
+            const s = this._sh, r = (s.req || {})[id], j = (s.joins || {})[id] || {}, me = j[this.authUid];
+            if (!r || !me || !/^(new|processing|approved)$/.test(r.st || 'new') || me.s) return 0;
+            const at = Number(me.at) || 0;
+            let n = 0;
+            Object.keys(j).forEach((u) => { const x = j[u]; if (!x || x.s) return; const t = Number(x.at) || 0; if (t < at || (t === at && u <= this.authUid)) n++; });
+            return n;
+        },
+        _iniPosBox(id, big) {
+            const n = this._iniPos(id);
+            if (!n) return '';
+            return big ? `<div class="ini-pos"><span><small>دورك</small><b>${fmt(n)}</b></span><p>${n === 1 ? '<b>انت الأول بالدور!</b> طلبك هو الجاي.' : `قدامك <b>${fmt(n - 1)}</b> ${n - 1 === 1 ? 'طلب' : 'طلبات'}.`}<br><small>الطلبات تطلع بالدور حسب وكت الطلب، والرقم ينزل وحده كل ما يطلع طلب.</small></p></div>`
+                : `<em class="ini-pos-s">دورك ${fmt(n)}</em>`;
+        },
         _iniStatus(id) {
             const r = (this._sh.req || {})[id], st = r && r.st;
             return ({ new: ['وصلنا طلبك، نجهزه إلك', 'clock', ''], processing: ['طلبك قيد المعالجة', 'loader', ''], approved: ['تمت الموافقة على طلبك', 'badge-check', 'ok'],
@@ -677,7 +693,7 @@
                 ${mine.map((x) => {
                     const st = this._iniStatus(x.id), r = (s.req || {})[x.id], pic = imgSrc(x.img);
                     return `<button class="ini-mine-row" onclick="app.iniShow(${jsArg(x.id)})">${pic ? `<img src="${esc(pic)}" alt="">` : '<span class="ph"><i data-lucide="gift"></i></span>'}
-                        <span class="tx"><b dir="auto">${esc(x.t)}</b><em class="${st[2]}"><i data-lucide="${st[1]}"></i>${st[0]}</em>${r && r.msg ? `<small class="ini-adm">${esc(r.msg)}</small>` : ''}${r && r.gov ? `<small>${esc(r.gov)} · ${esc(r.dist || '')}</small>` : ''}</span><i data-lucide="chevron-left" class="go"></i></button>`;
+                        <span class="tx"><b dir="auto">${esc(x.t)}</b>${this._iniPosBox(x.id)}<em class="${st[2]}"><i data-lucide="${st[1]}"></i>${st[0]}</em>${r && r.msg ? `<small class="ini-adm">${esc(r.msg)}</small>` : ''}${r && r.gov ? `<small>${esc(r.gov)} · ${esc(r.dist || '')}</small>` : ''}</span><i data-lucide="chevron-left" class="go"></i></button>`;
                 }).join('')}
                 <div class="ini-mine-c"><small>عندك استفسار؟</small>${contactBtns(true)}</div></section>`;
         },
@@ -737,6 +753,7 @@
             box.innerHTML = (this.isLoggedIn && left !== Infinity && !mine ? `<div class="ini-count"><b>${fmt(left)}</b><span>${left ? 'باقي من أصل ' + fmt(x.goal) : 'خلصت الكمية'}</span></div>
                 <span class="ini-bar"><i style="width:${Math.min(100, Math.round(left / Number(x.goal) * 100))}%"></i></span>` : '') +
                 (mine ? `<div class="ini-st big ${st[2]}"><i data-lucide="${st[1]}"></i><div><b>${st[0]}</b>${r && r.msg ? `<small class="ini-adm">ملاحظة من الإدارة: ${esc(r.msg)}</small>` : ''}${r ? `<small>${esc(r.gov)} · ${esc(r.dist)} · ${esc(r.near)}</small><small dir="ltr">${esc(this._iniPhoneFmt(r.phone))}</small>` : ''}</div></div>
+                    ${this._iniPosBox(id, true)}
                     ${this._iniNoteBox(r)}
                     ${r && r.st === 'new' ? `<button class="sh-buy ghost" onclick="app.iniCancel(${jsArg(id)}, this)"><i data-lucide="undo-2"></i>الغي طلبي</button>` : ''}
                     ${link ? `<a class="sh-buy ghost" href="${esc(link)}" target="_blank" rel="noopener noreferrer"><i data-lucide="message-circle"></i>رابط المبادرة</a>` : ''}
