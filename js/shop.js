@@ -79,6 +79,7 @@
             }, () => { s.nl = true; this._shRender(); });
             const offT = onValue(ref(window.firebaseDb, 'shop/initTg'), (snap) => { s.tg = snap.val() || {}; }, () => {});
             const offNote = onValue(ref(window.firebaseDb, 'shop/initNote'), (snap) => { s.note = snap.val() || ''; }, () => {});
+            const offDon = onValue(ref(window.firebaseDb, 'shop/donCfg'), (snap) => { s.don = snap.val() || {}; if (this.currentView === 'storeView' && s.tab === 'ini') this._iniRender(); }, () => {});
             const offExtra = onValue(ref(window.firebaseDb, 'shop/initExtra'), (snap) => {
                 s.extra = snap.val() || {};
                 if (this.currentView === 'storeView' && s.tab === 'ini') this._iniRender();
@@ -87,7 +88,7 @@
                 s.stats = snap.val() || {};
                 if (this.currentView === 'storeView' && s.tab === 'ini') this._iniRender();
             }, () => {});
-            s.off = () => { offC(); offI(); offR(); offN(); offT(); offNote(); offStats(); offExtra(); if (s.offTm) s.offTm(); if (s.offMine) s.offMine(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
+            s.off = () => { offC(); offI(); offR(); offN(); offT(); offNote(); offDon(); offStats(); offExtra(); if (s.offTm) s.offTm(); if (s.offMine) s.offMine(); if (s.offJ) s.offJ(); Object.values(s.reqOff || {}).forEach((f) => f()); };
         },
 
         _shRender() {
@@ -475,15 +476,135 @@
             if (!s.nl) { if (sub) sub.textContent = ''; body.innerHTML = '<div class="ini-load"><i></i><i></i></div>'; return; }
             if (sub) sub.textContent = s.inits.length ? 'أشياء مجانية توصلك لباب البيت' : '';
             if (!s.inits.length) {
-                body.innerHTML = `<div class="sh-empty"><span class="ini-ic"><i data-lucide="gift"></i></span><b>ماكو مبادرات هسه</b><p>أول ما ننزل شي مجاني راح تشوفه هنا وتكدر تطلبه.</p></div>`;
+                body.innerHTML = `<div class="sh-empty"><span class="ini-ic"><i data-lucide="gift"></i></span><b>ماكو مبادرات هسه</b><p>أول ما ننزل شي مجاني راح تشوفه هنا وتكدر تطلبه.</p></div>` + this._donLine();
                 lucide.createIcons();
                 return;
             }
             const live = s.inits.filter((x) => !this._iniOver(x)), done = s.inits.filter((x) => this._iniOver(x));
-            body.innerHTML = this._iniLiveBox() + this._iniHowBox() + this._iniMineBox() + `<div class="ini-list">${live.map((x) => this._iniCard(x)).join('')}</div>` +
+            body.innerHTML = this._iniLiveBox() + this._donLine() + this._iniHowBox() + this._iniMineBox() + `<div class="ini-list">${live.map((x) => this._iniCard(x)).join('')}</div>` +
                 (done.length ? `<div class="sh-sec-h ini-done-h"><b>مبادرات خلصت</b></div><div class="ini-list">${done.map((x) => this._iniCard(x)).join('')}</div>` : '');
             lucide.createIcons();
             this._iniLiveTick();
+        },
+
+        // ---------- donations: handouts / books, or money sent to the numbers the admin set (shop/donCfg) ----------
+        _donKinds() {
+            const c = (this._sh && this._sh.don) || {}, pay = Object.values(c.pay || {}).filter((x) => x && x.n && x.v);
+            return { books: c.books !== false, money: c.money === true && pay.length > 0, pay };
+        },
+        _donLine() {
+            const k = this._donKinds();
+            if (!k.books && !k.money) return '';
+            const t = k.books && k.money ? 'تريد تتبرع بملازم، كتب أو مبلغ؟' : k.books ? 'تريد تتبرع بملازم أو كتب؟' : 'تريد تتبرع بمبلغ؟';
+            return `<button class="dn-line" onclick="app.donOpen()"><span class="dn-ic">💚</span><span class="dn-t">${t}</span><span class="dn-go">تبرّع<i data-lucide="chevron-left"></i></span></button>`;
+        },
+        async donOpen() {
+            if (!this.isLoggedIn || !this.authUid) { this.showToast('سجّل دخولك حتى تتبرع'); this.goToAuth('login'); return; }
+            const k = this._donKinds();
+            let mine = [];
+            try { const { ref, get } = window.firebaseDbHelpers, v = (await get(ref(window.firebaseDb, 'donations/' + this.authUid))).val() || {}; mine = Object.keys(v).map((id) => Object.assign({ id }, v[id])).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)); } catch (e) {}
+            this._donMine = mine;
+            if (!mine.length && !(k.books && k.money)) return k.books ? this.donBooks() : this.donMoney();
+            const ST = { new: ['وصلنا، ننتظر نراجعه', '#B45309'], got: ['استلمناه، شكراً إلك 💚', '#047857'], done: ['وصل لطالب يحتاجه 💚', '#047857'], rejected: ['انلغى', '#B91C1C'] };
+            this._iniSheet('don', `<div class="sh-ch"><span></span><b>شلون تريد تتبرع؟</b><button class="sh-cx" onclick="app.shClose()" aria-label="سد"><i data-lucide="x"></i></button></div>
+                <div class="dn-p">
+                    ${k.books ? `<button class="dn-opt" onclick="app.donBooks()"><span style="background:#D1FAE5">📚</span><div><b>تبرع ملازم وكتب</b><small>ملازم أو كتب مستعملة أو جديدة. نجي ناخذها منك أو تسلّمها، وتوصل لطالب يحتاجها.</small></div></button>` : ''}
+                    ${k.money ? `<button class="dn-opt" onclick="app.donMoney()"><span style="background:#E0F2FE">💵</span><div><b>تبرع بمبلغ</b><small>أي مبلغ يساعدنا نطبع ملازم ونوصل أشياء مجانية للطلاب.</small></div></button>` : ''}
+                    ${mine.length ? `<div class="dn-sub">تبرعاتي</div>${mine.slice(0, 8).map((x) => { const st = ST[x.st] || ST.new; return `<div class="dn-mine"><span>${x.k === 'money' ? '💵' : '📚'}</span><div><b>${x.k === 'money' ? esc(fmt(x.amt)) + ' د.ع' : esc(x.d || 'ملازم وكتب')}</b><small style="color:${st[1]}">${st[0]}</small>${x.msg ? `<p>${esc(x.msg)}</p>` : ''}</div>${x.st === 'new' ? `<button onclick="app.donCancel('${x.id}')">إلغاء</button>` : ''}</div>`; }).join('')}` : ''}
+                </div>`);
+        },
+        _donChips(g, opts, cur) { return `<div class="dn-chips" data-g="${g}">${opts.map(([v, t]) => `<button type="button" class="${v === cur ? 'on' : ''}" data-v="${v}" onclick="app._donChip(this)">${t}</button>`).join('')}</div>`; },
+        _donChip(b) { b.parentNode.querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); const c = b.closest('.dn-p'); if (b.parentNode.dataset.g === 'amt' && c) { const o = c.querySelector('#dnAmtO'); if (o) o.hidden = b.dataset.v !== 'o'; } },
+        _donPick(g) { const b = document.querySelector('.dn-chips[data-g="' + g + '"] button.on'); return b ? b.dataset.v : ''; },
+        _donAddr() { let d = {}; try { d = JSON.parse(localStorage.getItem('iniAddr') || '{}') || {}; } catch (e) {} const u = this.currentUser || {}; return { gov: d.gov || u.governorate || '', phone: this._iniPhoneFmt(d.phone || u.phone || '') }; },
+        donBooks() {
+            const a = this._donAddr(), govs = ['بغداد', 'البصرة', 'نينوى', 'أربيل', 'السليمانية', 'دهوك', 'حلبجة', 'كركوك', 'الأنبار', 'صلاح الدين', 'ديالى', 'بابل', 'كربلاء', 'النجف', 'واسط', 'القادسية', 'ذي قار', 'ميسان', 'المثنى'];
+            this._iniSheet('don', `<div class="sh-ch"><button class="sh-cx" onclick="app.donOpen()" aria-label="رجوع"><i data-lucide="chevron-right"></i></button><b>📚 تبرع ملازم وكتب</b><button class="sh-cx" onclick="app.shClose()" aria-label="سد"><i data-lucide="x"></i></button></div>
+                <div class="dn-p">
+                    <div class="dn-f"><span>شنو تتبرع؟</span>${this._donChips('what', [['m', 'ملازم'], ['b', 'كتب'], ['mb', 'الاثنين']], 'm')}</div>
+                    <div class="dn-f"><span>المرحلة</span>${this._donChips('stage', [['السادس العلمي', 'السادس العلمي'], ['السادس الأدبي', 'السادس الأدبي'], ['غيرها', 'غيرها']], 'السادس العلمي')}</div>
+                    <label class="dn-f"><span>شنو هي بالضبط؟ (المواد، كم وحدة)</span><input id="dnD" maxlength="300" placeholder="مثلاً: ملزمة فيزياء + كيمياء، 3 كتب"></label>
+                    <div class="dn-f"><span>حالتها</span>${this._donChips('cond', [['new', 'جديدة'], ['used', 'مستعملة ونظيفة'], ['written', 'بيها كتابة']], 'used')}</div>
+                    <label class="dn-f"><span>المحافظة</span><select id="dnGov"><option value="">اختار محافظتك</option>${govs.map((g) => `<option ${g === a.gov ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
+                    <label class="dn-f"><span>رقم الهاتف</span><input id="dnPh" type="tel" dir="ltr" inputmode="tel" maxlength="20" value="${esc(a.phone)}" placeholder="07XX XXX XXXX"></label>
+                    <div class="dn-f"><span>شلون توصلنا؟</span>${this._donChips('how', [['pick', 'تعالوا خذوها مني'], ['drop', 'أسلّمها بنفسي']], 'pick')}</div>
+                    <button class="dn-send" id="dnSend" onclick="app.donSend('book')">إرسال التبرع 💚</button>
+                    <p class="dn-note">نتواصل وياك على رقمك حتى نرتب الاستلام.</p>
+                </div>`);
+        },
+        donMoney() {
+            const a = this._donAddr(), k = this._donKinds(), u = this.currentUser || {};
+            this._donImg = '';
+            this._iniSheet('don', `<div class="sh-ch"><button class="sh-cx" onclick="app.donOpen()" aria-label="رجوع"><i data-lucide="chevron-right"></i></button><b>💵 تبرع بمبلغ</b><button class="sh-cx" onclick="app.shClose()" aria-label="سد"><i data-lucide="x"></i></button></div>
+                <div class="dn-p">
+                    <div class="dn-f"><span>المبلغ (دينار)</span>${this._donChips('amt', [['5000', '5,000'], ['10000', '10,000'], ['25000', '25,000'], ['50000', '50,000'], ['o', 'مبلغ ثاني']], '10000')}<input id="dnAmtO" hidden inputmode="numeric" dir="ltr" maxlength="12" placeholder="اكتب المبلغ"></div>
+                    <div class="dn-f"><span>حوّل على وحدة من هذني</span></div>
+                    ${k.pay.map((x, i) => `<div class="dn-pay"><b>${esc(x.n)}</b><code>${esc(x.v)}</code><button type="button" onclick="app._donCopy(${i})">نسخ</button></div>`).join('')}
+                    <div class="dn-f"><span>حوّلت على</span>${this._donChips('pay', k.pay.map((x) => [x.n, x.n]), k.pay[0] ? k.pay[0].n : '')}</div>
+                    <label class="dn-f"><span>اسمك</span><input id="dnN" maxlength="60" value="${esc(u.fullName || '')}"></label>
+                    <label class="dn-chk"><input type="checkbox" id="dnAnon"><span>اخفي اسمي (فاعل خير)</span></label>
+                    <label class="dn-f"><span>رقم الهاتف</span><input id="dnPh" type="tel" dir="ltr" inputmode="tel" maxlength="20" value="${esc(a.phone)}" placeholder="07XX XXX XXXX"></label>
+                    <label class="dn-f"><span>صورة الحوالة (اختياري)</span><input type="file" accept="image/*" onchange="app._donPic(this)"><small id="dnPicS" class="dn-note"></small></label>
+                    <button class="dn-send" id="dnSend" onclick="app.donSend('money')">حوّلت المبلغ ✅</button>
+                    <p class="dn-note">نأكد وصول المبلغ ونشكرك برسالة.</p>
+                </div>`);
+        },
+        async _donCopy(i) { const x = this._donKinds().pay[i]; if (!x) return; try { await navigator.clipboard.writeText(String(x.v)); this.showToast('انسخ الرقم'); } catch (e) { this.showToast(String(x.v)); } },
+        // the transfer's screenshot, made small (a JPEG under ~200 KB)
+        _donPic(inp) {
+            const f = inp.files && inp.files[0], st = document.getElementById('dnPicS');
+            this._donImg = '';
+            if (!f || !/^image\//.test(f.type)) return;
+            const url = URL.createObjectURL(f), im = new Image();
+            im.onload = () => {
+                try {
+                    let m = 1100, q = 0.72, out = '';
+                    for (let i = 0; i < 6; i++) { const r = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas'); c.width = Math.round(im.width * r); c.height = Math.round(im.height * r); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); out = c.toDataURL('image/jpeg', q); if (out.length < 260000) break; m -= 180; q -= 0.08; }
+                    this._donImg = out.length < 290000 ? out : '';
+                    if (st) st.textContent = this._donImg ? '✓ انضافت الصورة' : 'الصورة كبيرة، جرّب لقطة شاشة';
+                } catch (e) { if (st) st.textContent = 'ما كدرت أقرا الصورة'; }
+                URL.revokeObjectURL(url);
+            };
+            im.onerror = () => { if (st) st.textContent = 'ما كدرت أقرا الصورة'; URL.revokeObjectURL(url); };
+            im.src = url;
+        },
+        async donSend(kind) {
+            if (this._donBusy || !this.authUid) return;
+            const v = (id) => String((document.getElementById(id) || {}).value || '').trim(), phone = this._iniPhone(v('dnPh'));
+            if (!/^07\d{9}$/.test(phone)) return this.showToast('رقم الهاتف لازم يكون 11 رقم ويبدي بـ 07');
+            const { ref, set, serverTimestamp } = window.firebaseDbHelpers;
+            let rec;
+            if (kind === 'book') {
+                const gov = v('dnGov'), d = v('dnD');
+                if (d.length < 3) return this.showToast('اكتب شنو تتبرع بالضبط');
+                if (!gov) return this.showToast('اختار محافظتك');
+                rec = { at: serverTimestamp(), k: 'book', n: String((this.currentUser && this.currentUser.fullName) || 'طالب').slice(0, 60), phone, gov, what: this._donPick('what') || 'm', stage: (this._donPick('stage') || '').slice(0, 30), d: d.slice(0, 300), cond: this._donPick('cond') || 'used', how: this._donPick('how') || 'pick', st: 'new' };
+                try { const o = JSON.parse(localStorage.getItem('iniAddr') || '{}') || {}; localStorage.setItem('iniAddr', JSON.stringify(Object.assign(o, { gov, phone }))); } catch (e) {}
+            } else {
+                const pk = this._donPick('amt'), amt = pk === 'o' ? Number(this._iniDigits(v('dnAmtO'))) : Number(pk);
+                if (!(amt >= 250)) return this.showToast('اكتب المبلغ');
+                const anon = !!(document.getElementById('dnAnon') || {}).checked, n = anon ? 'فاعل خير' : (v('dnN') || 'فاعل خير');
+                rec = { at: serverTimestamp(), k: 'money', n: n.slice(0, 60), phone, amt: Math.min(100000000, Math.round(amt)), pay: (this._donPick('pay') || '').slice(0, 30), st: 'new' };
+                if (this._donImg) rec.img = this._donImg;
+            }
+            this._donBusy = true;
+            const b = document.getElementById('dnSend'); if (b) { b.disabled = true; b.textContent = 'جاي يرسل...'; }
+            const id = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+            try {
+                await set(ref(window.firebaseDb, 'donations/' + this.authUid + '/' + id), rec);
+                this._donBusy = false;
+                try { navigator.vibrate && navigator.vibrate([30, 60, 40]); } catch (e) {}
+                this._iniSheet('don', `<div class="dn-p dn-yay"><span>💚</span><h2>شكراً إلك!</h2><p>${kind === 'book' ? 'وصلنا تبرعك. راح نتواصل وياك على رقمك حتى نرتب الاستلام، وتوصل لطالب يحتاجها.' : 'وصلنا خبرك. نأكد وصول المبلغ ونشكرك برسالة.'}</p><button class="dn-send" onclick="app.shClose()">تمام</button></div>`);
+            } catch (e) {
+                this._donBusy = false;
+                if (b) { b.disabled = false; b.textContent = kind === 'book' ? 'إرسال التبرع 💚' : 'حوّلت المبلغ ✅'; }
+                this.showToast(/permission|denied/i.test(String(e && (e.code || e.message))) ? 'التبرع متوقف هسه' : 'ما وصل، تأكد من النت وحاول');
+            }
+        },
+        async donCancel(id) {
+            if (!(await this.ask({ icon: 'undo-2', title: 'تلغي هذا التبرع؟', ok: 'الغيه', cancel: 'خليه' }))) return;
+            const { ref, set } = window.firebaseDbHelpers;
+            try { await set(ref(window.firebaseDb, 'donations/' + this.authUid + '/' + id), null); this.showToast('انلغى'); this.donOpen(); } catch (e) { this.showToast('ما صار، حاول مرة ثانية'); }
         },
 
         // ---------- transparency: the real numbers, live ----------
