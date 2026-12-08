@@ -8,6 +8,21 @@
 // TikTok video (played inside the app when the link names the video) and an order link.
 // Loaded on demand by app._need('shop').
 (function () {
+    // An older saved app.js can sit next to this newer file (the phone kept the old copy). Keep working with a plain link,
+    // then clear the saved copies and reload once so both files match again.
+    if (typeof app.tgAttrs !== 'function') {
+        app.tgAttrs = (u) => 'href="' + escapeHtml(String(u || '')) + '" target="_blank" rel="noopener noreferrer"';
+        try {
+            if (!sessionStorage.getItem('isp_skew2')) {
+                sessionStorage.setItem('isp_skew2', '1');
+                const done = () => location.reload();
+                Promise.all([
+                    navigator.serviceWorker ? navigator.serviceWorker.getRegistrations().then((rs) => Promise.all(rs.map((r) => r.unregister()))) : null,
+                    window.caches ? caches.keys().then((ks) => Promise.all(ks.map((k) => caches.delete(k)))) : null,
+                ].map((q) => (q ? q.catch(() => {}) : q))).then(done, done);
+            }
+        } catch (e) {}
+    }
     const esc = (s) => escapeHtml(String(s == null ? '' : s));
     const https = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? String(u) : '');
     const imgSrc = (u) => (/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(u || '')) ? u : https(u));
