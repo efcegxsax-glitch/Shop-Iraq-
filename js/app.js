@@ -1291,15 +1291,18 @@
                 return /^07[3-9]\d{8}$/.test(d) ? d : '';
             },
             // is this number already the sign-in number of another account? (the same lookup as signing in with a phone)
-            async _phoneTaken(p, mine) {
-                if (!p) return false;
+            async _phoneTaken(p, mine) { return !!(await this._phoneHolder(p, mine)); },
+            // the email of the account that holds this number (not counting mine, nor an account that never confirmed its
+            // email), or '' when the number is free
+            async _phoneHolder(p, mine) {
+                if (!p) return '';
                 for (const k of [p, '964' + p.slice(1), p.slice(1)]) {
                     try {
                         const { e, free } = await this._phoneLook(k);
-                        if (e && !free && !(mine && String(e).toLowerCase() === String(mine).toLowerCase())) return true;
-                    } catch (e) { return false; }   // can't check now (busy): the database still refuses a number another account holds
+                        if (e && !free && !(mine && String(e).toLowerCase() === String(mine).toLowerCase())) return String(e);
+                    } catch (e) { return ''; }   // can't check now (busy): the database still refuses a number another account holds
                 }
-                return false;
+                return '';
             },
             // accounts made with email + password from this day on must confirm the email; older ones only when the panel says so
             EV_FROM: Date.UTC(2026, 11, 7, 12, 0, 0),
@@ -1639,7 +1642,24 @@
                     this.showToast('لا يوجد اتصال بخدمة المصادقة');
                     return;
                 }
-                if (await this._phoneTaken(phone)) { this.showToast('هذا الرقم مسجّل بحساب ثاني. إذا هو رقمك سجّل دخول بحسابك القديم'); return; }
+                const holder = await this._phoneHolder(phone);
+                if (holder) {
+                    // the same email and number: this student already made the account (the page forgot the sign-in, or the
+                    // button was pressed twice), so sign them in instead of refusing
+                    if (holder.toLowerCase() === email.toLowerCase()) {
+                        try {
+                            this._authFlowInProgress = true;
+                            const credential = await window.firebaseAuthHelpers.signInWithEmailAndPassword(window.firebaseAuth, email, password);
+                            await this._completeLogin(credential.user, email);
+                        } catch (e) {
+                            this.showToast('عندك حساب من قبل بهذا الرقم والبريد. سجّل دخول، وإذا نسيت كلمة السر اضغط "نسيت كلمة المرور"');
+                            this.goToAuth('login');
+                        } finally { this._authFlowInProgress = false; }
+                        return;
+                    }
+                    this.showToast('هذا الرقم مسجّل بحساب ثاني. إذا هو رقمك سجّل دخول بحسابك القديم');
+                    return;
+                }
                 if (!(await this._deviceFreeForNewAccount())) return;
                 this._authFlowInProgress = true;
                 try {
@@ -3086,7 +3106,12 @@
                 if (url) {
                     try {
                         const r = await fetch(url + '/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ mode: 'phonelogin', pk }) });
-                        if (r.ok) { const j = await r.json(); return { e: typeof j.e === 'string' ? j.e : null, free: j.free === true }; }
+                        if (r.ok) {
+                            const j = await r.json();
+                            // the Worker could not ask Firebase about the account: shows in the panel's errors, once
+                            if (j.ck === 0 && !this._phCkSent) { this._phCkSent = true; this._reportError({ msg: 'phone check: the Worker cannot read sign-in accounts (FIREBASE_SA needs Firebase Authentication access)' }); }
+                            return { e: typeof j.e === 'string' ? j.e : null, free: j.free === true };
+                        }
                         if (r.status === 429) throw new Error('slow_down');
                     } catch (e) { if (e && e.message === 'slow_down') throw e; }
                 }
