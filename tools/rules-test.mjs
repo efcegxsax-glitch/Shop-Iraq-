@@ -1331,6 +1331,31 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('guest reads the winners list', get(ref(db(null), 'chalWins')));
 }
 
+// ----- donations -----
+{
+    const TSV = { '.sv': 'timestamp' };
+    const bk = { at: TSV, k: 'book', n: 'علي', phone: '07701234567', gov: 'بغداد', what: 'm', stage: 'السادس العلمي', d: 'ملزمة فيزياء', cond: 'used', how: 'pick', st: 'new' };
+    const mn = { at: TSV, k: 'money', n: 'فاعل خير', phone: '07701234567', amt: 10000, pay: 'زين كاش', img: 'data:image/jpeg;base64,AAAA', st: 'new' };
+    await ok('student offers books (books open by default)', set(ref(db('d1'), 'donations/d1/abc123'), bk));
+    await no('money donation while money is off', set(ref(db('d1'), 'donations/d1/abc124'), mn));
+    await ok('admin opens money donations', set(ref(db('adm'), 'shop/donCfg'), { books: true, money: true, pay: { 0: { n: 'زين كاش', v: '07800000000' } } }));
+    await ok('student says they sent money', set(ref(db('d1'), 'donations/d1/abc124'), mn));
+    await no('donation for someone else', set(ref(db('d1'), 'donations/d2/abc125'), bk));
+    await no('donation already marked received', set(ref(db('d1'), 'donations/d1/abc126'), { ...bk, st: 'got' }));
+    await no('donation with a bad phone', set(ref(db('d1'), 'donations/d1/abc127'), { ...bk, phone: '123' }));
+    await no('donation with an extra field', set(ref(db('d1'), 'donations/d1/abc128'), { ...bk, x: 1 }));
+    await no('receipt that is not a picture', set(ref(db('d1'), 'donations/d1/abc129'), { ...mn, img: 'javascript:1' }));
+    await ok('student reads own donations', get(ref(db('d1'), 'donations/d1')));
+    await no('another student reads them', get(ref(db('d2'), 'donations/d1')));
+    await ok('student takes back a new donation', set(ref(db('d1'), 'donations/d1/abc124'), null));
+    await ok('admin marks books received', update(ref(db('adm'), 'donations/d1/abc123'), { st: 'got', msg: 'شكراً' }));
+    await no('student takes back a received donation', set(ref(db('d1'), 'donations/d1/abc123'), null));
+    await no('student changes the status', set(ref(db('d1'), 'donations/d1/abc123/st'), 'done'));
+    await ok('admin closes books donations', set(ref(db('adm'), 'shop/donCfg/books'), false));
+    await no('books offered while closed', set(ref(db('d1'), 'donations/d1/abc130'), bk));
+    await no('student edits the payment numbers', set(ref(db('d1'), 'shop/donCfg/pay/0'), { n: 'x', v: '1' }));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

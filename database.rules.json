@@ -913,6 +913,22 @@
       "initNote": {
         ".validate": "newData.isString() && newData.val().length <= 300"
       },
+      "donCfg": {
+        "books": {
+          ".validate": "newData.isBoolean()"
+        },
+        "money": {
+          ".validate": "newData.isBoolean()"
+        },
+        "pay": {
+          "$i": {
+            ".validate": "($i.matches(/^[0-3]$/) && newData.hasChildren(['n', 'v']) && newData.child('n').isString() && newData.child('n').val().length <= 30 && newData.child('v').isString() && newData.child('v').val().length <= 40)"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      },
       "initTg": {
         "on": {
           ".validate": "newData.isBoolean()"
@@ -1110,6 +1126,63 @@
         },
         "$other": {
           ".validate": false
+        }
+      }
+    },
+    "donations": {
+      "$uid": {
+        ".read": "(auth != null && auth.uid == $uid)",
+        "$id": {
+          ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && ((!data.exists() && $id.matches(/^[A-Za-z0-9_-]{6,30}$/) && ((newData.child('k').val() == 'book' && root.child('shop/donCfg/books').val() != false) || (newData.child('k').val() == 'money' && root.child('shop/donCfg/money').val() == true))) || (!newData.exists() && data.child('st').val() == 'new'))))",
+          ".validate": "(data.exists() || (newData.hasChildren(['at', 'k', 'n', 'phone', 'st']) && newData.child('at').val() == now && newData.child('st').val() == 'new'))",
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "k": {
+            ".validate": "newData.isString() && newData.val().matches(/^(book|money)$/)"
+          },
+          "n": {
+            ".validate": "newData.isString() && newData.val().length <= 60 && newData.val().length > 0"
+          },
+          "phone": {
+            ".validate": "newData.isString() && newData.val().matches(/^07[0-9]{9}$/)"
+          },
+          "gov": {
+            ".validate": "newData.isString() && newData.val().matches(/^(بغداد|البصرة|نينوى|أربيل|السليمانية|دهوك|حلبجة|كركوك|الأنبار|صلاح الدين|ديالى|بابل|كربلاء|النجف|واسط|القادسية|ذي قار|ميسان|المثنى)$/)"
+          },
+          "what": {
+            ".validate": "newData.isString() && newData.val().matches(/^(m|b|mb)$/)"
+          },
+          "stage": {
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          },
+          "d": {
+            ".validate": "newData.isString() && newData.val().length <= 300"
+          },
+          "cond": {
+            ".validate": "newData.isString() && newData.val().matches(/^(new|used|written)$/)"
+          },
+          "how": {
+            ".validate": "newData.isString() && newData.val().matches(/^(pick|drop)$/)"
+          },
+          "amt": {
+            ".validate": "newData.isNumber() && newData.val() >= 250 && newData.val() <= 100000000"
+          },
+          "pay": {
+            ".validate": "newData.isString() && newData.val().length <= 30"
+          },
+          "img": {
+            ".validate": "newData.isString() && newData.val().length <= 300000 && newData.val().beginsWith('data:image/')"
+          },
+          "st": {
+            ".validate": "newData.isString() && newData.val().matches(/^(new|got|done|rejected)$/)"
+          },
+          "msg": {
+            ".validate": "newData.isString() && newData.val().length <= 300"
+          },
+          "$other": {
+            ".validate": false
+          }
         }
       }
     },

@@ -742,6 +742,12 @@ rules = {
         }},
         # the message students see after asking (e.g. "with so many requests a few days' wait is normal")
         "initNote": {".validate": s_max("newData", 300)},
+        # donations (the "تبرّع" line on the مبادرات tab): which kinds are open and where money goes
+        "donCfg": {
+            "books": {".validate": "newData.isBoolean()"}, "money": {".validate": "newData.isBoolean()"},
+            "pay": {"$i": {".validate": ands("$i.matches(/^[0-3]$/)", "newData.hasChildren(['n', 'v'])", s_max("newData.child('n')", 30), s_max("newData.child('v')", 40))}},
+            "$other": {".validate": False},
+        },
         # the channel check for the giveaways: { on, ch (channel name), bot (bot name) }, set by the panel
         "initTg": {
             "on": {".validate": "newData.isBoolean()"},
@@ -866,6 +872,35 @@ rules = {
             "$other": {".validate": False},
         },
     },
+    # donations/{uid}/{id}: a student offers handouts / books (k book) or says they sent money (k money); read by its owner and
+    # the admin, who moves it along (st) and may add a note (msg). The student can take it back while it is still new.
+    "donations": {"$uid": {
+        ".read": OWNER,
+        "$id": {
+            ".write": ors(ADMIN, ands(OWNER, ors(
+                ands("!data.exists()", "$id.matches(/^[A-Za-z0-9_-]{6,30}$/)",
+                     ors(ands("newData.child('k').val() == 'book'", "root.child('shop/donCfg/books').val() != false"),
+                         ands("newData.child('k').val() == 'money'", "root.child('shop/donCfg/money').val() == true"))),
+                ands("!newData.exists()", "data.child('st').val() == 'new'")))),
+            ".validate": ors("data.exists()", ands("newData.hasChildren(['at', 'k', 'n', 'phone', 'st'])", "newData.child('at').val() == now", "newData.child('st').val() == 'new'")),
+            "at": {".validate": "newData.isNumber()"},
+            "k": {".validate": "newData.isString() && newData.val().matches(/^(book|money)$/)"},
+            "n": {".validate": s_max("newData", 60) + " && newData.val().length > 0"},
+            "phone": {".validate": "newData.isString() && newData.val().matches(/^07[0-9]{9}$/)"},
+            "gov": {".validate": "newData.isString() && newData.val().matches(" + GOV_RE + ")"},
+            "what": {".validate": "newData.isString() && newData.val().matches(/^(m|b|mb)$/)"},
+            "stage": {".validate": s_max("newData", 30)},
+            "d": {".validate": s_max("newData", 300)},
+            "cond": {".validate": "newData.isString() && newData.val().matches(/^(new|used|written)$/)"},
+            "how": {".validate": "newData.isString() && newData.val().matches(/^(pick|drop)$/)"},
+            "amt": {".validate": "newData.isNumber() && newData.val() >= 250 && newData.val() <= 100000000"},
+            "pay": {".validate": s_max("newData", 30)},
+            "img": {".validate": "newData.isString() && newData.val().length <= 300000 && newData.val().beginsWith('data:image/')"},
+            "st": {".validate": "newData.isString() && newData.val().matches(/^(new|got|done|rejected)$/)"},
+            "msg": {".validate": s_max("newData", 300)},
+            "$other": {".validate": False},
+        },
+    }},
     "shopInitJoin": {
         ".read": SIGNED,
         ".write": ADMIN,

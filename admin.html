@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="07fa0c249f">
+    <meta name="admin-build" content="880f79db68">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -2010,6 +2010,27 @@
                         <small style="display:block;margin-top:4px;opacity:.7;">فارغة = تطلع الرسالة الافتراضية المكتوبة بالخانة</small>
                     </div>
                     <div id="iniList"></div>
+                </div>
+                <div class="card" id="donCard">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="heart-handshake"></i></div>
+                        <div><h3>التبرعات <span id="donCount" style="font-size:13px;opacity:.75"></span></h3><p>سطر "تريد تتبرع؟" بصفحة المبادرات: الطالب يتبرع بملازم وكتب، أو يحوّل مبلغ على أرقامك ويخبرك. التبرعات توصلك هنا، وكل تغيير بالحالة يوصل للمتبرع إشعار</p></div>
+                    </div>
+                    <label class="ds-chk"><input type="checkbox" id="don_books"><span>تبرع الملازم والكتب شغّال</span></label>
+                    <label class="ds-chk"><input type="checkbox" id="don_money"><span>التبرع بمبلغ شغّال (لازم تكتب رقم تحويل واحد على الأقل)</span></label>
+                    <div class="field-grid field-grid-2" style="margin-top:8px">
+                        <div class="field"><label>طريقة التحويل 1</label><input id="don_n0" maxlength="30" placeholder="زين كاش"></div><div class="field"><label>الرقم</label><input id="don_v0" maxlength="40" dir="ltr" placeholder="0780 000 0000"></div>
+                        <div class="field"><label>طريقة التحويل 2</label><input id="don_n1" maxlength="30" placeholder="آسيا حوالة"></div><div class="field"><label>الرقم</label><input id="don_v1" maxlength="40" dir="ltr"></div>
+                        <div class="field"><label>طريقة التحويل 3</label><input id="don_n2" maxlength="30" placeholder="كي كارد"></div><div class="field"><label>الرقم</label><input id="don_v2" maxlength="40" dir="ltr"></div>
+                    </div>
+                    <button class="btn-sm" id="don_save" style="padding:10px 18px;">حفظ الإعدادات</button>
+                    <div class="subtabs" style="margin-top:14px">
+                        <button class="subtab active" data-dnf="all" onclick="donFilter('all')">الكل</button>
+                        <button class="subtab" data-dnf="new" onclick="donFilter('new')">جديدة</button>
+                        <button class="subtab" data-dnf="book" onclick="donFilter('book')">ملازم وكتب</button>
+                        <button class="subtab" data-dnf="money" onclick="donFilter('money')">مبالغ</button>
+                    </div>
+                    <div id="donList"></div>
                 </div>
                 <div class="card">
                     <div class="card-head">
@@ -5998,6 +6019,7 @@
             });
             loadShopOrders();
             loadInits();
+            loadDonations();
         }
 
         // ---------- التحديات: chal/{id}, chalJoin/{id}/{uid}, chalClaim/{id}/{uid}, chalWins (see js/chal.js) ----------
@@ -6167,6 +6189,66 @@
             box.innerHTML = list.length ? list.slice(0, 60).map((w) => `<div class="row-item"><span style="flex:1;">🏆 <b>${escapeHtml(w.n)}</b>${w.g ? ' من ' + escapeHtml(w.g) : ''} · ${escapeHtml(w.t)} · ${escapeHtml(w.p)}</span><button class="btn-sm" style="color:#DC2626" onclick="delChWin('${w.k}')">حذف</button></div>`).join('') : '<p style="opacity:.7;font-size:13px;">الشريط فارغ</p>';
         }
         window.delChWin = async (k) => { try { await set(ref(db, 'chalWins/' + k), null); } catch (e) { toast('فشل', false); } };
+
+        // ---------- donations: donations/{uid}/{id} = { at, k book|money, n, phone, gov?, what?, stage?, d?, cond?, how?, amt?, pay?, img?, st, msg? } ----------
+        let donAll = {}, donF = 'all', donCfgV = {};
+        const DON_ST = { book: { new: ['جديد', '#F59E0B', 'وصلنا تبرعك 💚'], got: ['استلمناها', '#0D9488', 'استلمنا تبرعك، شكراً إلك 💚'], done: ['وصلت لطالب', '#16A34A', 'تبرعك وصل لطالب يحتاجه، الله يجزيك خير 💚'], rejected: ['ملغي', '#64748B', 'انلغى التبرع'] },
+            money: { new: ['جديد', '#F59E0B', 'وصلنا خبر تبرعك'], got: ['وصل المبلغ ✓', '#16A34A', 'وصلنا المبلغ، شكراً من القلب 💚'], rejected: ['ما وصل', '#DC2626', 'ما وصلنا المبلغ، تواصل ويانا'] } };
+        const DON_W = { m: 'ملازم', b: 'كتب', mb: 'ملازم وكتب' }, DON_C = { new: 'جديدة', used: 'مستعملة ونظيفة', written: 'بيها كتابة' };
+        function loadDonations() {
+            onValue(ref(db, 'shop/donCfg'), (snap) => {
+                donCfgV = snap.val() || {};
+                el('don_books').checked = donCfgV.books !== false; el('don_money').checked = donCfgV.money === true;
+                const pay = donCfgV.pay || {};
+                [0, 1, 2].forEach((i) => { const x = pay[i] || {}; if (document.activeElement !== el('don_n' + i)) el('don_n' + i).value = x.n || ''; if (document.activeElement !== el('don_v' + i)) el('don_v' + i).value = x.v || ''; });
+            }, () => {});
+            onValue(ref(db, 'donations'), (snap) => { donAll = snap.val() || {}; renderDonations(); }, () => {});
+            el('don_save').addEventListener('click', async () => {
+                const pay = {}; let n = 0;
+                [0, 1, 2].forEach((i) => { const a = el('don_n' + i).value.trim(), v = el('don_v' + i).value.trim(); if (a && v) pay[n++] = { n: a.slice(0, 30), v: v.slice(0, 40) }; });
+                const money = el('don_money').checked;
+                if (money && !n) { toast('اكتب طريقة تحويل ورقمها حتى يشتغل التبرع بمبلغ', false); return; }
+                try { await set(ref(db, 'shop/donCfg'), { books: el('don_books').checked, money, ...(n ? { pay } : {}) }); toast('انحفظت إعدادات التبرع'); } catch (e) { toast('فشل الحفظ، تأكد إن القواعد الجديدة منشورة', false); }
+            });
+        }
+        window.donFilter = (f) => { donF = f; document.querySelectorAll('[data-dnf]').forEach((b) => b.classList.toggle('active', b.dataset.dnf === f)); renderDonations(); };
+        function renderDonations() {
+            const box = el('donList'); if (!box) return;
+            const all = []; Object.keys(donAll).forEach((u) => Object.keys(donAll[u] || {}).forEach((id) => { const x = donAll[u][id]; if (x) all.push({ ...x, u, id }); }));
+            all.sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+            const fresh = all.filter((x) => x.st === 'new').length;
+            el('donCount').textContent = all.length ? '· ' + all.length + (fresh ? ' (' + fresh + ' جديد)' : '') : '';
+            const list = all.filter((x) => donF === 'all' || (donF === 'new' ? x.st === 'new' : x.k === donF));
+            box.innerHTML = list.length ? list.slice(0, 200).map((x) => {
+                const ST = DON_ST[x.k] || DON_ST.book, st = ST[x.st] || ST.new;
+                const what = x.k === 'money' ? `<b>💵 ${fmtN(x.amt || 0)} د.ع</b> · ${escapeHtml(x.pay || '')}` : `<b>📚 ${escapeHtml(DON_W[x.what] || 'ملازم')}</b> · ${escapeHtml(x.stage || '')} · ${escapeHtml(DON_C[x.cond] || '')} · ${x.how === 'drop' ? 'يسلّمها بنفسه' : 'نروح ناخذها منه'}`;
+                return `<div class="row-item" style="flex-wrap:wrap;align-items:flex-start;gap:8px">
+                    <div style="flex:1;min-width:200px">
+                        ${what} <span style="font-size:11px;padding:2px 8px;border-radius:99px;color:#fff;background:${st[1]}">${st[0]}</span><br>
+                        ${x.d ? `<span>${escapeHtml(x.d)}</span><br>` : ''}
+                        <small><b>${escapeHtml(x.n)}</b> · <span dir="ltr">${escapeHtml(iniPh(x.phone))}</span>${x.gov ? ' · ' + escapeHtml(x.gov) : ''} · ${x.at ? new Date(Number(x.at)).toLocaleString('ar-IQ') : ''}</small>
+                        ${x.msg ? `<br><small style="opacity:.8">ملاحظتك: ${escapeHtml(x.msg)}</small>` : ''}
+                        ${x.img && /^data:image\//.test(x.img) ? `<br><a href="#" onclick="donImg('${x.u}','${x.id}');return false;"><img src="${escapeHtml(x.img)}" alt="" style="margin-top:6px;max-width:140px;max-height:110px;border-radius:8px;border:1px solid var(--border)"></a>` : ''}
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:4px;min-width:130px">
+                        <select onchange="setDon('${x.u}','${x.id}',this.value)" style="padding:6px;border-radius:8px">${Object.keys(ST).map((k) => `<option value="${k}" ${k === x.st ? 'selected' : ''}>${ST[k][0]}</option>`).join('')}</select>
+                        <button class="btn-sm" onclick="noteDon('${x.u}','${x.id}')">ملاحظة للمتبرع</button>
+                        <button class="btn-sm" style="color:#DC2626" onclick="delDon('${x.u}','${x.id}')">حذف</button>
+                    </div></div>`;
+            }).join('') : '<p class="list-empty">ماكو تبرعات هنا بعد</p>';
+        }
+        window.donImg = (u, id) => { const x = (donAll[u] || {})[id]; if (!x || !x.img) return; const w = window.open(''); if (w) w.document.write('<img src="' + x.img + '" style="max-width:100%">'); };
+        window.setDon = async (u, id, st) => {
+            const x = (donAll[u] || {})[id]; if (!x) return; const ST = DON_ST[x.k] || DON_ST.book; if (!ST[st] || st === x.st) return;
+            try { await set(ref(db, 'donations/' + u + '/' + id + '/st'), st); const pr = await pushPhones(ST[st][2], x.k === 'money' ? fmtN(x.amt || 0) + ' دينار' : (x.d || 'ملازم وكتب'), [], '', { uids: [u] }); toast('انحفظ' + (pr && pr.ok && pr.id ? ' ووصل إشعار للمتبرع' : '')); } catch (e) { toast('فشل', false); }
+        };
+        window.noteDon = async (u, id) => {
+            const x = (donAll[u] || {})[id]; if (!x) return;
+            const t = await ask({ icon: 'message-square', title: 'ملاحظة تطلع للمتبرع', text: x.msg ? 'الحالية: ' + x.msg : '', input: 'مثلاً: نجي ناخذها يوم الخميس', ok: 'حفظ' });
+            if (t == null) return;
+            try { await set(ref(db, 'donations/' + u + '/' + id + '/msg'), String(t).trim().slice(0, 300) || null); toast('انحفظت'); } catch (e) { toast('فشل', false); }
+        };
+        window.delDon = async (u, id) => { if (!(await ask({ icon: 'trash-2', title: 'تحذف هذا التبرع من القائمة؟', ok: 'احذف' }))) return; try { await set(ref(db, 'donations/' + u + '/' + id), null); toast('انحذف'); } catch (e) { toast('فشل', false); } };
 
         // ---------- initiatives (shop/inits) and who joined them (shopInitJoin/{id}/{uid} = { at, n }) ----------
         // the public numbers students see (shop/initStats/{id} = { n asked, done delivered, prog on the way }), kept from the private requests
