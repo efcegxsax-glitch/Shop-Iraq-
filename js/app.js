@@ -7901,6 +7901,36 @@
                 return this._bioMods[name];
             },
 
+            // ===== عجلة الحظ: the page is js/wheel.js; the spin is drawn by the Worker =====
+            async goToWheel() {
+                this.switchView('wheelView');
+                const box = document.getElementById('wheelContent');
+                if (typeof this.wheelOpen !== 'function') {
+                    if (box) box.innerHTML = '<div class="wh"><div class="sh-load"><i></i><i></i><i></i></div></div>';
+                    try { await this._need('wheel'); } catch (e) { if (box) box.innerHTML = '<div class="wh"><p class="ph-err">ما انفتحت، تأكد من النت وارجع جرب.</p></div>'; return; }
+                    if (this.currentView !== 'wheelView') return;
+                }
+                this.wheelOpen();
+            },
+            // the wheel's card pinned at the top of المزيد: today's study against the minutes needed, or "spun"
+            _wheelPin() {
+                const w = this._whPin || {}, need = Number((w.cfg || {}).min) || 60, mins = Math.min(need, w.mins || 0);
+                const txt = !this.isLoggedIn ? 'سجّل دخول وادرس ساعة وتنفتحلك لفة' : w.spun ? 'لفيت اليوم · ترجع باچر' : mins >= need ? 'لفة اليوم جاهزة! اضغط ولف' : 'درست ' + mins + ' من ' + need + ' دقيقة · باقي ' + (need - mins) + ' د';
+                return `<button class="mr-wheel ${mins >= need && !w.spun && this.isLoggedIn ? 'ready' : ''}" id="mrWheel" onclick="app.goToWheel()"><span class="mr-wheel-w"></span><span class="mr-wheel-t"><b>عجلة الحظ</b><small>${txt}</small><span class="mr-wheel-bar"><i style="width:${Math.round(mins / need * 100)}%"></i></span></span><i data-lucide="chevron-left"></i></button>`;
+            },
+            _wheelWatch() {
+                if (!window.firebaseDb) return;
+                const uid = this.isLoggedIn ? this.authUid : '', w = this._whPin = this._whPin || {};
+                if (w.uid === uid && w.off) return;
+                (w.off || []).forEach((f) => f()); w.off = []; w.uid = uid; w.mins = 0; w.spun = false;
+                const { ref, onValue } = window.firebaseDbHelpers, t = Date.now() + (this._srvOff || 0) + 3 * 3600000, dn = Math.floor(t / 86400000), ds = new Date(t).toISOString().slice(0, 10);
+                const redraw = () => { const el = document.getElementById('mrWheel'); if (el) { el.outerHTML = this._wheelPin(); try { lucide.createIcons(); } catch (e) {} } };
+                w.off.push(onValue(ref(window.firebaseDb, 'wheel/cfg'), (s) => { w.cfg = s.val() || {}; redraw(); }, () => {}));
+                if (!uid) return;
+                w.off.push(onValue(ref(window.firebaseDb, 'rw/' + uid), (s) => { const v = s.val() || {}; w.mins = Number(v.d) === dn ? Number(v.dm) || 0 : 0; redraw(); }, () => {}));
+                w.off.push(onValue(ref(window.firebaseDb, 'wheelSpin/' + uid + '/' + ds), (s) => { w.spun = s.exists(); redraw(); }, () => {}));
+            },
+
             // ===== الفيزياء التفاعلية 3D: the page is js/phys.js, each chapter js/phys/chN.js =====
             async goToPhys() {
                 this.switchView('physView');
@@ -9630,7 +9660,8 @@
                 const btn = document.getElementById('mrEditBtn');
                 if (btn) { btn.classList.toggle('on', !!e); btn.innerHTML = e ? '<i data-lucide="check"></i><span>تم</span>' : '<i data-lucide="sliders-horizontal"></i><span>تخصيص</span>'; }
                 box.classList.toggle('anim', !!anim);
-                box.innerHTML = `
+                this._wheelWatch();
+                box.innerHTML = `${e ? '' : this._wheelPin()}
                     ${e ? '<div class="mr-hint"><i data-lucide="hand"></i>اضغط على أي قسم حتى تضيفه للمفضلة أو تشيله، ورتّب المفضلة بالأسهم</div>' : `<label class="mr-search"><i data-lucide="search"></i><input type="search" placeholder="دوّر على قسم..." value="${escapeHtml(this._mrQ || '')}" oninput="app.moreSearch(this.value)"></label>`}
                     <div class="mr-fav-h"><b><i data-lucide="star"></i>المفضلة</b>${favs.length ? '' : '<span>فارغة</span>'}</div>
                     ${favs.length ? `<div class="mr-favs">${favs.map((it, i) => `<div class="mr-fav-w" style="--i:${i}">${this._moreTile(it, i, { big: 1 })}${e ? `<div class="mr-mv"><button onclick="app.moreMove(${jsArg(it.id)}, -1)" ${i ? '' : 'disabled'} aria-label="قبل"><i data-lucide="chevron-right"></i></button><button onclick="app.moreMove(${jsArg(it.id)}, 1)" ${i < favs.length - 1 ? '' : 'disabled'} aria-label="بعد"><i data-lucide="chevron-left"></i></button></div>` : ''}</div>`).join('')}</div>` : `<button class="mr-empty" onclick="app.moreEdit()"><i data-lucide="star"></i>اضغط "تخصيص" واختار الأقسام اللي تستخدمها أكثر</button>`}
@@ -14226,13 +14257,14 @@
                 if (this.currentView === 'govWarView' && viewId !== 'govWarView') document.body.classList.remove('gw-running');
                 if (this.currentView === 'bioView' && viewId !== 'bioView') { this._bioClose(); this._bioScr = null; }
                 if (this.currentView === 'physView' && viewId !== 'physView' && this._physClose) this._physClose();
+                if (this.currentView === 'wheelView' && viewId !== 'wheelView' && this._whClose) this._whClose();
                 if (this.currentView === 'cardsView' && viewId !== 'cardsView' && this._kdEndReview) { this._kdEndReview(); this._kdCloseSheet(true); this._kdScr = null; }
                 if (this.currentView === 'ytRoomView' && viewId !== 'ytRoomView' && this._yrLeaveView) this._yrLeaveView();
                 document.querySelectorAll('#mainContent > div').forEach(el => el.classList.add('hidden'));
                 const view = document.getElementById(viewId);
                 if (!view) return;
                 view.classList.remove('hidden');
-                view.classList.add(viewId === 'notificationsView' || viewId === 'profileView' || viewId === 'resourcesView' || viewId === 'resourceDetailView' || viewId === 'authView' || viewId === 'walletView' || viewId === 'leaderboardView' || viewId === 'forumView' || viewId === 'forumThreadView' || viewId === 'studyTimerView' || viewId === 'calmView' || viewId === 'gradesView' || viewId === 'cardsView' || viewId === 'uniView' || viewId === 'bioView' || viewId === 'physView' || viewId === 'pollsView' || viewId === 'govWarView' || viewId === 'twinView' || viewId === 'wasteView' || viewId === 'auctionView' || viewId === 'youtubeStudyView' || viewId === 'ytRoomView' || viewId === 'pointsStoreView' || viewId === 'studyRoomView' || viewId === 'tasksView' || viewId === 'calendarView' || viewId === 'messagesView' || viewId === 'chatThreadView' || viewId === 'friendsView' || viewId === 'resultsView' || viewId === 'storeView' || viewId === 'storeCartView' || viewId === 'myStoreView' ? 'page-slide-rtl' : 'page-enter');
+                view.classList.add(viewId === 'notificationsView' || viewId === 'profileView' || viewId === 'resourcesView' || viewId === 'resourceDetailView' || viewId === 'authView' || viewId === 'walletView' || viewId === 'leaderboardView' || viewId === 'forumView' || viewId === 'forumThreadView' || viewId === 'studyTimerView' || viewId === 'calmView' || viewId === 'gradesView' || viewId === 'cardsView' || viewId === 'uniView' || viewId === 'bioView' || viewId === 'physView' || viewId === 'wheelView' || viewId === 'pollsView' || viewId === 'govWarView' || viewId === 'twinView' || viewId === 'wasteView' || viewId === 'auctionView' || viewId === 'youtubeStudyView' || viewId === 'ytRoomView' || viewId === 'pointsStoreView' || viewId === 'studyRoomView' || viewId === 'tasksView' || viewId === 'calendarView' || viewId === 'messagesView' || viewId === 'chatThreadView' || viewId === 'friendsView' || viewId === 'resultsView' || viewId === 'storeView' || viewId === 'storeCartView' || viewId === 'myStoreView' ? 'page-slide-rtl' : 'page-enter');
                 if (!this._skipHistory && viewId !== this.currentView) {
                     const last = this.viewHistory[this.viewHistory.length - 1];
                     if (last !== this.currentView) this.viewHistory.push(this.currentView);

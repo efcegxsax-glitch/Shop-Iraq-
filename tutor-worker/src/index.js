@@ -32,6 +32,7 @@ import { makeDb, makeAuth } from './fbadmin.js';
 import { modPush } from './modpush.js';
 import { routeCron, cronPeriod } from './cron.js';
 import { phoneInfo, phoneClaim } from './phone.js';
+import { spin as wheelSpin } from './wheel.js';
 import { featOn, GRADE_SYSTEM, gradePrompt, cleanGrade, SUMMARY_SYSTEM, cleanSummary, ytIdOf, ytTranscript } from './premium.js';
 import { newsRun, newsLoop, newsAct } from './newsrun.js';
 
@@ -942,6 +943,13 @@ export default {
         if (!uid) return json(401, { error: 'signin' }, headers);
         let body;
         try { body = await req.json(); } catch { return json(400, { error: 'bad_json' }, headers); }
+        // عجلة الحظ: today's spin, drawn here (see src/wheel.js)
+        if (body.mode === 'spin') {
+            const db = makeDb(env);
+            if (!db.ok) return json(503, { error: 'no_db' }, headers);
+            try { return json(200, await wheelSpin(db, uid, Date.now()), headers); }
+            catch { return json(503, { error: 'db' }, headers); }
+        }
         // take back one's own phone number from an account that never confirmed its email (see src/phone.js)
         if (body.mode === 'phonefree') {
             if (!who.ev || !who.email) return json(403, { error: 'verify_email' }, headers);
