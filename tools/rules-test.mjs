@@ -1419,6 +1419,36 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('admin resets the last-time mark', set(ref(db('adm'), 'rwMine/r1/pap'), null));
 }
 
+// ----- عجلة الحظ (the lucky wheel) -----
+{
+    const D = '2026-12-09', P = 'wheelSpin/w1/' + D;
+    await seed('users/w1', { fullName: 'w', points: 50 });
+    await no('student draws their own prize', set(ref(db('w1'), P), { r: '1000', pts: 1000, at: now }));
+    await seed(P, { r: '100', pts: 100, at: now });
+    await ok('owner reads own spin', get(ref(db('w1'), P)));
+    await no('other reads the spin', get(ref(db('w2'), P)));
+    await no('claim more than the prize', U('w1', { 'users/w1/points': 250, 'users/w1/pc': P, [P + '/c']: true }));
+    await no('raise points without marking the spin', U('w1', { 'users/w1/points': 150, 'users/w1/pc': P }));
+    await no('change the prize while claiming', U('w1', { 'users/w1/points': 1050, 'users/w1/pc': P, [P + '/c']: true, [P + '/pts']: 1000 }));
+    await ok('claim the prize', U('w1', { 'users/w1/points': 150, 'users/w1/pc': P, [P + '/c']: true }));
+    await no('claim it again', U('w1', { 'users/w1/points': 250, 'users/w1/pc': P, [P + '/c']: true }));
+    await no('unclaim it', set(ref(db('w1'), P + '/c'), false));
+    await no('claim someone else spin', (async () => { await seed('users/w2', { points: 0 }); await seed('wheelSpin/w3/' + D, { r: '1000', pts: 1000, at: now }); await U('w2', { 'users/w2/points': 1000, 'users/w2/pc': 'wheelSpin/w3/' + D, ['wheelSpin/w3/' + D + '/c']: true }); })());
+    const C = 'wheelSpin/w1/2026-12-10';
+    await seed(C, { r: 'card', pts: 0, at: now });
+    await no('give a bad number', U('w1', { [C + '/net']: 'zain', [C + '/phone']: '12345' }));
+    await no('unknown network', U('w1', { [C + '/net']: 'korek', [C + '/phone']: '07701234567' }));
+    await ok('give the network and number', U('w1', { [C + '/net']: 'zain', [C + '/phone']: '07701234567' }));
+    await no('change the number after', U('w1', { [C + '/net']: 'asia', [C + '/phone']: '07801234567' }));
+    await no('mark the card sent', set(ref(db('w1'), C + '/st'), 'sent'));
+    await ok('admin marks the card sent', set(ref(db('adm'), C + '/st'), 'sent'));
+    await no('number on a points prize', U('w1', { [P + '/net']: 'zain', [P + '/phone']: '07701234567' }));
+    await ok('guest reads the wheel settings', get(ref(db(null), 'wheel/cfg')));
+    await no('student changes the wheel odds', set(ref(db('w1'), 'wheel/cfg/wCard'), 50));
+    await ok('admin sets the wheel', set(ref(db('adm'), 'wheel/cfg'), { on: true, min: 60, w10: 80, w100: 17, w1000: 2.9, wCard: 0.1, cards: 2 }));
+    await no('student reads the card list', get(ref(db('w1'), 'wheelCards')));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

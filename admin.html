@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="849e38c586">
+    <meta name="admin-build" content="82a17202db">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -1994,8 +1994,28 @@
                     </div>
                     <div id="rwOrdersList"></div>
                 </div>
+                <div class="card" id="whCard">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="gift"></i></div>
+                        <div><h3>عجلة الحظ</h3><p>لفة وحدة باليوم للطالب بعد ما يدرس الدقائق المطلوبة. السيرفر يسحب النتيجة حسب النسب هنا، والنقاط تنضاف لنقاط التطبيق العادية. كارت الرصيد يقف تلقائياً إذا خلص عدد الشهر</p></div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label>نسبة 10 نقاط %</label><input type="text" id="wh_w10" inputmode="decimal" dir="ltr" placeholder="80"></div>
+                        <div class="field"><label>نسبة 100 نقطة %</label><input type="text" id="wh_w100" inputmode="decimal" dir="ltr" placeholder="17"></div>
+                        <div class="field"><label>نسبة 1000 نقطة %</label><input type="text" id="wh_w1000" inputmode="decimal" dir="ltr" placeholder="2.9"></div>
+                        <div class="field"><label>نسبة كارت الرصيد %</label><input type="text" id="wh_wCard" inputmode="decimal" dir="ltr" placeholder="0.1"></div>
+                        <div class="field"><label>أكثر عدد كارتات بالشهر</label><input type="text" id="wh_cards" inputmode="numeric" dir="ltr" placeholder="2"></div>
+                        <div class="field"><label>دقائق الدراسة المطلوبة</label><input type="text" id="wh_min" inputmode="numeric" dir="ltr" placeholder="60"></div>
+                    </div>
+                    <label class="ds-chk"><input type="checkbox" id="wh_on" checked><span>العجلة شغالة</span></label>
+                    <p id="wh_sum" style="font-size:13px;opacity:.85;margin:8px 0;"></p>
+                    <button class="btn mt-2" id="wh_save">حفظ إعدادات العجلة</button>
+                    <h4 style="margin:18px 0 8px;">رابحين كارتات الرصيد</h4>
+                    <div id="whCards"></div>
+                </div>
             </div>
 
+            <!-- the lucky wheel lives in the same tab as the prizes (see loadWheelAdmin) -->
             <!-- Store / Marketplace -->
             <div id="sec-store" class="hidden">
                 <div class="card" id="iniCard">
@@ -6379,6 +6399,42 @@
             try { await set(ref(db, 'rwOrders/' + uid + '/' + id + '/msg'), String(t).trim().slice(0, 300) || null); toast('انحفظت'); } catch (e) { toast('فشل', false); }
         };
 
+        // ---------- عجلة الحظ: wheel/cfg, wheelCards/{day_uid}, wheelSpin/{uid}/{day} (js/wheel.js, the Worker's "spin") ----------
+        const WH_DEF = { on: true, min: 60, w10: 80, w100: 17, w1000: 2.9, wCard: 0.1, cards: 2 };
+        let whCfg = {}, whCardsV = {};
+        function loadWheelAdmin() {
+            const num = (id) => { const v = parseFloat(String(el(id).value).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))); return isFinite(v) ? v : NaN; };
+            const sum = () => { const w = ['wh_w10', 'wh_w100', 'wh_w1000', 'wh_wCard'].map((k) => num(k) || 0), t = w.reduce((a, b) => a + b, 0) || 1, c = w[3] / t; el('wh_sum').textContent = 'المجموع ' + Math.round(t * 100) / 100 + '%. كارت الرصيد: ' + (c > 0 ? 'لفة من كل ' + Math.round(1 / c).toLocaleString('en-US') : 'متوقف') + '. معدل النقاط للفة: ' + Math.round((w[0] * 10 + w[1] * 100 + w[2] * 1000) / t) + ' نقطة'; };
+            ['wh_w10', 'wh_w100', 'wh_w1000', 'wh_wCard'].forEach((k) => el(k).addEventListener('input', sum));
+            onValue(ref(db, 'wheel/cfg'), (snap) => {
+                whCfg = Object.assign({}, WH_DEF, snap.val() || {});
+                ['w10', 'w100', 'w1000', 'wCard', 'cards', 'min'].forEach((k) => { if (document.activeElement !== el('wh_' + k)) el('wh_' + k).value = whCfg[k]; });
+                el('wh_on').checked = whCfg.on !== false; sum();
+            }, () => {});
+            onValue(ref(db, 'wheelCards'), (snap) => { whCardsV = snap.val() || {}; renderWheelCards(); }, () => {});
+            el('wh_save').addEventListener('click', async () => {
+                const v = { on: el('wh_on').checked, min: Math.round(num('wh_min')), w10: num('wh_w10'), w100: num('wh_w100'), w1000: num('wh_w1000'), wCard: num('wh_wCard'), cards: Math.round(num('wh_cards')) };
+                if (!(v.min >= 1 && v.min <= 600)) { toast('الدقائق من 1 إلى 600', false); return; }
+                if (['w10', 'w100', 'w1000', 'wCard'].some((k) => !(v[k] >= 0))) { toast('النسب لازم أرقام', false); return; }
+                if (!(v.cards >= 0 && v.cards <= 1000)) { toast('عدد الكارتات من 0 إلى 1000', false); return; }
+                try { await set(ref(db, 'wheel/cfg'), v); toast('انحفظت إعدادات العجلة'); } catch (e) { toast('فشل الحفظ، تأكد إن القواعد منشورة', false); }
+            });
+        }
+        async function renderWheelCards() {
+            const box = el('whCards'); if (!box) return;
+            const list = Object.keys(whCardsV).map((k) => ({ k, ...whCardsV[k] })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 60);
+            if (!list.length) { box.innerHTML = '<p style="opacity:.7;font-size:13px;">ماكو رابحين بعد</p>'; return; }
+            const recs = await Promise.all(list.map((c) => get(ref(db, 'wheelSpin/' + c.u + '/' + c.day)).then((s) => s.val() || {}, () => ({}))));
+            const names = await Promise.all(list.map((c) => get(ref(db, 'users/' + c.u + '/fullName')).then((s) => s.val() || 'طالب', () => 'طالب')));
+            box.innerHTML = list.map((c, i) => { const r = recs[i], sent = r.st === 'sent';
+                return `<div class="row-item" style="flex-wrap:wrap;"><div style="flex:1;min-width:180px;"><b>${escapeHtml(names[i])}</b> <span style="font-size:11px;padding:2px 8px;border-radius:99px;color:#fff;background:${sent ? '#16A34A' : r.phone ? '#F59E0B' : '#64748B'}">${sent ? 'انرسل' : r.phone ? 'ينتظر الإرسال' : 'ما كتب رقمه بعد'}</span><br>
+                    <small>${escapeHtml(c.day)}${r.net ? ' · ' + (r.net === 'zain' ? 'زين' : 'آسيا') : ''}${r.phone ? ' · <b dir="ltr">' + escapeHtml(r.phone) + '</b>' : ''}</small></div>
+                    ${r.phone && !sent ? `<button class="btn-sm" onclick="whSent('${c.u}','${c.day}')">انرسل الكارت</button>` : ''}</div>`; }).join('');
+        }
+        window.whSent = async (u, day) => {
+            try { await set(ref(db, 'wheelSpin/' + u + '/' + day + '/st'), 'sent'); const pr = await pushPhones('وصلك كارت الرصيد 🎉', 'من عجلة الحظ، شحنه وبالعافية', [], '', { uids: [u] }); toast('انحفظ' + (pr && pr.ok && pr.id ? ' ووصل إشعار للطالب' : '')); renderWheelCards(); } catch (e) { toast('فشل', false); }
+        };
+
         // ---------- donations: donations/{uid}/{id} = { at, k book|money, n, phone, gov?, what?, stage?, d?, cond?, how?, amt?, pay?, img?, st, msg? } ----------
         let donAll = {}, donF = 'all', donCfgV = {};
         const DON_ST = { book: { new: ['جديد', '#F59E0B', 'وصلنا تبرعك 💚'], got: ['استلمناها', '#0D9488', 'استلمنا تبرعك، شكراً إلك 💚'], done: ['وصلت لطالب', '#16A34A', 'تبرعك وصل لطالب يحتاجه، الله يجزيك خير 💚'], rejected: ['ملغي', '#64748B', 'انلغى التبرع'] },
@@ -7639,6 +7695,7 @@
             loadShopAdmin();
             loadChal();
             loadRw();
+            loadWheelAdmin();
             loadSpotsAdmin();
             loadVentAdmin();
             loadIdeasAdmin();

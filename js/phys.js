@@ -4,6 +4,14 @@
 // import() only when opened, like js/bio). A chapter module's default export: { laws, acts, quiz, sims }, where
 // sims = [{ id, t, d, mount(box, kit) -> stop() }]. Loaded on demand by app._need('phys').
 (function () {
+    // older phones' canvas lacks roundRect (used by the drawings): a plain version
+    if (window.CanvasRenderingContext2D && !CanvasRenderingContext2D.prototype.roundRect) {
+        CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+            const a = [].concat(r == null ? 0 : r), tl = +a[0] || 0, tr = +(a[1] ?? a[0]) || 0, br = +(a[2] ?? a[0]) || 0, bl = +(a[3] ?? a[1] ?? a[0]) || 0;
+            this.moveTo(x + tl, y); this.lineTo(x + w - tr, y); this.arcTo(x + w, y, x + w, y + tr, tr); this.lineTo(x + w, y + h - br); this.arcTo(x + w, y + h, x + w - br, y + h, br);
+            this.lineTo(x + bl, y + h); this.arcTo(x, y + h, x, y + h - bl, bl); this.lineTo(x, y + tl); this.arcTo(x, y, x + tl, y, tl); return this;
+        };
+    }
     const esc = (s) => escapeHtml(String(s == null ? '' : s));
     const CH = [
         { n: 1, f: 'ch1', t: 'المتسعات', d: 'السعة، الربط، العوازل والطاقة', c: '#0EA5E9' },

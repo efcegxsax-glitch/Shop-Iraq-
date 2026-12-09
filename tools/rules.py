@@ -101,6 +101,18 @@ POINTS_PRIZE = ands(
     f"{NEW}.child({PRZ} + '/c').val() == true",
     f"newData.val() - data.val() <= root.child({PRZ} + '/pts').val()",
 )
+# the lucky wheel (عجلة الحظ): the Worker draws the day's prize into wheelSpin/{uid}/{day} = { r, pts, at }; the student marks it
+# claimed and raises their points by at most its value in the same write (users/{uid}/pc names it); a claimed spin pays nothing again
+WHL = "newData.parent().child('pc').val()"
+POINTS_WHEEL = ands(
+    "data.exists()", "newData.parent().child('pc').isString()",
+    WHL + ".matches(/^wheelSpin\\/[A-Za-z0-9]+\\/[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
+    WHL + ".contains('/' + $uid + '/')",
+    f"root.child({WHL}).exists()",
+    f"root.child({WHL} + '/c').val() != true",
+    f"{NEW}.child({WHL} + '/c').val() == true",
+    f"newData.val() - data.val() <= root.child({WHL} + '/pts').val()",
+)
 # Premium: premium/{uid} = { at, until? }. Active while until is in the future, or for good when the panel gave it without an end date.
 def PREM_ON(u):
     return f"(root.child('premium/' + {u} + '/until').isNumber() ? root.child('premium/' + {u} + '/until').val() > now : root.child('premium/' + {u} + '/at').isNumber())"
@@ -116,6 +128,7 @@ POINTS = ands(
         POINTS_CLAIM,
         POINTS_CODE,
         POINTS_PRIZE,
+        POINTS_WHEEL,
     ),
 )
 PAT = ors(ADMIN, "newData.isNumber() && newData.val() <= now + 10000 && (!data.exists() || newData.val() >= data.val())")
@@ -548,6 +561,46 @@ rules = {
     "pushSchedule": {".read": ADMIN, ".write": ADMIN},
     # weekly prizes: the winners of each week are public; each winner's own prize claim is theirs to read and to mark claimed
     "weeklyPrizes": {".read": True, ".write": ADMIN, "$wk": {".validate": "$wk.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"}},
+    # ----- عجلة الحظ (js/wheel.js, the Worker's "spin") -----
+    # wheel/cfg = { on, min, w10, w100, w1000, wCard, cards }: the panel's settings (weights, the study minutes needed, cards a month).
+    # wheelSpin/{uid}/{day} = { r, pts, at, c?, net?, phone?, st? } is written by the Worker only (it checks the day's study and draws
+    # the prize). The student may then mark it claimed (c), or, for a phone-credit prize, give the network and number once.
+    # wheelCards/{id} = { u, day, at } lists the credit prizes for the panel; wheelStat/{yyyy-mm} = { cards } counts them per month.
+    "wheel": {".read": True, ".write": ADMIN, "cfg": {
+        "on": {".validate": "newData.isBoolean()"},
+        "min": {".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 600"},
+        "w10": {".validate": "newData.isNumber() && newData.val() >= 0"}, "w100": {".validate": "newData.isNumber() && newData.val() >= 0"},
+        "w1000": {".validate": "newData.isNumber() && newData.val() >= 0"}, "wCard": {".validate": "newData.isNumber() && newData.val() >= 0"},
+        "cards": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"},
+        "$other": {".validate": False},
+    }},
+    "wheelSpin": {
+        "$uid": {
+            ".read": ors(OWNER, ADMIN),
+            "$day": {
+                ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren(['r', 'pts', 'at'])",
+                ".write": ors(ADMIN, ands(OWNER, "data.exists()", "newData.exists()",
+                    "newData.child('r').val() == data.child('r').val()", "newData.child('pts').val() == data.child('pts').val()",
+                    "newData.child('at').val() == data.child('at').val()", "newData.child('st').val() == data.child('st').val()",
+                    ors(
+                        # claim the points once
+                        ands("data.child('c').val() != true", "newData.child('c').val() == true", "newData.child('net').val() == data.child('net').val()", "newData.child('phone').val() == data.child('phone').val()"),
+                        # a credit prize: say the network and the number, once
+                        ands("data.child('r').val() == 'card'", "!data.child('net').exists()", "newData.child('net').exists()", "newData.child('phone').exists()", "newData.child('c').val() == data.child('c').val()"),
+                    ))),
+                "r": {".validate": "newData.isString() && newData.val().matches(/^(10|100|1000|card)$/)"},
+                "pts": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100000"},
+                "at": {".validate": "newData.isNumber()"},
+                "c": {".validate": "newData.isBoolean()"},
+                "net": {".validate": "newData.isString() && newData.val().matches(/^(zain|asia)$/)"},
+                "phone": {".validate": "newData.isString() && newData.val().matches(/^07[0-9]{9}$/)"},
+                "st": {".validate": "newData.isString() && newData.val().matches(/^(new|sent)$/)"},
+                "$other": {".validate": False},
+            },
+        },
+    },
+    "wheelCards": {".read": ADMIN, ".write": ADMIN},
+    "wheelStat": {".read": ADMIN, ".write": ADMIN},
     "prizeClaims": {
         "$uid": {
             ".read": ors(OWNER, ADMIN),
