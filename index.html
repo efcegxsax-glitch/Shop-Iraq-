@@ -12,7 +12,7 @@
     <script>if (window.top === window.self) { var s = document.getElementById('antiFrame'); if (s) s.remove(); } else { try { window.top.location = window.self.location; } catch (e) {} }</script>
     <title>أكـادمي السادس</title>
     <script>
-        window.APP_VER = 'f595725425';
+        window.APP_VER = 'c4e88fb0e6';
         // Errors are caught from the very first moment and reported once the app runs (app._reportError).
         window.__errq = [];
         (function () {
@@ -129,7 +129,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="css/app.css?v=a040a59d0b">
+    <link rel="stylesheet" href="css/app.css?v=3dc88a2b3c">
     <link rel="stylesheet" href="css/tw.css?v=ca6eb7468f">
 </head>
 <body class="antialiased">
@@ -1956,6 +1956,19 @@
             <div id="bioContent"></div>
         </div>
 
+        <div id="physView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.physBack && app.physBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div id="physTitle" class="font-bold truncate theme-transition" style="color: var(--text);">الفيزياء التفاعلية 3D</div>
+                    <div id="physSub" class="text-xs truncate theme-transition" style="color: var(--text2);">السادس العلمي</div>
+                </div>
+            </div>
+            <div id="physContent"></div>
+        </div>
+
         <div id="gradesView" class="hidden page-slide-rtl">
             <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
                 <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
@@ -2059,7 +2072,7 @@
     </nav>
 
     <script src="js/pickers.js?v=6fcde53c1a"></script>
-    <script src="js/app.js?v=150977c23c"></script>
+    <script src="js/app.js?v=a587804a6e"></script>
     <script src="js/m3.js?v=5398b8c132"></script>
     <div id="maintenanceOverlay" class="hidden" role="alertdialog" aria-labelledby="mtTitle" aria-describedby="mtMsg">
         <canvas id="mtFx" aria-hidden="true"></canvas>
