@@ -944,7 +944,9 @@ rules = {
             "$other": {".validate": False},
         },
     },
-    # ----- متجر الجوائز: prizes bought with study points (js/rewards.js, admin.html "الجوائز") -----
+    # ----- متجر الجوائز: prizes bought with the student's points (js/rewards.js, admin.html "الجوائز") -----
+    # An order (rwOrders/{uid}/{id}) pays its price from users/{uid}/points in the same write, named by users/{uid}/ps = 'w:<id>'.
+    # rw/{uid} below still counts study minutes (the lucky wheel opens after an hour of study a day); it no longer pays for prizes.
     # rw/{uid} = { m, s, t, d, dm, o? }: m = study minutes earned (1 minute = 1 point), s = points spent, t = the server time of
     # the last write, d = the Baghdad day number, dm = minutes earned that day, o = the last order. A student's own write is one of:
     #  - start: all zero, t = now;
@@ -977,8 +979,9 @@ rules = {
             # stock: the admin sets it; a student takes one with the order that buys it
             "left": {
                 ".write": ands(SIGNED, "data.isNumber()", "data.val() > 0", "newData.val() == data.val() - 1",
-                               "newData.parent().parent().parent().child('rwOrders/' + auth.uid + '/' + newData.parent().parent().parent().child('rw/' + auth.uid + '/o').val() + '/it').val() == $it",
-                               "!root.child('rwOrders/' + auth.uid + '/' + newData.parent().parent().parent().child('rw/' + auth.uid + '/o').val()).exists()"),
+                               "newData.parent().parent().parent().child('users/' + auth.uid + '/ps').val().beginsWith('w:')",
+                               "newData.parent().parent().parent().child('rwOrders/' + auth.uid + '/' + newData.parent().parent().parent().child('users/' + auth.uid + '/ps').val().replace('w:', '') + '/it').val() == $it",
+                               "!root.child('rwOrders/' + auth.uid + '/' + newData.parent().parent().parent().child('users/' + auth.uid + '/ps').val().replace('w:', '')).exists()"),
                 ".validate": "newData.isNumber() && newData.val() >= 0"},
             "h": {".validate": "newData.isBoolean()"}, "o": {".validate": "newData.isNumber()"},
             "at": {".validate": "newData.isNumber()"},
@@ -995,9 +998,9 @@ rules = {
                 "root.child('rwItems/' + newData.child('it').val() + '/n').exists()",
                 "root.child('rwItems/' + newData.child('it').val() + '/h').val() != true",
                 "newData.child('c').val() == root.child('rwItems/' + newData.child('it').val() + '/c').val()",
-                # paid in the same write
-                "newData.parent().parent().parent().child('rw/' + $uid + '/o').val() == $id",
-                "newData.parent().parent().parent().child('rw/' + $uid + '/s').val() == root.child('rw/' + $uid + '/s').val() + newData.child('c').val()",
+                # paid with the student's points in the same write (users/{uid}/ps = 'w:<order>')
+                "$uid == auth.uid",
+                paid("newData.child('c').val()", "'w:' + $id", up=3),
                 # not the same prize again too soon
                 "newData.parent().parent().parent().child('rwMine/' + $uid + '/' + newData.child('it').val()).val() == now",
                 ors("!root.child('rwMine/' + $uid + '/' + newData.child('it').val()).exists()",
@@ -1021,9 +1024,11 @@ rules = {
     "rwMine": {"$uid": {
         ".read": OWNER,
         "$it": {
+            # set with the order that the same write pays for (users/{uid}/ps = 'w:<order>')
             ".write": ors(ADMIN, ands(OWNER, "newData.val() == now",
-                                      "newData.parent().parent().parent().child('rwOrders/' + $uid + '/' + newData.parent().parent().parent().child('rw/' + $uid + '/o').val() + '/it').val() == $it",
-                                      "!root.child('rwOrders/' + $uid + '/' + newData.parent().parent().parent().child('rw/' + $uid + '/o').val()).exists()")),
+                                      "newData.parent().parent().parent().child('users/' + $uid + '/ps').val().beginsWith('w:')",
+                                      "newData.parent().parent().parent().child('rwOrders/' + $uid + '/' + newData.parent().parent().parent().child('users/' + $uid + '/ps').val().replace('w:', '') + '/it').val() == $it",
+                                      "!root.child('rwOrders/' + $uid + '/' + newData.parent().parent().parent().child('users/' + $uid + '/ps').val().replace('w:', '')).exists()")),
             ".validate": "newData.isNumber()",
         },
     }},

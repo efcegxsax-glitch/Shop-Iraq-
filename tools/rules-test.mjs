@@ -1360,7 +1360,7 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await no('student edits the payment numbers', set(ref(db('d1'), 'shop/donCfg/pay/0'), { n: 'x', v: '1' }));
 }
 
-// ----- متجر الجوائز (study points) -----
+// ----- متجر الجوائز (prizes paid with points; rw/{uid} still counts study minutes for the wheel) -----
 {
     const day = Math.floor((now + 10800000) / 86400000);
     const SV = { '.sv': 'timestamp' };
@@ -1393,29 +1393,35 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await no('new day keeps the old count', set(ref(db('r1'), 'rw/r1'), { m: 605, s: 0, t: SV, d: day, dm: 605 }));
     await ok('new day starts the count again', set(ref(db('r1'), 'rw/r1'), { m: 605, s: 0, t: SV, d: day, dm: 5 }));
     await no('owner deletes the balance', set(ref(db('r1'), 'rw/r1'), null));
-    // spend
+    // spend: a prize is paid with the student's points (users/{uid}/points), named by users/{uid}/ps = 'w:<order>'
     const R = (o) => ({ it: 'pap', c: 500, n: 'علي', phone: '07701234567', gov: 'البصرة', dist: 'الزبير', near: 'قرب الجامع', st: 'new', at: SV, ...o });
-    const buy = (u, id, o = {}, x = {}) => U(u, { ['rwOrders/' + u + '/' + id]: R(o), ['rw/' + u + '/s']: 500, ['rw/' + u + '/o']: id, ['rwMine/' + u + '/pap']: SV, 'rwItems/pap/left': 1, ...x });
+    const pay = (u, pts, id) => ({ ['users/' + u + '/points']: pts, ['leaderboard/' + u + '/points']: pts, ['users/' + u + '/ps']: 'w:' + id });
+    await seed('users/r1', { fullName: 'r1', points: 1200 }); await seed('leaderboard/r1', { name: 'r1', points: 1200 });
+    const buy = (u, id, o = {}, x = {}) => U(u, { ['rwOrders/' + u + '/' + id]: R(o), ...pay(u, 700, id), ['rwMine/' + u + '/pap']: SV, 'rwItems/pap/left': 1, ...x });
     await no('order without paying', set(ref(db('r1'), 'rwOrders/r1/o1'), R()));
-    await no('pay without an order', U('r1', { 'rw/r1/s': 500, 'rw/r1/o': 'o1' }));
-    await no('order at a lower price', buy('r1', 'o1', { c: 5 }, { 'rw/r1/s': 5 }));
+    await no('order paying less than the price', buy('r1', 'o1', {}, pay('r1', 1195, 'o1')));
+    await no('order at a lower price', buy('r1', 'o1', { c: 5 }, pay('r1', 1195, 'o1')));
+    await no('order naming another payment', buy('r1', 'o1', {}, { 'users/r1/ps': 'w:zz' }));
     await no('order without taking the stock', buy('r1', 'o1', {}, { 'rwItems/pap/left': 2 }));
-    await no('order a hidden prize', U('r1', { 'rwOrders/r1/o1': R({ it: 'hid', c: 10 }), 'rw/r1/s': 10, 'rw/r1/o': 'o1', 'rwMine/r1/hid': SV }));
-    await no('order without the last-time mark', U('r1', { 'rwOrders/r1/o1': R(), 'rw/r1/s': 500, 'rw/r1/o': 'o1', 'rwItems/pap/left': 1 }));
+    await no('order a hidden prize', U('r1', { 'rwOrders/r1/o1': R({ it: 'hid', c: 10 }), ...pay('r1', 1190, 'o1'), 'rwMine/r1/hid': SV }));
+    await no('order without the last-time mark', U('r1', { 'rwOrders/r1/o1': R(), ...pay('r1', 700, 'o1'), 'rwItems/pap/left': 1 }));
+    await no('order paid with study minutes (the old way)', (async () => { await seed('rw/r5', { m: 900, s: 0, t: now - 60000, d: day, dm: 0 }); await U('r5', { 'rwOrders/r5/o1': R({ it: 'pen', c: 300 }), 'rw/r5/s': 300, 'rw/r5/o': 'o1', 'rwMine/r5/pen': SV }); })());
     await ok('order paid with points', buy('r1', 'o1'));
     await ok('owner reads own order', get(ref(db('r1'), 'rwOrders/r1/o1')));
     await no('other reads the order', get(ref(db('r2'), 'rwOrders/r1/o1')));
     await no('owner changes the order', set(ref(db('r1'), 'rwOrders/r1/o1/st'), 'done'));
-    await no('same prize again too soon', buy('r1', 'o2', {}, { 'rw/r1/s': 1000, 'rwItems/pap/left': 0 }));
-    await seed('rw/r4', { m: 200, s: 0, t: now - 60000, d: day, dm: 0 });
-    await no('order more than the balance', U('r4', { 'rwOrders/r4/o1': R({ it: 'pen', c: 300 }), 'rw/r4/s': 300, 'rw/r4/o': 'o1', 'rwMine/r4/pen': SV }));
-    await seed('rw/r4', { m: 900, s: 0, t: now - 60000, d: day, dm: 0 });
-    await ok('order a prize with no stock count', U('r4', { 'rwOrders/r4/o1': R({ it: 'pen', c: 300 }), 'rw/r4/s': 300, 'rw/r4/o': 'o1', 'rwMine/r4/pen': SV }));
-    await ok('gap 0 lets the same prize again', U('r4', { 'rwOrders/r4/o2': R({ it: 'pen', c: 300 }), 'rw/r4/s': 600, 'rw/r4/o': 'o2', 'rwMine/r4/pen': SV }));
+    await no('same prize again too soon', buy('r1', 'o2', {}, { ...pay('r1', 200, 'o2'), 'rwItems/pap/left': 0 }));
+    await seed('users/r4', { fullName: 'r4', points: 200 }); await seed('leaderboard/r4', { name: 'r4', points: 200 });
+    await no('order more than the balance', U('r4', { 'rwOrders/r4/o1': R({ it: 'pen', c: 300 }), ...pay('r4', -100, 'o1'), 'rwMine/r4/pen': SV }));
+    await seed('users/r4', { fullName: 'r4', points: 900 }); await seed('leaderboard/r4', { name: 'r4', points: 900 });
+    await ok('order a prize with no stock count', U('r4', { 'rwOrders/r4/o1': R({ it: 'pen', c: 300 }), ...pay('r4', 600, 'o1'), 'rwMine/r4/pen': SV }));
+    await no('one payment for two orders', U('r4', { 'rwOrders/r4/o9': R({ it: 'pen', c: 300 }), 'users/r4/points': 300, 'leaderboard/r4/points': 300, 'users/r4/ps': 'w:o1', 'rwMine/r4/pen': SV }));
+    await ok('gap 0 lets the same prize again', U('r4', { 'rwOrders/r4/o2': R({ it: 'pen', c: 300 }), ...pay('r4', 300, 'o2'), 'rwMine/r4/pen': SV }));
     await no('student lowers the stock alone', set(ref(db('r4'), 'rwItems/pap/left'), 0));
     await no('student marks a prize as taken alone', set(ref(db('r4'), 'rwMine/r4/pap'), SV));
+    await no('student orders for someone else', U('r4', { 'rwOrders/r1/o7': R({ it: 'pen', c: 300 }), ...pay('r4', 0, 'o7'), 'rwMine/r1/pen': SV }));
     await ok('admin moves the order along', set(ref(db('adm'), 'rwOrders/r1/o1/st'), 'sent'));
-    await ok('admin gives the points back', set(ref(db('adm'), 'rw/r1/s'), 0));
+    await ok('admin gives the points back', U('adm', { 'users/r1/points': 1200, 'leaderboard/r1/points': 1200 }));
     await ok('admin resets the last-time mark', set(ref(db('adm'), 'rwMine/r1/pap'), null));
 }
 

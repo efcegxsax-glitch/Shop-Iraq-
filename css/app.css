@@ -7603,3 +7603,8 @@ details.ch-how li b { font-size: inherit; }
 
 /* speed: the spinning border light is gone, so its still wedge is hidden too */
 .tk::before { display: none !important; }
+
+/* the prizes tab follows the same rules */
+.rw-top { background: rgb(var(--p)) !important; background-image: none !important; box-shadow: none !important; }
+.rw-top::before, .rw-top::after { display: none !important; }
+.rw-pic { background: rgb(var(--p) / .1) !important; background-image: none !important; color: rgb(var(--p)) !important; }
