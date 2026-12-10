@@ -3,8 +3,9 @@
 
     python3 tools/rules.py
 
-The rules are kept here, in Python, because the expressions are long and repeat; the JSON
-file is what gets pasted into Firebase console -> Realtime Database -> Rules -> Publish.
+The rules are kept here, in Python, because the expressions are long and repeat. Run this,
+commit both files, and once merged to main .github/workflows/db-rules.yml tests the JSON on the
+emulator (tools/rules-test.mjs) and publishes it to Firebase by itself; nothing is pasted by hand.
 
 Who can do what:
 - The admin panel's account (ADMIN_EMAIL) and admins/{uid} = true: full read and write.
