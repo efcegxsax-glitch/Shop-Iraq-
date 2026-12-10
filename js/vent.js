@@ -27,6 +27,10 @@
         const m = Math.max(0, Math.round((Date.now() - (Number(t) || 0)) / 60000));
         return m < 1 ? 'هسه' : m < 60 ? 'قبل ' + m + ' دقيقة' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' ساعة' : 'قبل ' + Math.round(m / 1440) + ' يوم';
     };
+    const agoS = (t) => {
+        const m = Math.max(0, Math.round((Date.now() - (Number(t) || 0)) / 60000));
+        return m < 1 ? 'هسه' : m < 60 ? m + ' د' : m < 1440 ? Math.round(m / 60) + ' س' : Math.round(m / 1440) + ' ي';
+    };
     const newKey = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
     const TS = () => window.firebaseDbHelpers.serverTimestamp();
 
@@ -36,18 +40,21 @@
             v.mine = this._vtLocal('mine', []);
             v.reacted = this._vtLocal('react', {});
             document.body.classList.add('vt-on');
+            const view = document.getElementById('ventView');
+            if (view && !view._vtSc) {
+                view._vtSc = true;
+                view.addEventListener('scroll', () => { const r = document.getElementById('vtRoot'); if (r) r.classList.toggle('vt-sc', view.scrollTop > 70); }, { passive: true });
+            }
             this._vtRender();
             if (!this.isLoggedIn || !this.authUid || !window.firebaseDb) return;
             this._vtListen();
             const { ref, get } = window.firebaseDbHelpers;
             get(ref(window.firebaseDb, 'ventBan/' + this.authUid)).then((s) => { v.banned = s.val() === true; if (v.banned) this._vtRender(); }).catch(() => {});
-            clearInterval(v.heroT);
-            v.heroT = setInterval(() => this._vtHeroNext(), 6000);
         },
         vtClose() {
             document.body.classList.remove('vt-on');
             document.querySelector('.vt-sheet')?.remove();
-            if (this._vt) clearInterval(this._vt.heroT);
+            document.body.classList.remove('vt-writing');
         },
 
         _vtLocal(k, def) { try { const v = JSON.parse(localStorage.getItem('isp_vent_' + k + '_' + this.authUid) || 'null'); return v || def; } catch (e) { return def; } },
@@ -61,7 +68,7 @@
                 const val = snap.val() || {};
                 v.posts = Object.keys(val).map((id) => Object.assign({ id }, val[id])).filter((p) => p.tx && MOODS[p.m]).sort((x, y) => (y.at || 0) - (x.at || 0));
                 v.loaded = true;
-                this._vtFeed(); this._vtHero(true);
+                this._vtFeed();
             }, () => { v.loaded = true; v.denied = true; this._vtRender(); });
             const b = onValue(ref(window.firebaseDb, 'ventCount'), (snap) => { v.count = snap.val() || {}; this._vtFeed(); if (v.open) this._vtSheetRender(); }, () => {});
             v.off = () => { a(); b(); };
@@ -80,25 +87,28 @@
         _vtRender() {
             const v = this._vt, box = document.getElementById('vtRoot');
             if (!box) return;
+            document.body.classList.toggle('vt-writing', !!v.writing);
             if (!this.isLoggedIn || !this.authUid) {
                 box.innerHTML = this._vtTop() + `<div class="vt-gate"><span><i data-lucide="lock"></i></span><b>سجّل دخولك حتى تفضفض</b><p>اسمك ما يطلع لأي أحد، بس نحتاج حساب حتى نحمي المكان من المسيئين.</p><button onclick="app.goToAuth('login')">تسجيل الدخول</button></div>`;
                 lucide.createIcons();
                 return;
             }
             box.innerHTML = this._vtTop() + `
-                <div class="vt-hero" id="vtHero"></div>
+                <div class="vt-tabs">${[['new', 'الأحدث'], ['need', 'محتاجين دعم'], ['mine', 'فضفضاتي']].map(([k, l]) => `<button class="${v.tab === k ? 'on' : ''}" onclick="app.vtTab('${k}')">${l}</button>`).join('')}</div>
+                ${v.filter || v.mood ? `<div class="vt-moods">${`<button class="${!v.mood ? 'on' : ''}" onclick="app.vtMoodF('')">الكل</button>` + Object.keys(MOODS).map((k) => `<button class="${v.mood === k ? 'on' : ''}" style="--a:${MOODS[k][2]}" onclick="app.vtMoodF('${k}')"><i data-lucide="${MOODS[k][1]}"></i>${MOODS[k][0]}</button>`).join('')}</div>` : ''}
                 ${v.banned ? `<div class="vt-gate small"><b>ما تكدر تكتب بالفضفضة</b><p>انمنعت الكتابة من حسابك بسبب كلام مسيء. تكدر تقرا وتدعم الباقين.</p></div>` : this._vtComposer()}
-                <div class="vt-tabs">${[['new', 'الأحدث', 'clock'], ['need', 'محتاجين دعم', 'hand-heart'], ['mine', 'فضفضاتي', 'user-round']].map(([k, l, ic]) => `<button class="${v.tab === k ? 'on' : ''}" onclick="app.vtTab('${k}')"><i data-lucide="${ic}"></i>${l}</button>`).join('')}</div>
-                <div class="vt-moods">${`<button class="${!v.mood ? 'on' : ''}" onclick="app.vtMoodF('')">الكل</button>` + Object.keys(MOODS).map((k) => `<button class="${v.mood === k ? 'on' : ''}" style="--a:${MOODS[k][2]};--b:${MOODS[k][3]}" onclick="app.vtMoodF('${k}')"><i data-lucide="${MOODS[k][1]}"></i>${MOODS[k][0]}</button>`).join('')}</div>
-                <div class="vt-feed" id="vtFeed"></div>`;
+                <div class="vt-feed" id="vtFeed"></div>
+                ${v.banned ? '' : `<button class="vt-fab" onclick="app.vtWrite(true)" aria-label="اكتب فضفضة"><i data-lucide="square-pen"></i></button>`}`;
             lucide.createIcons();
-            this._vtFeed(); this._vtHero(true);
+            this._vtFeed();
         },
 
         _vtTop() {
-            return `<div class="vt-bg"><i></i><i></i><i></i></div>
-                <div class="vt-top"><button class="vt-ic" onclick="app.goBack()" aria-label="رجوع"><i data-lucide="chevron-right"></i></button>
-                <div class="vt-title"><b>فضفضة</b><small><i data-lucide="shield-check"></i>بدون اسم وبدون محافظة، محد يعرف منو انت</small></div></div>`;
+            const v = this._vt || {};
+            return `<div class="vt-top"><button class="vt-ic" onclick="app.goBack()" aria-label="رجوع"><i data-lucide="chevron-right"></i></button>
+                <span class="vt-logo"><i data-lucide="feather"></i><b>فضفضة</b></span>
+                ${this.isLoggedIn ? `<button class="vt-ic ${v.filter || v.mood ? 'on' : ''}" onclick="app.vtFilter()" aria-label="فلترة حسب الحالة"><i data-lucide="sliders-horizontal"></i></button>` : '<span class="vt-ic"></span>'}</div>
+                <div class="vt-title"><b>فضفضة</b><small><i data-lucide="eye-off"></i>بدون اسم وبدون محافظة، محد يعرف منو انت</small></div>`;
         },
 
         _vtComposer() {
@@ -106,11 +116,12 @@
             const wait = Math.max(0, 300000 - (Date.now() - (this._vtLocal('last', 0) || 0)));
             return `<div class="vt-comp ${v.writing ? 'open' : ''}" id="vtComp" style="${m ? `--a:${MOODS[m][2]};--b:${MOODS[m][3]}` : ''}">
                 ${v.writing ? `
-                    <div class="vt-pick">${Object.keys(MOODS).map((k) => `<button class="${m === k ? 'on' : ''}" style="--a:${MOODS[k][2]};--b:${MOODS[k][3]}" onclick="app.vtPick('${k}')"><i data-lucide="${MOODS[k][1]}"></i>${MOODS[k][0]}</button>`).join('')}</div>
+                    <div class="vt-pick-l">شلون حاس هسه؟</div>
+                    <div class="vt-pick">${Object.keys(MOODS).map((k) => `<button class="${m === k ? 'on' : ''}" style="--a:${MOODS[k][2]}" onclick="app.vtPick('${k}')"><i data-lucide="${MOODS[k][1]}"></i>${MOODS[k][0]}</button>`).join('')}</div>
                     <textarea id="vtTx" maxlength="400" rows="4" placeholder="اكتب اللي بقلبك... محد راح يعرف منو انت" oninput="app._vtCount(this)">${esc(v.draft || '')}</textarea>
                     <div class="vt-comp-f"><span id="vtN">${(v.draft || '').length}/400</span><button class="vt-cancel" onclick="app.vtWrite(false)">إلغاء</button>
                         <button class="vt-send" id="vtSend" onclick="app.vtPost()" ${wait ? 'disabled' : ''}><i data-lucide="send"></i>${wait ? 'تكدر تفضفض بعد ' + Math.ceil(wait / 60000) + ' دقيقة' : 'فضفض'}</button></div>`
-                    : `<button class="vt-start" onclick="app.vtWrite(true)"><span><i data-lucide="feather"></i></span><b>شنو بقلبك اليوم؟</b><small>اكتب وخفف عن نفسك</small></button>`}
+                    : `<button class="vt-start" onclick="app.vtWrite(true)"><span class="vt-av"><i data-lucide="user-round"></i></span><b>شنو بقلبك اليوم؟</b><em>فضفض</em></button>`}
             </div>`;
         },
         vtWrite(on) {
@@ -119,7 +130,12 @@
             v.writing = on;
             const c = document.getElementById('vtComp');
             if (c) { c.outerHTML = this._vtComposer(); lucide.createIcons(); }
-            if (on) setTimeout(() => document.getElementById('vtTx')?.focus(), 100);
+            document.body.classList.toggle('vt-writing', !!on);
+            if (on) {
+                const view = document.getElementById('ventView'), box = document.getElementById('vtComp');
+                if (view && box) view.scrollTo({ top: Math.max(0, box.offsetTop - 60), behavior: 'smooth' });
+                setTimeout(() => document.getElementById('vtTx')?.focus(), 100);
+            }
         },
         vtPick(k) {
             const v = this._vt;
@@ -131,28 +147,7 @@
         _vtCount(el) { this._vt.draft = el.value; const n = document.getElementById('vtN'); if (n) n.textContent = el.value.length + '/400'; },
         vtTab(k) { this._vt.tab = k; this._vtRender(); },
         vtMoodF(k) { this._vt.mood = k; this._vtRender(); },
-
-        // ---------- the rotating card ----------
-        _vtHero(reset) {
-            const v = this._vt, el = document.getElementById('vtHero');
-            if (!el) return;
-            const list = v.posts.filter((p) => ((v.count[p.id] || {}).rep || 0) < 3 && p.tx.length <= 220).slice(0, 8);
-            if (!list.length) { el.innerHTML = `<div class="vt-hcard empty"><i data-lucide="feather"></i><p>بعد ماكو فضفضات. كون أول واحد يكتب.</p></div>`; lucide.createIcons(); return; }
-            if (reset || v.hero >= list.length) v.hero = Math.min(v.hero, list.length - 1);
-            const p = list[v.hero], md = MOODS[p.m];
-            el.innerHTML = `<div class="vt-hcard" style="--a:${md[2]};--b:${md[3]}" onclick="app.vtOpen2(${jsArg(p.id)})">
-                    <span class="vt-hq">”</span><small><i data-lucide="${md[1]}"></i>طالب ${md[0]} · ${ago(p.at)}</small>
-                    <p dir="auto">${esc(p.tx)}</p>
-                    <div class="vt-hdots">${list.map((_, i) => `<i class="${i === v.hero ? 'on' : ''}"></i>`).join('')}</div>
-                </div>`;
-            lucide.createIcons();
-        },
-        _vtHeroNext() {
-            const v = this._vt, el = document.querySelector('#vtHero .vt-hcard');
-            if (!el || document.hidden || this.currentView !== 'ventView') return;
-            el.classList.add('out');
-            setTimeout(() => { v.hero = (v.hero + 1) % Math.max(1, Math.min(8, v.posts.length)); this._vtHero(); }, 450);
-        },
+        vtFilter() { const v = this._vt; v.filter = !(v.filter || v.mood); if (!v.filter) v.mood = ''; this._vtRender(); },
 
         // ---------- feed ----------
         _vtFeed() {
@@ -167,12 +162,16 @@
         },
         _vtCard(p, i) {
             const v = this._vt, md = MOODS[p.m], c = v.count[p.id] || {}, mine = v.mine.includes(p.id), my = v.reacted[p.id];
-            return `<article class="vt-card" style="--a:${md[2]};--b:${md[3]};--i:${Math.min(i, 12)}">
-                <div class="vt-card-h"><span class="vt-mood"><i data-lucide="${md[1]}"></i>${md[0]}</span><small>${ago(p.at)}</small>${mine ? '<em>فضفضتك</em>' : ''}
-                    <button class="vt-more" onclick="app.vtMore(${jsArg(p.id)})" aria-label="خيارات"><i data-lucide="${mine || (this.modCan && this.modCan('delVent')) ? 'trash-2' : 'flag'}"></i></button></div>
-                <p class="vt-tx" dir="auto">${esc(p.tx)}</p>
-                <div class="vt-acts">${Object.keys(REACTS).map((k) => `<button class="${my === k ? 'on' : ''}" onclick="app.vtReact(${jsArg(p.id)}, '${k}', this)" ${my ? 'disabled' : ''}><i data-lucide="${REACTS[k][1]}"></i><span>${c[k] || ''}</span>${REACTS[k][0]}</button>`).join('')}
-                    <button class="vt-rep" onclick="app.vtOpen2(${jsArg(p.id)})"><i data-lucide="message-circle-heart"></i>${c.rc ? c.rc + ' ' + (c.rc === 1 ? 'رد' : 'ردود') : 'ادعمه برد'}</button></div>
+            return `<article class="vt-card" style="--a:${md[2]};--i:${Math.min(i, 12)}">
+                <div class="vt-l"><span class="vt-av"><i data-lucide="${md[1]}"></i></span>${c.rc ? '<span class="vt-ln"></span>' : ''}</div>
+                <div class="vt-r">
+                    <div class="vt-card-h"><b>طالب ${md[0]}</b><small>${agoS(p.at)}</small>${mine ? '<em>فضفضتك</em>' : ''}
+                        <button class="vt-more" onclick="app.vtMore(${jsArg(p.id)})" aria-label="${mine || (this.modCan && this.modCan('delVent')) ? 'حذف' : 'تبليغ'}"><i data-lucide="more-horizontal"></i></button></div>
+                    <p class="vt-tx" dir="auto">${esc(p.tx)}</p>
+                    <div class="vt-acts">${Object.keys(REACTS).map((k) => `<button class="${my === k ? 'on' : ''}" onclick="app.vtReact(${jsArg(p.id)}, '${k}', this)" ${my ? 'disabled' : ''} aria-label="${REACTS[k][0]}"><i data-lucide="${REACTS[k][1]}"></i><span>${c[k] || ''}</span></button>`).join('')}
+                        <button onclick="app.vtOpen2(${jsArg(p.id)})" aria-label="الردود"><i data-lucide="message-circle"></i><span>${c.rc || ''}</span></button></div>
+                    <button class="vt-rep" onclick="app.vtOpen2(${jsArg(p.id)})">${c.rc ? `<i class="vt-dots"><em></em><em></em><em></em></i>${c.rc} ${c.rc === 1 ? 'رد' : 'ردود'}` : 'ادعمه برد'}</button>
+                </div>
             </article>`;
         },
 
@@ -241,6 +240,8 @@
             if (v.reacted[pid]) return;
             v.reacted[pid] = k; this._vtSave('react', v.reacted);
             btn?.classList.add('on', 'pop');
+            if (btn) btn.closest('.vt-acts')?.querySelectorAll('button').forEach((b, i) => { if (i < 3) b.disabled = true; });
+            this.showToast({ hug: 'حضنته', power: 'نطيته قوة', pray: 'دعيتله' }[k] || 'وصل');
             const { ref, update } = window.firebaseDbHelpers, cur = ((v.count[pid] || {})[k]) || 0;
             try { await update(ref(window.firebaseDb), { ['ventReactOwners/' + pid + '/' + this.authUid]: k, ['ventCount/' + pid + '/' + k]: cur + 1 }); }
             catch (e) { /* already reacted from another phone */ }
@@ -316,9 +317,10 @@
             const draft = (document.getElementById('vtRtx') || {}).value || '';
             const scroll = box.scrollTop;
             box.innerHTML = `
-                <div class="vt-sp-post" style="--a:${md[2]};--b:${md[3]}">
-                    <button class="vt-sp-x" onclick="app.vtSheetClose()" aria-label="سد"><i data-lucide="chevron-down"></i></button>
-                    <span class="vt-mood light"><i data-lucide="${md[1]}"></i>طالب ${md[0]}</span><small>${ago(p.at)}</small>
+                <div class="vt-sp-grab"></div>
+                <div class="vt-sp-post" style="--a:${md[2]}">
+                    <button class="vt-sp-x" onclick="app.vtSheetClose()" aria-label="سد"><i data-lucide="x"></i></button>
+                    <div class="vt-card-h"><span class="vt-av"><i data-lucide="${md[1]}"></i></span><b>طالب ${md[0]}</b><small>${ago(p.at)}</small></div>
                     <p dir="auto">${esc(p.tx)}</p>
                 </div>
                 <div class="vt-sp-b">
