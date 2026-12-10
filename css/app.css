@@ -6874,12 +6874,14 @@ img, a, svg { -webkit-user-drag: none; -webkit-touch-callout: none; }
 :focus:not(:focus-visible) { outline: none; }
 @media (pointer: coarse) { ::-webkit-scrollbar { width: 0; height: 0; background: transparent; } }
 /* ---- page transitions: Flutter's Android "zoom" route transition, and fade-through between tabs ---- */
-.view-in-fwd  { animation: m3RouteIn .3s var(--m3-ease) both !important; }
-.view-in-back { animation: m3RouteBack .28s var(--m3-ease) both !important; }
-.view-in-tab  { animation: m3FadeThrough .26s var(--m3-ease) both !important; }
-@keyframes m3RouteIn { from { opacity: 0; transform: scale(.9); } 40% { opacity: 1; } to { opacity: 1; transform: none; } }
-@keyframes m3RouteBack { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
-@keyframes m3FadeThrough { from { opacity: 0; transform: scale(.97); } to { opacity: 1; transform: none; } }
+/* the new page is already visible on the first frame (they started at opacity 0, which showed one empty white frame: a "blink",
+   longer on a slow phone, so the tap felt lost and was repeated). Tabs switch at once, like a native tab bar. */
+.view-in-fwd  { animation: m3RouteIn .22s var(--m3-ease) both !important; }
+.view-in-back { animation: m3RouteBack .2s var(--m3-ease) both !important; }
+.view-in-tab  { animation: m3FadeThrough .14s linear both !important; }
+@keyframes m3RouteIn { from { opacity: .6; transform: scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes m3RouteBack { from { opacity: .6; transform: scale(1.02); } to { opacity: 1; transform: none; } }
+@keyframes m3FadeThrough { from { opacity: .85; } to { opacity: 1; } }
 
 /* ---- top app bars: flat, the colour of the page; they take a tonal tint once something scrolls under them ---- */
 header.app-header, .sticky.top-16 { border-bottom-color: transparent !important; box-shadow: none !important; transition: background-color .2s linear, border-color .2s linear; }
