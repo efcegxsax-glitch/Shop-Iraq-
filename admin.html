@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="24c5ebf833">
+    <meta name="admin-build" content="0a46e8a0a0">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -6264,7 +6264,7 @@
                 const f = el('rw_file').files && el('rw_file').files[0];
                 el('rw_file').value = '';
                 if (!f || !/^image\//.test(f.type)) return;
-                try { let m = 1100, q = 0.84, pic = await shrinkPic(f, m, q); while (pic.length > 390000 && m > 400) { m -= 200; q -= 0.05; pic = await shrinkPic(f, m, q); } rwImg = pic; showRwPic(rwImg); } catch (e) { toast('ما كدرت أقرا الصورة', false); }
+                try { let m = 1100, q = 0.84, pic = await shrinkPic(f, m, q); while (pic.length > 390000 && m > 400) { m -= 200; q -= 0.05; pic = await shrinkPic(f, m, q); } rwImg = pic; showRwPic(rwImg); } catch (e) { toast(/heic|heif/i.test(f.type + f.name) ? 'صورة الآيفون (HEIC) ما تنقرا هنا: خذلها سكرين شوت واختار السكرين شوت' : 'ما كدرت أقرا الصورة، جرب صورة ثانية', false); }
             });
             el('rw_save').addEventListener('click', saveRw);
             el('rw_cancel').addEventListener('click', resetRwForm);

@@ -79,12 +79,17 @@
                 else if (left >= c) foot = `<button class="rw-go" onclick="app.rwOrder('${esc(x.id)}')"><i data-lucide="gift"></i>اطلبها</button>`;
                 else foot = `<span class="rw-need">باقيلك ${fmt(c - left)} نقطة</span>`;
                 return `<div class="rw-it ${!guest && left >= c && !wait && !out ? 'ready' : ''}">
-                    <div class="rw-pic">${pic ? `<img src="${esc(pic)}" alt="" loading="lazy">` : '<i data-lucide="gift"></i>'}<span class="rw-price">${fmt(c)} نقطة</span></div>
+                    <div class="rw-pic ${pic ? 'has' : ''}" ${pic ? `onclick="app.rwPic('${esc(x.id)}')" role="button" aria-label="شوف الصورة كاملة"` : ''}>${pic ? `<img src="${esc(pic)}" alt="" loading="lazy"><span class="rw-zoom"><i data-lucide="maximize-2"></i></span>` : '<i data-lucide="gift"></i>'}<span class="rw-price">${fmt(c)} نقطة</span></div>
                     <div class="rw-in"><b>${esc(x.n)}</b>${x.d ? `<small>${esc(x.d)}</small>` : ''}
                         ${guest ? '' : `<div class="rw-bar sm"><i style="width:${pct}%"></i></div>`}${foot}</div></div>`;
             }).join('')}</div>`;
         },
 
+        // the prize's picture full screen (pinch or double-tap to zoom), with the news photo viewer
+        rwPic(id) {
+            const x = this._rw && this._rw.items.find((y) => y.id === id), src = x && imgSrc(x.img);
+            if (src && this.openImageViewer) this.openImageViewer({ src });
+        },
         rwOrder(id) {
             const r = this._rw, x = r && r.items.find((y) => y.id === id);
             if (!x || !this.isLoggedIn) return;
@@ -94,7 +99,7 @@
             const u = this.currentUser || {}, gov = d.gov || u.governorate || '', phone = d.phone || u.phone || '', pic = imgSrc(x.img);
             this._iniSheet('rw', `<div class="sh-ch"><span></span><b>طلب الجائزة</b><button class="sh-cx" onclick="app.shClose()" aria-label="سد"><i data-lucide="x"></i></button></div>
                 <div class="ini-form" id="rwForm">
-                    <div class="ini-what">${pic ? `<img src="${esc(pic)}" alt="">` : '<span><i data-lucide="gift"></i></span>'}<div><b>${esc(x.n)}</b><small><i data-lucide="award"></i>${fmt(x.c)} نقطة · يبقى عندك ${fmt(this._rwLeft() - x.c)}</small></div></div>
+                    <div class="ini-what">${pic ? `<img src="${esc(pic)}" alt="" onclick="app.rwPic('${esc(x.id)}')">` : '<span><i data-lucide="gift"></i></span>'}<div><b>${esc(x.n)}</b><small><i data-lucide="award"></i>${fmt(x.c)} نقطة · يبقى عندك ${fmt(this._rwLeft() - x.c)}</small></div></div>
                     <label class="ini-f"><span><i data-lucide="map"></i>المحافظة</span>
                         <select id="rwGov"><option value="">اختار محافظتك</option>${GOVS.map((g) => `<option ${g === gov ? 'selected' : ''}>${esc(g)}</option>`).join('')}</select></label>
                     <label class="ini-f"><span><i data-lucide="building-2"></i>القضاء أو المنطقة</span><input id="rwDist" maxlength="60" value="${esc(d.dist || '')}" placeholder="مثلاً: الكرخ، الزبير"></label>
