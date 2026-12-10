@@ -5578,7 +5578,7 @@
         // phone / governorate that other places keep (pub, leaderboard, numIndex, phoneIndex) are changed in the same write, so nothing is left behind.
         const ST_FIELDS = [
             ['fullName', 'الاسم', 'text'], ['phone', 'الهاتف', 'phone'], ['governorate', 'المحافظة', 'gov'], ['grade', 'الفرع', 'grade'],
-            ['studentNumber', 'رقم الطالب (من رقم واحد إلى 12)', 'num'], ['points', 'النقاط', 'int', 0, 1000000000], ['balance', 'الرصيد', 'int', 0, 100000], ['gems', 'الماس', 'int', 0, 1000000], ['loginStreak', 'أيام الدخول المتتالية', 'int', 0, 100000],
+            ['studentNumber', 'رقم الطالب (من رقم واحد إلى 12)', 'num'], ['points', 'النقاط', 'int', 0, 1000000000], ['balance', 'الرصيد', 'money', 0, 100000], ['gems', 'الماس', 'int', 0, 1000000], ['loginStreak', 'أيام الدخول المتتالية', 'int', 0, 100000],
             ['school', 'المدرسة', 'opt'], ['studySessions', 'جلسات المذاكرة', 'int', 0, 10000000], ['forestTrees', 'أشجار الغابة', 'int', 0, 10000000],
         ];
         const ST_LABEL = Object.fromEntries(ST_FIELDS.map((f) => [f[0], f[1]]));
@@ -5775,7 +5775,7 @@
                 let ctl;
                 if (type === 'gov') ctl = `<select id="${id}"><option value="">—</option>${[...new Set([...Object.keys(GOV_CODES), cur].filter(Boolean))].map((g) => `<option ${g === cur ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}</select>`;
                 else if (type === 'grade') ctl = `<select id="${id}"><option value="scientific" ${cur !== 'literary' ? 'selected' : ''}>سادس علمي</option><option value="literary" ${cur === 'literary' ? 'selected' : ''}>سادس أدبي</option></select>`;
-                else ctl = `<input id="${id}" value="${escapeHtml(String(cur))}" ${type === 'int' || type === 'num' || type === 'phone' ? 'inputmode="numeric" dir="ltr"' : 'maxlength="80"'} autocomplete="off">`;
+                else ctl = `<input id="${id}" value="${escapeHtml(String(cur))}" ${type === 'money' ? 'inputmode="decimal" dir="ltr"' : type === 'int' || type === 'num' || type === 'phone' ? 'inputmode="numeric" dir="ltr"' : 'maxlength="80"'} autocomplete="off">`;
                 return `<div class="field" style="margin:0"><label for="${id}">${lab}</label>${ctl}</div>`;
             };
             const tech = JSON.stringify(u, (k, v) => (typeof v === 'string' && v.length > 160 ? '[' + v.length + ' حرف]' : v), 2);
@@ -5821,8 +5821,11 @@
             for (const [f, lab, type, lo, hi] of ST_FIELDS) {
                 const inp = el('stf_' + f); if (!inp) continue;
                 let v = inp.value.trim(), old = u[f] == null ? '' : u[f];
-                if (type === 'int' && v === '' && (u[f] == null || u[f] === '')) continue;   // a number the account never had: left alone
+                if ((type === 'int' || type === 'money') && v === '' && (u[f] == null || u[f] === '')) continue;   // a number the account never had: left alone
+                if (stDigits(v).replace('٫', '.') === String(old)) continue;   // not touched: never blocks saving the other fields
                 if (type === 'int') { v = stDigits(v); if (!/^[0-9]{1,12}$/.test(v) || Number(v) < lo || Number(v) > hi) return bad(lab + ': رقم صحيح من ' + lo + ' إلى ' + hi); v = Number(v); old = Number(old) || 0; }
+                // the wallet balance is in dollars with cents (1.25), not a whole number
+                else if (type === 'money') { v = stDigits(v).replace('٫', '.'); if (!/^[0-9]{1,7}(\.[0-9]{1,2})?$/.test(v) || Number(v) < lo || Number(v) > hi) return bad(lab + ': رقم من ' + lo + ' إلى ' + hi + ' (يصير بيه فاصلة، مثل 1.25)'); v = Math.round(Number(v) * 100) / 100; old = Number(old) || 0; }
                 else if (type === 'num') { v = stDigits(v); if (!/^[0-9]{1,12}$/.test(v)) return bad('رقم الطالب: أرقام فقط، من رقم واحد إلى 12 رقم'); old = String(old); }
                 else if (type === 'phone') { v = stDigits(v); if (v && !stPhoneKey(v)) return bad('الهاتف: من 7 إلى 20 رقم'); old = String(old); }
                 else if (type === 'text') { if (v.length < 2 || v.length > 80) return bad('الاسم: من حرفين إلى 80 حرف'); old = String(old); }
