@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="82a17202db">
+    <meta name="admin-build" content="24c5ebf833">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -1958,7 +1958,7 @@
                 <div class="card" id="rwCard">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="award"></i></div>
-                        <div><h3 id="rw_title">جائزة جديدة</h3><p>متجر الجوائز: الطالب يجمع نقاط من الدراسة بس (كل دقيقة بأي مؤقت = نقطة، 600 باليوم كحد أعلى) ويبدلها بجوائز. النقاط هذي غير نقاط التطبيق العادية وما تنشترى ولا تنغش: قاعدة البيانات ما تسمح تزيد أسرع من الساعة</p></div>
+                        <div><h3 id="rw_title">جائزة جديدة</h3><p>متجر الجوائز: الطالب يشتري الجائزة بنقاطه العادية (نفس النقاط اللي بحسابه وبالأوائل). السعر ينخصم من نقاطه ويا الطلب بنفس اللحظة، وقاعدة البيانات ترفض أي طلب ما انخصم سعره. إذا رفضت طلب، النقاط ترجعله.</p></div>
                     </div>
                     <div class="field">
                         <label>صورة الجائزة (اختياري)</label>
@@ -1967,7 +1967,7 @@
                     </div>
                     <div class="field"><label>اسم الجائزة *</label><input type="text" id="rw_n" maxlength="80" placeholder="مثلاً: رزمة ورق A4"></div>
                     <div class="field-grid field-grid-2">
-                        <div class="field"><label>السعر بالنقاط *</label><input type="text" id="rw_c" inputmode="numeric" dir="ltr" maxlength="7" placeholder="500"><small style="display:block;margin-top:6px;opacity:.75;">النقطة = دقيقة دراسة. 500 = تقريباً 8 ساعات</small></div>
+                        <div class="field"><label>السعر بالنقاط *</label><input type="text" id="rw_c" inputmode="numeric" dir="ltr" maxlength="7" placeholder="500"><small style="display:block;margin-top:6px;opacity:.75;">من نقاط الطالب العادية</small></div>
                         <div class="field"><label>كل كم يوم يكدر ياخذها نفس الطالب *</label><input type="text" id="rw_gap" inputmode="numeric" dir="ltr" maxlength="3" placeholder="30"><small style="display:block;margin-top:6px;opacity:.75;">0 = بدون انتظار</small></div>
                     </div>
                     <div class="field"><label>الكمية المتوفرة (اختياري)</label><input type="text" id="rw_left" inputmode="numeric" dir="ltr" maxlength="6" placeholder="فارغ = بدون حد"></div>
@@ -6198,7 +6198,7 @@
                                 <div id="chLog_${x.id}_${p.u}" style="margin-top:6px;"></div>
                             </div>
                             <div style="display:flex;flex-direction:column;gap:4px;min-width:130px;">
-                                <button class="btn-sm" onclick="chLog('${x.id}','${p.u}')">سجل الدراسة</button>
+                                <button class="btn-sm" onclick="chLog('${x.id}','${p.u}')">نقاطه وسجل دراسته</button>
                                 <select onchange="setChClaim('${x.id}','${p.u}',this.value)" style="padding:6px;border-radius:8px;">${Object.keys(CH_ST).map((k) => `<option value="${k}" ${k === p.st ? 'selected' : ''}>${CH_ST[k][0]}</option>`).join('')}</select>
                                 <button class="btn-sm" onclick="noteChClaim('${x.id}','${p.u}')">ملاحظة للطالب</button>
                             </div>
@@ -6353,7 +6353,7 @@
                         <div id="rwLog_${o.u}_${o.id}" style="margin-top:6px;"></div>
                     </div>
                     <div style="display:flex;flex-direction:column;gap:4px;min-width:130px;">
-                        <button class="btn-sm" onclick="rwLog('${o.u}','${o.id}')">سجل الدراسة</button>
+                        <button class="btn-sm" onclick="rwLog('${o.u}','${o.id}')">نقاطه وسجل دراسته</button>
                         <select onchange="setRwOrder('${o.u}','${o.id}',this.value)" style="padding:6px;border-radius:8px;">${Object.keys(RW_ST).map((k) => `<option value="${k}" ${k === o.st ? 'selected' : ''}>${RW_ST[k][0]}</option>`).join('')}</select>
                         <button class="btn-sm" onclick="noteRwOrder('${o.u}','${o.id}')">ملاحظة للطالب</button>
                     </div></div>`;
@@ -6364,11 +6364,11 @@
             const box = el('rwLog_' + uid + '_' + id); if (!box) return;
             box.innerHTML = '<small>جاي يقرا...</small>';
             try {
-                const [b, act] = await Promise.all([get(ref(db, 'rw/' + uid)), get(ref(db, 'userActivity/' + uid))]).then((r) => r.map((x) => x.val() || {}));
+                const [pts, act] = await Promise.all([get(ref(db, 'users/' + uid + '/points')), get(ref(db, 'userActivity/' + uid))]).then((r) => [Number(r[0].val()) || 0, r[1].val() || {}]);
                 const rows = [], d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() - 29);
                 for (let i = 0; i < 30; i++, d.setDate(d.getDate() + 1)) { const k = ymd(d), a = act[k] || {}; rows.push([k, Math.round(Math.max(Number(a.minutes) || 0, Number(a.cm) || 0))]); }
                 const tot = rows.reduce((a, r) => a + r[1], 0), mine = Object.values(rwOrdersV[uid] || {}).filter((o) => o && o.st !== 'rejected').length;
-                box.innerHTML = `<small><b>الرصيد:</b> جمع ${Number(b.m || 0).toLocaleString('en-US')} · صرف ${Number(b.s || 0).toLocaleString('en-US')} · باقي ${Number((b.m || 0) - (b.s || 0)).toLocaleString('en-US')} · ${mine} طلب</small>
+                box.innerHTML = `<small><b>نقاطه هسه:</b> ${pts.toLocaleString('en-US')} · ${mine} طلب</small>
                     <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">${rows.map(([k, mm]) => `<span title="${k}" style="font-size:11px;padding:3px 6px;border-radius:6px;background:${mm >= 60 ? '#16A34A' : mm ? '#F59E0B' : 'var(--panel)'};color:${mm ? '#fff' : 'inherit'}">${k.slice(5)}: ${mm} د</span>`).join('')}</div>
                     <small style="opacity:.8;">آخر 30 يوم: ${Math.round(tot / 60 * 10) / 10} ساعة. ${rows.some((r) => r[1] > 600) ? '<b style="color:#DC2626">انتبه: يوم بيه أكثر من 10 ساعات</b>' : ''}</small>`;
             } catch (e) { box.innerHTML = '<small style="color:#DC2626">ما كدرت أقرا السجل</small>'; }
@@ -6378,10 +6378,13 @@
             if (!o || !RW_ST[st] || st === o.st) return;
             const upd = { ['rwOrders/' + uid + '/' + id + '/st']: st };
             try {
-                // refusing gives the points back; taking the refusal back takes them again
+                // refusing gives the price back to the student's points; taking the refusal back takes it again
+                // (orders from before, paid with study minutes, get points back too: those minutes no longer buy prizes)
                 if (st === 'rejected' || o.st === 'rejected') {
-                    const s0 = Number((await get(ref(db, 'rw/' + uid + '/s'))).val()) || 0;
-                    upd['rw/' + uid + '/s'] = Math.max(0, s0 + (st === 'rejected' ? -1 : 1) * (Number(o.c) || 0));
+                    const sign = st === 'rejected' ? 1 : -1, c = Number(o.c) || 0;
+                    const p0 = Number((await get(ref(db, 'users/' + uid + '/points'))).val()) || 0, p1 = Math.max(0, p0 + sign * c);
+                    upd['users/' + uid + '/points'] = p1;
+                    upd['leaderboard/' + uid + '/points'] = p1;
                     if (st === 'rejected') upd['rwMine/' + uid + '/' + o.it] = null;
                     const left = rwItemsV[o.it] && rwItemsV[o.it].left;
                     if (left != null) upd['rwItems/' + o.it + '/left'] = Math.max(0, Number(left) + (st === 'rejected' ? 1 : -1));
