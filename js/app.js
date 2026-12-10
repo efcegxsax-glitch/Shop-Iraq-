@@ -21,6 +21,8 @@
             const n = Number(value);
             return Number.isFinite(n) ? String(n) : '0';
         }
+        // 12345 -> "12,345" without toLocaleString: the first toLocaleString of a run sets up Intl, which is slow on a phone
+        function fmtInt(value) { return String(Math.round(numOr0(value))).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
         function numOr0(value) {
             const n = Number(value);
             return Number.isFinite(n) ? n : 0;
@@ -1819,7 +1821,15 @@
                 }
             },
 
-            updateProfileView() {
+            updateProfileView(force) {
+                // hidden: only the badges and the theme icon that other screens show; the page itself is filled in when opened
+                if (!force && this.currentView !== 'profileView') {
+                    this._pfDirty = true;
+                    try { this.updateNotifBadges(); } catch (e) {}
+                    try { this.updateThemeIcon(); } catch (e) {}
+                    return;
+                }
+                this._pfDirty = false;
                 const notLoggedEl = document.getElementById('profileNotLogged');
                 const loggedInEl = document.getElementById('profileLoggedIn');
 
@@ -1842,7 +1852,7 @@
                     if (gradeValueEl) gradeValueEl.textContent = this.currentUser.grade === 'literary' ? 'سادس أدبي' : 'سادس علمي';
                     const studentNumberEl = document.getElementById('profileStudentNumberValue');
                     if (studentNumberEl) studentNumberEl.textContent = this.currentUser.studentNumber || '—';
-                    const setNum = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = numOr0(v).toLocaleString('en-US'); };
+                    const setNum = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = fmtInt(v); };
                     setNum('profilePointsValue', this.currentUser.points);
                     setNum('profileStreakValue', this.currentUser.loginStreak);
                     setNum('profileSessionsValue', this.currentUser.studySessions);
@@ -2387,6 +2397,7 @@
                 // hasn't added carousel images) triggers Swiper's "not enough slides for loop
                 // mode" warning — they're only enabled when there are 2+ slides.
                 const multi = el.querySelectorAll('.swiper-slide').length > 1;
+                if (!multi) return;   // a single picture needs no slider (it was the most common case, and the slowest part of opening)
                 this.swiper = new Swiper(el, {
                     slidesPerView: 1, spaceBetween: 0, loop: multi,
                     speed: 700,
@@ -9203,7 +9214,7 @@
 
             // ==================== PROFILE ====================
             goToProfile() {
-                this.updateProfileView();
+                this.updateProfileView(true);
                 this.switchView('profileView');
                 lucide.createIcons();
             },
@@ -9489,7 +9500,7 @@
                 { id: 'psum', fn: 'goToPmSummary', t: 'ملخص ذكي', d: 'ملخص وأسئلة مراجعة لملزمة أو محاضرة', ic: 'sparkles', c: '#7C3AED', g: 'study' },
                 { id: 'gems', fn: 'goToGems', t: 'متجر الماس', d: 'وثّق حسابك وخذ ايدي مميز بالماس', ic: 'gem', c: '#06B6D4', g: 'tools' },
                 { id: 'exams', fn: 'goToExams', t: 'الامتحانات', d: 'امتحانات من الملازم وأسئلة وزارية سابقة تحمّلها وتطبعها', ic: 'file-check-2', c: '#7C3AED', g: 'study', feat: 'exams' },
-                { id: 'tube', fn: 'goToTube', t: 'تيوب المدرسين', d: 'محاضرات أساتذتك بدون تشتيت وبنقاط', ic: 'youtube', c: '#DC2626', g: 'study', feat: 'tube' },
+                { id: 'tube', fn: 'goToTube', t: 'تيوب المدرسين', d: 'محاضرات أساتذتك بدون تشتيت وبنقاط', ic: 'monitor-play', c: '#DC2626', g: 'study', feat: 'tube' },
                 { id: 'notes', fn: 'goToNotes', t: 'دفتر الملاحظات', d: 'اكتب ورسم بالقلم، خرائط ذهنية وأوراق لاصقة', ic: 'pen-tool', c: '#7C3AED', g: 'study', feat: 'notes' },
                 { id: 'tgteach', fn: 'goToTg', t: 'تلكرام المدرسين', d: 'منشورات وملازم قنوات أساتذتك بتلكرام، داخل التطبيق', ic: 'send', c: '#0284C7', g: 'study', feat: 'tgteachers' },
                 { id: 'yt', fn: 'goToYoutubeStudy', t: 'يوتيوب دراسة', d: 'ادرس بفيديو واكسب نقاط', ic: 'video', c: '#EF4444', g: 'study' },
@@ -10081,7 +10092,7 @@
             },
             _premRepaint() {
                 try { if (this._premRefresh) this._premRefresh(); } catch (e) {}
-                try { if (this.currentView === 'homeView' || this.currentView === 'moreView') this.renderMore && this.renderMore(); } catch (e) {}
+                try { if (this.currentView === 'moreView') this.renderMore && this.renderMore(); } catch (e) {}
             },
             premCfg() { return this._premCfg || {}; },
             premPrice() { const n = Number(this._premCfg && this._premCfg.price); return n > 0 ? Math.round(n) : 0; },
@@ -14273,6 +14284,9 @@
                 this.previousView = this.currentView;
                 this.currentView = viewId;
                 this._rememberView(viewId);
+                // icons of a page are drawn when it is first shown (js/icons.js leaves hidden pages alone), and the profile is refreshed if it changed meanwhile
+                try { if (window.lucide) lucide.createIcons(); } catch (e) {}
+                if (viewId === 'profileView' && this._pfDirty) { try { this.updateProfileView(true); } catch (e) {} }
                 document.body.classList.toggle('header-hidden', viewId !== 'homeView');
                 document.body.classList.toggle('chat-nav-hidden', viewId === 'chatThreadView');
                 this._chatNow();

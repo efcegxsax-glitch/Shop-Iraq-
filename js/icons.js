@@ -1,7 +1,7 @@
 // Faster icons. lucide.createIcons() rebuilds EVERY icon on the page each time it is called (a drawn <svg> keeps its data-lucide
 // attribute, so it is found and drawn again), and the app calls it after almost every render: hundreds of icons, hidden screens
 // included, rebuilt on each tap. This version draws only the icons that are not drawn yet, and each icon's picture is built once
-// and then copied. The result is the same <svg> lucide makes.
+// and then copied. Icons on pages that are not shown are left until the page opens. The result is the same <svg> lucide makes.
 (function () {
     'use strict';
     const L = window.lucide;
@@ -16,6 +16,9 @@
         const els = document.querySelectorAll('[data-lucide]:not(svg)');
         for (let i = 0; i < els.length; i++) {
             const el = els[i], name = el.getAttribute('data-lucide');
+            // a page that is not shown keeps its icons undrawn until it opens (app.switchView draws them then):
+            // at start-up that is hundreds of icons on pages the student may never visit
+            if (el.closest('#mainContent > .hidden')) continue;
             let t = tpl.get(name);
             if (t === undefined) {
                 const node = L.icons[pascal(name)];
