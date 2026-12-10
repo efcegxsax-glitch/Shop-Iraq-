@@ -7608,3 +7608,11 @@ details.ch-how li b { font-size: inherit; }
 .rw-top { background: rgb(var(--p)) !important; background-image: none !important; box-shadow: none !important; }
 .rw-top::before, .rw-top::after { display: none !important; }
 .rw-pic { background: rgb(var(--p) / .1) !important; background-image: none !important; color: rgb(var(--p)) !important; }
+
+/* a prize's picture shows whole (not cropped), on white, and opens full screen when tapped */
+.rw-pic { height: 150px !important; }
+.rw-pic.has { background: #fff !important; cursor: zoom-in; }
+.rw-pic img { object-fit: contain !important; padding: 8px; }
+.rw-zoom { position: absolute; top: 8px; left: 8px; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; color: #fff; background: rgb(0 0 0 / .45); }
+.rw-zoom svg { width: 15px; height: 15px; }
+.ini-what img { cursor: zoom-in; }
