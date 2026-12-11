@@ -7668,3 +7668,13 @@ details.ch-how li b { font-size: inherit; }
 .lb-hero .vip-sub svg { color: #FFEDB5; }
 /* the photo's own coloured ring gives way to the gold one */
 .pf-avatar.vip-ring::before { background: rgb(var(--p) / .15) !important; }
+
+/* podium names: a long name takes up to two lines instead of being cut, and the badges (VIP, the blue tick) sit on the line
+   under it, so they never fall off the end */
+.lb-name { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 3px 4px; white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.35; }
+.lb-nm { width: 100%; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; text-align: center; }
+.lb-name .vip, .lb-name .vbadge { margin-inline-start: 0; }
+.lb-col.is-me .lb-name::after { content: none; }
+.lb-col.is-me .lb-nm::after { content: " (أنت)"; color: #FDE68A; }
+.lb-name .lb-nm { order: 0; } .lb-name .vip, .lb-name .vbadge { order: 1; } .lb-name .vip-sub { order: 2; }
+.lb-pts { white-space: nowrap; max-width: 100%; }
