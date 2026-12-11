@@ -1455,6 +1455,22 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await no('student reads the card list', get(ref(db('w1'), 'wheelCards')));
 }
 
+// study minutes left from the old prize system come back as points, once
+{
+    await seed('users/r1', { points: 100 }); await seed('leaderboard/r1', { points: 100 }); await seed('rw/r1', { m: 500, s: 120, t: now, d: '2026-12-10', dm: 0 });
+    await no('return more than the minutes left', U('r1', { 'users/r1/points': 481, 'leaderboard/r1/points': 481, 'users/r1/rwc': true }));
+    await no('return without the flag', U('r1', { 'users/r1/points': 480, 'leaderboard/r1/points': 480 }));
+    await no('return for someone else', U('r2', { 'users/r1/points': 480, 'leaderboard/r1/points': 480, 'users/r1/rwc': true }));
+    await no('flag set to false', U('r1', { 'users/r1/points': 480, 'leaderboard/r1/points': 480, 'users/r1/rwc': false }));
+    await ok('return the minutes left', U('r1', { 'users/r1/points': 480, 'leaderboard/r1/points': 480, 'users/r1/rwc': true }));
+    await no('return them again', U('r1', { 'users/r1/points': 860, 'leaderboard/r1/points': 860, 'users/r1/rwc': true }));
+    await no('remove the flag', set(ref(db('r1'), 'users/r1/rwc'), null));
+    await seed('users/r3', { points: 0 });
+    await no('return with no study minutes', U('r3', { 'users/r3/points': 50, 'leaderboard/r3/points': 50, 'users/r3/rwc': true }));
+    await ok('mark done with nothing to return', set(ref(db('r3'), 'users/r3/rwc'), true));
+    await ok('admin clears the flag', set(ref(db('adm'), 'users/r3/rwc'), null));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

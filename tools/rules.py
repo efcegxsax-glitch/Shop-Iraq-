@@ -114,6 +114,15 @@ POINTS_WHEEL = ands(
     f"{NEW}.child({WHL} + '/c').val() == true",
     f"newData.val() - data.val() <= root.child({WHL} + '/pts').val()",
 )
+# study minutes (rw/{uid}: m earned, s spent) left over from when prizes were paid in minutes: returned once as points,
+# 1 minute = 1 point, in the same write that sets users/{uid}/rwc = true; no more than m - s, and never twice
+RWL = "(root.child('rw/' + $uid + '/m').val() - (root.child('rw/' + $uid + '/s').isNumber() ? root.child('rw/' + $uid + '/s').val() : 0))"
+POINTS_RW = ands(
+    "root.child('users/' + $uid + '/rwc').val() != true",
+    f"{NEW}.child('users/' + $uid + '/rwc').val() == true",
+    "root.child('rw/' + $uid + '/m').isNumber()",
+    f"newData.val() - (data.exists() ? data.val() : 0) <= {RWL}",
+)
 # Premium: premium/{uid} = { at, until? }. Active while until is in the future, or for good when the panel gave it without an end date.
 def PREM_ON(u):
     return f"(root.child('premium/' + {u} + '/until').isNumber() ? root.child('premium/' + {u} + '/until').val() > now : root.child('premium/' + {u} + '/at').isNumber())"
@@ -130,6 +139,7 @@ POINTS = ands(
         POINTS_CODE,
         POINTS_PRIZE,
         POINTS_WHEEL,
+        POINTS_RW,
     ),
 )
 PAT = ors(ADMIN, "newData.isNumber() && newData.val() <= now + 10000 && (!data.exists() || newData.val() >= data.val())")
@@ -447,6 +457,8 @@ rules = {
                    ".validate": ors(ADMIN, ands("newData.isNumber()", "root.child('gemShop/cfg/wallet').isNumber()", "root.child('gemShop/cfg/wallet').val() > 0",
                                               "(root.child('users/' + $uid + '/gems').isNumber() ? root.child('users/' + $uid + '/gems').val() : 0) - newData.parent().child('gems').val() >= root.child('gemShop/cfg/wallet').val()")) },
             "gc": {".write": ors(OWNER, ADMIN), ".validate": "newData.isString() && newData.val().matches(/^gemCodes\\/[A-Z0-9-]{4,24}$/)"},
+            # the leftover study minutes were returned as points (once; see POINTS_RW)
+            "rwc": {".write": ors(ands(OWNER, "!data.exists()"), ADMIN), ".validate": ors(ADMIN, "newData.val() == true")},
             "pc": {".write": ors(OWNER, ADMIN), ".validate": s_max('newData', 200)},
             "ps": {".write": ors(OWNER, ADMIN), ".validate": s_max('newData', 120)},
             "bs": {".write": ors(OWNER, ADMIN), ".validate": s_max('newData', 60)},

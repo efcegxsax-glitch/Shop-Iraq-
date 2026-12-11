@@ -3211,6 +3211,7 @@
                     }
                     this.updateProfileView();
                     setTimeout(() => this._phCheck(), 1500);
+                    setTimeout(() => this._rwReturn(), 2500);
                     this.listenForOwnUserRecord(); this.listenForMods(); this._npPull();
                     this.initPushNotifications();
                     this.syncNativePush();
@@ -12582,6 +12583,25 @@
             // متجر الجوائز: every study minute is one point in rw/{uid}. The database only lets the balance grow by the minutes
             // that really passed since its last write (t, the server's time), at most 600 a day, so a second phone or a script
             // can't count faster than the clock. Minutes the database refused (too soon) wait here for the next try.
+            // prizes used to be paid in study minutes (rw/{uid}: m earned, s spent); now they cost points, so the minutes a student
+            // had left come back once as points (1 minute = 1 point). users/{uid}/rwc marks it done; the database rules check the amount.
+            async _rwReturn() {
+                const uid = this.authUid;
+                if (!uid || !window.firebaseDb || this._rwRetBusy) return;
+                this._rwRetBusy = true;
+                try {
+                    const { ref, get, set } = window.firebaseDbHelpers;
+                    if ((await get(ref(window.firebaseDb, 'users/' + uid + '/rwc'))).val() === true) return;
+                    const v = (await get(ref(window.firebaseDb, 'rw/' + uid))).val() || {};
+                    const left = Math.max(0, Math.floor((Number(v.m) || 0) - (Number(v.s) || 0)));
+                    if (!left || typeof v.m !== 'number') { await set(ref(window.firebaseDb, 'users/' + uid + '/rwc'), true); return; }
+                    const np = await this.addPointsAtomic(left, { claim: true, fixed: true, extra: { ['users/' + uid + '/rwc']: true } });
+                    if (np != null) {
+                        this.showToast('رجعنالك ' + fmtInt(left) + ' نقطة من دقائق دراستك 🎁');
+                    }
+                } catch (e) { /* offline or refused: tried again next time */ } finally { this._rwRetBusy = false; }
+            },
+
             async _rwEarn(m) {
                 this._rwPend = Math.min(30, (this._rwPend || 0) + m);
                 if (this._rwBusy || !this.authUid || !window.firebaseDb) return;
