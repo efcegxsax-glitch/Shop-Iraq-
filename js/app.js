@@ -10821,7 +10821,7 @@
                             <img src="${personAvatarSrc(s.avatar, s.name)}" alt="${escapeHtml(s.name)}">
                             <span class="lb-medal">${s.rank}</span>
                         </div>
-                        <div class="lb-name">${escapeHtml(s.name)}${this.vb(s.id)}</div>
+                        <div class="lb-name"><span class="lb-nm">${escapeHtml(s.name)}</span>${this.vb(s.id)}</div>
                         <div class="lb-pts">${this._lbFmt(s)}</div>
                         <div class="lb-step">${s.rank}</div>
                     </div>`;
