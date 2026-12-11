@@ -10743,15 +10743,16 @@
                 if (this.leaderboardStage !== 'all') list = list.filter(s => s.grade === this.leaderboardStage);
                 const hours = this.leaderboardSort === 'hours';
                 const wk = this._weekKey(), sn = this._lbSeason();
-                list = list.map(s => ({ ...s, wmin: numOr0(s.wm && s.wm[wk]), smin: numOr0(s.sm && s.sm[sn]) }));
-                const val = (s) => hours ? (this.leaderboardHoursPeriod === 'season' ? s.smin : s.wmin) : s.points;
+                list = list.map(s => ({ ...s, wmin: numOr0(s.wm && s.wm[wk]), smin: numOr0(s.sm && s.sm[sn]), amin: Object.values(s.sm || {}).reduce((a, x) => a + numOr0(x), 0) }));
+                const per = this.leaderboardHoursPeriod, val = (s) => hours ? (per === 'all' ? s.amin : per === 'season' ? s.smin : s.wmin) : s.points;
                 return list.map(s => ({ ...s, _v: val(s) }))
                     .sort((a, b) => (b._v - a._v) || (b.points - a.points) || String(a.name).localeCompare(String(b.name), 'ar'))
                     .map((s, i) => ({ ...s, rank: i + 1 }));
             },
 
             // ----- study hours: this week / this season (a season is a calendar month) -----
-            leaderboardHoursPeriod: 'week',
+            // 'all' (every month kept, the default: a new week or month never shows everyone at zero), 'season' (this month), 'week'
+            leaderboardHoursPeriod: 'all',
             _lbSeason(d) { const x = new Date(d || Date.now()); return x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0'); },
             _lbPrevSeason() { const x = new Date(); x.setDate(1); x.setMonth(x.getMonth() - 1); return this._lbSeason(x); },
             _lbSeasonName(key) { const m = Number(String(key).slice(5, 7)); return ['كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', 'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول'][m - 1] || ''; },
@@ -10779,7 +10780,7 @@
                     ${row(c.cur, 'المتصدر الآن بموسم', c.curKey)}</section>`;
             },
             setLeaderboardHoursPeriod(p) {
-                this.leaderboardHoursPeriod = p === 'season' ? 'season' : 'week';
+                this.leaderboardHoursPeriod = p === 'season' || p === 'week' ? p : 'all';
                 this.renderLeaderboard();
                 lucide.createIcons();
             },
@@ -10795,7 +10796,7 @@
                     return o;
                 }).catch(() => {});
                 bump('wm', this._weekKey(), 6);
-                bump('sm', this._lbSeason(), 4);
+                bump('sm', this._lbSeason(), 36);   // the months add up to the all-time hours
             },
 
             getLeaderboardStudents() {
@@ -10869,7 +10870,7 @@
                 const hideTop = !q && this.leaderboardSort !== 'improvement';
                 if (hideTop) students = students.filter(s => s.rank > 3);
                 const titleEl = document.getElementById('lbListTitle');
-                if (titleEl) titleEl.textContent = q ? 'نتائج البحث' : (this.leaderboardSort === 'improvement' ? 'الأكثر تحسناً هذا الأسبوع' : this.leaderboardSort === 'hours' ? (this.leaderboardHoursPeriod === 'season' ? 'الأكثر دراسة هذا الموسم' : 'الأكثر دراسة هذا الأسبوع') : 'باقي الترتيب');
+                if (titleEl) titleEl.textContent = q ? 'نتائج البحث' : (this.leaderboardSort === 'improvement' ? 'الأكثر تحسناً هذا الأسبوع' : this.leaderboardSort === 'hours' ? (this.leaderboardHoursPeriod === 'all' ? 'الأكثر دراسة من البداية' : this.leaderboardHoursPeriod === 'season' ? 'الأكثر دراسة هذا الموسم' : 'الأكثر دراسة هذا الأسبوع') : 'باقي الترتيب');
                 const countEl = document.getElementById('leaderboardCount');
                 const total = this.getLeaderboardRanked().length;
                 if (countEl) countEl.textContent = total + ' طالب';
@@ -12580,9 +12581,6 @@
                     this._rwEarn(m);
                 }, 10000);
             },
-            // متجر الجوائز: every study minute is one point in rw/{uid}. The database only lets the balance grow by the minutes
-            // that really passed since its last write (t, the server's time), at most 600 a day, so a second phone or a script
-            // can't count faster than the clock. Minutes the database refused (too soon) wait here for the next try.
             // prizes used to be paid in study minutes (rw/{uid}: m earned, s spent); now they cost points, so the minutes a student
             // had left come back once as points (1 minute = 1 point). users/{uid}/rwc marks it done; the database rules check the amount.
             async _rwReturn() {
@@ -12602,6 +12600,9 @@
                 } catch (e) { /* offline or refused: tried again next time */ } finally { this._rwRetBusy = false; }
             },
 
+            // rw/{uid} counts every study minute (the lucky wheel reads today's). The database only lets the balance grow by the minutes
+            // that really passed since its last write (t, the server's time), at most 600 a day, so a second phone or a script
+            // can't count faster than the clock. Minutes the database refused (too soon) wait here for the next try.
             async _rwEarn(m) {
                 this._rwPend = Math.min(30, (this._rwPend || 0) + m);
                 if (this._rwBusy || !this.authUid || !window.firebaseDb) return;

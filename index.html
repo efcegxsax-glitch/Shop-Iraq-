@@ -12,7 +12,7 @@
     <script>if (window.top === window.self) { var s = document.getElementById('antiFrame'); if (s) s.remove(); } else { try { window.top.location = window.self.location; } catch (e) {} }</script>
     <title>أكـادمي السادس</title>
     <script>
-        window.APP_VER = '7623504d51';
+        window.APP_VER = '2b988d2ec5';
         // Errors are caught from the very first moment and reported once the app runs (app._reportError).
         window.__errq = [];
         (function () {
@@ -1395,8 +1395,9 @@
                         <button onclick="app.setLeaderboardSort('hours')" class="lb-sort-tab" data-sort="hours">ساعات الدراسة</button>
                     </div>
                     <div class="lb-sorts hidden" id="lbHoursPeriod">
-                        <button onclick="app.setLeaderboardHoursPeriod('week')" data-p="week">هذا الأسبوع</button>
+                        <button onclick="app.setLeaderboardHoursPeriod('all')" data-p="all">الكل</button>
                         <button onclick="app.setLeaderboardHoursPeriod('season')" data-p="season">هذا الموسم</button>
+                        <button onclick="app.setLeaderboardHoursPeriod('week')" data-p="week">هذا الأسبوع</button>
                     </div>
                 </div>
                 <div class="lb-list-head"><span id="lbListTitle">باقي الترتيب</span><span id="leaderboardCount"></span></div>
@@ -2085,7 +2086,7 @@
     </nav>
 
     <script src="js/pickers.js?v=6fcde53c1a"></script>
-    <script src="js/app.js?v=34dcacbc5d"></script>
+    <script src="js/app.js?v=ff80b0ec48"></script>
     <script src="js/m3.js?v=3c5f0204b4"></script>
     <div id="maintenanceOverlay" class="hidden" role="alertdialog" aria-labelledby="mtTitle" aria-describedby="mtMsg">
         <canvas id="mtFx" aria-hidden="true"></canvas>
