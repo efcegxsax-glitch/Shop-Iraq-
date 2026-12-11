@@ -1844,6 +1844,7 @@
                     const avatarEl = document.getElementById('profileAvatar');
 
                     if (nameEl) nameEl.innerHTML = escapeHtml(this.currentUser.fullName || '') + this.vb(this.authUid, 'lg');
+                    document.querySelector('#profileView .pf-avatar')?.classList.toggle('vip-ring', this.isMod(this.authUid));
                     if (locEl) locEl.textContent = this.currentUser.location || this.currentUser.governorate;
                     if (avatarEl) avatarEl.src = personAvatarSrc(this.currentUser.avatar, this.currentUser.fullName);
                     const schoolEl = document.getElementById('profileSchool');
@@ -14462,7 +14463,7 @@
             isVerified(uid) { const v = uid && this._verified && this._verified[uid]; return !!v && (typeof v !== 'object' || typeof v.until !== 'number' || v.until > Date.now()); },
             gemIcon(px) { return gemSvg(px); },
             verifiedSvg() { return VERIFIED_SVG; },
-            vb(uid, size) { return this.modBadge(uid) + (this.isVerified(uid) ? `<span class="vbadge${size ? ' ' + size : ''}" title="حساب موثّق" role="img" aria-label="حساب موثّق">${VERIFIED_SVG}</span>` : ''); },
+            vb(uid, size) { if (uid === 'current-user') uid = this.authUid; return this.modBadge(uid, size) + (this.isVerified(uid) ? `<span class="vbadge${size ? ' ' + size : ''}" title="حساب موثّق" role="img" aria-label="حساب موثّق">${VERIFIED_SVG}</span>` : ''); },
 
             // ===== Moderators =====
             // the list of pages in "more": the panel's page switches, and the moderators' room only for a moderator who may enter it
@@ -14493,7 +14494,13 @@
             },
             isMod(uid) { const m = uid && this._mods && this._mods[uid]; return !!(m && m.on === true); },
             modCan(perm) { const m = this._mods && this.authUid && this._mods[this.authUid]; return !!(m && m.on === true && m.p && m.p[perm] === true); },
-            modBadge(uid) { return this.isMod(uid) ? '<span class="modbadge" title="مشرف" role="img" aria-label="مشرف"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5l8 3v6c0 4.9-3.3 8.9-8 10-4.7-1.1-8-5.1-8-10v-6l8-3z" fill="#16a34a"/><path d="M8.2 12.2l2.6 2.6 5-5.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><b>مشرف</b></span>' : ''; },
+            // a moderator: a gold VIP plate after the name (it shines now and then), and "مشرف" in a gold tag on the line under it
+            // where there is room (profile, leaderboard, a student's card: size given or the leaderboard's own classes, see css "VIP")
+            modBadge(uid, size) {
+                if (!this.isMod(uid)) return '';
+                return '<span class="vip" role="img" aria-label="مشرف" title="مشرف"><span class="vip-b"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2.6 8.4l4.9 3.6L12 4.6l4.5 7.4 4.9-3.6-1.9 10.1H4.5L2.6 8.4z" fill="#4A2E00"/><path d="M4.9 20h14.2" stroke="#4A2E00" stroke-width="1.8" stroke-linecap="round"/></svg><b>VIP</b></span><i class="vip-s a"></i><i class="vip-s b"></i></span>'
+                    + '<span class="vip-sub' + (size ? ' on' : '') + '"><span><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 2.5l8 3v6c0 4.9-3.3 8.9-8 10-4.7-1.1-8-5.1-8-10v-6l8-3z" fill="currentColor"/><path d="M8.2 12.2l2.6 2.6 5-5.4" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>مشرف</span></span>';
+            },
             _modRoomCheck() {
                 if (this.currentView === 'mdrView' && !this.modRoomOk()) { this.showToast('الغرفة مو متاحة لك هسه'); if (this._mdrTeardown) this._mdrTeardown(); this.goBack(); }
             },
