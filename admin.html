@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="ea855fd0d3">
+    <meta name="admin-build" content="4a5a5995c6">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -5685,6 +5685,8 @@
         };
         window.modPerm = async (uid, perm, v) => { try { await set(ref(db, 'mods/' + uid + '/p/' + perm), !!v); await modLog('modPerm', uid, { perm, v: !!v }); if (perm === 'room' && !v) await roomKick(uid); } catch (e) { toast('تعذر الحفظ', false); drawMods(); } };
         window.modOn = async (uid, v) => { try { await set(ref(db, 'mods/' + uid + '/on'), !!v); await modLog('modOn', uid, { v: !!v }); if (!v) await roomKick(uid); } catch (e) { toast('تعذر الحفظ', false); drawMods(); } };
+        // إطار العنقاء round a moderator's photo: on unless turned off here (mods/{uid}/fx = false)
+        window.modFx = async (uid, v) => { try { await set(ref(db, 'mods/' + uid + '/fx'), v ? null : false); await modLog('modFx', uid, { v: !!v }); toast(v ? 'انشغل الإطار' : 'انطفى الإطار'); } catch (e) { toast('تعذر الحفظ', false); drawMods(); } };
         window.modDel = async (uid) => {
             const u = usersData[uid] || {};
             if (!(await ask({ icon: 'shield-off', tone: 'warn', title: 'تشيل الإشراف عن ' + (u.fullName || 'هذا الطالب') + '؟', text: 'تروح منه الشارة وكل الصلاحيات فوراً، ويرجع طالب عادي.', ok: 'شيل الإشراف' }))) return;
@@ -5699,6 +5701,7 @@
                 return `<div class="row-item" style="display:block;padding:12px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div style="flex:1;min-width:150px"><b style="font-size:15px">${escapeHtml(u.fullName || 'حساب محذوف')}</b><div style="font-size:12px;opacity:.7">${escapeHtml([u.studentNumber ? 'رقم: ' + u.studentNumber : '', u.governorate || '', 'انرفع ' + new Date(m.at || 0).toLocaleDateString('ar-IQ')].filter(Boolean).join(' • '))}</div></div>
                     <label class="switch" title="تشغيل / كفّ المشرف"><input type="checkbox" ${on ? 'checked' : ''} onchange="modOn(${jsArg(id)}, this.checked)" aria-label="تشغيل المشرف"><span class="track"></span></label><span style="font-size:12px;font-weight:700;color:${on ? '#16a34a' : '#dc2626'}">${on ? 'شغّال' : 'مكفوف'}</span></div>
                     <div style="margin-top:8px;${on ? '' : 'opacity:.5'}">${MOD_PERMS.map(([k, t]) => `<div class="sw-row"><div class="sw-text"><strong>${t}</strong></div><label class="switch"><input type="checkbox" ${p[k] === true ? 'checked' : ''} onchange="modPerm(${jsArg(id)}, '${k}', this.checked)" aria-label="${t}"><span class="track"></span></label></div>`).join('')}</div>
+                    <div class="sw-row" style="margin-top:8px"><div class="sw-text"><strong>إطار العنقاء حول صورته</strong><small style="display:block;opacity:.7">الإطار بالأجنحة بحسابه وبالأوائل</small></div><label class="switch"><input type="checkbox" ${m.fx === false ? '' : 'checked'} onchange="modFx(${jsArg(id)}, this.checked)" aria-label="إطار العنقاء"><span class="track"></span></label></div>
                     <div style="margin-top:8px"><button class="btn-sm" type="button" onclick="modDel(${jsArg(id)})" style="color:#dc2626">شيل الإشراف</button></div></div>`;
             }).join('') : '<p class="list-empty">ما كو مشرفين. ارفع أول واحد من فوق.</p>';
         }
@@ -5722,6 +5725,7 @@
             if (r.k === 'replyDel') return 'حذف رد على فضفضة';
             if (r.k === 'modAdd') return 'رفع ' + who + ' مشرف';
             if (r.k === 'modDel') return 'شال الإشراف عن ' + who;
+            if (r.k === 'modFx') return (r.v ? 'شغّل' : 'طفّى') + ' إطار العنقاء لـ ' + who;
             if (r.k === 'modOn') return (r.v ? 'شغّل' : 'كفّ') + ' المشرف ' + who;
             if (r.k === 'modPerm') return (r.v ? 'فتح' : 'سكّر') + ' صلاحية "' + (MOD_PERMS.find((x) => x[0] === r.perm) || [0, r.perm])[1] + '" للمشرف ' + who;
             return (r.k || '') + ' ' + (r.t || '');

@@ -961,6 +961,10 @@ await seed('vent/v1', { tx: 'نص طويل شوي', m: 'sad', at: now }); await 
 await seed('ventOwners/v1', 'ed1');
 await no('a student cannot make himself a moderator', set(ref(db('ed1'), 'mods/ed1'), { on: true, p: { delNews: true }, at: now }));
 await no('a moderator cannot change own permissions', set(ref(db('m2'), 'mods/m2/p/delNews'), true));
+await ok('the panel turns a moderator\'s frame off', set(ref(db('adm'), 'mods/m2/fx'), false));
+await no('the frame switch must be true or false', set(ref(db('adm'), 'mods/m2/fx'), 'off'));
+await no('a moderator cannot turn the frame back on', set(ref(db('m2'), 'mods/m2/fx'), true));
+await ok('the panel turns it back on', set(ref(db('adm'), 'mods/m2/fx'), null));
 await no('a moderator cannot switch himself on', set(ref(db('m3'), 'mods/m3/on'), true));
 await ok('signed student reads mods', get(ref(db('ed1'), 'mods')));
 await no('guest reads mods', get(ref(db(null), 'mods')));

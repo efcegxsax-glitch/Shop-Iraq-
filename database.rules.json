@@ -126,6 +126,9 @@
         "by": {
           ".validate": "newData.isString() && newData.val().length < 120"
         },
+        "fx": {
+          ".validate": "newData.isBoolean()"
+        },
         "$other": {
           ".validate": false
         }
