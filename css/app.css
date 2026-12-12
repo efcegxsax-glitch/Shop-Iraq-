@@ -7748,5 +7748,10 @@ details.ch-how li b { font-size: inherit; }
 /* room for the frame above and under the photo (it reaches about one photo above it and a third under it) */
 .pf-hero:has(.pf-avatar.phx-av) .pf-cover { margin-top: 72px; }
 .pf-avatar.phx-av { margin-bottom: 0; }
-.lb-podium:has(.phx-av) { padding-top: 96px; }
+.lb-podium:has(.phx-av) { padding-top: 84px; }
+/* the first place above its neighbours, so a frame's wing never sits under the next column */
+.lb-podium .lb-col { position: relative; }
+.lb-podium .lb-col.r1 { z-index: 3; }
+.lb-podium .lb-col:has(.phx-av) { z-index: 2; }
+.lb-podium .lb-col.r1:has(.phx-av) { z-index: 4; }
 .lb-ava.phx-av { margin-bottom: 26px; }
