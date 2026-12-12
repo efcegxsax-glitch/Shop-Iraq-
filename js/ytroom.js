@@ -491,7 +491,7 @@
                 y.sinceCheck = (y.sinceCheck || 0) + 1;
                 if (!y.nextCheck) y.nextCheck = CHECK_MIN + Math.random() * (CHECK_MAX - CHECK_MIN);
                 if (y.sinceCheck >= y.nextCheck) this._yrCheck();
-                if (L.pend >= EVERY) { L.pend -= EVERY; this._yrPay(PER, 'مشاهدة 5 دقايق'); }
+                if (L.pend >= EVERY) { L.pend -= EVERY; const cm = this._studyCredit(EVERY / 60); if (cm) this._yrPay(Math.round(PER * cm * 60 / EVERY), 'مشاهدة 5 دقايق'); }
                 if (now - (y.ledgerSaved || 0) > 5000) { y.ledgerSaved = now; this._yrLedgerSave(); }
             }
             this._yrEarnPaint();

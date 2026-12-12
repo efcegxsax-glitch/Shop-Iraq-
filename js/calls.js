@@ -569,6 +569,7 @@
             let got = 0;
             try { got = Number(localStorage.getItem(key)) || 0; } catch (e) {}
             if (got + BLOCK_PTS > CAP_DAY) { this.showToast('وصلت حد نقاط المكالمات لليوم'); return; }
+            if (!this._studyCredit(BLOCK_S / 60)) return;   // the same minutes were already paid by a study timer
             this.addPointsAtomic(BLOCK_PTS).then((p) => {
                 if (p == null) return;
                 try { localStorage.setItem(key, String(got + BLOCK_PTS)); } catch (e) {}
