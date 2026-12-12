@@ -81,7 +81,7 @@
         async gdStart() {
             if (this._garden || this._gdStarting) return;
             if (!this.isLoggedIn || !this.currentUser) { this.goToAuth('login'); return; }
-            if (this._focus || this._gwar || this._forest) { this.showToast('عندك جلسة شغالة، كمّلها أول'); return; }
+            if (this._busyElse('garden')) return;
             if (!this._gd3) { this.showToast('دا يتحمل المشهد، ثواني'); return; }
             this._gdStarting = true;
             const free = await this._sessionFree();
@@ -222,10 +222,11 @@
             this.playNotifySound();
             try { navigator.vibrate && navigator.vibrate([80, 60, 80, 60, 160]); } catch (e) {}
             const u = this.currentUser || {};
-            f.golden = this._goldenCredit(f);
-            const pts = f.minutes + f.golden;
-            this.saveFocusStats({ gardenTrees: numOr0(u.gardenTrees) + 1, gardenMinutes: numOr0(u.gardenMinutes) + f.minutes, ['garden_' + f.sp]: numOr0(u['garden_' + f.sp]) + 1 });
-            this.addPointsAtomic(pts).then(() => this.logDailyActivity({ points: pts, studySessions: 1, minutes: f.minutes }));
+            const cm = this._studyCredit(f.minutes);
+            f.golden = cm ? Math.round(this._goldenCredit(f) * cm / f.minutes) : 0;
+            const pts = cm + f.golden;
+            this.saveFocusStats({ gardenTrees: numOr0(u.gardenTrees) + 1, gardenMinutes: numOr0(u.gardenMinutes) + cm, ['garden_' + f.sp]: numOr0(u['garden_' + f.sp]) + 1 });
+            if (pts) this.addPointsAtomic(pts).then(() => this.logDailyActivity({ points: pts, studySessions: 1, minutes: cm }));
             this._gdResult = { ok: true, f, pts };
             this._gdRenderResult();
         },

@@ -269,6 +269,7 @@
             const o = [FM.coarse(W.o.lat, W.o.my), FM.coarse(W.o.lng, W.o.my)], d = [FM.coarse(W.d.lat, W.d.my), FM.coarse(W.d.lng, W.d.my)];
             if (FM.haversine(o, d) < 3) { this.showToast('المكانين قريبين جداً، اختار وجهة أبعد'); return; }
             if (W.minutes < 5) { this.showToast('أقل مدة 5 دقايق'); return; }
+            if (this._busyElse('flight')) return;
             const btn = $('flGo'); if (btn) btn.disabled = true;
             const f = { fid: C.newId(), s: C.now(), du: W.minutes * 60000, o, d, on: W.o.name, dn: W.d.name, sty: W.sty, sh: W.mode === 'shared' };
             try { await C.createFlight(f); }
@@ -354,7 +355,7 @@
             const before = FM.badges(C.history()).filter((b) => b.ok).map((b) => b.id);
             const rec = await C.endFlight(f, 'done');
             const mins = Math.round(f.du / 60000);
-            try { this.logDailyActivity({ studySessions: 1, minutes: mins }); } catch (e) {}
+            try { const cm = this._studyCredit(mins); if (cm) this.logDailyActivity({ studySessions: 1, minutes: cm }); } catch (e) {}
             const after = FM.badges(C.history()).filter((b) => b.ok), gained = after.filter((b) => before.indexOf(b.id) < 0);
             clearInterval(U.tick); U.tick = 0;
             $('flCam').classList.remove('hidden');

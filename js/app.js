@@ -4709,7 +4709,7 @@
                 if (!this.isLoggedIn || !this.currentUser) { this.goToAuth('login'); return; }
                 const gov = this._myGov();
                 if (!gov) { this.showToast('حدد محافظتك من حسابك أول'); return; }
-                if (this._focus || this._gwar || this._garden) { this.showToast('عندك جلسة شغالة، كمّلها أول'); return; }
+                if (this._busyElse('forest')) return;
                 this._starting = true;
                 const free = await this._sessionFree();
                 this._starting = false;
@@ -4864,11 +4864,12 @@
                 if (this._f3d) this._f3d.finish(true);
                 this.playNotifySound();
                 const u = this.currentUser || {};
-                f.golden = this._goldenCredit(f);
-                const pts = f.minutes + f.golden;
-                this.saveFocusStats({ forestTrees: numOr0(u.forestTrees) + 1, forestMinutes: numOr0(u.forestMinutes) + f.minutes });
-                this.addPointsAtomic(pts).then(() => this.logDailyActivity({ points: pts, studySessions: 1, minutes: f.minutes }));
-                this._govWarAdd(f.minutes);
+                const cm = this._studyCredit(f.minutes);
+                f.golden = cm ? Math.round(this._goldenCredit(f) * cm / f.minutes) : 0;
+                const pts = cm + f.golden;
+                this.saveFocusStats({ forestTrees: numOr0(u.forestTrees) + 1, forestMinutes: numOr0(u.forestMinutes) + cm });
+                if (pts) this.addPointsAtomic(pts).then(() => this.logDailyActivity({ points: pts, studySessions: 1, minutes: cm }));
+                if (cm) this._govWarAdd(cm);
                 if (window.firebaseDb) {
                     const { ref, runTransaction, set } = window.firebaseDbHelpers;
                     runTransaction(ref(window.firebaseDb, 'forest/govs/' + f.g), (cur) => {
@@ -6503,7 +6504,7 @@
 
             async startFocus() {
                 if (this._focus || this._starting) return;
-                if (this._gwar || this._forest || this._garden) { this.showToast('عندك جلسة شغالة، كمّلها أول'); return; }
+                if (this._busyElse('focus')) return;
                 this._starting = true;
                 const free = await this._sessionFree();
                 this._starting = false;
@@ -6576,15 +6577,16 @@
                 const f = this._stopFocus();
                 if (!f) return;
                 const st = this.focusStats();
-                this.saveFocusStats({ focusDone: st.done + 1, focusMinutes: st.minutes + f.minutes });
+                const cm = this._studyCredit(f.minutes);
+                this.saveFocusStats({ focusDone: st.done + 1, focusMinutes: st.minutes + cm });
                 this.playNotifySound();
                 let golden = 0;
-                if (this.isLoggedIn && this.currentUser) {
-                    golden = this._goldenCredit(f);
-                    this.addPointsAtomic(f.minutes + golden).then(() => {
-                        this.logDailyActivity({ points: f.minutes + golden, studySessions: 1, minutes: f.minutes });
+                if (this.isLoggedIn && this.currentUser && cm) {
+                    golden = Math.round(this._goldenCredit(f) * cm / f.minutes);
+                    this.addPointsAtomic(cm + golden).then(() => {
+                        this.logDailyActivity({ points: cm + golden, studySessions: 1, minutes: cm });
                     });
-                    this._govWarAdd(f.minutes);
+                    this._govWarAdd(cm);
                 }
                 this.renderFocusResult(true, f.minutes, f.minutes, null, golden);
             },
@@ -7033,7 +7035,7 @@
                 if (!this.isLoggedIn || !this.currentUser) { this.goToAuth('login'); return; }
                 const gov = this._myGov();
                 if (!gov) { this.showToast('حدد محافظتك من حسابك أول'); return; }
-                if (this._focus || this._forest || this._garden) { this.showToast('عندك جلسة شغالة، كمّلها أول'); return; }
+                if (this._busyElse('war')) return;
                 this._starting = true;
                 const free = await this._sessionFree();
                 this._starting = false;
@@ -7169,12 +7171,13 @@
                 this.playNotifySound();
                 if (this._gw3d) { for (let i = 0; i < 16; i++) this._gw3d.salvo.push([w.g, i * 0.12]); this._gw3d.victory = { g: w.g, t0: performance.now() / 1000 }; }
                 const u = this.currentUser || {};
-                w.golden = this._goldenCredit(w);
-                const pts = w.minutes + w.golden;
-                this.saveFocusStats({ warWins: numOr0(u.warWins) + 1, warMinutes: numOr0(u.warMinutes) + w.minutes });
-                this.addPointsAtomic(pts).then(() => this.logDailyActivity({ points: pts, studySessions: 1, minutes: w.minutes }));
+                const cm = this._studyCredit(w.minutes);
+                w.golden = cm ? Math.round(this._goldenCredit(w) * cm / w.minutes) : 0;
+                const pts = cm + w.golden;
+                this.saveFocusStats({ warWins: numOr0(u.warWins) + 1, warMinutes: numOr0(u.warMinutes) + cm });
+                if (pts) this.addPointsAtomic(pts).then(() => this.logDailyActivity({ points: pts, studySessions: 1, minutes: cm }));
                 this._gwJustDone = true;
-                this._govWarAdd(w.minutes);
+                if (cm) this._govWarAdd(cm);
                 try { navigator.vibrate && navigator.vibrate([100, 60, 100, 60, 300]); } catch (e) {}
                 this._gwResult = { ok: true, w };
                 this._gwRenderBattle();
@@ -11920,7 +11923,7 @@
             },
 
             startStudyTimer() {
-                if (this.studyTimerRunning) return;
+                if (this.studyTimerRunning || this._busyElse('timer')) return;
                 if (this.studyTimerRemaining <= 0) this.studyTimerRemaining = this.studyTimerDuration;
                 this.studyTimerRunning = true;
                 this.joinStudyRoom('timer');
@@ -11969,15 +11972,18 @@
                 const btn = document.getElementById('studyTimerToggleBtn');
                 if (btn) btn.textContent = 'ابدأ';
                 this.playNotifySound();
+                const full = Math.round((this.studyTimerDuration || 0) / 60), cm = this.isLoggedIn && this.currentUser ? this._studyCredit(full) : 0;
+                if (this.isLoggedIn && this.currentUser && !cm) return;   // the whole session was already counted by another timer
                 if (this.isLoggedIn && this.currentUser) {
-                    this.addPointsAtomic(10).then(() => {
+                    const sp = cm >= full ? 10 : Math.max(1, Math.round(10 * cm / full));
+                    this.addPointsAtomic(sp).then(() => {
                         this.currentUser.studySessions = (this.currentUser.studySessions || 0) + 1;
                         this.saveUserData();
                         this.syncUserToDatabase();
-                        this.logDailyActivity({ points: 10, studySessions: 1, minutes: Math.round((this.studyTimerDuration || 0) / 60) });
+                        this.logDailyActivity({ points: sp, studySessions: 1, minutes: cm });
                         const countEl = document.getElementById('studyTimerSessionsCount');
                         if (countEl) countEl.textContent = this.currentUser.studySessions;
-                        this.showToast('أحسنت! جلسة مذاكرة مكتملة (+10 نقاط)');
+                        if (sp === 10) this.showToast('أحسنت! جلسة مذاكرة مكتملة (+10 نقاط)');
                     });
                 } else {
                     this.showToast('أحسنت! جلسة مذاكرة مكتملة — سجّل دخولك لكسب نقاط');
@@ -12555,6 +12561,41 @@
             // the flight, YouTube study), each real minute is added to today's userActivity/{uid}/{day}/cm, finished or not.
             // Switching from one timer to another keeps adding up; two at once still count one minute per minute.
             // The challenges (js/chal.js) count a day as the larger of cm and the minutes of finished sessions.
+            // One minute of study is credited once, however many timers ran through it (المؤقت + الشجرة + التركيز ... at the same
+            // time used to count the same time twice). Every credited stretch [start, end] is kept on the phone (all tabs share it);
+            // a new session is credited only for the minutes no earlier session already covered. Returns those minutes.
+            _studyCredit(minutes, end) {
+                minutes = Math.max(0, Math.round(Number(minutes) || 0));
+                if (!minutes) return 0;
+                end = Number(end) || Date.now();
+                const start = end - minutes * 60000, K = 'isp:cred:v1';
+                let list = [];
+                try { list = JSON.parse(localStorage.getItem(K) || '[]'); } catch (e) {}
+                if (!Array.isArray(list)) list = [];
+                list = list.filter((x) => Array.isArray(x) && x[1] > end - 2 * 86400000);
+                // the part of [start, end] already covered by earlier stretches (merged first, so overlaps count once)
+                const iv = list.map((x) => [Math.max(start, x[0]), Math.min(end, x[1])]).filter((x) => x[1] > x[0]).sort((a, b) => a[0] - b[0]);
+                let covered = 0, cs = -1, ce = -1;
+                for (const [a, b] of iv) { if (a > ce) { if (ce > cs) covered += ce - cs; cs = a; ce = b; } else ce = Math.max(ce, b); }
+                if (ce > cs) covered += ce - cs;
+                const got = Math.max(0, Math.min(minutes, Math.round((end - start - covered) / 60000)));
+                list.push([start, end]);
+                try { localStorage.setItem(K, JSON.stringify(list.slice(-200))); } catch (e) {}
+                if (got < minutes) {
+                    this.showToast(got ? `انحسبت ${got} دقيقة بس: الباقي انحسب قبل بمؤقت ثاني` : 'هذا الوقت انحسب قبل بمؤقت ثاني، ما ينحسب مرتين');
+                }
+                return got;
+            },
+            // Only one study session at a time on a phone: المؤقت، التركيز، الشجرة، الحرب، الحديقة، الرحلة. Shows why and returns
+            // true when another one is running (kind = the one being started).
+            _busyElse(kind) {
+                const on = { timer: this.studyTimerRunning, focus: !!this._focus, forest: !!this._forest, war: !!this._gwar, garden: !!this._garden, flight: !!this._flightOn };
+                const name = { timer: 'مؤقت المذاكرة', focus: 'التركيز', forest: 'الشجرة', war: 'حرب المحافظات', garden: 'الحديقة', flight: 'الرحلة' };
+                const other = Object.keys(on).find((k) => k !== kind && on[k]);
+                if (!other) return false;
+                this.showToast(`عندك ${name[other]} شغال، كمّله أو وقفه أول. الوقت ينحسب مرة وحدة`);
+                return true;
+            },
             _studyNow() {
                 try {
                     if (this.studyTimerRunning || this._focus || this._forest || this._gwar || this._garden || this._flightOn || this.youtubeStudySessionActive) return true;
