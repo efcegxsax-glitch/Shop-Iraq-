@@ -423,6 +423,9 @@
         "meta": {
           ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (auth != null && newData.exists() && (!data.exists() || data.child('o').val() == auth.uid)))",
           ".validate": "(newData.hasChildren(['n', 'o', 'at']) && newData.child('n').isString() && newData.child('n').val().length <= 40 && newData.child('o').val() == auth.uid && newData.child('at').isNumber() && newData.parent().parent().parent().child('gatherKey/' + $id).exists())",
+          "th": {
+            ".validate": "newData.isString() && newData.val().matches(/^(sunset|rain|cafe|snow)$/)"
+          },
           "$other": {
             ".validate": "$other == 'n' || $other == 'o' || $other == 'at'"
           }
@@ -439,6 +442,9 @@
             },
             "mins": {
               ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1440"
+            },
+            "sub": {
+              ".validate": "newData.isString() && newData.val().matches(/^(math|phys|chem|bio|ar|en|isl)$/)"
             },
             "$other": {
               ".validate": "$other == 'n' || $other == 'c' || $other == 's' || $other == 'at'"

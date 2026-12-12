@@ -1504,6 +1504,11 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await no('an outsider starts the timer', set(ref(db('g3'), G + '/tm'), { end: now, dur: 1500000, by: 'g3', run: true }));
     await no('a member renames the room', set(ref(db('g2'), G + '/meta/n'), 'x'));
     await ok('the owner renames the room', set(ref(db('g1'), G + '/meta'), { n: 'شلة الكيمياء', o: 'g1', at: now }));
+    await ok('the owner picks a rainy night', set(ref(db('g1'), G + '/meta/th'), 'rain'));
+    await no('an unknown look', set(ref(db('g1'), G + '/meta/th'), 'disco'));
+    await no('a member changes the look', set(ref(db('g2'), G + '/meta/th'), 'snow'));
+    await ok('a member picks their subject', set(ref(db('g2'), G + '/m/g2/sub'), 'phys'));
+    await no('an unknown subject', set(ref(db('g2'), G + '/m/g2/sub'), 'music'));
     await ok('own list of gatherings', set(ref(db('g2'), 'gatherMine/g2/' + id), { n: 'شلة الكيمياء', at: now }));
     await no('another one\'s list', set(ref(db('g2'), 'gatherMine/g1/' + id), { n: 'x', at: now }));
     await no('a member removes someone', set(ref(db('g2'), G + '/m/g1'), null));

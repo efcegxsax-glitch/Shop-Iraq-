@@ -491,6 +491,8 @@ rules = {
                 ".write": ors(ADMIN, ands("auth != null", "newData.exists()", "(!data.exists() || data.child('o').val() == auth.uid)")),
                 ".validate": ands("newData.hasChildren(['n', 'o', 'at'])", s_max("newData.child('n')", 40), "newData.child('o').val() == auth.uid", "newData.child('at').isNumber()",
                                   "newData.parent().parent().parent().child('gatherKey/' + $id).exists()"),
+                # the room's look, chosen by the owner
+                "th": {".validate": "newData.isString() && newData.val().matches(/^(sunset|rain|cafe|snow)$/)"},
                 "$other": {".validate": "$other == 'n' || $other == 'o' || $other == 'at'"},
             },
             "m": {
@@ -503,6 +505,8 @@ rules = {
                     "k": {".validate": "newData.isString() && newData.val().matches(/^[0-9]{6}$/)"},
                     "st": {".validate": "newData.isString() && newData.val().matches(/^(s|r)$/)"},
                     "mins": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1440"},
+                    # the subject they are studying (colours their book, shown under their name)
+                    "sub": {".validate": "newData.isString() && newData.val().matches(/^(math|phys|chem|bio|ar|en|isl)$/)"},
                     "$other": {".validate": "$other == 'n' || $other == 'c' || $other == 's' || $other == 'at'"},
                 },
             },
