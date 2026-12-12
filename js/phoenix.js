@@ -75,7 +75,7 @@
         g.setTransform(1, 0, 0, 1, 0, 0);
         g.clearRect(0, 0, F.cv.width, F.cv.height);
         const b = beat(ms);
-        const rot = lerp(13, -17, b) * D, sx = lerp(.95, 1.04, b), sy = lerp(.94, 1.03, b);
+        const rot = (F.up / D + lerp(13, -17, b) * F.amp) * D, sx = lerp(.95, 1.04, b), sy = lerp(.94, 1.03, b);
         for (const side of [1, -1]) {
             for (const fe of F.list) {
                 const ra = ROWAMP[fe.k], rb = ra[2] ? beat(ms + ra[2]) : 0;
@@ -160,7 +160,10 @@
     const SPARKS = [[18, 40, 0, -8], [80, 22, -1.2, 6], [26, 62, -2.4, 10, 1], [74, 64, -3.1, -6, 1], [40, 30, -.7, 4, 1], [62, 34, -1.9, -5], [10, 58, -3.4, 8, 1], [90, 52, -.3, -8], [50, 18, -2.7, 0, 1]];
 
     // how big the wings are against the full frame: the podium's columns and the list rows have no room for full wings
-    const WS = { lg: 1, md: 1, pd: .36, sm: .55 };
+    const WS = { lg: 1, md: 1, pd: .95, sm: .55 };
+    // the podium's wings are raised: turned up from the shoulder so they rise above the photo instead of spreading
+    // into the next column, with a slightly smaller beat
+    const UPR = { pd: -31 * Math.PI / 180 }, AMP = { pd: .55 };
     function build(el) {
         if (!el || el.querySelector(':scope > .phx')) return;
         const size = el.dataset.phx || 'sm', id = 'phx' + (++uid);
@@ -172,7 +175,7 @@
         el.insertAdjacentHTML('beforeend', art);
         el.classList.add('phx-ready');
         const cv = el.querySelector(':scope > .phx > .phx-cv');
-        const F = { el, cv, g: cv.getContext('2d'), small: size === 'sm' || size === 'pd' || WEAK, list: FEATHERS, vis: true, sc: 1, ws: WS[size] || 1 };
+        const F = { el, cv, g: cv.getContext('2d'), small: size === 'sm' || WEAK, list: FEATHERS, vis: true, sc: 1, ws: WS[size] || 1, up: UPR[size] || 0, amp: AMP[size] || 1 };
         el._phx = F;
         const start = () => { if (!sizeCanvas(F)) return false; live.add(F); if (io) io.observe(el); draw(F, performance.now()); wake(); return true; };
         if (!start()) requestAnimationFrame(() => { if (!start()) setTimeout(start, 400); });
