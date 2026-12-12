@@ -10827,7 +10827,7 @@
                 }
                 const col = (s) => `
                     <div class="lb-col r${s.rank}${s.isCurrentUser ? ' is-me' : ''}" onclick="app.openAuthorProfileFromLeaderboard(${jsArg(s.id)})">
-                        <div class="lb-ava${this.isMod(s.id) ? ' phx-av" data-phx="md' : ''}">
+                        <div class="lb-ava${this.isMod(s.id === 'current-user' ? this.authUid : s.id) ? ' phx-av" data-phx="pd' : ''}">
                             ${s.rank === 1 ? '<span class="lb-crown" aria-hidden="true"><i data-lucide="crown"></i></span>' : ''}
                             <img src="${personAvatarSrc(s.avatar, s.name)}" alt="${escapeHtml(s.name)}">
                             <span class="lb-medal">${s.rank}</span>
@@ -14567,7 +14567,7 @@
             gname(uid, html) { if (uid === 'current-user') uid = this.authUid; return this.isMod(uid) ? `<span class="gw"><span class="gn">${html}</span></span>` : html; },
             // إطار العنقاء (js/phoenix.js): a moderator's photo gets the phoenix frame. phxWrap wraps an <img> (lists, the
             // profile popup); phxFill builds the frames still missing under root, loading the drawing once.
-            phxWrap(uid, img, size, cls) { return this.isMod(uid) ? `<span class="phx-av${cls ? ' ' + cls : ''}" data-phx="${size || 'sm'}">${img}</span>` : img; },
+            phxWrap(uid, img, size, cls) { if (uid === 'current-user') uid = this.authUid; return this.isMod(uid) ? `<span class="phx-av${cls ? ' ' + cls : ''}" data-phx="${size || 'sm'}">${img}</span>` : img; },
             phxFill(root) {
                 root = root || document;
                 if (!root.querySelector || !root.querySelector('.phx-av:not(.phx-ready)')) return;

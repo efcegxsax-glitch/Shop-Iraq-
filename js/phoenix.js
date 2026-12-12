@@ -3,7 +3,7 @@
 // the wing rises and opens like a fan, then strikes down faster and folds, each row a moment behind the one before,
 // and every feather licks like a flame on its own clock. Behind it (on the large ones) turning rays and rising sparks.
 //
-// The page marks a photo with <span class="phx-av" data-phx="lg|md|sm"><img ...></span> (app.phxWrap) and calls
+// The page marks a photo with <span class="phx-av" data-phx="lg|md|pd|sm"><img ...></span> (app.phxWrap) and calls
 // app.phxFill(root), which loads this file once and builds the frames still missing.
 //
 // Speed: the ring is a still SVG that is never redrawn; the rays, the ring's glint, the sparks and the gem's star are CSS
@@ -88,6 +88,7 @@
                 const sp = sprite(fe, sc);
                 g.setTransform(sc, 0, 0, sc, (CX + side * 80) * sc, (CY - 18) * sc);
                 if (side < 0) g.scale(-1, 1);
+                if (F.ws !== 1) g.scale(F.ws, F.ws);   // compact wings (podium, list rows) shrink toward the shoulder
                 g.rotate(rot); g.scale(sx, sy);
                 if (ra[2]) g.rotate(lerp(ra[0], ra[1], rb) * D);
                 g.rotate(fe.a + fan);
@@ -158,10 +159,12 @@
     // sparks rising round the large frames: [left %, top %, delay s, drift px, round]
     const SPARKS = [[18, 40, 0, -8], [80, 22, -1.2, 6], [26, 62, -2.4, 10, 1], [74, 64, -3.1, -6, 1], [40, 30, -.7, 4, 1], [62, 34, -1.9, -5], [10, 58, -3.4, 8, 1], [90, 52, -.3, -8], [50, 18, -2.7, 0, 1]];
 
+    // how big the wings are against the full frame: the podium's columns and the list rows have no room for full wings
+    const WS = { lg: 1, md: 1, pd: .36, sm: .55 };
     function build(el) {
         if (!el || el.querySelector(':scope > .phx')) return;
         const size = el.dataset.phx || 'sm', id = 'phx' + (++uid);
-        const big = size !== 'sm';
+        const big = size === 'lg' || size === 'md';
         const art = `<span class="phx" aria-hidden="true">${big ? '<span class="phx-rays"></span>' : ''}<canvas class="phx-cv"></canvas><svg viewBox="0 0 400 300">${defs(id)}`
             + `${ring(id)}</svg><span class="phx-glint"></span><span class="phx-tw"></span>`
             + (size === 'lg' ? SPARKS.map(([x, y, dl, dx, dot]) => `<span class="phx-sp${dot ? ' dot' : ''}" style="left:${x}%;top:${y}%;--dl:${dl}s;--x:${dx}px"></span>`).join('') : '')
@@ -169,7 +172,7 @@
         el.insertAdjacentHTML('beforeend', art);
         el.classList.add('phx-ready');
         const cv = el.querySelector(':scope > .phx > .phx-cv');
-        const F = { el, cv, g: cv.getContext('2d'), small: size === 'sm' || WEAK, list: FEATHERS, vis: true, sc: 1 };
+        const F = { el, cv, g: cv.getContext('2d'), small: size === 'sm' || size === 'pd' || WEAK, list: FEATHERS, vis: true, sc: 1, ws: WS[size] || 1 };
         el._phx = F;
         const start = () => { if (!sizeCanvas(F)) return false; live.add(F); if (io) io.observe(el); draw(F, performance.now()); wake(); return true; };
         if (!start()) requestAnimationFrame(() => { if (!start()) setTimeout(start, 400); });
