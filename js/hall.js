@@ -135,7 +135,7 @@
                     n.className = 'hl-card hl-in';
                     n.style.animationDelay = Math.min(i, 12) * 45 + 'ms';
                     n.innerHTML = '<div class="hl-av"><div class="hl-fire" aria-hidden="true"></div><div class="hl-ring"></div>' + avatarHtml(r) + '</div>'
-                        + '<div class="hl-n">' + esc(r.n) + (this.vb ? this.vb(r.u) : '') + '</div>'
+                        + '<div class="hl-n">' + (this.gname ? this.gname(r.u, esc(r.n)) : esc(r.n)) + (this.vb ? this.vb(r.u) : '') + '</div>'
                         + '<div class="hl-g">' + esc(r.g || 'العراق') + '</div><div class="hl-t">00:00</div>';
                     n.dataset.at = r.at;
                     grid.appendChild(n);

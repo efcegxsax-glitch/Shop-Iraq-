@@ -104,7 +104,7 @@
         _fmWho(o, big) {
             const g = o.authorGov ? ' - ' + esc(o.authorGov) : '';
             return '<img class="fm-av' + (big ? ' big' : '') + '" ' + app.avAttr(o.authorUid, o.authorAvatar, o.authorName) + ' alt="">'
-                + '<div class="fm-who"><b>' + esc(o.authorName || 'طالب') + this.vb(o.authorUid) + '</b><small>' + timeAgo(o.id) + g + '</small></div>';
+                + '<div class="fm-who"><b>' + this.gname(o.authorUid, esc(o.authorName || 'طالب')) + this.vb(o.authorUid) + '</b><small>' + timeAgo(o.id) + g + '</small></div>';
         },
 
         _fmCard(t, saved, idx) {
