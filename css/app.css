@@ -7832,3 +7832,76 @@ body.gt-on { overflow: hidden; }
 .gt-load span { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgb(255 255 255 / .25); border-top-color: #fff; animation: gtSpin .9s linear infinite; }
 .gt-load.off { opacity: 0; pointer-events: none; }
 @keyframes gtSpin { to { transform: rotate(360deg); } }
+
+/* ===================================================================================
+   Settings feel (2026-12): grouped lists like the phone's own Settings. Solid coloured
+   square icons with a white glyph, big bold section titles, quiet grouped surfaces with
+   no borders or glow, dividers that start after the icon, a flush tab bar. Default theme
+   (light) and the black theme (dark); the other themes keep their own look. Look only.
+   =================================================================================== */
+:root:not([class*="theme-"]) {
+    --p: 13 124 110;
+    --bg: #F2F2F7; --surface: #FFFFFF; --text: #0F1412; --text2: #6B716E;
+    --border: rgba(60, 60, 67, 0.12); --input-bg: #EEEEF2; --card-hover: #FFFFFF;
+    --bg-rgb: 242, 242, 247; --glass-highlight: transparent;
+    --shadow-card: none; --shadow-lift: 0 10px 30px -18px rgba(0, 0, 0, 0.25);
+    --blob-a: transparent; --blob-b: transparent;
+}
+:root.dark:not(.theme-blue):not(.theme-pink) {
+    --p: 77 170 140;
+    --bg: #0A0D0C; --surface: #151A18; --text: #F2F4F3; --text2: #8E9692;
+    --border: rgba(255, 255, 255, 0.07); --input-bg: #1D2321; --card-hover: #1A201E;
+    --bg-rgb: 10, 13, 12; --shadow-card: none; --shadow-lift: 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+}
+/* surfaces: flat, no glass edge, no border */
+:root:not([class*="theme-"]) [style*="var(--surface)"], :root:not([class*="theme-"]) .auth-input { box-shadow: none !important; }
+:root:not([class*="theme-"]) [style*="var(--input-bg)"] { box-shadow: none !important; }
+:root:not([class*="theme-"]) .news-card, :root:not([class*="theme-"]) .notif-card, :root:not([class*="theme-"]) .file-card,
+:root:not([class*="theme-"]) .subject-card, :root:not([class*="theme-"]) .menu-item { border-color: transparent !important; box-shadow: none !important; border-radius: 20px !important; }
+
+/* the icon squares: solid colour, white glyph */
+:root:not([class*="theme-"]) :is(.pf-row-ic, .pf-quick button span, .mo-ic, .mr-ic, .un-ic, .mn-ic, .rs-subj-ic, .fc-rule span, .wl-actions span, .gm-ci, .pm-fi, .fd-item > span) {
+    background: var(--c) !important; color: #fff !important; border-radius: 12px; box-shadow: none !important;
+}
+:root:not([class*="theme-"]) .pf-quick button span { width: 52px; height: 52px; border-radius: 15px; }
+:root:not([class*="theme-"]) .mr-ic { width: 44px; height: 44px; border-radius: 12px; }
+
+/* profile: Settings-style groups */
+:root:not([class*="theme-"]) .pf-group h3 { font-size: 22px; font-weight: 800; color: var(--text); margin: 6px 4px 10px; letter-spacing: -.2px; }
+:root:not([class*="theme-"]) .pf-list { border: 0; box-shadow: none; border-radius: 22px; background: var(--surface); }
+:root:not([class*="theme-"]) .pf-row { padding: 12px 16px; min-height: 64px; gap: 14px; }
+:root:not([class*="theme-"]) .pf-row + .pf-row { border-top: 0; position: relative; }
+:root:not([class*="theme-"]) .pf-row + .pf-row::before { content: ''; position: absolute; top: 0; inset-inline-start: 70px; inset-inline-end: 0; height: 1px; background: var(--border); }
+:root:not([class*="theme-"]) .pf-row-ic { width: 40px; height: 40px; }
+:root:not([class*="theme-"]) .pf-row-ic svg { width: 20px; height: 20px; }
+:root:not([class*="theme-"]) .pf-row-text b { font-size: 16px; font-weight: 600; }
+:root:not([class*="theme-"]) .pf-row-text small { font-size: 12.5px; }
+:root:not([class*="theme-"]) .pf-chev { color: color-mix(in srgb, var(--text2) 70%, transparent); width: 17px; height: 17px; }
+
+/* chips and buttons: calm */
+:root:not([class*="theme-"]) .cat-tab.bg-primary { box-shadow: none !important; }
+:root:not([class*="theme-"]) .cat-tab:not(.bg-primary) { background-color: var(--surface) !important; box-shadow: none !important; }
+:root:not([class*="theme-"]) .bg-primary.text-white { background-image: none; }
+:root:not([class*="theme-"]) button.bg-primary, :root:not([class*="theme-"]) a.bg-primary { box-shadow: none; }
+
+/* top bar: the page colour */
+:root:not([class*="theme-"]) header.app-header { background-color: rgba(var(--bg-rgb), 0.88) !important; border-bottom-color: transparent !important; }
+:root:not([class*="theme-"]) header.app-header button { background-color: var(--surface) !important; border-radius: 50% !important; }
+:root:not([class*="theme-"]) .sticky.top-16 { background-color: rgba(var(--bg-rgb), 0.9) !important; border-color: transparent !important; }
+
+/* tab bar: flush, quiet, the same 8 tabs */
+:root:not([class*="theme-"]) #bottomNav {
+    left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; max-width: none !important;
+    height: calc(62px + var(--safe-b)) !important; padding-bottom: var(--safe-b); border-radius: 0 !important;
+    border: 0 !important; box-shadow: 0 -1px 0 var(--border) !important; background-color: rgba(var(--bg-rgb), 0.9) !important;
+}
+:root:not([class*="theme-"]) #bottomNav::before, :root:not([class*="theme-"]) #bottomNav::after { display: none; }
+:root:not([class*="theme-"]) #bottomNav .nav-track { height: 62px; max-width: 520px; margin: 0 auto; }
+:root:not([class*="theme-"]) #bottomNav .nav-indicator { background: rgb(var(--p) / 0.14); box-shadow: none; border-radius: 99px; }
+:root:not([class*="theme-"]) #bottomNav .nav-item.active svg { color: rgb(var(--p)); }
+:root:not([class*="theme-"]) .nav-label { font-size: 10px; }
+:root:not([class*="theme-"]) .pf-cover { background: rgb(var(--p) / 0.10) !important; box-shadow: none !important; }
+:root:not([class*="theme-"]) .pf-cover span, :root:not([class*="theme-"]) .pf-cover::after { display: none; }
+:root:not([class*="theme-"]) .pf-card { border: 0; box-shadow: none; }
+:root:not([class*="theme-"]) .pf-stat { border: 0 !important; box-shadow: none !important; }
+:root.dark:not(.theme-blue):not(.theme-pink) { --p: 24 150 122; }
