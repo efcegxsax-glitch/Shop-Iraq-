@@ -327,6 +327,8 @@ rules = {
                  "p": {"$k": {".validate": "newData.isBoolean() && $k.matches(/^(pubNews|pushNews|delNews|delVent|room|roomAdmin)$/)"}},
                  "at": {".validate": "newData.isNumber()"},
                  "by": {".validate": "newData.isString() && newData.val().length < 120"},
+                 # إطار العنقاء round the photo: shown unless the panel turns it off (fx = false)
+                 "fx": {".validate": "newData.isBoolean()"},
                  "$other": {".validate": False}},
     },
     # غرفة المشرفين: one voice + text room, only for moderators who hold the "room" permission while the admin's switch is on.
