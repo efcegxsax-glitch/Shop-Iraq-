@@ -7832,3 +7832,78 @@ body.gt-on { overflow: hidden; }
 .gt-load span { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgb(255 255 255 / .25); border-top-color: #fff; animation: gtSpin .9s linear infinite; }
 .gt-load.off { opacity: 0; pointer-events: none; }
 @keyframes gtSpin { to { transform: rotate(360deg); } }
+
+/* ===================================================================================
+   Calm emerald skin (2026-12). The look only: every page keeps its own content and order.
+   Warm porcelain ground, solid white surfaces with one soft shadow (no glass, no borders),
+   one emerald for actions, ink-filled chips, a flush translucent tab bar with a tinted
+   pill under the active icon, and the emerald mesh on the page heroes. Themes other than
+   the default (pink, blue) keep their own colours.
+   =================================================================================== */
+:root:not([class*="theme-"]) {
+    --p: 11 110 91;
+    --bg: #F5F4F0; --surface: #FFFFFF; --text: #121816; --text2: #5E6763;
+    --border: rgba(18, 24, 22, 0.07); --input-bg: #EFEEE9; --card-hover: #FFFFFF;
+    --bg-rgb: 245, 244, 240;
+    --glass-highlight: transparent;
+    --shadow-card: 0 1px 2px rgba(16, 24, 20, 0.04), 0 6px 20px -8px rgba(16, 24, 20, 0.10);
+    --shadow-lift: 0 2px 4px rgba(16, 24, 20, 0.05), 0 16px 32px -14px rgba(16, 24, 20, 0.20);
+    --blob-a: transparent; --blob-b: transparent;
+}
+:root.dark:not(.theme-blue):not(.theme-pink) {
+    --p: 20 163 131;
+    --bg: #0A0E0D; --surface: #141B19; --text: #F1F4F2; --text2: #A3ADA9;
+    --border: rgba(255, 255, 255, 0.07); --input-bg: #1B2421; --card-hover: #18211E;
+    --bg-rgb: 10, 14, 13;
+    --shadow-card: 0 0 0 1px rgba(255, 255, 255, 0.04);
+    --shadow-lift: 0 0 0 1px rgba(255, 255, 255, 0.05), 0 18px 40px -16px rgba(0, 0, 0, 0.8);
+}
+/* surfaces: one soft shadow instead of the glass edge */
+:root:not([class*="theme-"]) [style*="var(--surface)"], :root:not([class*="theme-"]) .auth-input { box-shadow: var(--shadow-card); }
+:root:not([class*="theme-"]) [style*="var(--input-bg)"] { box-shadow: none; }
+:root:not([class*="theme-"]) .news-card, :root:not([class*="theme-"]) .notif-card, :root:not([class*="theme-"]) .file-card,
+:root:not([class*="theme-"]) .subject-card, :root:not([class*="theme-"]) .menu-item { border-color: transparent !important; box-shadow: var(--shadow-card) !important; border-radius: 22px !important; }
+
+/* top bar: the page itself, blurred only over content */
+:root:not([class*="theme-"]) header.app-header { background-color: rgba(var(--bg-rgb), 0.86) !important; border-bottom-color: transparent !important; box-shadow: 0 0.5px 0 var(--border); }
+:root:not([class*="theme-"]) header.app-header #appTitle { font-size: 18px; font-weight: 700; letter-spacing: -0.2px; }
+:root:not([class*="theme-"]) header.app-header button { background-color: var(--surface) !important; border-radius: 50% !important; box-shadow: var(--shadow-card); }
+:root:not([class*="theme-"]) .sticky.top-16 { background-color: rgba(var(--bg-rgb), 0.9) !important; border-color: transparent !important; box-shadow: none; backdrop-filter: saturate(1.8) blur(18px); -webkit-backdrop-filter: saturate(1.8) blur(18px); }
+
+/* chips: ink when chosen, white when not */
+:root:not([class*="theme-"]) .cat-tab.bg-primary { background: var(--text) !important; color: var(--bg) !important; box-shadow: none !important; }
+:root:not([class*="theme-"]) .cat-tab:not(.bg-primary) { background-color: var(--surface) !important; box-shadow: var(--shadow-card) !important; }
+
+/* buttons */
+:root:not([class*="theme-"]) .bg-primary.text-white { background-image: none; }
+:root:not([class*="theme-"]) button.bg-primary, :root:not([class*="theme-"]) a.bg-primary { box-shadow: 0 10px 22px -14px rgb(var(--p) / 0.9); }
+
+/* the page heroes: emerald mesh with a fine dot grain */
+:root:not([class*="theme-"]) .hp-hero, :root:not([class*="theme-"]) .rs-hero, :root:not([class*="theme-"]) .lb-hero, :root:not([class*="theme-"]) .fc-hero {
+    background: radial-gradient(90% 80% at 100% 0%, #1FB892 0%, transparent 60%), radial-gradient(70% 70% at 0% 100%, #0A4F43 0%, transparent 70%), linear-gradient(160deg, #0F8A70, #08594A) !important;
+    box-shadow: 0 18px 36px -22px rgba(8, 89, 74, 0.9) !important; border-radius: 28px !important;
+}
+:root:not([class*="theme-"]) .hp-hero::after, :root:not([class*="theme-"]) .rs-hero::after, :root:not([class*="theme-"]) .fc-hero::after {
+    content: ''; position: absolute; inset: 0; pointer-events: none; opacity: .45;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px); background-size: 14px 14px;
+    -webkit-mask-image: linear-gradient(200deg, #000, transparent 60%); mask-image: linear-gradient(200deg, #000, transparent 60%);
+}
+
+/* tab bar: flush and translucent, a tinted pill under the active icon, same 8 tabs */
+:root:not([class*="theme-"]) #bottomNav {
+    left: 0 !important; right: 0 !important; bottom: 0 !important; width: 100% !important; max-width: none !important;
+    height: calc(62px + var(--safe-b)) !important; padding-bottom: var(--safe-b); border-radius: 0 !important;
+    border: 0 !important; box-shadow: 0 -0.5px 0 var(--border) !important;
+    background-color: rgba(var(--bg-rgb), 0.86) !important;
+    backdrop-filter: saturate(1.8) blur(22px); -webkit-backdrop-filter: saturate(1.8) blur(22px);
+}
+:root:not([class*="theme-"]) #bottomNav::before, :root:not([class*="theme-"]) #bottomNav::after { display: none; }
+:root:not([class*="theme-"]) #bottomNav .nav-track { height: 62px; max-width: 520px; margin: 0 auto; }
+:root:not([class*="theme-"]) #bottomNav .nav-indicator { background: rgb(var(--p) / 0.12); box-shadow: none; border-radius: 99px; }
+:root:not([class*="theme-"]) #bottomNav .nav-item { color: #8A928E; }
+:root:not([class*="theme-"]).dark #bottomNav .nav-item { color: #69736F; }
+:root:not([class*="theme-"]) #bottomNav .nav-item.active svg { color: rgb(var(--p)); }
+:root:not([class*="theme-"]) #bottomNav .nav-item.active .nav-label { font-weight: 700; }
+:root:not([class*="theme-"]) .nav-label { font-size: 10px; }
+:root:not([class*="theme-"]) #bottomNav .nav-ai-orb { background: linear-gradient(140deg, #1DB18D, #0A5E4F) !important; border-radius: 14px; }
+:root:not([class*="theme-"]) #bottomNav .nav-ai.active .nav-ai-orb { box-shadow: 0 0 0 4px rgb(var(--p) / 0.14), 0 8px 18px -8px rgba(10, 94, 79, 0.7); }

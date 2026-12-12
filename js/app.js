@@ -151,10 +151,10 @@
 
         // every appearance: name, whether it is a dark one (adds the .dark class so Tailwind's dark: utilities apply), its own class, the page colour, and the swatch
         const APP_THEMES = {
-        colored: { n: 'لوني', dark: false, cls: [], bg: '#F1F5F3', sw: 'linear-gradient(135deg, #F1F5F3 50%, #0D7C6E 50%)' },
+        colored: { n: 'لوني', dark: false, cls: [], bg: '#F5F4F0', sw: 'linear-gradient(135deg, #F1F5F3 50%, #0D7C6E 50%)' },
         pink: { n: 'وردي فاتح', dark: false, cls: ["theme-pink"], bg: '#FFF4F8', sw: '#F9A8D4' },
         blue: { n: 'أزرق', dark: true, cls: ["theme-blue"], bg: '#0B1322', sw: '#0F172A' },
-        black: { n: 'أسود', dark: true, cls: [], bg: '#000000', sw: '#000000' },
+        black: { n: 'أسود', dark: true, cls: [], bg: '#0A0E0D', sw: '#000000' },
         desert: { n: 'صحراوي', dark: false, cls: ['theme-desert'], bg: '#F7EEDC', sw: 'linear-gradient(135deg, #F7EEDC 50%, #AD5119 50%)' },
         mint: { n: 'نعناع', dark: false, cls: ['theme-mint'], bg: '#EEF8F2', sw: 'linear-gradient(135deg, #EEF8F2 50%, #17784F 50%)' },
         sky: { n: 'سماء', dark: false, cls: ['theme-sky'], bg: '#EEF6FD', sw: 'linear-gradient(135deg, #EEF6FD 50%, #1D6FC4 50%)' },
