@@ -228,6 +228,12 @@
         .subtab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
 
         .list-empty { font-size: 12.5px; color: var(--text2); text-align: center; padding: 18px 0; }
+        .bn-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .bn-stats div { background: var(--panel-2); border: 1px solid var(--border); border-radius: 12px; padding: 12px; text-align: center; }
+        .bn-stats b { display: block; font-size: 22px; font-weight: 800; }
+        .bn-stats span { font-size: 12px; color: var(--text2); }
+        .bn-av { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; font-weight: 800; color: #fff; background: #B42318; flex-shrink: 0; }
+        .bn-acts { display: flex; gap: 6px; flex-shrink: 0; flex-wrap: wrap; justify-content: flex-end; }
 
         .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
         @media (min-width: 640px) { .stat-grid { grid-template-columns: repeat(4, 1fr); } }
@@ -478,6 +484,7 @@
                 <button class="tab" data-tab="student"><span class="tab-ic"><i data-lucide="user-search"></i></span><span>ملف الطالب</span></button>
                 <button class="tab" data-tab="mods"><span class="tab-ic"><i data-lucide="shield-check"></i></span><span>المشرفون</span></button>
                 <button class="tab" data-tab="ban"><span class="tab-ic"><i data-lucide="ban"></i></span><span>حظر طالب</span></button>
+                <button class="tab" data-tab="banned"><span class="tab-ic"><i data-lucide="user-x"></i></span><span>المحظورون</span><b class="tab-badge hidden" id="bnBadge"></b></button>
             </div>
             <div class="nav-group" data-g="news">
                 <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">الأخبار والإعلانات</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
@@ -2637,6 +2644,41 @@
                 </div>
             </div>
 
+            <!-- Everyone who is banned from something, in one place, each with its undo -->
+            <div id="sec-banned" class="hidden">
+                <div class="card" data-wide>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="user-x"></i></div>
+                        <div><h3>المحظورون</h3><p>كل اللي عليهم حظر بمكان واحد، وكل واحد يمه زر رفع الحظر</p></div>
+                    </div>
+                    <div class="bn-stats" id="bnStats"></div>
+                    <div class="field" style="margin-top:12px">
+                        <input type="search" id="bn_q" placeholder="ابحث بالاسم أو الإيميل أو رقم الطالب أو الهاتف" autocomplete="off">
+                    </div>
+                </div>
+                <div class="card" data-wide>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="ban"></i></div>
+                        <div><h3>حسابات محظورة</h3><p>ما يكدرون يفتحون التطبيق، وأجهزتهم محظورة هم. رفع الحظر يرجّع الحساب والأجهزة</p></div>
+                    </div>
+                    <div id="bnUsers"></div>
+                </div>
+                <div class="card" data-wide>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="feather"></i></div>
+                        <div><h3>ممنوعون من الكتابة بالفضفضة</h3><p>يكدرون يقرون بس ما يكدرون يكتبون ولا يردون</p></div>
+                    </div>
+                    <div id="bnVent"></div>
+                </div>
+                <div class="card" data-wide>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="smartphone"></i></div>
+                        <div><h3>أجهزة محظورة بدون حساب محظور</h3><p>أجهزة بقى عليها الحظر بعد ما انرفع عن صاحبها أو انمسح حسابه. فك الحظر يخلي الجهاز يشتغل</p></div>
+                    </div>
+                    <div id="bnDevs"></div>
+                </div>
+            </div>
+
         </main>
     </div>
 
@@ -2664,7 +2706,8 @@
                 tab.addEventListener('click', () => {
                     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
                     tab.classList.add('active');
-                    ['notices', 'site', 'users', 'student', 'mods', 'news', 'newsbot', 'res', 'notif', 'motiv', 'imgs', 'ticker', 'exams', 'tests', 'prizes', 'holidays', 'polls', 'errors', 'forest', 'war', 'uni', 'voice', 'dreams', 'topup', 'store', 'rw', 'chal', 'orders', 'spots', 'vent', 'ideas', 'auction', 'reports', 'tamper', 'premium', 'ban'].forEach(k => el('sec-' + k).classList.toggle('hidden', k !== tab.dataset.tab));
+                    ['notices', 'site', 'users', 'student', 'mods', 'news', 'newsbot', 'res', 'notif', 'motiv', 'imgs', 'ticker', 'exams', 'tests', 'prizes', 'holidays', 'polls', 'errors', 'forest', 'war', 'uni', 'voice', 'dreams', 'topup', 'store', 'rw', 'chal', 'orders', 'spots', 'vent', 'ideas', 'auction', 'reports', 'tamper', 'premium', 'ban', 'banned'].forEach(k => el('sec-' + k).classList.toggle('hidden', k !== tab.dataset.tab));
+                    if (tab.dataset.tab === 'banned') renderBannedTab();
                 });
             });
 
@@ -4023,7 +4066,57 @@
                     <button class="btn-sm" onclick="unbanUser(${jsArg(uid)})">رفع الحظر</button>
                 </div>`;
             }).join('') : '<p class="list-empty">لا يوجد طلاب محظورون</p>';
+            renderBannedTab();
         }
+        // ---------- المحظورون: every kind of ban in one place ----------
+        let bnVentData = {}, bnVentOn = false;
+        const bnMatch = (uid, extra) => {
+            const q = (el('bn_q')?.value || '').trim().toLowerCase(); if (!q) return true;
+            const u = usersData[uid] || {};
+            return [uid, u.fullName, u.email, u.studentNumber, u.phone, extra].some((v) => String(v || '').toLowerCase().includes(q));
+        };
+        const bnWhen = (t) => t ? new Date(t).toLocaleDateString('ar-IQ') : '';
+        const bnRow = (uid, name, sub, acts) => `<div class="row-item">
+                <span class="bn-av">${escapeHtml(String(name || '؟').trim().charAt(0) || '؟')}</span>
+                <div class="flex-1 min-w-0"><div class="font-bold truncate">${escapeHtml(name)}</div><div class="text-slate-400 text-xs">${escapeHtml(sub)}</div></div>
+                <div class="bn-acts">${uid && usersData[uid] ? `<button class="btn-sm" onclick="bnOpen(${jsArg(uid)})">ملفه</button>` : ''}${acts}</div></div>`;
+        function renderBannedTab() {
+            if (!el('bnUsers')) return;
+            if (!bnVentOn) { bnVentOn = true; onValue(ref(db, 'ventBan'), (snap) => { bnVentData = snap.val() || {}; renderBannedTab(); }, () => {}); }
+            const users = Object.keys(bannedUsersData).sort((a, b) => (bannedUsersData[b].at || 0) - (bannedUsersData[a].at || 0));
+            const vent = Object.keys(bnVentData).filter((u) => bnVentData[u] === true);
+            const lone = Object.keys(bannedDevicesData).filter((d) => !bannedUsersData[(bannedDevicesData[d] || {}).uid]);
+            el('bnStats').innerHTML = `<div><b>${users.length}</b><span>حساب محظور</span></div><div><b>${vent.length}</b><span>ممنوع من الفضفضة</span></div><div><b>${lone.length}</b><span>جهاز محظور بدون حساب</span></div>`;
+            const total = users.length + vent.length + lone.length, bd = el('bnBadge');
+            if (bd) { bd.textContent = total; bd.classList.toggle('hidden', !total); }
+            const U = users.filter((uid) => bnMatch(uid, (bannedUsersData[uid] || {}).name));
+            el('bnUsers').innerHTML = U.length ? U.map((uid) => {
+                const b = bannedUsersData[uid] || {}, [name, ...rest] = usersData[uid] ? userLine(uid) : [b.name || uid];
+                const nd = devsOf(uid).length;
+                return bnRow(uid, name, [...rest, 'السبب: ' + (b.reason || 'بدون سبب محدد'), bnWhen(b.at), nd ? nd + (nd === 1 ? ' جهاز' : ' أجهزة') : ''].filter(Boolean).join(' · '), `<button class="btn-sm" style="background:var(--ok,#16A34A);color:#fff;border:0" onclick="unbanUser(${jsArg(uid)})">رفع الحظر</button>`);
+            }).join('') : `<p class="list-empty">${users.length ? 'ما كو نتيجة للبحث' : 'لا يوجد حسابات محظورة'}</p>`;
+            const V = vent.filter((uid) => bnMatch(uid));
+            el('bnVent').innerHTML = V.length ? V.map((uid) => {
+                const [name, ...rest] = usersData[uid] ? userLine(uid) : [uid];
+                return bnRow(uid, name, rest.join(' · ') || 'حساب غير معروف', `<button class="btn-sm" style="background:var(--ok,#16A34A);color:#fff;border:0" onclick="bnVentOff(${jsArg(uid)})">رجّع له الكتابة</button>`);
+            }).join('') : `<p class="list-empty">${vent.length ? 'ما كو نتيجة للبحث' : 'محد ممنوع من الكتابة'}</p>`;
+            const D = lone.filter((d) => { const x = bannedDevicesData[d] || {}; return bnMatch(x.uid || '', d); });
+            el('bnDevs').innerHTML = D.length ? D.map((d) => {
+                const x = bannedDevicesData[d] || {}, owner = x.uid && usersData[x.uid] ? userLine(x.uid)[0] : '';
+                return bnRow(x.uid || '', 'جهاز ' + d.slice(0, 10) + '…', [owner ? 'كان لـ ' + owner : 'صاحبه مو موجود', x.reason ? 'السبب: ' + x.reason : '', bnWhen(x.at)].filter(Boolean).join(' · '), `<button class="btn-sm" style="background:var(--ok,#16A34A);color:#fff;border:0" onclick="bnDevOff(${jsArg(d)})">فك حظر الجهاز</button>`);
+            }).join('') : `<p class="list-empty">${lone.length ? 'ما كو نتيجة للبحث' : 'ما كو أجهزة محظورة بدون حساب'}</p>`;
+        }
+        window.bnOpen = (uid) => { document.querySelector('.tab[data-tab="student"]')?.click(); window.stOpen && window.stOpen(uid); };
+        window.bnVentOff = async (uid) => {
+            const name = usersData[uid] ? userLine(uid)[0] : uid;
+            if (!(await ask({ icon: 'feather', title: 'ترجّع الكتابة لـ ' + name + '؟', text: 'يكدر يكتب ويرد بالفضفضة مرة ثانية.', ok: 'رجّعها' }))) return;
+            try { await set(ref(db, 'ventBan/' + uid), null); toast('رجعت له الكتابة'); } catch (e) { console.warn(e); toast('فشل', false); }
+        };
+        window.bnDevOff = async (d) => {
+            if (!(await ask({ icon: 'smartphone', title: 'تفك حظر هذا الجهاز؟', text: 'الجهاز يرجع يفتح التطبيق ويكدر يسوي حساب.', ok: 'فك الحظر' }))) return;
+            try { await set(ref(db, 'bannedDevices/' + d), null); toast('انفك حظر الجهاز'); } catch (e) { console.warn(e); toast('فشل', false); }
+        };
+        el('bn_q')?.addEventListener('input', () => renderBannedTab());
         window.unbanStudent = (number) => {
             remove(ref(db, 'bannedStudents/' + number)).then(() => toast('انحذف')).catch(() => toast('فشل', false));
         };
@@ -5107,7 +5200,7 @@
                 renderStoreProductsAdminList();
             });
             onValue(ref(db, 'bannedUsers'), (snap) => { bannedUsersData = snap.val() || {}; renderBanned(); renderBanSearch(); }, () => {});
-            onValue(ref(db, 'bannedDevices'), (snap) => { bannedDevicesData = snap.val() || {}; }, () => {});
+            onValue(ref(db, 'bannedDevices'), (snap) => { bannedDevicesData = snap.val() || {}; renderBannedTab(); }, () => {});
             // bans from before (by student number) no longer do anything; they can be cleared here
             onValue(ref(db, 'bannedStudents'), (snap) => {
                 const box = el('oldBannedList');
