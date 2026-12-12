@@ -1844,7 +1844,13 @@
                     const avatarEl = document.getElementById('profileAvatar');
 
                     if (nameEl) nameEl.innerHTML = this.gname(this.authUid, escapeHtml(this.currentUser.fullName || '')) + this.vb(this.authUid, 'lg');
-                    document.querySelector('#profileView .pf-avatar')?.classList.toggle('vip-ring', this.isMod(this.authUid));
+                    const pfa = document.querySelector('#profileView .pf-avatar');
+                    if (pfa) {
+                        const mod = this.isMod(this.authUid);
+                        pfa.classList.toggle('phx-av', mod);
+                        if (mod) { pfa.dataset.phx = 'lg'; this.phxFill(pfa.parentNode); }
+                        else { pfa.classList.remove('phx-ready'); pfa.querySelector(':scope > .phx')?.remove(); }
+                    }
                     if (locEl) locEl.textContent = this.currentUser.location || this.currentUser.governorate;
                     if (avatarEl) avatarEl.src = personAvatarSrc(this.currentUser.avatar, this.currentUser.fullName);
                     const schoolEl = document.getElementById('profileSchool');
@@ -10821,7 +10827,7 @@
                 }
                 const col = (s) => `
                     <div class="lb-col r${s.rank}${s.isCurrentUser ? ' is-me' : ''}" onclick="app.openAuthorProfileFromLeaderboard(${jsArg(s.id)})">
-                        <div class="lb-ava">
+                        <div class="lb-ava${this.isMod(s.id) ? ' phx-av" data-phx="md' : ''}">
                             ${s.rank === 1 ? '<span class="lb-crown" aria-hidden="true"><i data-lucide="crown"></i></span>' : ''}
                             <img src="${personAvatarSrc(s.avatar, s.name)}" alt="${escapeHtml(s.name)}">
                             <span class="lb-medal">${s.rank}</span>
@@ -10833,6 +10839,7 @@
                 // visual order: 2nd · 1st · 3rd (RTL puts the first child on the right)
                 const order = [top[1], top[0], top[2]].filter(Boolean);
                 podium.innerHTML = `<div class="lb-podium">${order.map(col).join('')}</div>`;
+                this.phxFill(podium);
                 lucide.createIcons();
             },
 
@@ -10886,6 +10893,7 @@
                 }
                 const leader = Math.max(1, ...this.getLeaderboardRanked().slice(0, 1).map(s => s._v));
                 container.innerHTML = students.slice(0, 100).map((s, i) => this.createStudentCard(s, i, leader)).join('');
+                this.phxFill(container);
             },
 
             createStudentCard(s, i, leader) {
@@ -10898,7 +10906,7 @@
                 return `
                     <div class="lb-row${s.isCurrentUser ? ' is-me' : ''}${s.rank <= 3 ? ' top' : ''}" style="animation-delay:${Math.min(i, 12) * 0.04}s;${s.rank <= 3 ? '--ring:' + rings[s.rank - 1] : ''}" onclick="app.openAuthorProfileFromLeaderboard(${jsArg(s.id)})">
                         <span class="lb-rank">${s.rank}</span>
-                        <img src="${personAvatarSrc(s.avatar, s.name)}" alt="${escapeHtml(s.name)}" loading="lazy">
+                        ${this.phxWrap(s.id, `<img src="${personAvatarSrc(s.avatar, s.name)}" alt="${escapeHtml(s.name)}" loading="lazy">`, 'sm', 'lb-ph')}
                         <div class="lb-row-body">
                             <div class="lb-row-name"><span>${this.gname(s.id, escapeHtml(s.name))}${s.isCurrentUser ? ' (أنت)' : ''}</span>${this.vb(s.id)}<span class="lb-grade">${s.grade === 'literary' ? 'أدبي' : 'علمي'}</span></div>
                             <div class="lb-row-bar"><i style="--w:${pct.toFixed(1)}%"></i></div>
@@ -11254,7 +11262,7 @@
                 }
                 content.innerHTML = `
                     <div class="flex flex-col items-center text-center py-2">
-                        <img src="${personAvatarSrc(avatar, name)}" class="w-20 h-20 rounded-full object-cover mb-3">
+                        ${this.isMod(uid) ? `<span class="phx-av pp-ph" data-phx="md"><img src="${personAvatarSrc(avatar, name)}" class="w-20 h-20 rounded-full object-cover"></span>` : `<img src="${personAvatarSrc(avatar, name)}" class="w-20 h-20 rounded-full object-cover mb-3">`}
                         <div class="text-base font-bold theme-transition" style="color: var(--text);">${this.gname(uid, escapeHtml(name || 'طالب'))}${this.vb(uid, 'md')}</div>
                         ${this.isVerified(uid) ? '<div class="vb-note">حساب موثّق</div>' : ''}
                         ${studentNumber ? `<div class="text-xs mt-1 theme-transition" style="color: var(--text2);">رقم: ${escapeHtml(studentNumber)}</div>` : ''}
@@ -11265,6 +11273,7 @@
                 document.getElementById('walletModal')?.classList.remove('hidden');
                 lucide.createIcons();
                 this._pendingProfileTarget = { uid, name, avatar, studentNumber };
+                this.phxFill(content);
             },
 
             // ==================== FRIENDS ====================
@@ -14556,6 +14565,14 @@
             },
             // a moderator's name is written in gold with a glint now and then (css: .gn); html is the name already escaped
             gname(uid, html) { if (uid === 'current-user') uid = this.authUid; return this.isMod(uid) ? `<span class="gw"><span class="gn">${html}</span></span>` : html; },
+            // إطار العنقاء (js/phoenix.js): a moderator's photo gets the phoenix frame. phxWrap wraps an <img> (lists, the
+            // profile popup); phxFill builds the frames still missing under root, loading the drawing once.
+            phxWrap(uid, img, size, cls) { return this.isMod(uid) ? `<span class="phx-av${cls ? ' ' + cls : ''}" data-phx="${size || 'sm'}">${img}</span>` : img; },
+            phxFill(root) {
+                root = root || document;
+                if (!root.querySelector || !root.querySelector('.phx-av:not(.phx-ready)')) return;
+                this._need('phoenix').then(() => this._phxBuild(root)).catch(() => {});
+            },
             isMod(uid) { const m = uid && this._mods && this._mods[uid]; return !!(m && m.on === true); },
             modCan(perm) { const m = this._mods && this.authUid && this._mods[this.authUid]; return !!(m && m.on === true && m.p && m.p[perm] === true); },
             // a moderator: a gold VIP plate after the name (it shines now and then), and "مشرف" in a gold tag on the line under it
