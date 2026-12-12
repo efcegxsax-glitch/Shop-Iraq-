@@ -176,7 +176,7 @@
         if (!T) return;
         const o = app.currentChatOther || {};
         const n = $('chatThreadName'), a = $('chatThreadAvatar');
-        if (n) n.innerHTML = esc(o.name) + app.vb(T.uid);
+        if (n) n.innerHTML = app.gname(T.uid, esc(o.name)) + app.vb(T.uid);
         if (a) { const src = personAvatarSrc(o.avatar, o.name); if (a.getAttribute('src') !== src) a.src = src; }
         const p = $('chatThreadPresence');
         if (p) {

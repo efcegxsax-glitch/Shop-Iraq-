@@ -1843,7 +1843,7 @@
                     const locEl = document.getElementById('profileLocation');
                     const avatarEl = document.getElementById('profileAvatar');
 
-                    if (nameEl) nameEl.innerHTML = escapeHtml(this.currentUser.fullName || '') + this.vb(this.authUid, 'lg');
+                    if (nameEl) nameEl.innerHTML = this.gname(this.authUid, escapeHtml(this.currentUser.fullName || '')) + this.vb(this.authUid, 'lg');
                     document.querySelector('#profileView .pf-avatar')?.classList.toggle('vip-ring', this.isMod(this.authUid));
                     if (locEl) locEl.textContent = this.currentUser.location || this.currentUser.governorate;
                     if (avatarEl) avatarEl.src = personAvatarSrc(this.currentUser.avatar, this.currentUser.fullName);
@@ -10826,7 +10826,7 @@
                             <img src="${personAvatarSrc(s.avatar, s.name)}" alt="${escapeHtml(s.name)}">
                             <span class="lb-medal">${s.rank}</span>
                         </div>
-                        <div class="lb-name"><span class="lb-nm">${escapeHtml(s.name)}</span>${this.vb(s.id)}</div>
+                        <div class="lb-name"><span class="lb-nm">${this.gname(s.id, escapeHtml(s.name))}</span>${this.vb(s.id)}</div>
                         <div class="lb-pts">${this._lbFmt(s)}</div>
                         <div class="lb-step">${s.rank}</div>
                     </div>`;
@@ -10900,7 +10900,7 @@
                         <span class="lb-rank">${s.rank}</span>
                         <img src="${personAvatarSrc(s.avatar, s.name)}" alt="${escapeHtml(s.name)}" loading="lazy">
                         <div class="lb-row-body">
-                            <div class="lb-row-name"><span>${escapeHtml(s.name)}${s.isCurrentUser ? ' (أنت)' : ''}</span>${this.vb(s.id)}<span class="lb-grade">${s.grade === 'literary' ? 'أدبي' : 'علمي'}</span></div>
+                            <div class="lb-row-name"><span>${this.gname(s.id, escapeHtml(s.name))}${s.isCurrentUser ? ' (أنت)' : ''}</span>${this.vb(s.id)}<span class="lb-grade">${s.grade === 'literary' ? 'أدبي' : 'علمي'}</span></div>
                             <div class="lb-row-bar"><i style="--w:${pct.toFixed(1)}%"></i></div>
                         </div>
                         <div class="lb-row-end">
@@ -11255,7 +11255,7 @@
                 content.innerHTML = `
                     <div class="flex flex-col items-center text-center py-2">
                         <img src="${personAvatarSrc(avatar, name)}" class="w-20 h-20 rounded-full object-cover mb-3">
-                        <div class="text-base font-bold theme-transition" style="color: var(--text);">${escapeHtml(name || 'طالب')}${this.vb(uid, 'md')}</div>
+                        <div class="text-base font-bold theme-transition" style="color: var(--text);">${this.gname(uid, escapeHtml(name || 'طالب'))}${this.vb(uid, 'md')}</div>
                         ${this.isVerified(uid) ? '<div class="vb-note">حساب موثّق</div>' : ''}
                         ${studentNumber ? `<div class="text-xs mt-1 theme-transition" style="color: var(--text2);">رقم: ${escapeHtml(studentNumber)}</div>` : ''}
                         <div class="w-full mt-4">${actionHtml}</div>
@@ -11489,7 +11489,7 @@
                         <div class="flex items-center gap-3 p-3 rounded-2xl border theme-transition" style="background-color: var(--surface); border-color: var(--border);">
                             <img ${this.avAttr(f.uid, f.avatar, f.name)} class="w-10 h-10 rounded-full object-cover flex-shrink-0 cursor-pointer" onclick="app.openProfileFromFriendsList(${jsArg(f.uid)})">
                             <div class="flex-1 min-w-0 cursor-pointer" onclick="app.openProfileFromFriendsList(${jsArg(f.uid)})">
-                                <div class="text-sm font-bold theme-transition" style="color: var(--text);">${escapeHtml(f.name || 'طالب')}${this.vb(f.uid)}</div>
+                                <div class="text-sm font-bold theme-transition" style="color: var(--text);">${this.gname(f.uid, escapeHtml(f.name || 'طالب'))}${this.vb(f.uid)}</div>
                                 <div class="text-xs theme-transition" style="color: ${(friendsPresence[f.uid] && friendsPresence[f.uid].online) ? '#16A34A' : 'var(--text2)'};">${this.presenceLabel(f.uid) || (f.studentNumber ? 'رقم: ' + escapeHtml(f.studentNumber) : '')}</div>
                             </div>
                             <button onclick="app.openChat(${jsArg(f.uid)})" class="btn-press w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style="background-color: var(--input-bg);" aria-label="دردشة"><i data-lucide="message-circle" class="w-4 h-4 text-primary"></i></button>
@@ -11740,7 +11740,7 @@
                     <div class="flex items-center gap-3 p-3 rounded-2xl border theme-transition mb-2" style="background-color: var(--surface); border-color: var(--border);">
                         <img src="${personAvatarSrc(found.data.avatar, found.data.fullName)}" class="w-10 h-10 rounded-full object-cover flex-shrink-0">
                         <div class="flex-1 min-w-0">
-                            <div class="text-sm font-bold theme-transition" style="color: var(--text);">${escapeHtml(found.data.fullName || 'طالب')}${this.vb(found.uid)}</div>
+                            <div class="text-sm font-bold theme-transition" style="color: var(--text);">${this.gname(found.uid, escapeHtml(found.data.fullName || 'طالب'))}${this.vb(found.uid)}</div>
                             <div class="text-xs theme-transition" style="color: var(--text2);">رقم: ${escapeHtml(found.data.studentNumber || '—')}</div>
                         </div>
                         ${actionHtml}
@@ -12364,7 +12364,7 @@
                         <div class="rounded-2xl border p-3 flex flex-col items-center justify-center text-center relative theme-transition" style="background-color: var(--surface); border-color: var(--border); aspect-ratio: 1;">
                             <div class="absolute top-2 left-2 w-2.5 h-2.5 rounded-full bg-success unread-dot"></div>
                             <img src="${safeImage(s.avatar)}" alt="${escapeHtml(s.name)}" class="w-14 h-14 rounded-full object-cover mb-2">
-                            <div class="text-sm font-bold line-clamp-1 w-full theme-transition" style="color: var(--text);">${escapeHtml(s.name)}${this.vb(s.uid)}</div>
+                            <div class="text-sm font-bold line-clamp-1 w-full theme-transition" style="color: var(--text);">${this.gname(s.uid, escapeHtml(s.name))}${this.vb(s.uid)}</div>
                             <div class="flex items-center gap-1 text-[10px] mt-1 theme-transition" style="color: var(--text2);">
                                 <i data-lucide="${activityIcon}" class="w-3 h-3"></i>${activityLabel}
                             </div>
@@ -13363,7 +13363,7 @@
                                 <img ${this.avAttr(c.otherUid, c.otherAvatar, c.otherName)} alt="${escapeHtml(c.otherName || '')}">${isOnline ? '<i title="متصل الآن"></i>' : ''}
                             </span>
                             <div class="ms-body">
-                                <div class="ms-top"><span class="ms-name">${escapeHtml(c.otherName || 'طالب')}${this.vb(c.otherUid)}</span><span class="ms-time">${clock(c.lastAt)}</span></div>
+                                <div class="ms-top"><span class="ms-name">${this.gname(c.otherUid, escapeHtml(c.otherName || 'طالب'))}${this.vb(c.otherUid)}</span><span class="ms-time">${clock(c.lastAt)}</span></div>
                                 <div class="ms-bottom">
                                     <span class="ms-last">${escapeHtml(c.lastMessage || '')}</span>
                                     <span class="ms-icons">${c.pinned ? '<i data-lucide="pin"></i>' : ''}${c.muted ? '<i data-lucide="bell-off"></i>' : ''}</span>
@@ -13434,7 +13434,7 @@
                         <div class="flex items-center gap-3">
                             <img src="${personAvatarSrc(found.data.avatar, found.data.fullName)}" class="w-12 h-12 rounded-full object-cover flex-shrink-0">
                             <div class="flex-1 min-w-0">
-                                <div class="text-sm font-bold theme-transition" style="color: var(--text);">${escapeHtml(found.data.fullName || 'طالب')}${this.vb(found.uid)}</div>
+                                <div class="text-sm font-bold theme-transition" style="color: var(--text);">${this.gname(found.uid, escapeHtml(found.data.fullName || 'طالب'))}${this.vb(found.uid)}</div>
                                 <div class="text-xs theme-transition" style="color: var(--text2);">رقم: ${escapeHtml(found.data.studentNumber || '—')}</div>
                             </div>
                             <i data-lucide="chevron-left" class="w-5 h-5" style="color: var(--text2);"></i>
@@ -14554,6 +14554,8 @@
                 onValue(ref(window.firebaseDb, 'newsGone'), (snap) => { this._newsGone = snap.val() || {}; this._applyNewsGone(); }, () => {});
                 onValue(ref(window.firebaseDb, 'modRoom/cfg/on'), (snap) => { this._modRoomOn = snap.val() === true; this._moreRefilter(); this._modRoomCheck(); }, () => {});
             },
+            // a moderator's name is written in gold with a glint now and then (css: .gn); html is the name already escaped
+            gname(uid, html) { if (uid === 'current-user') uid = this.authUid; return this.isMod(uid) ? `<span class="gw"><span class="gn">${html}</span></span>` : html; },
             isMod(uid) { const m = uid && this._mods && this._mods[uid]; return !!(m && m.on === true); },
             modCan(perm) { const m = this._mods && this.authUid && this._mods[this.authUid]; return !!(m && m.on === true && m.p && m.p[perm] === true); },
             // a moderator: a gold VIP plate after the name (it shines now and then), and "مشرف" in a gold tag on the line under it
@@ -14659,7 +14661,7 @@
                     else if (v === 'leaderboardView') this.renderLeaderboard && this.renderLeaderboard();
                     else if (v === 'messagesView') this.renderChatsList && this.renderChatsList();
                     else if (v === 'friendsView') this.renderFriendsView && this.renderFriendsView();
-                    if (this.currentChatUid) { const el = document.getElementById('chatThreadName'); if (el && this.currentChatOther) el.innerHTML = escapeHtml(this.currentChatOther.name) + this.vb(this.currentChatUid); }
+                    if (this.currentChatUid) { const el = document.getElementById('chatThreadName'); if (el && this.currentChatOther) el.innerHTML = this.gname(this.currentChatUid, escapeHtml(this.currentChatOther.name)) + this.vb(this.currentChatUid); }
                 } catch (e) { /* the next render picks it up */ }
             },
 

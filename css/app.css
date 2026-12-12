@@ -7678,3 +7678,29 @@ details.ch-how li b { font-size: inherit; }
 .lb-col.is-me .lb-nm::after { content: " (أنت)"; color: #FDE68A; }
 .lb-name .lb-nm { order: 0; } .lb-name .vip, .lb-name .vbadge { order: 1; } .lb-name .vip-sub { order: 2; }
 .lb-pts { white-space: nowrap; max-width: 100%; }
+
+/* ===== a moderator's name in gold (app.gname) =====
+   letters painted in metal gold with a crisp edge; every 5 seconds a narrow glint crosses them from right to left (the way
+   the name is read) and a small star twinkles where it leaves. Nothing moves in between. */
+.gw { position: relative; display: inline; }
+.gn { font-weight: inherit; color: #A06C08;
+  background-image:
+    linear-gradient(105deg, transparent 0 44%, rgb(255 246 214 / 0) 44%, rgb(255 246 214 / .95) 49.5%, #fff 50%, rgb(255 246 214 / .95) 50.5%, rgb(255 246 214 / 0) 56%, transparent 56% 100%),
+    linear-gradient(180deg, #D9A93A 0%, #B98411 38%, #8A5A03 58%, #A87414 78%, #C99A35 100%);
+  background-size: 220% 100%, 100% 100%; background-repeat: no-repeat; background-position: -8% 0, 0 0;
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  filter: drop-shadow(0 .5px .4px rgb(110 70 0 / .22));
+  animation: gnGlint 5s cubic-bezier(.45, .05, .25, 1) infinite; }
+.dark .gn {
+  background-image:
+    linear-gradient(105deg, transparent 0 44%, rgb(255 255 255 / 0) 44%, rgb(255 255 255 / .9) 49.5%, #fff 50%, rgb(255 255 255 / .9) 50.5%, rgb(255 255 255 / 0) 56%, transparent 56% 100%),
+    linear-gradient(180deg, #FFF0B8 0%, #F5CD5C 38%, #D89A22 60%, #F0BE4E 82%, #FFE08A 100%);
+  filter: drop-shadow(0 0 6px rgb(245 190 70 / .22)); }
+@keyframes gnGlint { 0% { background-position: -8% 0, 0 0; } 34%, 100% { background-position: 108% 0, 0 0; } }
+.gw::after { content: ''; position: absolute; left: -.42em; top: -.18em; width: .5em; height: .5em; pointer-events: none; opacity: 0;
+  clip-path: polygon(50% 0, 58% 42%, 100% 50%, 58% 58%, 50% 100%, 42% 58%, 0 50%, 42% 42%); background: #E9AE24;
+  filter: drop-shadow(0 0 2px rgb(255 220 120 / .9)); animation: gnStar 5s ease-out infinite; }
+.dark .gw::after { background: #FFF6D6; }
+@keyframes gnStar { 0%, 28% { opacity: 0; transform: scale(.2) rotate(0deg); } 35% { opacity: 1; transform: scale(1) rotate(45deg); } 48%, 100% { opacity: 0; transform: scale(.3) rotate(90deg); } }
+@media (prefers-reduced-motion: reduce) { .gn, .gw::after { animation: none; } }

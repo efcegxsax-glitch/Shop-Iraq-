@@ -98,7 +98,7 @@
     // it is stopped and the element keeps its normal look. Loops that tell something is happening (loading, a call ringing,
     // recording, typing, a timer running, the news ticker moving), and the light running round the bottom bar and the news frame
     // (a small layer the graphics chip turns by itself), keep playing.
-    const KEEP = new Set(['spin', 'pulse', 'flspin', 'kdLoad', 'rmBounce', 'rmSk', 'rmSp', 'shShim', 'shimmer', 'tuSk', 'yrSpin', 'fmShim',
+    const KEEP = new Set(['spin', 'gnGlint', 'gnStar', 'pulse', 'flspin', 'kdLoad', 'rmBounce', 'rmSk', 'rmSp', 'shShim', 'shimmer', 'tuSk', 'yrSpin', 'fmShim',
         'ct-pulse', 'ct-shimmer', 'ct-dot', 'clSpin', 'clBlink', 'clBreath', 'clDot', 'clRipple', 'clBlob', 'clBounce', 'cmIdle', 'mdrTalk',
         'mc-talk', 'mc-nod', 'ttDot', 'ttListen', 'ttSay', 'voiceRecBarPulse', 'vnRing', 'tkMarquee', 'tm-pulse', 'dl-blink', 'dl-ping',
         'gwBlink', 'mtSpin', 'mtBar', 'mrJig', 'tkBorderSpin', 'iniSpin', 'iniPulse', 'ilvLive', 'vipSweep', 'vipTwinkle', 'vipGlow', 'vipSpin']);
