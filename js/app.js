@@ -5241,6 +5241,14 @@
                 this.dkOpen();
             },
 
+            // تجمع دراسي (js/gather.js + js/gather3d.js)
+            goToGather() {
+                const cfg = this.siteConfig || {};
+                if (cfg.features && cfg.features.gather === false) { this.showToast('هذه الصفحة مو متاحة هسه'); return; }
+                this.switchView('gatherView');
+                if (this._withPart('gather', () => typeof this.gtOpen === 'function', 'gatherView', () => this.goToGather())) return;
+                this.gtOpen();
+            },
             goToHall() {
                 const cfg = this.siteConfig || {};
                 if (cfg.features && cfg.features.hall === false) { this.showToast('هذه الصفحة مو متاحة هسه'); return; }
@@ -9528,6 +9536,7 @@
                 { id: 'msgs', fn: 'goToMessages', t: 'الرسائل', d: 'راسل أي طالب', ic: 'mail', c: '#0EA5E9', g: 'people' },
                 { id: 'twin', fn: 'goToTwin', t: 'توأم المذاكرة', d: 'زميل يشجعك وتشجعه', ic: 'users-round', c: '#A855F7', g: 'people' },
                 { id: 'sroom', fn: 'goToStudyRoom', t: 'غرفة المذاكرة', d: 'منو يذاكر هسه', ic: 'users', c: '#0D9488', g: 'people' },
+                { id: 'gather', fn: 'goToGather', t: 'تجمع دراسي', d: 'غرفة 3D تدرس بيها ويّا أصدقائك', ic: 'sofa', c: '#8B5CF6', g: 'people', feat: 'gather' },
                 { id: 'hall', fn: 'goToHall', t: 'قاعة الهمّة', d: 'ادخل وشوف طلاب العراق ويّاك', ic: 'flame', c: '#F97316', g: 'people', feat: 'hall' },
                 { id: 'money', fn: 'goToMoney', t: 'مصاريفي', d: 'محفظتك وميزانيتك وأهدافك، والمعلم يراقب', ic: 'wallet', c: '#0F766E', g: 'study', feat: 'money' },
                 { id: 'room', fn: 'goToRoom', t: 'غرفتنا', d: 'ادرس ويا أصدقائك بغرفة 3D وشخصيات أنمي', ic: 'door-open', c: '#EC4899', g: 'people', feat: 'room' },
@@ -12609,6 +12618,7 @@
                 try {
                     if (this.studyTimerRunning || this._focus || this._forest || this._gwar || this._garden || this._flightOn || this.youtubeStudySessionActive) return true;
                     if (typeof this._rmStudying === 'function' && this._rmStudying()) return true;   // غرفتنا (also while a video plays there)
+                    if (typeof this._gtInside === 'function' && this._gtInside() && this._gtTimerOn()) return true;   // تجمع دراسي with its timer running
                     // المؤقت (js/timer.js) keeps its state on the phone, so it is read even when its page is closed
                     const o = JSON.parse(localStorage.getItem('isp:tm:v1') || 'null'), now = Date.now();
                     if (o && o.runs) return Object.keys(o.runs).some((k) => { const R = o.runs[k]; return R && R.running && (R.ph === 'sw' || ((R.ph === 'f' || R.ph === 'cd') && Number(R.end) > now)); });
@@ -14322,6 +14332,7 @@
                 if (this.currentView === 'foodView' && viewId !== 'foodView' && this.fdClose) this.fdClose();
                 if (this.currentView === 'dhikrView' && viewId !== 'dhikrView' && this.dkClose) this.dkClose();
                 if (this.currentView === 'hallView' && viewId !== 'hallView' && this.hlClose) this.hlClose();
+                if (this.currentView === 'gatherView' && viewId !== 'gatherView' && this.gtClose) this.gtClose();
                 if (this.currentView === 'tubeView' && viewId !== 'tubeView' && this.tuClose) this.tuClose();
                 if (this.currentView === 'tgView' && viewId !== 'tgView' && this.tgClose) this.tgClose();
                 if (this.currentView === 'notesView' && viewId !== 'notesView' && this.ntClose) this.ntClose();

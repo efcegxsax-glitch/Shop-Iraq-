@@ -478,6 +478,75 @@ rules = {
         },
     },
     # قاعة الهمّة: who is in the hall now (name, governorate, a small photo, when they came in)
+    # تجمع دراسي: a room a student makes and shares by its number and a 6-digit secret code (gatherKey/{id}, read only by
+    # its owner). Only members read the room; a student becomes a member by writing their seat with the right code (k).
+    # meta {n, o, at}; m/{uid} {n, c, s, at, k, st?, mins?}; ch/{key} chat {u, n, t, at}; rx/{key} {u, e, at}; tm {end, dur, by, run}
+    "gather": {
+        "$id": {
+            ".read": ors(ADMIN, "auth != null && root.child('gather/' + $id + '/m/' + auth.uid).exists()"),
+            # the owner deletes the whole room
+            ".write": ors(ADMIN, ands("auth != null", "!newData.exists()", "data.child('meta/o').val() == auth.uid")),
+            ".validate": "$id.matches(/^[0-9]{6}$/)",
+            "meta": {
+                ".write": ors(ADMIN, ands("auth != null", "newData.exists()", "(!data.exists() || data.child('o').val() == auth.uid)")),
+                ".validate": ands("newData.hasChildren(['n', 'o', 'at'])", s_max("newData.child('n')", 40), "newData.child('o').val() == auth.uid", "newData.child('at').isNumber()",
+                                  "newData.parent().parent().parent().child('gatherKey/' + $id).exists()"),
+                "$other": {".validate": "$other == 'n' || $other == 'o' || $other == 'at'"},
+            },
+            "m": {
+                "$uid": {
+                    # yourself: join with the code, then update / leave; the owner may remove anyone
+                    ".write": ors(ADMIN, ands("auth != null", "auth.uid == $uid", "(data.exists() || !newData.exists() || newData.child('k').val() == newData.parent().parent().parent().parent().child('gatherKey/' + $id).val())"),
+                                  ands("auth != null", "!newData.exists()", "root.child('gather/' + $id + '/meta/o').val() == auth.uid")),
+                    ".validate": ands("newData.hasChildren(['n', 'c', 's', 'at'])", s_max("newData.child('n')", 60), "newData.child('c').isString()", "newData.child('c').val().matches(/^[A-Za-z_]{2,30}$/)",
+                                      "newData.child('s').isNumber()", "newData.child('s').val() >= 0", "newData.child('s').val() <= 5", "newData.child('at').isNumber()"),
+                    "k": {".validate": "newData.isString() && newData.val().matches(/^[0-9]{6}$/)"},
+                    "st": {".validate": "newData.isString() && newData.val().matches(/^(s|r)$/)"},
+                    "mins": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1440"},
+                    "$other": {".validate": "$other == 'n' || $other == 'c' || $other == 's' || $other == 'at'"},
+                },
+            },
+            "ch": {
+                "$k": {
+                    ".write": ors(ADMIN, ands("auth != null", "!data.exists()", "root.child('gather/' + $id + '/m/' + auth.uid).exists()"),
+                                  ands("auth != null", "!newData.exists()", "root.child('gather/' + $id + '/meta/o').val() == auth.uid")),
+                    ".validate": ands("newData.hasChildren(['u', 't', 'at'])", "newData.child('u').val() == auth.uid", s_max("newData.child('t')", 300), "newData.child('t').val().length > 0",
+                                      "newData.child('at').isNumber()", "newData.child('at').val() <= now + 60000", "(!newData.child('n').exists() || " + s_max("newData.child('n')", 60) + ")"),
+                    "$other": {".validate": "$other == 'u' || $other == 't' || $other == 'at' || $other == 'n'"},
+                },
+            },
+            "rx": {
+                "$k": {
+                    ".write": ors(ADMIN, ands("auth != null", "root.child('gather/' + $id + '/m/' + auth.uid).exists()", "(!data.exists() || !newData.exists())")),
+                    ".validate": ands("newData.hasChildren(['u', 'e', 'at'])", "newData.child('u').val() == auth.uid", "newData.child('e').isString()", "newData.child('e').val().matches(/^(heart|fire|clap|book|tea|star)$/)", "newData.child('at').isNumber()"),
+                    "$other": {".validate": "$other == 'u' || $other == 'e' || $other == 'at'"},
+                },
+            },
+            "tm": {
+                ".write": ors(ADMIN, "auth != null && root.child('gather/' + $id + '/m/' + auth.uid).exists()"),
+                ".validate": ands("newData.hasChildren(['end', 'dur', 'by', 'run'])", "newData.child('end').isNumber()", "newData.child('dur').isNumber()", "newData.child('dur').val() >= 60000", "newData.child('dur').val() <= 14400000",
+                                  "newData.child('by').val() == auth.uid", "newData.child('run').isBoolean()"),
+                "$other": {".validate": "$other == 'end' || $other == 'dur' || $other == 'by' || $other == 'run'"},
+            },
+            "$other": {".validate": False},
+        },
+    },
+    # the secret code of each gathering: made once with the room, read only by its owner (members prove they know it)
+    "gatherKey": {
+        "$id": {
+            ".read": "auth != null && root.child('gather/' + $id + '/meta/o').val() == auth.uid",
+            ".write": ors(ADMIN, ands("auth != null", "!data.exists()", "newData.exists()", "newData.parent().parent().child('gather/' + $id + '/meta/o').val() == auth.uid"),
+                          ands("auth != null", "!newData.exists()", "root.child('gather/' + $id + '/meta/o').val() == auth.uid")),
+            ".validate": "newData.isString() && newData.val().matches(/^[0-9]{6}$/) && $id.matches(/^[0-9]{6}$/)",
+        },
+    },
+    # each student's own list of gatherings (to go back with one tap)
+    "gatherMine": {
+        "$uid": {
+            ".read": OWNER, ".write": ors(OWNER, ADMIN),
+            "$id": {".validate": ands("$id.matches(/^[0-9]{6}$/)", "newData.hasChildren(['n', 'at'])", s_max("newData.child('n')", 40), "newData.child('at').isNumber()")},
+        },
+    },
     "hall": {
         ".read": SIGNED,
         "$uid": {
