@@ -1,0 +1,3 @@
+Characters (*.vrm): VRoid Studio sample models by pixiv Inc. Each file's own VRM meta states
+licenseName "CC0", commercial use "Allow", allowed users "Everyone".
+Shrunk for phones (textures at most 512 px, the face shapes the app does not use removed).

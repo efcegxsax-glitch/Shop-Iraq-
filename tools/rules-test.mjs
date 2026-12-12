@@ -1475,6 +1475,45 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('admin clears the flag', set(ref(db('adm'), 'users/r3/rwc'), null));
 }
 
+// تجمع دراسي
+{
+    const id = '482917', G = 'gather/' + id, me = (n, extra) => Object.assign({ n, c: 'Vivi', s: 0, at: now }, extra || {});
+    await ok('make a gathering with its code', U('g1', { ['gatherKey/' + id]: '730512', [G + '/meta']: { n: 'شلة الفيزياء', o: 'g1', at: now }, [G + '/m/g1']: me('علي', { k: '730512' }) }));
+    await no('make it again over the old one', U('g2', { ['gatherKey/' + id]: '111111', [G + '/meta']: { n: 'x', o: 'g2', at: now } }));
+    await no('a code that is not 6 digits', U('g2', { ['gatherKey/555555']: '12ab', ['gather/555555/meta']: { n: 'x', o: 'g2', at: now } }));
+    await no('meta without a code', set(ref(db('g2'), 'gather/666666/meta'), { n: 'x', o: 'g2', at: now }));
+    await no('a room number that is not 6 digits', U('g2', { ['gatherKey/12']: '123456', ['gather/12/meta']: { n: 'x', o: 'g2', at: now } }));
+    await ok('the owner reads the code', get(ref(db('g1'), 'gatherKey/' + id)));
+    await no('a friend reads the code', get(ref(db('g2'), 'gatherKey/' + id)));
+    await no('an outsider reads the room', get(ref(db('g2'), G)));
+    await no('join with a wrong code', set(ref(db('g2'), G + '/m/g2'), me('زهراء', { s: 1, k: '000000' })));
+    await no('join without a code', set(ref(db('g2'), G + '/m/g2'), me('زهراء', { s: 1 })));
+    await ok('join with the right code', set(ref(db('g2'), G + '/m/g2'), me('زهراء', { s: 1, k: '730512' })));
+    await ok('a member reads the room', get(ref(db('g2'), G)));
+    await ok('a member updates their heartbeat', U('g2', { [G + '/m/g2/at']: now + 1000, [G + '/m/g2/st']: 's', [G + '/m/g2/mins']: 12 }));
+    await no('a seat out of range', set(ref(db('g2'), G + '/m/g2/s'), 9));
+    await no('a member writes for someone else', set(ref(db('g2'), G + '/m/g1/s'), 3));
+    await ok('a member writes in the chat', set(ref(db('g2'), G + '/ch/c1'), { u: 'g2', n: 'زهراء', t: 'خلصت الفصل', at: now }));
+    await no('chat as someone else', set(ref(db('g2'), G + '/ch/c2'), { u: 'g1', t: 'x', at: now }));
+    await no('an outsider writes in the chat', set(ref(db('g3'), G + '/ch/c3'), { u: 'g3', t: 'x', at: now }));
+    await no('edit an old message', set(ref(db('g2'), G + '/ch/c1/t'), 'y'));
+    await ok('a reaction', set(ref(db('g2'), G + '/rx/r1'), { u: 'g2', e: 'fire', at: now }));
+    await no('an unknown reaction', set(ref(db('g2'), G + '/rx/r2'), { u: 'g2', e: 'bomb', at: now }));
+    await ok('a member starts the shared timer', set(ref(db('g2'), G + '/tm'), { end: now + 1500000, dur: 1500000, by: 'g2', run: true }));
+    await no('a timer of 10 hours', set(ref(db('g2'), G + '/tm'), { end: now, dur: 36000000, by: 'g2', run: true }));
+    await no('an outsider starts the timer', set(ref(db('g3'), G + '/tm'), { end: now, dur: 1500000, by: 'g3', run: true }));
+    await no('a member renames the room', set(ref(db('g2'), G + '/meta/n'), 'x'));
+    await ok('the owner renames the room', set(ref(db('g1'), G + '/meta'), { n: 'شلة الكيمياء', o: 'g1', at: now }));
+    await ok('own list of gatherings', set(ref(db('g2'), 'gatherMine/g2/' + id), { n: 'شلة الكيمياء', at: now }));
+    await no('another one\'s list', set(ref(db('g2'), 'gatherMine/g1/' + id), { n: 'x', at: now }));
+    await no('a member removes someone', set(ref(db('g2'), G + '/m/g1'), null));
+    await ok('the owner removes a member', set(ref(db('g1'), G + '/m/g2'), null));
+    await no('the removed member reads the room', get(ref(db('g2'), G)));
+    await ok('a member leaves by themselves', (async () => { await set(ref(db('g2'), G + '/m/g2'), me('زهراء', { s: 1, k: '730512' })); await set(ref(db('g2'), G + '/m/g2'), null); })());
+    await no('a member deletes the room', set(ref(db('g2'), G), null));
+    await ok('the owner deletes the room and its code', U('g1', { [G]: null, ['gatherKey/' + id]: null }));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

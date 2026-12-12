@@ -415,6 +415,82 @@
         ".validate": "!newData.exists() || ((newData.child('n').isString() && newData.child('n').val().length <= 80 && (!newData.child('s').exists() || newData.child('s').isString() && newData.child('s').val().length <= 12) && (!newData.child('g').exists() || newData.child('g').isString() && newData.child('g').val().length <= 30) && (!newData.child('p').exists() || (newData.child('p').isString() && newData.child('p').val().length <= 600 && newData.child('p').val().beginsWith('https://')))))"
       }
     },
+    "gather": {
+      "$id": {
+        ".read": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || auth != null && root.child('gather/' + $id + '/m/' + auth.uid).exists())",
+        ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (auth != null && !newData.exists() && data.child('meta/o').val() == auth.uid))",
+        ".validate": "$id.matches(/^[0-9]{6}$/)",
+        "meta": {
+          ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (auth != null && newData.exists() && (!data.exists() || data.child('o').val() == auth.uid)))",
+          ".validate": "(newData.hasChildren(['n', 'o', 'at']) && newData.child('n').isString() && newData.child('n').val().length <= 40 && newData.child('o').val() == auth.uid && newData.child('at').isNumber() && newData.parent().parent().parent().child('gatherKey/' + $id).exists())",
+          "$other": {
+            ".validate": "$other == 'n' || $other == 'o' || $other == 'at'"
+          }
+        },
+        "m": {
+          "$uid": {
+            ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (auth != null && auth.uid == $uid && (data.exists() || !newData.exists() || newData.child('k').val() == newData.parent().parent().parent().parent().child('gatherKey/' + $id).val())) || (auth != null && !newData.exists() && root.child('gather/' + $id + '/meta/o').val() == auth.uid))",
+            ".validate": "(newData.hasChildren(['n', 'c', 's', 'at']) && newData.child('n').isString() && newData.child('n').val().length <= 60 && newData.child('c').isString() && newData.child('c').val().matches(/^[A-Za-z_]{2,30}$/) && newData.child('s').isNumber() && newData.child('s').val() >= 0 && newData.child('s').val() <= 5 && newData.child('at').isNumber())",
+            "k": {
+              ".validate": "newData.isString() && newData.val().matches(/^[0-9]{6}$/)"
+            },
+            "st": {
+              ".validate": "newData.isString() && newData.val().matches(/^(s|r)$/)"
+            },
+            "mins": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1440"
+            },
+            "$other": {
+              ".validate": "$other == 'n' || $other == 'c' || $other == 's' || $other == 'at'"
+            }
+          }
+        },
+        "ch": {
+          "$k": {
+            ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (auth != null && !data.exists() && root.child('gather/' + $id + '/m/' + auth.uid).exists()) || (auth != null && !newData.exists() && root.child('gather/' + $id + '/meta/o').val() == auth.uid))",
+            ".validate": "(newData.hasChildren(['u', 't', 'at']) && newData.child('u').val() == auth.uid && newData.child('t').isString() && newData.child('t').val().length <= 300 && newData.child('t').val().length > 0 && newData.child('at').isNumber() && newData.child('at').val() <= now + 60000 && (!newData.child('n').exists() || newData.child('n').isString() && newData.child('n').val().length <= 60))",
+            "$other": {
+              ".validate": "$other == 'u' || $other == 't' || $other == 'at' || $other == 'n'"
+            }
+          }
+        },
+        "rx": {
+          "$k": {
+            ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (auth != null && root.child('gather/' + $id + '/m/' + auth.uid).exists() && (!data.exists() || !newData.exists())))",
+            ".validate": "(newData.hasChildren(['u', 'e', 'at']) && newData.child('u').val() == auth.uid && newData.child('e').isString() && newData.child('e').val().matches(/^(heart|fire|clap|book|tea|star)$/) && newData.child('at').isNumber())",
+            "$other": {
+              ".validate": "$other == 'u' || $other == 'e' || $other == 'at'"
+            }
+          }
+        },
+        "tm": {
+          ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || auth != null && root.child('gather/' + $id + '/m/' + auth.uid).exists())",
+          ".validate": "(newData.hasChildren(['end', 'dur', 'by', 'run']) && newData.child('end').isNumber() && newData.child('dur').isNumber() && newData.child('dur').val() >= 60000 && newData.child('dur').val() <= 14400000 && newData.child('by').val() == auth.uid && newData.child('run').isBoolean())",
+          "$other": {
+            ".validate": "$other == 'end' || $other == 'dur' || $other == 'by' || $other == 'run'"
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "gatherKey": {
+      "$id": {
+        ".read": "auth != null && root.child('gather/' + $id + '/meta/o').val() == auth.uid",
+        ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (auth != null && !data.exists() && newData.exists() && newData.parent().parent().child('gather/' + $id + '/meta/o').val() == auth.uid) || (auth != null && !newData.exists() && root.child('gather/' + $id + '/meta/o').val() == auth.uid))",
+        ".validate": "newData.isString() && newData.val().matches(/^[0-9]{6}$/) && $id.matches(/^[0-9]{6}$/)"
+      }
+    },
+    "gatherMine": {
+      "$uid": {
+        ".read": "(auth != null && auth.uid == $uid)",
+        ".write": "((auth != null && auth.uid == $uid) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
+        "$id": {
+          ".validate": "($id.matches(/^[0-9]{6}$/) && newData.hasChildren(['n', 'at']) && newData.child('n').isString() && newData.child('n').val().length <= 40 && newData.child('at').isNumber())"
+        }
+      }
+    },
     "hall": {
       ".read": "auth != null",
       "$uid": {
