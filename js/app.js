@@ -151,7 +151,7 @@
 
         // every appearance: name, whether it is a dark one (adds the .dark class so Tailwind's dark: utilities apply), its own class, the page colour, and the swatch
         const APP_THEMES = {
-        colored: { n: 'لوني', dark: false, cls: [], bg: '#F5F4F0', sw: 'linear-gradient(135deg, #F1F5F3 50%, #0D7C6E 50%)' },
+        colored: { n: 'لوني', dark: false, cls: [], bg: '#FFFFFF', sw: 'linear-gradient(135deg, #F1F5F3 50%, #0D7C6E 50%)' },
         pink: { n: 'وردي فاتح', dark: false, cls: ["theme-pink"], bg: '#FFF4F8', sw: '#F9A8D4' },
         blue: { n: 'أزرق', dark: true, cls: ["theme-blue"], bg: '#0B1322', sw: '#0F172A' },
         black: { n: 'أسود', dark: true, cls: [], bg: '#000000', sw: '#000000' },

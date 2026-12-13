@@ -27,6 +27,7 @@ def h(*paths):
 v = {
     'css/app.css': h('css/app.css'),
     'css/tw.css': h('css/tw.css'),
+    'css/native.css': h('css/native.css'),
     'js/app.js': h('js/app.js'),
     'js/vendor/lucide.min.js': h('js/vendor/lucide.min.js'),
     'js/pickers.js': h('js/pickers.js'),
@@ -37,7 +38,7 @@ v = {
 }
 import glob
 # every script the page or a lazy part loads (a part's file is fetched with ?v=APP_VER, so any change must change it)
-v_all = h('css/app.css', 'css/tw.css', *sorted(glob.glob('js/*.js')), *sorted(glob.glob('js/bio/*.js')), *sorted(glob.glob('js/phys/*.js')))
+v_all = h('css/app.css', 'css/tw.css', 'css/native.css', *sorted(glob.glob('js/*.js')), *sorted(glob.glob('js/bio/*.js')), *sorted(glob.glob('js/phys/*.js')))
 
 with open('index.html', encoding='utf-8') as f:
     s = f.read()
