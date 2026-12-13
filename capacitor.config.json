@@ -14,12 +14,12 @@
     "SplashScreen": {
       "launchShowDuration": 0,
       "launchAutoHide": true,
-      "backgroundColor": "#000000"
+      "backgroundColor": "#2C0B0E"
     },
     "StatusBar": {
       "style": "DARK",
-      "backgroundColor": "#0F766E"
+      "backgroundColor": "#5B0F14"
     }
   },
-  "backgroundColor": "#F1F5F3"
+  "backgroundColor": "#F5F1E6"
 }
