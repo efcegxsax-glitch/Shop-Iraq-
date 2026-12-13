@@ -1,0 +1,270 @@
+/* =====================================================================================================
+   Native design system (loaded after app.css and tw.css, so it has the last word).
+   One set of tokens and a few shared components, applied to every page:
+     ground ........ plain white (light) / pure black (dark)
+     container ..... one quiet grey box (--n-fill) that groups related things, radius 16
+     row ........... a line inside a container, hairline between lines, press = highlight
+     section title . small and grey above a container (settings), or 17px ink above content
+     icons ......... small (20px), line, one muted colour each, no tiles of colour behind big glyphs
+     tab bar ....... flat, full width, hairline on top, the chosen tab in the accent colour
+   No glows, no heavy shadows, no loud gradients. Spacing on a 4/8 grid.
+   Colours change for the default and black appearances only; the other appearances keep their
+   own colours and get the shapes.
+   ===================================================================================================== */
+
+/* ---------- tokens ---------- */
+:root {
+  --n-font: -apple-system, BlinkMacSystemFont, "SF Arabic", "SF Pro Text", system-ui, "Segoe UI", Roboto, "Noto Sans Arabic", "Readex Pro", Tahoma, sans-serif;
+  --n-r-s: 12px; --n-r: 16px; --n-r-l: 20px;
+  --n-1: 4px; --n-2: 8px; --n-3: 12px; --n-4: 16px; --n-5: 20px; --n-6: 24px;
+  --n-fill: color-mix(in srgb, var(--text) 4.5%, var(--bg));
+  --n-fill2: color-mix(in srgb, var(--text) 8%, var(--bg));
+  --n-sep: color-mix(in srgb, var(--text) 10%, transparent);
+  --n-press: color-mix(in srgb, var(--text) 7%, transparent);
+  --n-ease: cubic-bezier(.32, .72, 0, 1);
+}
+:root:not(.dark):not([class*="theme-"]) {
+  --p: 47 122 94;                                   /* a quieter green */
+  --bg: #FFFFFF; --bg-rgb: 255, 255, 255;
+  --surface: #F4F5F4; --card-hover: #EEF0EE;
+  --text: #111513; --text2: #6B726E;
+  --border: rgba(17, 21, 19, .08); --input-bg: #EEF0EE;
+  --shadow-card: none; --shadow-lift: 0 10px 30px -12px rgba(0, 0, 0, .18);
+  --u-card: var(--n-fill); --u-line: transparent; --u-sh: none; --u-r: 16px;
+  --blob-a: transparent; --blob-b: transparent; --glass-highlight: transparent;
+  --ml-hero: rgb(var(--p)); --ml-ink: #111513; --ml-onink: #FFFFFF;
+  --n-fill: #F4F5F4; --n-fill2: #EBEDEB;
+}
+.dark:not([class*="theme-"]) {
+  --p: 76 175 132;
+  --bg: #000000; --bg-rgb: 0, 0, 0;
+  --surface: #1C1C1E; --card-hover: #2C2C2E;
+  --text: #F5F5F7; --text2: #8E8E93;
+  --border: rgba(255, 255, 255, .10); --input-bg: #2C2C2E;
+  --shadow-card: none; --u-card: #1C1C1E; --u-line: transparent; --u-sh: none; --u-r: 16px;
+  --blob-a: transparent; --blob-b: transparent; --glass-highlight: transparent;
+  --ml-hero: #1F4F3D; --ml-ink: #F5F5F7; --ml-onink: #000000;
+  --n-fill: #1C1C1E; --n-fill2: #2C2C2E;
+}
+
+/* ---------- base ---------- */
+html, body { font-family: var(--n-font) !important; -webkit-font-smoothing: antialiased; text-rendering: optimizeLegibility; }
+body, :root:not(#n) button, :root:not(#n) input, :root:not(#n) textarea, :root:not(#n) select { font-family: var(--n-font) !important; letter-spacing: 0; }
+body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+:root:not(#n) .blob, :root:not(#n) .bg-blob, :root:not(#n) .ambient, :root:not(#n) .hero-blob { display: none !important; }
+::selection { background: rgb(var(--p) / .2); }
+
+/* ---------- shared components (usable by any page) ---------- */
+:root:not(#n) .n-group { background: var(--n-fill); border-radius: var(--n-r); overflow: hidden; }
+:root:not(#n) .n-row { display: flex; align-items: center; gap: var(--n-3); min-height: 52px; padding: 0 var(--n-4); position: relative; transition: background-color .15s; }
+:root:not(#n) .n-row + .n-row::before { content: ""; position: absolute; top: 0; right: 52px; left: 0; height: .5px; background: var(--n-sep); }
+:root:not(#n) .n-row:active { background: var(--n-press); }
+:root:not(#n) .n-title { font-size: 13px; font-weight: 600; color: var(--text2); padding: var(--n-5) var(--n-2) var(--n-2); }
+:root:not(#n) .n-h { font-size: 17px; font-weight: 700; color: var(--text); }
+:root:not(#n) .n-press { transition: transform .18s var(--n-ease), opacity .18s; }
+:root:not(#n) .n-press:active { transform: scale(.97); opacity: .85; }
+:root:not(#n) .n-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--n-2); padding: var(--n-3); }
+:root:not(#n) .n-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; color: var(--text); }
+:root:not(#n) .n-tile svg { width: 20px; height: 20px; }
+
+/* ---------- press feedback: highlight for rows, a gentle dip for cards and buttons ---------- */
+:root:not(#n) button, :root:not(#n) a, :root:not(#n) [role="button"], :root:not(#n) .btn-press { -webkit-tap-highlight-color: transparent; }
+:root:not(#n) .btn-press:active, :root:not(#n) .nw-card:active, :root:not(#n) .mr-tile:active, :root:not(#n) .rs-subj:active, :root:not(#n) .hp-gov:active, :root:not(#n) .pf-stat:active, :root:not(#n) .pf-quick button:active, :root:not(#n) .qa-btn:active, :root:not(#n) .iv-ban-go:active, :root:not(#n) .cat-tab:active, :root:not(#n) .ex-card:active {
+  transform: scale(.97) !important; transition: transform .12s var(--n-ease) !important; }
+:root:not(#n) .pf-row:active, :root:not(#n) .lb-row:active, :root:not(#n) .ms-row:active, :root:not(#n) .chat-row:active, :root:not(#n) .tk-item:active, :root:not(#n) .nt-row:active { background: var(--n-press) !important; }
+:root:not(#n) button:not(.nav-item):active svg { opacity: .75; }
+
+/* ---------- headers: flat, hairline only when content scrolls under ---------- */
+:root:not(#n) header.app-header { background: var(--bg) !important; box-shadow: none !important; border-bottom: .5px solid transparent !important; }
+body.is-scrolled header.app-header, body.m3-scrolled header.app-header { border-bottom-color: var(--n-sep) !important; box-shadow: none !important; }
+:root:not(#n) header.app-header button { background: var(--n-fill) !important; box-shadow: none !important; }
+:root:not(#n) header.app-header .w-10.h-10 { box-shadow: none !important; }
+:root:not(#n) .sticky.top-16 { background: var(--bg) !important; box-shadow: none !important; }
+:root:not(#n) .sticky.top-16.border-b { box-shadow: 0 .5px 0 var(--n-sep) !important; }
+:root:not(#n) .sticky.top-16 > button:first-child, :root:not(#n) .sticky.top-16 .w-10.h-10 { background: var(--n-fill) !important; box-shadow: none !important; border: 0 !important; }
+:root:not(#n) .sticky.top-16 > span.font-bold, :root:not(#n) .sticky.top-16 > h2, :root:not(#n) .sticky.top-16 h1 { font-size: 17px !important; font-weight: 700 !important; letter-spacing: 0; }
+
+/* ---------- the tab bar: flat, full width, native ---------- */
+@media (max-width: 1023px) {
+  :root:not(#n) #bottomNav {
+    left: 0 !important; right: 0 !important; bottom: 0 !important; width: auto !important; max-width: none !important;
+    height: calc(56px + var(--safe-b)) !important; padding-bottom: var(--safe-b) !important;
+    border-radius: 0 !important; border: 0 !important; overflow: visible;
+    background: var(--bg) !important; box-shadow: 0 -.5px 0 var(--n-sep) !important;
+  }
+  :root:not(#n) #bottomNav::before, :root:not(#n) #bottomNav::after { display: none !important; }
+  :root:not(#n) #bottomNav .nav-track { height: 56px; padding: 0 2px; }
+  :root:not(#n) #bottomNav .nav-indicator { display: none !important; }
+  :root:not(#n) #bottomNav .nav-item { height: 56px !important; gap: 2px !important; border-radius: 0; color: var(--text2) !important; }
+  :root:not(#n) #bottomNav .nav-ic { width: 32px; height: 26px; border-radius: 0; background: none !important; box-shadow: none !important; }
+  :root:not(#n) #bottomNav .nav-item svg { width: 23px; height: 23px; stroke-width: 1.7; transform: none !important; color: currentColor !important; transition: none; }
+  :root:not(#n) #bottomNav .nav-item.active { color: rgb(var(--p)) !important; }
+  :root:not(#n) #bottomNav .nav-item.active svg { color: currentColor !important; stroke-width: 2.1; fill: currentColor; fill-opacity: .16; }
+  :root:not(#n) #bottomNav .nav-item:active { transform: none; }
+  :root:not(#n) #bottomNav .nav-item:active svg { transform: scale(.88) !important; transition: transform .1s; }
+  :root:not(#n) #bottomNav .nav-label { font-size: 10px; font-weight: 500; letter-spacing: 0; }
+  :root:not(#n) #bottomNav .nav-item.active .nav-label { font-weight: 600; }
+  :root:not(#n) #bottomNav .nav-ai-orb { width: auto !important; height: auto !important; background: none !important; box-shadow: none !important; border-radius: 0 !important; color: inherit !important; animation: none !important; display: contents; }
+  :root:not(#n) #bottomNav .nav-ai .nav-label { color: inherit !important; }
+  :root:not(#n) #bottomNav .nav-ai svg { color: currentColor !important; }
+  :root:not(#n) #mainContent { padding-bottom: calc(80px + var(--safe-b)) !important; }
+}
+:root:not(#n) #bottomNav .nav-dot { box-shadow: 0 0 0 2px var(--bg); animation: none !important; }
+
+/* ---------- containers: every card is the one grey box ---------- */
+:root:not(#n) .nw-card, :root:not(#n) .pl, :root:not(#n) .vn, :root:not(#n) .tk, :root:not(#n) .tip-card, :root:not(#n) .iv-ban, :root:not(#n) .gold-bar, :root:not(#n) .hl-chip, :root:not(#n) .hl-card, :root:not(#n) .ex-card, :root:not(#n) .site-announce, :root:not(#n) .mr-tile, :root:not(#n) .mr-tile.big, :root:not(#n) .rs-subj, :root:not(#n) .hp-gov, :root:not(#n) .lb-me, :root:not(#n) .lb-row, :root:not(#n) .pf-card, :root:not(#n) .pf-stat, :root:not(#n) .pf-list, :root:not(#n) .ds-chip, :root:not(#n) .dsb, :root:not(#n) #newsMoreBtn, :root:not(#n) .kd-snap, :root:not(#n) .gm-prem {
+  background: var(--n-fill) !important; background-image: none !important;
+  border: 0 !important; box-shadow: none !important; border-radius: var(--n-r) !important;
+}
+:root:not(#n) .tk::before, :root:not(#n) .tk::after, :root:not(#n) .vn::before, :root:not(#n) .vn::after, :root:not(#n) .gold-bar::before, :root:not(#n) .gold-bar::after, :root:not(#n) .pl::before, :root:not(#n) .pl::after, :root:not(#n) .nw-card::before { display: none !important; }
+:root:not(#n) .hl-chip { border-radius: var(--n-r-s) !important; background: var(--bg) !important; }
+:root:not(#n) #examCountdownSection .hl-chip, :root:not(#n) #dailyTipSection .hl-chip { background: var(--bg) !important; }
+:root:not(#n) .tk-btn, :root:not(#n) .tk-count, :root:not(#n) .hl-count, :root:not(#n) .hl-all, :root:not(#n) .tip-x { background: var(--bg) !important; box-shadow: none !important; border: 0 !important; }
+:root:not(#n) .site-announce { background: rgb(var(--p) / .08) !important; }
+:root:not(#n) .gold-bar { background: color-mix(in srgb, #F5B83D 16%, var(--bg)) !important; }
+:root:not(#n) .gold-bar * { text-shadow: none !important; }
+:root:not(#n) .tip-card { background: var(--n-fill) !important; }
+
+/* inputs: one quiet field */
+:root:not(#n) input[type="text"], :root:not(#n) input[type="search"], :root:not(#n) input[type="email"], :root:not(#n) input[type="tel"], :root:not(#n) input[type="password"], :root:not(#n) input[type="number"], :root:not(#n) textarea, :root:not(#n) select, :root:not(#n) .lb-search, :root:not(#n) .mr-search, :root:not(#n) .sh-search, :root:not(#n) .rs-search {
+  border-radius: var(--n-r-s) !important; box-shadow: none !important;
+}
+:root:not(#n) .lb-search, :root:not(#n) .mr-search, :root:not(#n) .sh-search, :root:not(#n) .rs-search { background: var(--n-fill) !important; border: 0 !important; }
+
+/* header cards on the pages: flat, one muted colour, no gradient or glow */
+:root:not(#n) .rs-hero, :root:not(#n) .hp-hero, :root:not(#n) .lb-hero, :root:not(#n) .mr-wheel, :root:not(#n) .pf-cover, :root:not(#n) .gm-hero, :root:not(#n) .pm-hero, :root:not(#n) .iv-hero, :root:not(#n) .fm-hero, :root:not(#n) .id-hero, :root:not(#n) .mn-hero, :root:not(#n) .fc-hero {
+  background: var(--ml-hero, rgb(var(--p))) !important; background-image: none !important; border-radius: var(--n-r-l) !important; box-shadow: none !important; border: 0 !important; }
+:root:not(#n) #examCountdownSection:not(.hidden):not(.cfg-off) { background: var(--n-fill) !important; color: var(--text) !important; box-shadow: none !important; border-radius: var(--n-r-l) !important; }
+:root:not(#n) #examCountdownSection .hl-title, :root:not(#n) #examCountdownSection .hl-gov { color: var(--text) !important; }
+:root:not(#n) #examCountdownSection .hl-count, :root:not(#n) #examCountdownSection .ex-date { color: var(--text2) !important; background: var(--bg) !important; }
+:root:not(#n) #examCountdownSection .hl-all { color: rgb(var(--p)) !important; background: var(--bg) !important; }
+:root:not(#n) #examCountdownSection .ex-clock { color: rgb(var(--p)) !important; }
+:root:not(#n) #examCountdownSection .ex-chip.is-urgent .ex-clock { color: var(--error) !important; }
+:root:not(#n) #examCountdownSection .ex-clock small { color: var(--text2) !important; }
+:root:not(#n) #examCountdownSection .hl-pin svg { color: rgb(var(--p)) !important; }
+:root:not(#n) #examCountdownSection .ex-chip .hl-dot { background: rgb(var(--p)) !important; }
+
+/* chips and segmented tabs: quiet grey, the chosen one in ink */
+:root:not(#n) .cat-tab, :root:not(#n) .stage-tab, :root:not(#n) .lb-sort-tab, :root:not(#n) .hp-filter, :root:not(#n) .sh-tabs button {
+  background: var(--n-fill) !important; color: var(--text) !important; box-shadow: none !important; border: 0 !important; font-weight: 500 !important; border-radius: 999px !important; }
+:root:not(#n) .cat-tab.active, :root:not(#n) .cat-tab[class*="bg-primary"], :root:not(#n) .stage-tab.on, :root:not(#n) .lb-sort-tab.on, :root:not(#n) .hp-filter.on, :root:not(#n) .sh-tabs button.on, :root:not([class*="theme-"]) :is(.stage-tab, :root:not(#n) .lb-sort-tab, :root:not(#n) .hp-filter, :root:not(#n) .sh-tabs button).on {
+  background: var(--text) !important; color: var(--bg) !important; font-weight: 600 !important; }
+:root:not(#n) #categoriesSection { background: var(--bg) !important; }
+
+/* section titles: settings-style groups get the small grey caption, content sections the 17px title */
+:root:not(#n) .pf-group h3 { font-size: 13px !important; font-weight: 600 !important; color: var(--text2) !important; padding: 0 var(--n-2) !important; margin-bottom: var(--n-2) !important; }
+:root:not(#n) .mr-sec b, :root:not(#n) .rs-sec b, :root:not(#n) .hp-sec-title, :root:not(#n) .lb-list-head, :root:not(#n) .mr-fav-h b, :root:not(#n) .hl-title, :root:not(#n) #newsListState h2, :root:not(#n) #newsHead h2 { font-size: 17px !important; font-weight: 700 !important; color: var(--text) !important; }
+
+/* icons: small and in one muted colour each, no coloured tile behind them in lists */
+:root:not(#n) .pf-row-ic, :root:not(#n) .pf-row > span:first-child { background: transparent !important; width: 28px !important; height: 28px !important; color: var(--c, var(--text2)) !important; }
+:root:not(#n) .pf-row-ic svg, :root:not(#n) .pf-row > span:first-child svg { width: 20px !important; height: 20px !important; stroke-width: 1.8; }
+:root:not(#n) .mr-ic, :root:not(#n) .rs-subj-ic, :root:not(#n) .pf-quick button span, :root:not(#n) .tip-ic, :root:not(#n) .iv-ban-ic {
+  background: color-mix(in srgb, var(--c, rgb(var(--p))) 10%, var(--bg)) !important; border-radius: var(--n-r-s) !important; box-shadow: none !important; }
+:root:not(#n) .mr-ic svg, :root:not(#n) .rs-subj-ic svg, :root:not(#n) .pf-quick button span svg { width: 20px !important; height: 20px !important; stroke-width: 1.8; }
+
+/* lists: hairlines between rows, chevrons small and grey */
+:root:not(#n) .pf-list { padding: 0 !important; }
+:root:not(#n) .pf-row { background: transparent !important; border: 0 !important; border-radius: 0 !important; min-height: 52px; position: relative; box-shadow: none !important; }
+:root:not(#n) .pf-row + .pf-row { box-shadow: inset 0 .5px 0 var(--n-sep) !important; }
+:root:not(#n) .pf-chev, :root:not(#n) .pf-row .pf-chev svg { color: var(--text2) !important; opacity: .55; width: 16px !important; height: 16px !important; }
+:root:not(#n) .pf-row-text b { font-weight: 500 !important; font-size: 15.5px !important; }
+:root:not(#n) .pf-row-text small { font-size: 12.5px !important; color: var(--text2) !important; }
+:root:not(#n) .lb-row { border-radius: 0 !important; background: transparent !important; box-shadow: inset 0 -.5px 0 var(--n-sep) !important; }
+:root:not(#n) .lb-row.is-me { background: rgb(var(--p) / .07) !important; border-radius: var(--n-r-s) !important; box-shadow: none !important; }
+
+/* news: grey card, quiet meta, image with its own corner */
+:root:not(#n) .nw-card { padding: var(--n-3) !important; gap: var(--n-3) !important; }
+:root:not(#n) .nw-img { border-radius: var(--n-r-s) !important; box-shadow: none !important; }
+:root:not(#n) .mySwiper { border-radius: var(--n-r-l) !important; box-shadow: none !important; }
+:root:not(#n) .swiper-pagination-bullet-active { background: rgb(var(--p)) !important; }
+:root:not(#n) #newsMoreBtn { color: rgb(var(--p)) !important; font-weight: 600 !important; }
+
+/* buttons: one filled accent, 12px corners, no glow */
+:root:not(#n) .bg-primary { box-shadow: none !important; }
+:root:not(#n) .fm-empty button, :root:not(#n) .tt-send, :root:not(#n) .ms-fab, :root:not(#n) .kd-go, :root:not(#n) .kd-fab, :root:not(#n) .mk-btn, :root:not(#n) .gm-btn, :root:not(#n) .pm-btn, :root:not(#n) .nt-new, :root:not(#n) .fm-fab, :root:not(#n) .mn-go, :root:not(#n) .mn-go, :root:not(#n) #gradesView button.pri, :root:not(#n) .tt-orb, :root:not(#n) .mk-emp-ic {
+  background: rgb(var(--p)) !important; background-image: none !important; box-shadow: none !important; }
+:root:not(#n) .ms-fab, :root:not(#n) .fm-fab, :root:not(#n) .kd-fab { box-shadow: 0 6px 16px -8px rgba(0, 0, 0, .35) !important; }
+:root:not(#n) .shadow-card, :root:not(#n) .shadow-lg, :root:not(#n) .shadow-xl, :root:not(#n) .shadow-2xl, :root:not(#n) .shadow-md { box-shadow: none !important; }
+
+/* the bottom sheet: native corners, grabber, no tint */
+:root:not(#n) #walletModal > div.relative { border-radius: 14px 14px 0 0 !important; background: var(--bg) !important; box-shadow: none !important; padding-top: 18px; }
+:root:not(#n) #walletModal > div.relative::before { top: 6px !important; width: 36px !important; height: 5px !important; margin-left: -18px !important; border-radius: 3px !important; background: var(--n-sep) !important; opacity: 1 !important; }
+:root:not(#n) #walletModal > div.absolute { background-color: rgba(0, 0, 0, .3) !important; }
+:root:not(#n) #walletModal:not(.hidden) > div.relative { animation: nSheetUp .42s var(--n-ease) both !important; }
+@keyframes nSheetUp { from { transform: translateY(100%); } to { transform: none; } }
+:root:not(#n) .fixed.inset-0 .rounded-t-3xl { border-radius: 14px 14px 0 0 !important; }
+
+/* skeleton loading: quiet grey with a soft sweep */
+:root:not(#n) .skeleton { background: linear-gradient(90deg, var(--n-fill) 25%, var(--n-fill2) 50%, var(--n-fill) 75%) !important; background-size: 200% 100% !important; animation: nShimmer 1.3s linear infinite !important; border-radius: 8px; }
+@keyframes nShimmer { from { background-position: 200% 0; } to { background-position: -200% 0; } }
+:root:not(#n) #loadingState .rounded-2xl { background: var(--n-fill) !important; border: 0 !important; }
+
+/* page moves: shorter and smoother, like a native push */
+:root:not(#n) .view-in-fwd { animation: nInFwd .36s var(--n-ease) both !important; }
+:root:not(#n) .view-in-back { animation: nInBack .36s var(--n-ease) both !important; }
+:root:not(#n) .view-in-tab { animation: nInTab .22s ease-out both !important; }
+@keyframes nInFwd  { from { opacity: .4; transform: translate3d(-36px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes nInBack { from { opacity: .4; transform: translate3d(36px, 0, 0); } to { opacity: 1; transform: none; } }
+@keyframes nInTab  { from { opacity: 0; } to { opacity: 1; } }
+
+/* toasts: a dark pill */
+:root:not(#n) #toastContainer > div { border-radius: 999px !important; box-shadow: 0 8px 24px -12px rgba(0, 0, 0, .4) !important; border: 0 !important; }
+
+/* profile: centred and calm */
+:root:not(#n) .pf-cover { height: 96px !important; }
+:root:not(#n) .pf-card { background: transparent !important; }
+:root:not(#n) .pf-stat b { font-size: 20px !important; }
+:root:not(#n) .pf-quick button { background: transparent !important; }
+
+/* holidays and resources cards keep their place, lose their outline */
+:root:not(#n) .hp-gov.sel { background: rgb(var(--p) / .08) !important; box-shadow: inset 0 0 0 1.5px rgb(var(--p) / .5) !important; }
+
+@media (prefers-reduced-motion: reduce) {
+  :root:not(#n) .view-in-fwd, :root:not(#n) .view-in-back, :root:not(#n) .view-in-tab, :root:not(#n) #walletModal:not(.hidden) > div.relative, :root:not(#n) .skeleton { animation: none !important; }
+}
+:root:not(#n) .tk-count { background: transparent !important; box-shadow: none !important; }
+@media (max-width: 1023px) {
+  :root:not(#n) #bottomNav .nav-item.nav-ai { padding: 0 1px !important; margin: 0 !important; transform: none !important; }
+  :root:not(#n) #bottomNav .nav-ai .nav-ic { width: 32px !important; height: 26px !important; margin: 0 !important; transform: none !important; }
+  :root:not(#n) #bottomNav .nav-ai .nav-label { margin: 0 !important; transform: none !important; }
+}
+
+/* ---------- page details ---------- */
+/* home: poll, invite, news count */
+:root:not(#n) .pl-opt { border: 0 !important; background: var(--bg) !important; border-radius: var(--n-r-s) !important; font-weight: 500 !important; font-size: 14px !important; }
+:root:not(#n) .pl-tag { color: rgb(var(--p)) !important; background: rgb(var(--p) / .1) !important; font-weight: 600 !important; }
+:root:not(#n) .pl-res { border-radius: var(--n-r-s) !important; }
+:root:not(#n) .iv-ban-go, :root:not(#n) #inviteSection, :root:not(#n) #inviteBanner { box-shadow: none !important; }
+:root:not(#n) #newsCount { border: 0 !important; background: var(--n-fill) !important; border-radius: 999px !important; }
+:root:not(#n) .vn-play, :root:not(#n) .vn .vn-play { box-shadow: none !important; }
+:root:not(#n) #examCountdownSection .hl-count { font-size: 12px !important; font-weight: 500 !important; margin: 0 !important; }
+:root:not(#n) .tip-x { color: var(--text2) !important; }
+/* profile: the avatar on the plain ground, the four numbers in one container */
+:root:not(#n) .pf-cover { display: none !important; }
+:root:not(#n) .pf-card { margin: 8px 0 0 !important; padding: 0 16px 8px !important; }
+:root:not(#n) .pf-avatar { top: 0 !important; margin-bottom: 10px !important; }
+:root:not(#n) .pf-avatar::before { background: var(--n-fill2) !important; }
+:root:not(#n) .pf-stats { background: var(--n-fill) !important; border-radius: var(--n-r) !important; gap: 0 !important; padding: 4px 0 !important; overflow: hidden; }
+:root:not(#n) .pf-stat { background: transparent !important; border-radius: 0 !important; }
+:root:not(#n) .pf-stat + .pf-stat { box-shadow: inset -.5px 0 0 var(--n-sep) !important; }
+:root:not(#n) .pf-stat span:not(.flame) { color: var(--text2) !important; font-weight: 500 !important; }
+:root:not(#n) .pf-stats { margin: 14px 16px 0 !important; padding: 4px 0 !important; }
+:root:not(#n) .pf-row + .pf-row { box-shadow: none !important; background-image: linear-gradient(var(--n-sep), var(--n-sep)) !important; background-size: calc(100% - 56px) .5px !important; background-position: left top !important; background-repeat: no-repeat !important; }
+/* the tab bar takes the new ground (an older layer pinned its colours) */
+:root:not(.dark):not([class*="theme-"]) #bottomNav { --bg: #FFFFFF; --bg-rgb: 255, 255, 255; --text: #111513; --text2: #6B726E; --border: rgba(17, 21, 19, .08); --n-sep: rgba(17, 21, 19, .1); color: #111513; }
+/* segmented controls: the track in fill, the chosen segment white (dark: raised grey) */
+:root:not(#n) .ms-tabs { background: var(--n-fill2) !important; border: 0 !important; box-shadow: none !important; border-radius: 10px !important; padding: 2px !important; }
+:root:not(#n) .ms-tab { border-radius: 8px !important; font-weight: 500 !important; color: var(--text) !important; background: transparent !important; box-shadow: none !important; }
+:root:not(#n) .ms-tab.on, :root:not(#n) .ms-tab.active { background: var(--bg) !important; font-weight: 600 !important; box-shadow: 0 1px 3px rgba(0, 0, 0, .12) !important; }
+.dark:not(#n) .ms-tab.on, .dark:not(#n) .ms-tab.active { background: #3A3A3C !important; }
+/* tutor: plain header and composer on the ground, hairlines only */
+:root:not(#n) .tt-top { background: var(--bg) !important; border-bottom: .5px solid var(--n-sep) !important; }
+:root:not(#n) .tt-composer { background: var(--bg) !important; border-top: .5px solid var(--n-sep) !important; }
+/* the red "urgent" label: flat */
+:root:not(#n) .tk-live { box-shadow: none !important; }
+:root:not(#n) .tk-live::before, :root:not(#n) .tk-live::after { box-shadow: none !important; }
+:root:not(#n) #notifFilterTabs { border: 0 !important; box-shadow: none !important; background: var(--n-fill) !important; }
+:root:not(#n) #notifFilterTabs > button { box-shadow: none !important; }
+:root:not(#n) .tt-starts button { border: 0 !important; background: var(--n-fill) !important; box-shadow: none !important; border-radius: var(--n-r) !important; }
+/* the system font is a little wider: a field inside a row shrinks instead of pushing its button out */
+:root:not(#n) input, :root:not(#n) textarea, :root:not(#n) select { min-width: 0; }

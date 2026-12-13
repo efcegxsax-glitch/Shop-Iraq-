@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <!-- The saved theme is applied before the first paint, so a dark theme never flashes white while the app starts -->
-    <script>(function () { try { var m = localStorage.getItem('iraqiStudentTheme'), T = {"colored":[[],"#F5F4F0"],"blue":[["dark","theme-blue"],"#0B1322"],"black":[["dark"],"#000000"],"pink":[["theme-pink"],"#FFF4F8"],"dark":[["dark","theme-blue"],"#0B1322"],"desert":[["theme-desert"],"#F7EEDC"],"mint":[["theme-mint"],"#EEF8F2"],"sky":[["theme-sky"],"#EEF6FD"],"lavender":[["theme-lavender"],"#F5F1FD"],"dune":[["dark","theme-dune"],"#16100A"],"sunset":[["dark","theme-sunset"],"#1C0F1F"],"forest":[["dark","theme-forest"],"#0A1712"],"ocean":[["dark","theme-ocean"],"#061A22"],"coffee":[["dark","theme-coffee"],"#1A120E"],"royal":[["dark","theme-royal"],"#120E26"]}, t = T[m], c = document.documentElement.classList; if (t) t[0].forEach(function (x) { c.add(x); }); var bg = t ? t[1] : '#F5F4F0'; document.documentElement.style.backgroundColor = bg; if (window.IspNative && IspNative.bg) IspNative.bg(bg); } catch (e) {} })();</script>
+    <script>(function () { try { var m = localStorage.getItem('iraqiStudentTheme'), T = {"colored":[[],"#FFFFFF"],"blue":[["dark","theme-blue"],"#0B1322"],"black":[["dark"],"#000000"],"pink":[["theme-pink"],"#FFF4F8"],"dark":[["dark","theme-blue"],"#0B1322"],"desert":[["theme-desert"],"#F7EEDC"],"mint":[["theme-mint"],"#EEF8F2"],"sky":[["theme-sky"],"#EEF6FD"],"lavender":[["theme-lavender"],"#F5F1FD"],"dune":[["dark","theme-dune"],"#16100A"],"sunset":[["dark","theme-sunset"],"#1C0F1F"],"forest":[["dark","theme-forest"],"#0A1712"],"ocean":[["dark","theme-ocean"],"#061A22"],"coffee":[["dark","theme-coffee"],"#1A120E"],"royal":[["dark","theme-royal"],"#120E26"]}, t = T[m], c = document.documentElement.classList; if (t) t[0].forEach(function (x) { c.add(x); }); var bg = t ? t[1] : '#FFFFFF'; document.documentElement.style.backgroundColor = bg; if (window.IspNative && IspNative.bg) IspNative.bg(bg); document.addEventListener('touchstart', function () {}, { passive: true }); } catch (e) {} })();</script>
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
@@ -12,7 +12,7 @@
     <script>if (window.top === window.self) { var s = document.getElementById('antiFrame'); if (s) s.remove(); } else { try { window.top.location = window.self.location; } catch (e) {} }</script>
     <title>أكـادمي السادس</title>
     <script>
-        window.APP_VER = 'e8d9de8de2';
+        window.APP_VER = '021005974d';
         // Errors are caught from the very first moment and reported once the app runs (app._reportError).
         window.__errq = [];
         (function () {
@@ -29,7 +29,7 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="apple-mobile-web-app-title" content="أكـادمي السادس">
-    <meta name="theme-color" content="#F5F4F0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#FFFFFF" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#0F172A" media="(prefers-color-scheme: dark)">
     <meta name="format-detection" content="telephone=no">
     <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
@@ -131,6 +131,7 @@
 
     <link rel="stylesheet" href="css/app.css?v=1c5fb34ef3">
     <link rel="stylesheet" href="css/tw.css?v=ca6eb7468f">
+    <link rel="stylesheet" href="css/native.css?v=07cf1fabc2">
 </head>
 <body class="antialiased">
     <div id="offlineBar" class="offline-bar" role="status">بدون نت: تشوف آخر نسخة محفوظة، وبعض الأشياء ترجع تشتغل لما يرجع النت</div>
@@ -2098,7 +2099,7 @@
     </nav>
 
     <script src="js/pickers.js?v=6fcde53c1a"></script>
-    <script src="js/app.js?v=0b824be366"></script>
+    <script src="js/app.js?v=e8543a17fb"></script>
     <script src="js/m3.js?v=2ddfd3e606"></script>
     <div id="maintenanceOverlay" class="hidden" role="alertdialog" aria-labelledby="mtTitle" aria-describedby="mtMsg">
         <canvas id="mtFx" aria-hidden="true"></canvas>
