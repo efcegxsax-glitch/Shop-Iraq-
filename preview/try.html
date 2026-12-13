@@ -1,0 +1,2121 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <base href="../">
+    <meta name="robots" content="noindex">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <!-- The saved theme is applied before the first paint, so a dark theme never flashes white while the app starts -->
+    <script>(function () { try { var m = localStorage.getItem('iraqiStudentTheme'), T = {"colored":[[],"#FFFFFF"],"blue":[["dark","theme-blue"],"#0B1322"],"black":[["dark"],"#000000"],"pink":[["theme-pink"],"#FFF4F8"],"dark":[["dark","theme-blue"],"#0B1322"],"desert":[["theme-desert"],"#F7EEDC"],"mint":[["theme-mint"],"#EEF8F2"],"sky":[["theme-sky"],"#EEF6FD"],"lavender":[["theme-lavender"],"#F5F1FD"],"dune":[["dark","theme-dune"],"#16100A"],"sunset":[["dark","theme-sunset"],"#1C0F1F"],"forest":[["dark","theme-forest"],"#0A1712"],"ocean":[["dark","theme-ocean"],"#061A22"],"coffee":[["dark","theme-coffee"],"#1A120E"],"royal":[["dark","theme-royal"],"#120E26"]}, t = T[m], c = document.documentElement.classList; if (t) t[0].forEach(function (x) { c.add(x); }); var bg = t ? t[1] : '#FFFFFF'; document.documentElement.style.backgroundColor = bg; if (window.IspNative && IspNative.bg) IspNative.bg(bg); document.addEventListener('touchstart', function () {}, { passive: true }); } catch (e) {} })();</script>
+    <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
+    <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <style id="antiFrame">html{display:none!important}</style>
+    <script>if (window.top === window.self) { var s = document.getElementById('antiFrame'); if (s) s.remove(); } else { try { window.top.location = window.self.location; } catch (e) {} }</script>
+    <title>أكـادمي السادس</title>
+    <script>
+        window.APP_VER = 'e8d9de8de2';
+        // Errors are caught from the very first moment and reported once the app runs (app._reportError).
+        window.__errq = [];
+        (function () {
+            function push(e) { if (window.__errReport) window.__errReport(e); else if (window.__errq.length < 20) window.__errq.push(e); }
+            window.addEventListener('error', function (ev) { if (ev.message) push({ msg: ev.message, src: ev.filename, line: ev.lineno, col: ev.colno, stack: ev.error && ev.error.stack }); });
+            // A tap on a button before app.js has loaded (slow net) would throw "app is not defined": swallow it quietly.
+            window.addEventListener('click', function (ev) { if (window.app) return; var t = ev.target && ev.target.closest && ev.target.closest('[onclick*="app."]'); if (t) { ev.stopPropagation(); ev.preventDefault(); } }, true);
+            window.addEventListener('unhandledrejection', function (ev) { var r = ev.reason; push({ msg: 'Promise: ' + ((r && r.message) || String(r)), stack: r && r.stack }); });
+        })();
+    </script>
+
+    <!-- App-shell meta: makes the page installable and feel native, not like a browser tab -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="أكـادمي السادس">
+    <meta name="theme-color" content="#F5F4F0" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0F172A" media="(prefers-color-scheme: dark)">
+    <meta name="format-detection" content="telephone=no">
+    <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+    <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+    <link rel="manifest" href="manifest.webmanifest">
+
+    <link rel="preconnect" href="https://iraqi-student-platform-9918d-default-rtdb.firebaseio.com" crossorigin>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
+    <noscript><link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet"></noscript>
+
+    <link rel="stylesheet" href="css/swiper-bundle.min.css?v=d3435371e4">
+    <script src="js/vendor/swiper-bundle.min.js?v=9fbbee8565" defer></script>
+    <script src="js/vendor/lucide.min.js?v=536d65a6e8"></script>
+    <script src="js/icons.js?v=5102e743a3"></script>
+    <!-- FIX: every screen calls lucide.createIcons(); if the icon CDN is blocked or slow,
+         `lucide` is undefined and app.init() threw on its first call — the whole app stayed
+         dead. A no-op fallback keeps the app working (just without icons). -->
+    <script>window.lucide = window.lucide || { createIcons: function () {} };</script>
+    <script type="module">
+        // Import the functions you need from the SDKs you need
+        import { initializeApp } from "./js/vendor/fb/firebase-app.js?v=12.18.0";
+        import { forceLongPolling, getDatabase, ref, set, get, remove, update, onChildAdded, onValue, serverTimestamp, runTransaction, onDisconnect, query, limitToLast, limitToFirst, orderByChild, orderByKey, startAt, endAt, endBefore } from "./js/vendor/fb/firebase-database.js?v=12.18.0";
+        import { getAuth, initializeAuth, indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, deleteUser, reauthenticateWithCredential, EmailAuthProvider, GoogleAuthProvider, signInWithPopup, signInWithCredential, reauthenticateWithPopup, browserPopupRedirectResolver, signInWithRedirect, getRedirectResult, sendEmailVerification } from "./js/vendor/fb/firebase-auth.js?v=12.18.0";
+        // TODO: Add SDKs for Firebase products that you want to use
+        // https://firebase.google.com/docs/web/setup#available-libraries
+
+        // Your web app's Firebase configuration
+        // For Firebase JS SDK v7.20.0 and later, measurementId is optional
+        const firebaseConfig = {
+            apiKey: "AIzaSyBTb8xXZka320h1vS9Przl4ygzHXwesUWI",
+            authDomain: "iraqi-student-platform-9918d.firebaseapp.com",
+            projectId: "iraqi-student-platform-9918d",
+            storageBucket: "iraqi-student-platform-9918d.firebasestorage.app",
+            messagingSenderId: "16734952715",
+            appId: "1:16734952715:web:6c11e771fb86f9d185960e",
+            measurementId: "G-69WSMG33Z6",
+            databaseURL: "https://iraqi-student-platform-9918d-default-rtdb.firebaseio.com/"
+        };
+
+        // مفتاح VAPID (لإشعارات الويب): Firebase Console → Project settings → Cloud Messaging → Web Push certificates
+        window.FIREBASE_VAPID_KEY = "ضع_VAPID_KEY_هنا";
+        // Web client ID for "Sign in with Google" inside the phone app (a public identifier, not a secret; the admin panel can override it)
+        window.GOOGLE_WEB_CLIENT_ID = "16734952715-2kq836nngnijovq262o4vd5414u07t13.apps.googleusercontent.com";
+        // ملاحظة أمان: مفتاح خادم FCM لا يوضع أبداً في الواجهة — إرسال الإشعارات الجماعية يتم عبر Cloud Functions فقط باستخدام Firebase Admin SDK (FCM HTTP v1).
+
+        try {
+            // Initialize Firebase
+            const app = initializeApp(firebaseConfig);
+            // some mobile networks block WebSockets: once the app has seen that, it talks over plain HTTPS from then on
+            try { if (localStorage.getItem('isp_lp') === '1') forceLongPolling(); } catch (e) {}
+            window.firebaseDb = getDatabase(app);
+            // FIX: getAuth() also wires in the popup/redirect resolver, which loads Google's
+            // apis.google.com iframe script at startup. The app only uses email/password, and
+            // that script is what failed with "t`content", "getContext" and the CORS error on
+            // apis.google.com/_/jserror. initializeAuth without a popupRedirectResolver
+            // keeps sign-in exactly the same but never loads that script.
+            try {
+                window.firebaseAuth = initializeAuth(app, { persistence: [indexedDBLocalPersistence, browserLocalPersistence, inMemoryPersistence] });
+            } catch (e) {
+                window.firebaseAuth = getAuth(app);
+            }
+            window.firebaseAuthHelpers = { signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, onAuthStateChanged, deleteUser, reauthenticateWithCredential, EmailAuthProvider, GoogleAuthProvider, signInWithPopup, signInWithCredential, reauthenticateWithPopup, browserPopupRedirectResolver, signInWithRedirect, getRedirectResult, sendEmailVerification };
+            window.firebaseDbHelpers = { ref, set, get, remove, update, onChildAdded, onValue, serverTimestamp, runTransaction, onDisconnect, query, limitToLast, limitToFirst, orderByChild, orderByKey, startAt, endAt, endBefore };
+            // Messaging and Storage aren't needed to show the first screen, so they are loaded after the
+            // app is up (app start used to wait for both downloads). Storage is also awaited on demand.
+            const FB = './js/vendor/fb/', FV = '?v=12.18.0';
+            let storageP = null, messagingP = null;
+            window.firebaseEnsureStorage = () => storageP || (storageP = import(FB + 'firebase-storage.js' + FV).then((m) => {
+                window.firebaseStorage = m.getStorage(app);
+                window.firebaseStorageHelpers = { storageRef: m.ref, uploadBytes: m.uploadBytes, getDownloadURL: m.getDownloadURL };
+                return window.firebaseStorage;
+            }).catch((e) => { storageP = null; console.warn('Firebase Storage init failed:', e); return null; }));
+            window.firebaseEnsureMessaging = () => messagingP || (messagingP = import(FB + 'firebase-messaging.js' + FV).then(async (m) => {
+                if (!(await m.isSupported())) { console.info('Firebase Messaging غير مدعوم في هذا المتصفح/السياق'); return null; }
+                window.firebaseMessaging = m.getMessaging(app);
+                window.firebaseMessagingHelpers = { getToken: m.getToken };
+                m.onMessage(window.firebaseMessaging, (payload) => {
+                    // Admin notifications also arrive through the database listener while the app
+                    // is open, which already plays the sound and shows them — don't show them twice.
+                    if (payload.data && payload.data.src === 'isp-admin') return;
+                    if (window.app && window.app.playNotifySound) window.app.playNotifySound();
+                    const title = (payload.notification && payload.notification.title) || 'أكـادمي السادس';
+                    const body = (payload.notification && payload.notification.body) || '';
+                    if ('Notification' in window && Notification.permission === 'granted') {
+                        try { new Notification(title, { body: body, icon: 'icons/icon-192.png' }); } catch (e) { console.warn('تعذر عرض الإشعار:', e); }
+                    }
+                    if (window.app && window.app.showToast) window.app.showToast('خبر جديد: ' + body);
+                });
+                return window.firebaseMessaging;
+            }).catch((e) => { messagingP = null; console.warn('تعذر التحقق من دعم Firebase Messaging:', e); return null; }));
+            const later = () => { window.firebaseEnsureMessaging(); setTimeout(() => window.firebaseEnsureStorage(), 4000); };
+            if (document.readyState === 'complete') setTimeout(later, 3000); else window.addEventListener('load', () => setTimeout(later, 3000));
+        } catch (e) {
+            console.warn('Firebase init failed:', e);
+        }
+    </script>
+
+    <link rel="stylesheet" href="css/app.css?v=1c5fb34ef3">
+    <link rel="stylesheet" href="css/tw.css?v=ca6eb7468f">
+    <link rel="stylesheet" href="preview/native.css?v=07cf1fabc2">
+</head>
+<body class="antialiased">
+    <div id="offlineBar" class="offline-bar" role="status">بدون نت: تشوف آخر نسخة محفوظة، وبعض الأشياء ترجع تشتغل لما يرجع النت</div>
+
+    <!-- Network Status Indicator -->
+    <div id="networkBar" class="network-bar hidden-bar fixed top-0 left-0 right-0 z-[60] bg-error text-white text-center py-1 text-sm font-medium">
+        <div class="flex items-center justify-center gap-2">
+            <i data-lucide="wifi-off" class="w-4 h-4"></i>
+            <span>لا يوجد اتصال بالإنترنت</span>
+        </div>
+    </div>
+
+    <!-- Pull to Refresh Indicator -->
+    <div id="ptrIndicator" class="ptr-spinner fixed top-16 left-0 right-0 z-40 flex justify-center items-center py-3 opacity-0 pointer-events-none">
+        <div class="bg-white dark:bg-slate-800 rounded-full p-2 shadow-card">
+            <i data-lucide="refresh-cw" class="w-5 h-5 text-primary animate-spin"></i>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-24 left-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ==================== APP HEADER ==================== -->
+    <header id="appHeaderBar" class="app-header fixed top-0 left-0 right-0 z-50 border-b h-16 flex items-center justify-between px-4 theme-transition" style="background-color: var(--surface); border-bottom: 1px solid var(--border);">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center overflow-hidden">
+                <img id="appLogoImg" src="icons/icon-192.png" alt="شعار أكـادمي السادس" class="w-full h-full object-cover">
+            </div>
+            <div class="flex flex-col">
+                <h1 id="appTitle" class="text-base font-bold leading-tight theme-transition" style="color: var(--text);">أكـادمي السادس</h1>
+                <p id="appTagline" class="text-xs theme-transition" style="color: var(--text2);">أخبار وزارة التربية أولاً بأول</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <button onclick="app.goToNotifications()" class="btn-press relative w-11 h-11 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="الإشعارات">
+                <i data-lucide="bell" class="w-6 h-6 theme-transition" style="color: var(--text);"></i>
+                <span id="notifBadge" class="absolute -top-1 -right-1 w-5 h-5 bg-error text-white text-xs font-bold rounded-full flex items-center justify-center">0</span>
+            </button>
+            <button onclick="app.goToMore()" id="hdrMoreBtn" class="btn-press relative w-11 h-11 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="المزيد">
+                <i data-lucide="menu" class="w-6 h-6 theme-transition" style="color: var(--text);"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ==================== MAIN CONTENT AREA ==================== -->
+    <main id="mainContent" class="pt-16 pb-28 min-h-screen">
+
+        <!-- ===== HOME VIEW ===== -->
+        <div id="homeView" class="page-enter">
+            <section class="px-4 pt-4 hidden" id="announceSection">
+                <div class="site-announce" id="siteAnnounce" data-tone="info" role="status">
+                    <span class="site-announce-ic" aria-hidden="true"></span>
+                    <div class="site-announce-text" id="siteAnnounceText"></div>
+                    <button type="button" class="site-announce-x" id="siteAnnounceClose" aria-label="إخفاء الإعلان"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                </div>
+            </section>
+
+            <section id="categoriesSection" class="px-4 py-3 sticky top-16 z-30 theme-transition" style="background-color: rgba(var(--bg-rgb), 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 scroll-fade-x" id="categoryTabs"></div>
+            </section>
+
+            <section class="px-4 py-2" id="carouselSection">
+                <div class="swiper mySwiper rounded-2xl overflow-hidden shadow-card" style="height: 200px;">
+                    <div class="swiper-wrapper" id="carouselWrapper"></div>
+                </div>
+            </section>
+
+            <section class="px-4 py-2" id="tickerSection">
+                <div id="tickerBar" class="tk theme-transition hidden" role="region" aria-label="شريط الأخبار العاجلة">
+                    <div class="tk-head">
+                        <span class="tk-live"><span class="tk-dot" aria-hidden="true"></span><span id="tkLabel">عاجل</span></span>
+                        <span class="tk-count" id="tkCount"></span>
+                        <button type="button" class="tk-btn" id="tkToggle" aria-label="إيقاف الشريط"></button>
+                        <button type="button" class="tk-btn" id="tkMore" aria-controls="tkList" aria-expanded="false" aria-label="كل الأخبار العاجلة"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg></button>
+                    </div>
+                    <div class="tk-viewport" id="tkViewport" tabindex="0" role="button" aria-controls="tkList" aria-expanded="false" aria-label="شريط الأخبار — اضغط لعرض كل الأخبار">
+                        <div class="tk-track" id="tkTrack" aria-hidden="true"></div>
+                    </div>
+                    <span class="tk-sr" id="tkSr" aria-live="polite"></span>
+                    <ul class="tk-list" id="tkList" hidden></ul>
+                </div>
+            </section>
+
+            <section class="px-4" id="dateStripSection">
+                <button type="button" id="dateStrip" class="ds off" aria-live="polite" aria-label="تاريخ اليوم، انقر ثلاث مرات لإظهاره" onclick="app.dateStripTap()">
+                    <span class="ds-chip"><i data-lucide="calendar-days"></i><b id="dateStripText"></b></span>
+                </button>
+            </section>
+
+            <section class="px-4 pt-1 pb-2 hidden" id="voiceSection" aria-label="بصمة صوتية من الإدارة">
+                <div class="vn" id="vnCard"></div>
+            </section>
+
+            <section class="px-4 py-2 hidden" id="examCountdownSection">
+                <div class="hl-head">
+                    <span class="hl-title"><span class="hl-live ex-live" aria-hidden="true"></span>عدّاد الامتحانات</span>
+                    <span class="tip-tools"><span class="hl-count" id="examCountdownCount"></span><button class="hl-all btn-press" onclick="app.goToCalm()">استعد ›</button></span>
+                </div>
+                <div class="hl-viewport" id="examCountdownViewport" role="region" aria-label="عدّاد الامتحانات">
+                    <div class="hl-track" id="examCountdownList"></div>
+                </div>
+            </section>
+
+            <section class="px-4 py-2" id="dailyTipSection">
+                <div class="hl-head">
+                    <span class="hl-title"><span class="hl-live tip-live" aria-hidden="true"></span>نصيحة اليوم</span>
+                    <span class="tip-tools">
+                        <span class="hl-count" id="dailyTipCount" dir="ltr"></span>
+                        <button onclick="app.dismissDailyTip()" class="tip-x btn-press" aria-label="إخفاء النصيحة لليوم"><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+                    </span>
+                </div>
+                <div class="hl-viewport tip-card" id="dailyTipViewport" role="region" aria-label="نصيحة اليوم">
+                    <div class="hl-track tip-track" id="dailyTipList"></div>
+                </div>
+            </section>
+
+            <section class="px-4 pt-2 hidden" id="goldenSection">
+                <div id="goldenBar" class="gold-bar"></div>
+            </section>
+
+            <section class="px-4 py-2 hidden" id="pollSection">
+                <div id="pollCard"></div>
+            </section>
+
+            <section class="px-4 py-1 hidden" id="inviteSection">
+                <div class="iv-ban" id="inviteBanner"></div>
+            </section>
+
+            <div id="contentArea" class="px-4 py-2">
+                <div id="newsListState">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-lg font-bold theme-transition" style="color: var(--text);">أحدث الأخبار</h2>
+                        <button type="button" id="modPubBtn" class="hidden btn-press text-xs font-bold px-3 py-1.5 rounded-lg" style="background:#16a34a;color:#fff" onclick="app.modPubOpen()">+ نشر خبر</button>
+                        <span id="newsCount" class="text-xs px-2 py-1 rounded-lg border theme-transition" style="background-color: var(--surface); color: var(--text2); border-color: var(--border);">12 خبر</span>
+                    </div>
+                    <div id="newsList" class="flex flex-col gap-3"></div>
+                    <div id="newsMore" class="hidden flex justify-center pt-4 pb-2">
+                        <button type="button" id="newsMoreBtn" onclick="app.loadOlderNews()" class="btn-press px-6 py-2.5 rounded-xl text-sm font-bold theme-transition" style="background-color: var(--surface); color: var(--text); border: 1px solid var(--border);">عرض أخبار أقدم</button>
+                    </div>
+                </div>
+                <div id="loadingState" class="hidden">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="skeleton h-6 w-32 rounded-lg"></div>
+                        <div class="skeleton h-5 w-16 rounded-lg"></div>
+                    </div>
+                    <div class="flex flex-col gap-3">
+                        <div class="rounded-2xl p-3 border theme-transition" style="background-color: var(--surface); border-color: var(--border);"><div class="flex gap-3"><div class="skeleton w-24 h-[72px] rounded-xl flex-shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-4 w-full rounded"></div><div class="skeleton h-4 w-3/4 rounded"></div><div class="skeleton h-3 w-20 rounded mt-2"></div></div></div></div>
+                        <div class="rounded-2xl p-3 border theme-transition" style="background-color: var(--surface); border-color: var(--border);"><div class="flex gap-3"><div class="skeleton w-24 h-[72px] rounded-xl flex-shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-4 w-full rounded"></div><div class="skeleton h-4 w-2/3 rounded"></div><div class="skeleton h-3 w-24 rounded mt-2"></div></div></div></div>
+                        <div class="rounded-2xl p-3 border theme-transition" style="background-color: var(--surface); border-color: var(--border);"><div class="flex gap-3"><div class="skeleton w-24 h-[72px] rounded-xl flex-shrink-0"></div><div class="flex-1 space-y-2"><div class="skeleton h-4 w-full rounded"></div><div class="skeleton h-4 w-3/4 rounded"></div><div class="skeleton h-3 w-16 rounded mt-2"></div></div></div></div>
+                    </div>
+                </div>
+                <div id="emptyState" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <div class="w-20 h-20 rounded-full flex items-center justify-center mb-4 theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="inbox" class="w-10 h-10 theme-transition" style="color: var(--text2);"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 theme-transition" style="color: var(--text);">لا توجد أخبار حالياً</h3>
+                    <p class="text-sm mb-6 max-w-[250px] theme-transition" style="color: var(--text2);">لم يتم نشر أي أخبار في هذا القسم بعد، تفقد لاحقاً</p>
+                    <button onclick="app.loadData()" class="px-6 py-2.5 bg-primary text-white rounded-xl font-medium btn-press">إعادة المحاولة</button>
+                </div>
+                <div id="errorState" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <div class="w-20 h-20 bg-error/10 rounded-full flex items-center justify-center mb-4">
+                        <i data-lucide="alert-triangle" class="w-10 h-10 text-error"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 theme-transition" style="color: var(--text);">تعذر تحميل الأخبار</h3>
+                    <p class="text-sm mb-6 max-w-[250px] theme-transition" style="color: var(--text2);">حدث خطأ أثناء الاتصال بالخادم، يرجى التحقق من اتصالك والمحاولة مرة أخرى</p>
+                    <button onclick="app.loadData()" class="px-6 py-2.5 bg-primary text-white rounded-xl font-medium btn-press">إعادة المحاولة</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== NEWS DETAILS VIEW ===== -->
+        <div id="detailsView" class="hidden">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">تفاصيل الخبر</span>
+                <div class="flex gap-2">
+                    <button onclick="app.shareCurrentNews()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="share-2" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                    </button>
+                    <button onclick="app.toggleBookmarkDetail()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="bookmark" id="detailBookmarkIcon" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                    </button>
+                    <button onclick="app.showMoreOptions()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="more-vertical" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="detailsContent" style="background-color: var(--surface);"></div>
+        </div>
+
+        <!-- ===== NOTIFICATIONS VIEW ===== -->
+        <div id="notificationsView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">الإشعارات</span>
+                <button onclick="app.openNotifPreferences()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="settings" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+            </div>
+            <div class="px-4 pt-3 pb-1">
+                <div class="flex gap-2 overflow-x-auto no-scrollbar rounded-2xl p-1.5 theme-transition" id="notifFilterTabs" style="background-color: var(--surface); backdrop-filter: blur(16px) saturate(160%); -webkit-backdrop-filter: blur(16px) saturate(160%); border: 1px solid var(--border); box-shadow: inset 0 1px 0 var(--glass-highlight);">
+                    <button onclick="app.filterNotifs('all')" class="notif-tab active flex-shrink-0 px-4 py-2 rounded-pill text-sm font-medium transition-all" data-filter="all">
+                        الكل <span class="notif-count inline-flex items-center justify-center w-5 h-5 text-xs rounded-full bg-primary text-white mr-1">12</span>
+                    </button>
+                    <button onclick="app.filterNotifs('urgent')" class="notif-tab flex-shrink-0 px-4 py-2 rounded-pill text-sm font-medium transition-all theme-transition" style="background-color: var(--input-bg); color: var(--text2);" data-filter="urgent">
+                        عاجل <span class="notif-count inline-flex items-center justify-center w-5 h-5 text-xs rounded-full bg-error text-white mr-1">3</span>
+                    </button>
+                    <button onclick="app.filterNotifs('unread')" class="notif-tab flex-shrink-0 px-4 py-2 rounded-pill text-sm font-medium transition-all theme-transition" style="background-color: var(--input-bg); color: var(--text2);" data-filter="unread">
+                        غير مقروء <span class="notif-count inline-flex items-center justify-center w-5 h-5 text-xs rounded-full bg-primary text-white mr-1">5</span>
+                    </button>
+                </div>
+            </div>
+            <div class="px-4 pt-4 pb-2 flex items-center justify-between">
+                <h3 class="text-sm font-bold theme-transition" style="color: var(--text);">اليوم</h3>
+                <button onclick="app.clearAllNotifications()" class="btn-press w-9 h-9 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg); color: var(--text2);" aria-label="حذف كل الإشعارات"><i data-lucide="trash-2" class="w-4 h-4"></i></button>
+            </div>
+            <div id="notifContentArea" class="px-4 pb-4">
+                <div id="notifListState" class="flex flex-col gap-3"></div>
+                <div id="notifLoadingState" class="hidden flex flex-col gap-3">
+                    <div class="skeleton h-20 w-full rounded-xl"></div>
+                    <div class="skeleton h-20 w-full rounded-xl"></div>
+                    <div class="skeleton h-20 w-full rounded-xl"></div>
+                </div>
+                <div id="notifEmptyState" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <div class="w-20 h-20 rounded-full flex items-center justify-center mb-4 theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="bell-off" class="w-10 h-10 theme-transition" style="color: var(--text2);"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 theme-transition" style="color: var(--text);">لا توجد إشعارات</h3>
+                    <button onclick="app.loadNotifications()" class="px-6 py-2.5 bg-primary text-white rounded-xl font-medium btn-press">إعادة المحاولة</button>
+                </div>
+                <div id="notifErrorState" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <div class="w-20 h-20 bg-error/10 rounded-full flex items-center justify-center mb-4">
+                        <i data-lucide="alert-triangle" class="w-10 h-10 text-error"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 theme-transition" style="color: var(--text);">تعذر تحميل الإشعارات</h3>
+                    <button onclick="app.loadNotifications()" class="px-6 py-2.5 bg-primary text-white rounded-xl font-medium btn-press">إعادة المحاولة</button>
+                </div>
+                <div id="notifOfflineState" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <div class="w-20 h-20 rounded-full flex items-center justify-center mb-4 theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="wifi-off" class="w-10 h-10 theme-transition" style="color: var(--text2);"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 theme-transition" style="color: var(--text);">لا يوجد اتصال بالإنترنت</h3>
+                    <button onclick="app.loadNotifications()" class="px-6 py-2.5 bg-primary text-white rounded-xl font-medium btn-press">إعادة المحاولة</button>
+                </div>
+                <div id="notifNewState" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <div class="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center mb-4 relative">
+                        <i data-lucide="bell" class="w-10 h-10 text-primary"></i>
+                        <span class="absolute -top-1 -right-1 w-6 h-6 bg-error text-white text-xs font-bold rounded-full flex items-center justify-center">3</span>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 theme-transition" style="color: var(--text);">لديك 3 إشعارات جديدة</h3>
+                    <button onclick="app.showNewNotifications()" class="px-6 py-2.5 bg-primary text-white rounded-xl font-medium btn-press">عرض الآن</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== AUTH / LOGIN & REGISTER VIEW ===== -->
+        <div id="authView" class="hidden page-enter">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">تسجيل الدخول</span>
+            </div>
+
+            <div class="px-4 py-6 max-w-md mx-auto">
+                <!-- Auth Toggle -->
+                <div class="flex rounded-xl p-1 mb-6 theme-transition" style="background-color: var(--input-bg);">
+                    <button onclick="app.setAuthMode('login')" id="authTabLogin" class="flex-1 py-2.5 text-sm font-bold rounded-lg transition-all bg-primary text-white">تسجيل الدخول</button>
+                    <button onclick="app.setAuthMode('register')" id="authTabRegister" class="flex-1 py-2.5 text-sm font-bold rounded-lg transition-all theme-transition" style="color: var(--text2);">إنشاء حساب</button>
+                </div>
+
+                <!-- Avatar Upload — registration only; see setAuthMode() -->
+                <div id="authAvatarSection" class="hidden flex flex-col items-center mb-6">
+                    <div class="relative w-24 h-24 mb-3">
+                        <img id="authAvatarPreview" src="https://ui-avatars.com/api/?name=User&background=2563EB&color=fff&size=200"
+                            class="w-full h-full rounded-full object-cover border-4 theme-transition" style="border-color: var(--border);">
+                        <button onclick="document.getElementById('authAvatarInput').click()"
+                            class="absolute bottom-0 left-0 w-8 h-8 bg-primary rounded-full flex items-center justify-center border-2 border-white dark:border-slate-800 shadow-lg btn-press">
+                            <i data-lucide="camera" class="w-4 h-4 text-white"></i>
+                        </button>
+                        <input type="file" id="authAvatarInput" accept="image/*" class="hidden" onchange="app.handleAvatarUpload(event)">
+                    </div>
+                    <p class="text-xs theme-transition" style="color: var(--text2);">اضغط لإضافة صورة (اختياري)</p>
+                </div>
+
+                <!-- Login Form -->
+                <form id="loginForm" onsubmit="app.handleLogin(event)">
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">رقم الهاتف أو البريد الإلكتروني</label>
+                            <input type="text" name="loginIdentifier" required placeholder="أدخل رقم الهاتف أو الإيميل"
+                                class="w-full h-12 px-4 rounded-xl auth-input text-sm">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">كلمة المرور</label>
+                            <div class="relative">
+                                <input type="password" name="loginPassword" required placeholder="أدخل كلمة المرور"
+                                    class="w-full h-12 px-4 pl-12 rounded-xl auth-input text-sm">
+                                <button type="button" onclick="app.togglePasswordVisibility(this)" class="absolute left-3 top-1/2 -translate-y-1/2 theme-transition" style="color: var(--text2);">
+                                    <i data-lucide="eye" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full h-12 bg-primary text-white rounded-xl font-bold text-sm btn-press mt-2">
+                            تسجيل الدخول
+                        </button>
+                    </div>
+                </form>
+
+                <!-- Register Form -->
+                <form id="registerForm" class="hidden" onsubmit="app.handleRegister(event)">
+                    <div class="space-y-4">
+                        <!-- Full Name -->
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">الاسم الثلاثي <span class="text-error">*</span></label>
+                            <input type="text" name="fullName" required placeholder="مثال: أحمد محمد علي"
+                                class="w-full h-12 px-4 rounded-xl auth-input text-sm">
+                        </div>
+
+                        <!-- Governorate -->
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">المحافظة <span class="text-error">*</span></label>
+                            <select name="governorate" required
+                                class="w-full h-12 px-4 rounded-xl auth-input text-sm appearance-none cursor-pointer">
+                                <option value="" disabled selected>اختر المحافظة</option>
+                                <option value="بغداد">بغداد</option>
+                                <option value="البصرة">البصرة</option>
+                                <option value="نينوى">نينوى</option>
+                                <option value="أربيل">أربيل</option>
+                                <option value="السليمانية">السليمانية</option>
+                                <option value="الأنبار">الأنبار</option>
+                                <option value="بابل">بابل</option>
+                                <option value="كربلاء">كربلاء</option>
+                                <option value="النجف">النجف</option>
+                                <option value="واسط">واسط</option>
+                                <option value="صلاح الدين">صلاح الدين</option>
+                                <option value="كركوك">كركوك</option>
+                                <option value="ديالى">ديالى</option>
+                                <option value="دهوك">دهوك</option>
+                                <option value="حلبجة">حلبجة</option>
+                                <option value="ذي قار">ذي قار</option>
+                                <option value="ميسان">ميسان</option>
+                                <option value="المثنى">المثنى</option>
+                                <option value="القادسية">القادسية</option>
+                            </select>
+                        </div>
+
+                        <!-- Phone (Optional) -->
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">رقم الهاتف <span class="text-error">*</span></label>
+                            <input type="tel" name="phone" required inputmode="tel" autocomplete="tel" maxlength="20" placeholder="مثال: 0770 123 4567"
+                                class="w-full h-12 px-4 rounded-xl auth-input text-sm" dir="ltr">
+                        </div>
+
+                        <!-- Email (Optional) -->
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">البريد الإلكتروني <span class="text-error">*</span></label>
+                            <input type="email" name="email" required placeholder="example@email.com"
+                                class="w-full h-12 px-4 rounded-xl auth-input text-sm" dir="ltr">
+                            <p class="text-xs mt-1.5 theme-transition" style="color: var(--text2);">لازم يكون بريدك الحقيقي: راح يوصلك رابط تأكيد، وبدونه الحساب ما يشتغل.</p>
+                        </div>
+
+                        <!-- Password -->
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">كلمة المرور <span class="text-error">*</span></label>
+                            <div class="relative">
+                                <input type="password" name="password" required placeholder="أدخل كلمة المرور"
+                                    class="w-full h-12 px-4 pl-12 rounded-xl auth-input text-sm">
+                                <button type="button" onclick="app.togglePasswordVisibility(this)" class="absolute left-3 top-1/2 -translate-y-1/2 theme-transition" style="color: var(--text2);">
+                                    <i data-lucide="eye" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Confirm Password -->
+                        <div>
+                            <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">تأكيد كلمة المرور <span class="text-error">*</span></label>
+                            <div class="relative">
+                                <input type="password" name="confirmPassword" required placeholder="أعد إدخال كلمة المرور"
+                                    class="w-full h-12 px-4 pl-12 rounded-xl auth-input text-sm">
+                                <button type="button" onclick="app.togglePasswordVisibility(this)" class="absolute left-3 top-1/2 -translate-y-1/2 theme-transition" style="color: var(--text2);">
+                                    <i data-lucide="eye" class="w-5 h-5"></i>
+                                </button>
+                            </div>
+                        </div>
+
+                        <button type="submit" class="w-full h-12 bg-primary text-white rounded-xl font-bold text-sm btn-press mt-2">
+                            إنشاء الحساب
+                        </button>
+                        <p class="text-xs text-center mt-3 theme-transition" style="color: var(--text2);">بإنشاء الحساب توافق على <a href="terms.html" style="color: rgb(var(--p)); font-weight: 700;">الشروط وقواعد المجتمع</a> و<a href="privacy.html" style="color: rgb(var(--p)); font-weight: 700;">سياسة الخصوصية</a></p>
+                    </div>
+                </form>
+
+                <!-- Sign in with Google: a real Gmail address, so nobody can open accounts with made-up emails -->
+                <div id="googleAuth" class="g-wrap">
+                    <div id="regGoogleOnly" class="g-note hidden">التسجيل بالبريد العادي متوقف. سجّل بحساب Google الخاص بك، وهو نفسه تستخدمه لتسجيل الدخول كل مرة.</div>
+                    <div class="g-or"><span>أو</span></div>
+                    <button type="button" class="g-btn btn-press" onclick="app.googleSignIn()">
+                        <svg viewBox="0 0 48 48" width="22" height="22" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v8.5h12.7c-.6 3-2.3 5.5-4.8 7.2l7.6 5.9c4.4-4.1 7-10.1 7-17.1z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.5-.8-3-.8-4.6s.3-3.1.8-4.6l-7.9-6.1C.9 16.5 0 20.1 0 24s.9 7.5 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.6-5.9c-2.1 1.4-4.9 2.3-8.3 2.3-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.5 42.6 14.6 48 24 48z"/></svg>
+                        <span>المتابعة بحساب Google</span>
+                    </button>
+                </div>
+
+                <div class="mt-6 text-center">
+                    <p class="text-xs theme-transition" style="color: var(--text2);">بالتسجيل فإنك توافق على <a href="#" class="text-primary font-bold">شروط الاستخدام</a> و <a href="#" class="text-primary font-bold">سياسة الخصوصية</a></p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PROFILE VIEW ===== -->
+        <div id="profileView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">الملف الشخصي</span>
+                <button onclick="app.goToNotifications()" class="btn-press relative w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="bell" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                    <span id="profileHeaderNotifBadge" class="hidden absolute -top-1 -right-1 w-4 h-4 bg-error text-white text-[10px] font-bold rounded-full flex items-center justify-center">0</span>
+                </button>
+            </div>
+            <div id="profileContent" class="pb-4">
+                <!-- Hidden file input for profile avatar -->
+                <input type="file" id="profileAvatarInput" accept="image/*" class="hidden" onchange="app.handleProfileAvatarUpload(event)">
+
+                <!-- Not Logged In State -->
+                <div id="profileNotLogged" class="flex flex-col items-center justify-center py-16 px-4 text-center">
+                    <div class="w-20 h-20 rounded-full flex items-center justify-center mb-4 theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="user-x" class="w-10 h-10 theme-transition" style="color: var(--text2);"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 theme-transition" style="color: var(--text);">لم يتم تسجيل الدخول</h3>
+                    <p class="text-sm mb-6 max-w-[250px] theme-transition" style="color: var(--text2);">قم بتسجيل الدخول أو إنشاء حساب جديد للوصول إلى ملفك الشخصي</p>
+                    <div class="flex flex-col gap-3 w-full max-w-xs">
+                        <button onclick="app.goToAuth('login')" class="w-full h-12 bg-primary text-white rounded-xl font-bold text-sm btn-press">
+                            تسجيل الدخول
+                        </button>
+                        <button onclick="app.goToAuth('register')" class="w-full h-12 border-2 border-primary text-primary rounded-xl font-bold text-sm btn-press theme-transition" style="background-color: var(--surface);">
+                            إنشاء حساب جديد
+                        </button>
+                    </div>
+                    <div class="mt-6 w-full max-w-xs border-t pt-4 theme-transition" style="border-color: var(--border);">
+                        <div class="menu-item w-full flex items-center gap-3 p-3 rounded-xl text-right">
+                            <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0 theme-transition" style="background-color: var(--input-bg);">
+                                <i data-lucide="palette" class="w-5 h-5 theme-transition" style="color: var(--text2);"></i>
+                            </div>
+                            <div class="flex-1 min-w-0"><div class="text-sm font-bold theme-transition" style="color: var(--text);">مظهر التطبيق</div></div>
+                            <div class="flex items-center gap-2 flex-shrink-0">
+                                <button onclick="app.setThemeMode('colored')" data-theme-swatch="colored" class="theme-swatch-btn w-7 h-7 rounded-full" style="background: linear-gradient(135deg, #F1F5F3 50%, #0D7C6E 50%);" aria-label="المظهر الملوّن"></button>
+                                <button onclick="app.setThemeMode('blue')" data-theme-swatch="blue" class="theme-swatch-btn w-7 h-7 rounded-full" style="background: #0F172A;" aria-label="المظهر الأزرق"></button>
+                                <button onclick="app.setThemeMode('black')" data-theme-swatch="black" class="theme-swatch-btn w-7 h-7 rounded-full" style="background: #000000;" aria-label="المظهر الأسود"></button>
+                                <button onclick="app.setThemeMode('pink')" data-theme-swatch="pink" class="theme-swatch-btn w-7 h-7 rounded-full" style="background: #F9A8D4;" aria-label="المظهر الوردي"></button>
+                                <button onclick="app.openAppearanceSettings()" class="theme-swatch-btn w-7 h-7 rounded-full" style="background: conic-gradient(#B4541A, #E2A33B, #17784F, #1D6FC4, #6D3FC8, #D2436E, #B4541A);" aria-label="كل المظاهر"></button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Logged In State (profile v2: cover + floating avatar, stats, quick actions, grouped settings) -->
+                <div id="profileLoggedIn" class="hidden pf">
+                    <section class="pf-hero">
+                        <div class="pf-cover" aria-hidden="true"><span></span><span></span></div>
+                        <div class="pf-card">
+                            <div class="pf-avatar avatar-container" onclick="app.triggerAvatarUpload()" role="button" aria-label="تغيير الصورة الشخصية">
+                                <img id="profileAvatar" src="https://ui-avatars.com/api/?name=Student&background=0D7C6E&color=fff&size=200" alt="الصورة الشخصية">
+                                <span class="pf-cam"><i data-lucide="camera"></i></span>
+                            </div>
+                            <h2 id="profileName" class="pf-name">الطالب</h2>
+                            <p id="profileSchool" class="pf-school">طالب في المرحلة الإعدادية</p>
+                            <div class="pf-chips">
+                                <span class="pf-chip"><i data-lucide="map-pin"></i><span id="profileLocation">—</span></span>
+                                <span class="pf-chip"><i data-lucide="graduation-cap"></i><span id="profileGradeValue">سادس علمي</span></span>
+                                <button class="pf-chip pf-chip-id" onclick="app.copyStudentNumber()" aria-label="نسخ رقم الطالب"><i data-lucide="hash"></i><span id="profileStudentNumberValue">—</span><i data-lucide="copy" class="pf-copy"></i></button>
+                            </div>
+                            <div id="profileContact" class="pf-contact">
+                                <span id="profilePhoneDisplay" class="hidden"><i data-lucide="phone"></i><span dir="ltr"></span></span>
+                                <span id="profileEmailDisplay" class="hidden"><i data-lucide="mail"></i><span dir="ltr"></span></span>
+                            </div>
+                        </div>
+                    </section>
+
+                    <section class="pf-stats">
+                        <div class="pf-stat" style="--c:#F59E0B"><i data-lucide="star"></i><b id="profilePointsValue">0</b><span>نقطة</span></div>
+                        <div class="pf-stat" style="--c:#EF4444"><span class="flame" aria-hidden="true"></span><b id="profileStreakValue">0</b><span>يوم متتالي</span></div>
+                        <div class="pf-stat" style="--c:#8B5CF6"><i data-lucide="timer"></i><b id="profileSessionsValue">0</b><span>جلسة مذاكرة</span></div>
+                        <button class="pf-stat" style="--c:#EC4899" onclick="app.goToFriends()"><i data-lucide="users"></i><b id="profileFriendsCount">0</b><span>صديق</span><em id="friendRequestsBadge" class="hidden">0</em></button>
+                    </section>
+
+                    <section class="pf-quick">
+                        <button onclick="app.openEditProfileModal()"><span style="--c:rgb(var(--p))"><i data-lucide="pencil"></i></span>تعديل</button>
+                        <button onclick="app.setTab('wallet')"><span style="--c:#10B981"><i data-lucide="wallet"></i></span>رصيدي</button>
+                        <button onclick="app.goToTasks()"><span style="--c:#0EA5E9"><i data-lucide="list-checks"></i></span>مهامي</button>
+                        <button onclick="app.goToCalendar()"><span style="--c:#F59E0B"><i data-lucide="calendar-days"></i></span>تقدّمي</button>
+                    </section>
+
+                    <section class="pf-group">
+                        <h3>حسابي</h3>
+                        <div class="pf-list">
+                            <button onclick="app.openEditProfileModal()" class="pf-row">
+                                <span class="pf-row-ic" style="--c:rgb(var(--p))"><i data-lucide="user-cog"></i></span>
+                                <span class="pf-row-text"><b>تعديل الملف الشخصي</b><small>الاسم، المحافظة، المرحلة والصورة</small></span>
+                                <i data-lucide="chevron-left" class="pf-chev"></i>
+                            </button>
+                            <button onclick="app.goToSaved()" class="pf-row">
+                                <span class="pf-row-ic" style="--c:#0EA5E9"><i data-lucide="bookmark"></i></span>
+                                <span class="pf-row-text"><b>الأخبار المحفوظة</b></span>
+                                <span id="profileSavedCount" class="hidden pf-badge">0</span><i data-lucide="chevron-left" class="pf-chev"></i>
+                            </button>
+                            <button onclick="app.goToGrades()" class="pf-row">
+                                <span class="pf-row-ic" style="--c:#16A34A"><i data-lucide="chart-line"></i></span>
+                                <span class="pf-row-text"><b>تطور درجاتي</b><small>درجاتك الشهرية برسم بياني</small></span>
+                                <i data-lucide="chevron-left" class="pf-chev"></i>
+                            </button>
+                            <button onclick="app.shareProfileStory()" class="pf-row">
+                                <span class="pf-row-ic" style="--c:#8B5CF6"><i data-lucide="image"></i></span>
+                                <span class="pf-row-text"><b>شارك إنجازاتي كصورة</b><small>بطاقة جاهزة للستوري</small></span>
+                                <i data-lucide="chevron-left" class="pf-chev"></i>
+                            </button>
+                            <button onclick="app.goToFriends()" class="pf-row">
+                                <span class="pf-row-ic" style="--c:#EC4899"><i data-lucide="users"></i></span>
+                                <span class="pf-row-text"><b>الأصدقاء</b><small>طلبات الصداقة والمحظورون</small></span>
+                                <i data-lucide="chevron-left" class="pf-chev"></i>
+                            </button>
+                            <button onclick="app.goToNotifications()" class="pf-row">
+                                <span class="pf-row-ic" style="--c:#EF4444"><i data-lucide="bell"></i></span>
+                                <span class="pf-row-text"><b>الإشعارات</b></span>
+                                <span id="profileNotifCount" class="hidden pf-badge pf-badge-red">0</span><i data-lucide="chevron-left" class="pf-chev"></i>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="pf-group">
+                        <h3>الإعدادات</h3>
+                        <div class="pf-list">
+                            <button onclick="app.openNotifPreferences()" class="pf-row">
+                                <span class="pf-row-ic" style="--c:#8B5CF6"><i data-lucide="sliders-horizontal"></i></span>
+                                <span class="pf-row-text"><b>تفضيلات الإشعارات</b></span>
+                                <i data-lucide="chevron-left" class="pf-chev"></i>
+                            </button>
+                            <div class="pf-row">
+                                <span class="pf-row-ic" style="--c:#F59E0B"><i data-lucide="palette"></i></span>
+                                <span class="pf-row-text"><b>مظهر التطبيق</b></span>
+                                <span class="pf-swatches">
+                                    <button onclick="event.stopPropagation(); app.setThemeMode('colored')" data-theme-swatch="colored" class="theme-swatch-btn w-7 h-7 rounded-full" style="background: linear-gradient(135deg, #F1F5F3 50%, #0D7C6E 50%);" aria-label="المظهر الملوّن"></button>
+                                    <button onclick="event.stopPropagation(); app.setThemeMode('blue')" data-theme-swatch="blue" class="theme-swatch-btn w-7 h-7 rounded-full" style="background: #0F172A;" aria-label="المظهر الأزرق"></button>
+                                    <button onclick="event.stopPropagation(); app.setThemeMode('black')" data-theme-swatch="black" class="theme-swatch-btn w-7 h-7 rounded-full" style="background: #000000;" aria-label="المظهر الأسود"></button>
+                                    <button onclick="event.stopPropagation(); app.setThemeMode('pink')" data-theme-swatch="pink" class="theme-swatch-btn w-7 h-7 rounded-full" style="background: #F9A8D4;" aria-label="المظهر الوردي"></button>
+                                    <button onclick="event.stopPropagation(); app.openAppearanceSettings()" class="theme-swatch-btn w-7 h-7 rounded-full" style="background: conic-gradient(#B4541A, #E2A33B, #17784F, #1D6FC4, #6D3FC8, #D2436E, #B4541A);" aria-label="كل المظاهر"></button>
+                                </span>
+                            </div>
+                            <button onclick="app.openAppearanceSettings()" class="pf-row">
+                                <span class="pf-row-ic" style="--c:#10B981"><i data-lucide="globe"></i></span>
+                                <span class="pf-row-text"><b>اللغة والألوان</b><small>لون التطبيق الخاص فيك</small></span>
+                                <i data-lucide="chevron-left" class="pf-chev"></i>
+                            </button>
+                        </div>
+                    </section>
+
+                    <section class="pf-group">
+                        <h3>الدعم</h3>
+                        <div class="pf-list">
+                            <button onclick="app.openMascot()" class="pf-row">
+                                <span class="pf-row-ic" style="--c:#B45309"><i data-lucide="bird"></i></span>
+                                <span class="pf-row-text"><b>أبو الهمّة</b><small>مرشد الدراسة: شغّله أو أطفيه</small></span>
+                                <i data-lucide="chevron-left" class="pf-chev"></i>
+                            </button>
+                            <button onclick="app.openSupportChannel()" class="pf-row">
+                                <span class="pf-row-ic" style="--c:#0EA5E9"><i data-lucide="help-circle"></i></span>
+                                <span class="pf-row-text"><b>المساعدة والدعم</b><small>قناة الدعم على تلغرام</small></span>
+                                <i data-lucide="chevron-left" class="pf-chev"></i>
+                            </button>
+                            <button onclick="app.openAboutApp()" class="pf-row">
+                                <span class="pf-row-ic" style="--c:#64748B"><i data-lucide="info"></i></span>
+                                <span class="pf-row-text"><b>حول التطبيق</b></span>
+                                <i data-lucide="chevron-left" class="pf-chev"></i>
+                            </button>
+                            <a href="privacy.html" class="pf-row" style="text-decoration:none">
+                                <span class="pf-row-ic" style="--c:#0F766E"><i data-lucide="shield-check"></i></span>
+                                <span class="pf-row-text"><b>سياسة الخصوصية</b></span>
+                                <i data-lucide="chevron-left" class="pf-chev"></i>
+                            </a>
+                            <a href="terms.html" class="pf-row" style="text-decoration:none">
+                                <span class="pf-row-ic" style="--c:#7C3AED"><i data-lucide="scroll-text"></i></span>
+                                <span class="pf-row-text"><b>الشروط وقواعد المجتمع</b></span>
+                                <i data-lucide="chevron-left" class="pf-chev"></i>
+                            </a>
+                        </div>
+                    </section>
+
+                    <section class="pf-group" style="padding-bottom: 24px;">
+                        <button onclick="app.logout()" class="pf-logout btn-press"><i data-lucide="log-out"></i>تسجيل الخروج</button>
+                        <button onclick="app.openDeleteAccount()" class="pf-delete btn-press"><i data-lucide="user-x"></i>حذف حسابي</button>
+                    </section>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== RESOURCES VIEW ===== -->
+        <div id="resourcesView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">الملازم المجانية</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">ملازم رسمية ومعتمدة لكل المراحل</div>
+                </div>
+                <button onclick="app.toggleResourceFilter()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="ترتيب وفلترة">
+                    <i data-lucide="sliders-horizontal" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+            </div>
+            <div class="rs">
+                <section class="rs-hero">
+                    <div class="rs-hero-top">
+                        <div><b>مكتبة الملازم</b><small>اختر مرحلتك ومادتك وحمّل ملزمتك مجاناً</small></div>
+                        <span class="rs-hero-ic" aria-hidden="true"><i data-lucide="library"></i></span>
+                    </div>
+                    <div class="rs-hero-stats">
+                        <div><b id="rsStatTotal">0</b><span>ملزمة</span></div>
+                        <div><b id="rsStatSubjects">0</b><span>مادة</span></div>
+                        <div><b id="rsStatOffline">0</b><span>محفوظة عندك</span></div>
+                    </div>
+                </section>
+
+                <label class="lb-search rs-search">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="resourceSearchInput" placeholder="ابحث عن مادة أو عنوان ملزمة..." oninput="app.handleResourceSearch(this.value)">
+                </label>
+
+                <div id="resourcesContent">
+                    <div class="rs-stages no-scrollbar" id="stageTabs">
+                        <button onclick="app.setStage('sixth-science')" class="stage-tab" data-stage="sixth-science"><span class="rs-st-ic"><i data-lucide="flask-conical"></i></span>سادس علمي</button>
+                        <button onclick="app.setStage('sixth-literary')" class="stage-tab" data-stage="sixth-literary"><span class="rs-st-ic"><i data-lucide="scroll-text"></i></span>سادس أدبي</button>
+                        <button onclick="app.setStage('fifth-science')" class="stage-tab" data-stage="fifth-science"><span class="rs-st-ic"><i data-lucide="microscope"></i></span>خامس علمي</button>
+                        <button onclick="app.setStage('fifth-literary')" class="stage-tab" data-stage="fifth-literary"><span class="rs-st-ic"><i data-lucide="book-open"></i></span>خامس أدبي</button>
+                    </div>
+
+                    <div class="rs-sec"><b>المواد</b><small id="rsSubjectHint">اضغط على مادة لعرض ملازمها</small></div>
+                    <div class="rs-subjects" id="subjectsGrid"></div>
+
+                    <div class="rs-sec"><b id="rsListTitle">كل الملازم</b><span class="rs-sec-tools"><small id="rsListMeta"></small><button onclick="app.showAllResources()" id="rsShowAll" class="hl-all hidden">عرض الكل</button></span></div>
+                    <div id="resourcesList" class="rs-list"></div>
+                </div>
+
+                <div id="resourcesStates" class="hidden">
+                    <div id="resourcesLoadingState" class="hidden rs-list">
+                        <div class="skeleton h-24 w-full rounded-2xl"></div>
+                        <div class="skeleton h-24 w-full rounded-2xl"></div>
+                    </div>
+                    <div id="resourcesEmptyState" class="hidden hp-empty"><div><i data-lucide="inbox"></i></div>لا توجد ملازم حالياً
+                        <button onclick="app.loadResources()" class="lb-reset">استعراض المواد</button></div>
+                    <div id="resourcesErrorState" class="hidden hp-empty"><div><i data-lucide="wifi-off"></i></div>تعذر تحميل الملازم
+                        <button onclick="app.loadResources()" class="lb-reset">إعادة المحاولة</button></div>
+                    <div id="resourcesOfflineState" class="hidden hp-empty"><div><i data-lucide="wifi-off"></i></div>لا يوجد اتصال بالإنترنت
+                        <button onclick="app.loadResources()" class="lb-reset">إعادة المحاولة</button></div>
+                    <div id="resourcesSearchResults" class="hidden rs-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== RESOURCE DETAIL VIEW ===== -->
+        <div id="resourceDetailView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">تفاصيل الملزمة</span>
+                <div class="flex gap-2">
+                    <button onclick="app.shareCurrentResource()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="share-2" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                    </button>
+                    <button onclick="app.toggleResourceBookmark()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="bookmark" id="resourceBookmarkIcon" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                    </button>
+                    <button onclick="app.showResourceMore()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="more-vertical" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="resourceDetailContent" class="pb-8 theme-transition" style="background-color: var(--surface);"></div>
+        </div>
+
+        <!-- ===== SEARCH RESULTS VIEW ===== -->
+        <div id="searchView" class="hidden page-enter">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">نتائج البحث</span>
+            </div>
+            <div id="searchResults" class="px-4 py-3 flex flex-col gap-3"></div>
+        </div>
+
+        <!-- ===== CATEGORIES VIEW ===== -->
+        <div id="categoriesView" class="hidden page-enter">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">تصنيفات الأخبار</span>
+            </div>
+            <div class="p-4 grid grid-cols-2 gap-3" id="categoriesGrid"></div>
+        </div>
+
+        <!-- ===== SAVED BOOKMARKS VIEW ===== -->
+        <div id="savedView" class="hidden page-enter">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">الأخبار المحفوظة</span>
+            </div>
+            <div id="savedList" class="px-4 py-3 flex flex-col gap-3"></div>
+        </div>
+
+        <!-- ===== MORE/MENU VIEW ===== -->
+        <div id="moreView" class="hidden page-enter">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">المزيد</span>
+                <button id="mrEditBtn" onclick="app.moreEdit()" class="mr-edit-btn btn-press"><i data-lucide="sliders-horizontal"></i><span>تخصيص</span></button>
+            </div>
+            <div id="moreContent" class="mr"></div>
+        </div>
+
+        <div id="youtubeStudyView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">يوتيوب دراسة</span>
+            </div>
+            <div class="px-4 py-4">
+                <div id="youtubeStudyCooldownNotice" class="hidden rounded-xl border p-3 mb-4 text-center" style="background-color: var(--urgent-bg); border-color: var(--urgent-border);">
+                    <p class="text-sm font-bold text-error" id="youtubeStudyCooldownText"></p>
+                </div>
+                <div id="youtubeStudySetup">
+                    <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">رابط فيديو يوتيوب</label>
+                    <p class="text-xs mb-3 theme-transition" style="color: var(--text2);">ابحث عن فيديو الدرس بتطبيق يوتيوب، وانسخ رابطه هنا</p>
+                    <div class="flex gap-2 mb-3">
+                        <input type="text" id="youtubeStudyUrlInput" placeholder="https://www.youtube.com/watch?v=..." class="flex-1 h-12 px-4 rounded-xl auth-input text-sm" dir="ltr">
+                        <button onclick="app.loadYoutubeVideo()" class="btn-press px-5 h-12 bg-primary text-white rounded-xl font-bold text-sm flex-shrink-0">تشغيل</button>
+                    </div>
+                    <p class="text-xs theme-transition" style="color: var(--text2);">أثناء المشاهدة راح نسألك بين فترة وأخرى "هل ما زلت هنا؟". تجاهل السؤال يخصم 1000 نقطة ويوقف احتساب نقاط المشاهدة لمدة 24 ساعة.</p>
+                </div>
+                <div id="youtubeStudyPlayer" class="hidden">
+                    <div id="youtubeStudyPlayerWrap" class="rounded-2xl overflow-hidden mb-3 relative" style="aspect-ratio: 16/9; background-color: #000;">
+                        <iframe id="youtubeStudyIframe" class="w-full h-full" src="" title="يوتيوب دراسة" frameborder="0" allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"></iframe>
+                        <button onclick="app.toggleYoutubeFullscreen()" class="btn-press absolute bottom-2 left-2 w-9 h-9 rounded-lg bg-black/60 flex items-center justify-center" aria-label="ملء الشاشة">
+                            <i data-lucide="maximize" class="w-4 h-4 text-white"></i>
+                        </button>
+                    </div>
+                    <div class="flex items-center justify-between rounded-xl border p-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                        <div class="text-sm theme-transition" style="color: var(--text2);">نقاط هذه الجلسة: <span id="youtubeStudySessionPoints" class="font-bold" style="color: var(--text);">0</span></div>
+                        <button onclick="app.stopYoutubeStudySession()" class="text-xs font-bold px-3 py-1.5 rounded-lg" style="background-color: var(--input-bg); color: var(--error);">إنهاء الجلسة</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== RESULTS VIEW ===== -->
+        <div id="resultsView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">النتائج</span>
+                <button onclick="app.openResultsExternally()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="فتح بمتصفح خارجي">
+                    <i data-lucide="external-link" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+            </div>
+            <div style="height: calc(100vh - 61px);">
+                <iframe id="resultsIframe" class="w-full h-full" src="" title="النتائج" frameborder="0"></iframe>
+            </div>
+        </div>
+
+        <!-- ===== POINTS STORE VIEW ===== -->
+        <div id="pointsStoreView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">متجر النقاط</span>
+            </div>
+            <div class="px-4 py-4">
+                <div class="rounded-2xl p-4 mb-4 text-center theme-transition" style="background-color: var(--surface); border: 1px solid var(--border);">
+                    <div class="text-sm mb-1 theme-transition" style="color: var(--text2);">رصيدك الحالي من النقاط</div>
+                    <div id="pointsStoreBalance" class="font-bold" style="color: var(--warning); font-size: 26px;">0 نقطة</div>
+                </div>
+                <div id="pointsStoreOffers" class="flex flex-col gap-3"></div>
+            </div>
+        </div>
+
+        <!-- ===== STUDY ROOM VIEW ===== -->
+        <div id="studyRoomView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">غرفة المذاكرة الجماعية</span>
+            </div>
+            <div class="px-4 py-4">
+                <div class="rounded-2xl p-3 mb-4 theme-transition" style="background-color: var(--surface); border: 1px solid var(--border);">
+                    <div class="study-scene" aria-hidden="true">
+                        <div class="study-desk"></div>
+                        <div class="study-book"><div class="study-page"></div></div>
+                        <div class="study-person">
+                            <div class="study-head"></div>
+                            <div class="study-body"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="rounded-2xl p-4 mb-4 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border: 1px solid var(--border);">
+                    <div class="w-3 h-3 rounded-full bg-success unread-dot flex-shrink-0"></div>
+                    <div id="studyRoomCount" class="text-sm font-bold theme-transition" style="color: var(--text);">0 طالب يذاكرون الآن</div>
+                </div>
+                <div id="studyRoomList" class="grid grid-cols-2 gap-3"></div>
+                <div id="studyRoomEmptyState" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <div class="w-20 h-20 rounded-full flex items-center justify-center mb-4 theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="users" class="w-10 h-10 theme-transition" style="color: var(--text2);"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 theme-transition" style="color: var(--text);">لا أحد يذاكر الآن</h3>
+                    <p class="text-sm max-w-[250px] theme-transition" style="color: var(--text2);">شغّل مؤقت المذاكرة أو يوتيوب دراسة حتى يشوفك زملاءك هنا</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== DAILY TASKS VIEW ===== -->
+        <div id="tasksView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">مهامي اليوم</span>
+            </div>
+            <div class="px-4 py-4">
+                <div class="rounded-2xl p-4 mb-4 theme-transition" style="background-color: var(--surface); border: 1px solid var(--border);">
+                    <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">مهمة جديدة</label>
+                    <input type="text" id="taskTextInput" placeholder="مثال: حل أسئلة الفصل الثالث" class="w-full h-12 px-4 rounded-xl auth-input text-sm mb-3">
+                    <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">أنجزها قبل الساعة</label>
+                    <div class="flex gap-2">
+                        <input type="time" id="taskTimeInput" class="flex-1 h-12 px-4 rounded-xl auth-input text-sm" dir="ltr">
+                        <button onclick="app.addTask()" class="btn-press px-5 h-12 bg-primary text-white rounded-xl font-bold text-sm flex-shrink-0">إضافة</button>
+                    </div>
+                </div>
+                <div id="tasksList" class="flex flex-col gap-3"></div>
+                <div id="tasksEmptyState" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <div class="w-20 h-20 rounded-full flex items-center justify-center mb-4 theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="list-checks" class="w-10 h-10 theme-transition" style="color: var(--text2);"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 theme-transition" style="color: var(--text);">لا توجد مهام اليوم</h3>
+                    <p class="text-sm max-w-[250px] theme-transition" style="color: var(--text2);">أضف مهمة وحدد وقتها من الأعلى</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== MONTHLY CALENDAR / PROGRESS VIEW ===== -->
+        <div id="calendarView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">التقويم الشهري</span>
+            </div>
+            <div class="p-4">
+                <div class="flex items-center justify-between mb-4">
+                    <button onclick="app.changeCalendarMonth(-1)" class="btn-press w-9 h-9 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="الشهر السابق">
+                        <i data-lucide="chevron-right" class="w-4 h-4 theme-transition" style="color: var(--text);"></i>
+                    </button>
+                    <span id="calendarMonthLabel" class="font-bold theme-transition" style="color: var(--text);"></span>
+                    <button onclick="app.changeCalendarMonth(1)" class="btn-press w-9 h-9 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="الشهر القادم">
+                        <i data-lucide="chevron-left" class="w-4 h-4 theme-transition" style="color: var(--text);"></i>
+                    </button>
+                </div>
+
+                <div class="grid grid-cols-7 gap-1.5 mb-1.5 text-center">
+                    <span class="text-[10px] font-bold theme-transition" style="color: var(--text2);">أحد</span>
+                    <span class="text-[10px] font-bold theme-transition" style="color: var(--text2);">اثنين</span>
+                    <span class="text-[10px] font-bold theme-transition" style="color: var(--text2);">ثلاثاء</span>
+                    <span class="text-[10px] font-bold theme-transition" style="color: var(--text2);">أربعاء</span>
+                    <span class="text-[10px] font-bold theme-transition" style="color: var(--text2);">خميس</span>
+                    <span class="text-[10px] font-bold theme-transition" style="color: var(--text2);">جمعة</span>
+                    <span class="text-[10px] font-bold theme-transition" style="color: var(--text2);">سبت</span>
+                </div>
+                <div id="calendarGrid" class="grid grid-cols-7 gap-1.5"></div>
+
+                <div class="grid grid-cols-4 gap-2 mt-5 rounded-2xl p-3 theme-transition" id="calendarStats" style="background-color: var(--surface); border: 1px solid var(--border);"></div>
+
+                <div class="mt-5">
+                    <h3 class="text-sm font-bold mb-2 theme-transition" style="color: var(--text);">النقاط المكتسبة يوميًا هذا الشهر</h3>
+                    <div id="calendarChart" class="flex items-end gap-[2px] rounded-2xl p-3 theme-transition" style="height: 110px; background-color: var(--surface); border: 1px solid var(--border);"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== PRIVATE MESSAGES VIEW ===== -->
+        <div id="messagesView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div id="messagesViewTitle" class="font-bold theme-transition" style="color: var(--text);">الرسائل</div>
+                    <div id="msgSubtitle" class="text-xs theme-transition" style="color: var(--text2);">دردشاتك الخاصة مع زملائك</div>
+                </div>
+                <button onclick="app.goToFriends()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="الأصدقاء">
+                    <i data-lucide="users" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+            </div>
+
+            <div class="ms">
+                <label class="lb-search">
+                    <i data-lucide="search"></i>
+                    <input type="text" id="msgSearchInput" placeholder="ابحث بالمحادثات..." oninput="app.setChatSearch(this.value)">
+                </label>
+
+                <!-- online friends strip -->
+                <section id="msOnlineWrap" class="ms-online-wrap hidden">
+                    <div class="ms-sec"><b><span class="hl-live" aria-hidden="true"></span>متصلون الآن</b><small id="msOnlineCount"></small></div>
+                    <div class="ms-online no-scrollbar" id="msOnline"></div>
+                </section>
+
+                <div class="ms-tabs" role="tablist">
+                    <button class="ms-tab on" data-f="all" onclick="app.setChatFilter('all')">الكل <span id="msCountAll"></span></button>
+                    <button class="ms-tab" data-f="unread" onclick="app.setChatFilter('unread')">غير مقروءة <span id="msCountUnread"></span></button>
+                    <button class="ms-tab" data-f="archived" onclick="app.setChatFilter('archived')">المؤرشفة <span id="msCountArchived"></span></button>
+                </div>
+
+                <div id="chatsList" class="ms-list"></div>
+                <div id="chatsEmptyState" class="hidden hp-empty">
+                    <div><i data-lucide="messages-square"></i></div><b id="chatsEmptyTitle">لا توجد رسائل بعد</b><br><small>ابحث عن زميلك برقمه التعريفي وابدأ محادثة</small>
+                    <button onclick="app.openNewChatModal()" class="lb-reset">رسالة جديدة</button>
+                </div>
+            </div>
+
+            <button onclick="app.openNewChatModal()" class="ms-fab btn-press" aria-label="رسالة جديدة"><i data-lucide="pen-square"></i><span>رسالة جديدة</span></button>
+        </div>
+
+        <!-- ===== CHAT THREAD VIEW ===== -->
+        <div id="chatThreadView" class="hidden page-slide-rtl">
+            <div class="ct-root" id="ctRoot">
+                <div class="ct-head">
+                    <button onclick="app.chatBack()" class="btn-press ct-ic" aria-label="رجوع"><i data-lucide="chevron-right" class="w-5 h-5"></i></button>
+                    <img id="chatThreadAvatar" src="" class="w-9 h-9 rounded-full object-cover flex-shrink-0 cursor-pointer" alt="" onclick="app.openAuthorProfile(app.currentChatUid, app.currentChatOther.name, app.currentChatOther.avatar, app.currentChatOther.studentNumber)">
+                    <div class="flex-1 min-w-0 cursor-pointer" onclick="app.openAuthorProfile(app.currentChatUid, app.currentChatOther.name, app.currentChatOther.avatar, app.currentChatOther.studentNumber)">
+                        <div id="chatThreadName" class="font-bold text-sm truncate" style="color: var(--text);"></div>
+                        <div id="chatThreadPresence" class="ct-pres"></div>
+                    </div>
+                    <button onclick="app.goCall()" class="btn-press ct-ic chat-call-btn" aria-label="اتصال صوتي"><i data-lucide="phone" class="w-5 h-5"></i></button>
+                    <button onclick="app.openChatOptionsMenu()" class="btn-press ct-ic" aria-label="خيارات المحادثة"><i data-lucide="more-vertical" class="w-5 h-5"></i></button>
+                </div>
+                <div id="chatNet" class="ct-net hidden"></div>
+                <div id="chatScroller" class="ct-scroll">
+                    <div id="chatOlder" class="hidden flex justify-center pb-2"><button type="button" onclick="app.loadOlderChat()" class="px-4 py-2 rounded-full text-xs font-bold btn-press" style="background-color: var(--input-bg); color: var(--text2);">عرض رسائل أقدم</button></div>
+                    <div id="chatMessagesList" class="ct-list"></div>
+                    <div id="chatTypingRow" class="ct-typing hidden"></div>
+                </div>
+                <button id="chatDownBtn" class="ct-down hidden" onclick="app.chatToBottom()" aria-label="لآخر الرسائل"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12l7 7 7-7"/></svg><b></b></button>
+                <div id="chatReplyBar" class="ct-reply hidden"></div>
+                <div id="chatInputBar" class="ct-input">
+                    <input type="file" id="chatImgInput" accept="image/*" multiple class="hidden" onchange="app.handleChatImages(event)">
+                    <input type="file" id="chatCamInput" accept="image/*" capture="environment" class="hidden" onchange="app.handleChatImages(event)">
+                    <input type="file" id="chatPdfInput" accept="application/pdf" class="hidden" onchange="app.handleChatPdf(event)">
+                    <button id="chatAttachmentBtn" onclick="app.chatAttachMenu()" class="btn-press ct-ic lg flex-shrink-0" aria-label="إرفاق صورة أو ملف"><i data-lucide="paperclip" class="w-5 h-5" style="color: var(--text2);"></i></button>
+                    <div id="chatTextInputWrap" class="flex-1 min-w-0">
+                        <textarea id="chatMessageInput" rows="1" placeholder="اكتب رسالتك هنا..." class="ct-text auth-input" maxlength="4000" enterkeyhint="send" autocomplete="off"></textarea>
+                    </div>
+                    <div id="chatVoiceRecordingBar" class="hidden flex-1 flex items-center gap-2 h-12 px-4 rounded-xl" style="background-color: var(--input-bg);">
+                        <span class="w-2.5 h-2.5 rounded-full bg-error animate-pulse flex-shrink-0"></span>
+                        <div class="flex items-center gap-[3px] flex-shrink-0" style="height: 16px;"><span class="voice-rec-bar"></span><span class="voice-rec-bar"></span><span class="voice-rec-bar"></span><span class="voice-rec-bar"></span><span class="voice-rec-bar"></span><span class="voice-rec-bar"></span><span class="voice-rec-bar"></span></div>
+                        <span class="text-sm font-bold flex-shrink-0" id="chatVoiceRecordingTime" style="color: var(--text);">0:00</span>
+                        <span id="chatVoiceCancelHint" class="text-xs font-bold flex-1 text-center" style="color: var(--text2);">اسحب للأعلى للإلغاء</span>
+                    </div>
+                    <button id="chatSendBtn" onclick="app.sendChatMessage()" onmousedown="event.preventDefault()" ontouchstart="event.preventDefault(); app.sendChatMessage()" class="hidden btn-press ct-send" aria-label="إرسال"><i data-lucide="send" class="w-5 h-5"></i></button>
+                    <button id="chatMicBtn"
+                        ontouchstart="app.startVoiceHold&&app.startVoiceHold(event)" ontouchmove="app.trackVoiceHoldMove&&app.trackVoiceHoldMove(event)" ontouchend="app.endVoiceHold&&app.endVoiceHold(event, true)" ontouchcancel="app.endVoiceHold&&app.endVoiceHold(event, false)"
+                        onmousedown="app.startVoiceHold&&app.startVoiceHold(event)" onmousemove="app.trackVoiceHoldMove&&app.trackVoiceHoldMove(event)" onmouseup="app.endVoiceHold&&app.endVoiceHold(event, true)" onmouseleave="app.endVoiceHold&&app.endVoiceHold(event, false)"
+                        class="btn-press ct-send" style="touch-action: none;" aria-label="اضغط باستمرار لتسجيل رسالة صوتية"><i data-lucide="mic" class="w-5 h-5"></i></button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== FORUM VIEW ===== -->
+        <div id="forumView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">المنتدى</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">اسأل وجاوب وشارك</div>
+                </div>
+                <button onclick="app.fmCompose && app.fmCompose()" class="btn-press w-10 h-10 rounded-xl bg-primary flex items-center justify-center" aria-label="منشور جديد">
+                    <i data-lucide="plus" class="w-5 h-5 text-white"></i>
+                </button>
+            </div>
+            <div id="fmContent"><div class="fm-wrap"><div class="fm-sk"></div><div class="fm-sk"></div><div class="fm-sk"></div></div></div>
+        </div>
+
+        <!-- ===== FORUM THREAD DETAIL VIEW ===== -->
+        <div id="forumThreadView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">المنشور والإجابات</span>
+            </div>
+            <div id="forumThreadContent" class="pb-4"></div>
+            <div class="sticky bottom-0 border-t px-4 py-3 flex items-center gap-2 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <input type="text" id="forumAnswerInput" placeholder="اكتب جوابك هنا..." class="flex-1 h-12 px-4 rounded-xl auth-input text-sm" onkeydown="if(event.key==='Enter'){event.preventDefault(); app.submitForumAnswer();}">
+                <button onclick="app.submitForumAnswer()" class="btn-press w-12 h-12 rounded-xl bg-primary text-white flex items-center justify-center flex-shrink-0" aria-label="إرسال الجواب">
+                    <i data-lucide="send" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- ===== FRIENDS VIEW ===== -->
+        <div id="friendsView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">الأصدقاء</span>
+                <button onclick="app.openAddFriendModal()" class="btn-press w-10 h-10 rounded-xl bg-primary flex items-center justify-center" aria-label="إضافة صديق">
+                    <i data-lucide="user-plus" class="w-5 h-5 text-white"></i>
+                </button>
+            </div>
+            <div class="p-4">
+                <h3 class="text-sm font-bold mb-2 theme-transition" style="color: var(--text);">طلبات الصداقة الواردة</h3>
+                <div id="friendRequestsList" class="flex flex-col gap-2 mb-5"></div>
+                <h3 class="text-sm font-bold mb-2 theme-transition" style="color: var(--text);">طلبات مرسلة</h3>
+                <div id="sentFriendRequestsListContainer" class="flex flex-col gap-2 mb-5"></div>
+                <h3 class="text-sm font-bold mb-2 theme-transition" style="color: var(--text);">أصدقائي</h3>
+                <div id="friendsListContainer" class="flex flex-col gap-2"></div>
+                <div id="friendsEmptyState" class="hidden flex flex-col items-center justify-center py-12 text-center">
+                    <div class="w-20 h-20 rounded-full flex items-center justify-center mb-4 theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="users" class="w-10 h-10 theme-transition" style="color: var(--text2);"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 theme-transition" style="color: var(--text);">ما عندك أصدقاء بعد</h3>
+                    <p class="text-sm mb-6 max-w-[250px] theme-transition" style="color: var(--text2);">ابحث عن زملائك برقمهم التعريفي وأضفهم</p>
+                    <button onclick="app.openAddFriendModal()" class="px-6 py-2.5 bg-primary text-white rounded-xl font-medium btn-press">إضافة صديق</button>
+                </div>
+                <div id="blockedUsersSection" class="hidden mt-5">
+                    <h3 class="text-sm font-bold mb-2 theme-transition" style="color: var(--text);">المستخدمون المحظورون</h3>
+                    <div id="blockedUsersList" class="flex flex-col gap-2"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== STORE VIEW (Reels-style marketplace) ===== -->
+        <div id="storeView" class="hidden page-slide-rtl">
+            <div class="sh-bar sticky top-16 z-30 theme-transition">
+                <div class="sh-head">
+                    <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                        <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                    </button>
+                    <div class="sh-title"><b>المتجر</b><small id="shSub"></small></div>
+                    <button class="sh-hbtn" onclick="app.shOrdersOpen && app.shOrdersOpen()" aria-label="طلباتي"><i data-lucide="package"></i></button>
+                    <button class="sh-hbtn cart" onclick="app.shCartOpen && app.shCartOpen()" aria-label="السلة"><i data-lucide="shopping-cart"></i><span id="shCartN" class="hidden">0</span></button>
+                </div>
+                <div class="sh-tabs" role="tablist" aria-label="أقسام المتجر">
+                    <button id="shTabIni" role="tab" aria-selected="false" onclick="app.shTab && app.shTab('ini')"><i data-lucide="gift"></i>مبادرات<small id="shIniN" class="hidden"></small></button>
+                    <button id="shTabRw" role="tab" aria-selected="false" onclick="app.shTab && app.shTab('rw')"><i data-lucide="award"></i>الجوائز</button>
+                    <button id="shTabShop" role="tab" aria-selected="true" class="on" onclick="app.shTab && app.shTab('shop')"><i data-lucide="store"></i>المتجر</button>
+                </div>
+                <label class="sh-search"><i data-lucide="search"></i><input id="shSearch" type="search" maxlength="60" placeholder="دوّر على منتج..." oninput="app.shSearch && app.shSearch(this.value)"></label>
+                <div class="sh-cats hidden" id="shCats"></div>
+            </div>
+            <div id="shBody"><div class="sh-load"><i></i><i></i><i></i><i></i></div></div>
+        </div>
+
+        <!-- ===== STORE CART VIEW ===== -->
+        <div id="storeCartView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">سلة المشتريات</span>
+            </div>
+            <div class="p-4">
+                <div id="storeCartList" class="flex flex-col gap-3 mb-4"></div>
+                <div id="storeCartEmptyState" class="hidden flex flex-col items-center justify-center py-16 text-center">
+                    <div class="w-20 h-20 rounded-full flex items-center justify-center mb-4 theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="shopping-cart" class="w-10 h-10 theme-transition" style="color: var(--text2);"></i>
+                    </div>
+                    <h3 class="text-lg font-bold mb-2 theme-transition" style="color: var(--text);">السلة فاضية</h3>
+                    <button onclick="app.goToStore()" class="px-6 py-2.5 bg-primary text-white rounded-xl font-medium btn-press">تصفح المتجر</button>
+                </div>
+                <div id="storeCartSummary" class="hidden rounded-2xl border p-4 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                    <div class="flex items-center justify-between mb-3">
+                        <span class="text-sm theme-transition" style="color: var(--text2);">المجموع</span>
+                        <span id="storeCartTotal" class="font-bold theme-transition" style="color: var(--text); font-size: 18px;">0 نقطة</span>
+                    </div>
+                    <button onclick="app.checkoutStoreCart()" class="w-full h-12 bg-primary text-white rounded-xl font-bold text-sm btn-press">إتمام الشراء</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== MY STORE VIEW (seller dashboard) ===== -->
+        <div id="myStoreView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">متجري</span>
+            </div>
+            <div id="myStoreContent" class="p-4"></div>
+        </div>
+
+        <!-- ===== STUDY TIMER VIEW ===== -->
+        <div id="studyTimerView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <span class="font-bold flex-1 theme-transition" style="color: var(--text);">مؤقت المذاكرة</span>
+            </div>
+            <div class="px-4 py-8 flex flex-col items-center">
+                <div class="flex gap-2 mb-8" id="studyTimerPresets">
+                    <button onclick="app.setStudyTimerDuration(25)" class="study-preset-tab px-5 py-2 rounded-pill text-sm font-medium transition-all" data-minutes="25">25 دقيقة</button>
+                    <button onclick="app.setStudyTimerDuration(50)" class="study-preset-tab px-5 py-2 rounded-pill text-sm font-medium transition-all theme-transition" style="background-color: var(--input-bg); color: var(--text2);" data-minutes="50">50 دقيقة</button>
+                </div>
+                <div class="w-56 h-56 rounded-full border-8 flex items-center justify-center mb-8 theme-transition" style="border-color: var(--border);">
+                    <span id="studyTimerDisplay" class="font-bold" style="font-size: 42px; color: var(--text);" dir="ltr">25:00</span>
+                </div>
+                <div class="flex gap-3 mb-8">
+                    <button onclick="app.toggleStudyTimer()" id="studyTimerToggleBtn" class="px-8 py-3 bg-primary text-white rounded-xl font-bold text-sm btn-press">ابدأ</button>
+                    <button onclick="app.resetStudyTimer()" class="px-8 py-3 rounded-xl font-bold text-sm btn-press theme-transition" style="background-color: var(--input-bg); color: var(--text);">إعادة</button>
+                </div>
+                <div class="text-sm theme-transition" style="color: var(--text2);">جلسات المذاكرة المكتملة: <span id="studyTimerSessionsCount" class="font-bold" style="color: var(--text);">0</span></div>
+            </div>
+        </div>
+
+        <!-- ===== WALLET VIEW ===== -->
+        <div id="walletView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">رصيدي</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">محفظتك ونقاطك ومعاملاتك</div>
+                </div>
+                <button onclick="app.showAllTransactions()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="سجل المعاملات">
+                    <i data-lucide="history" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+            </div>
+            <div id="walletLock" class="hidden"></div>
+            <div id="walletContent" class="wl">
+                <!-- balance card -->
+                <section class="wl-card">
+                    <span class="wl-aura a1" aria-hidden="true"></span><span class="wl-aura a2" aria-hidden="true"></span>
+                    <div class="wl-card-top">
+                        <div class="wl-brand">
+                            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/f/f6/Flag_of_Iraq.svg/1200px-Flag_of_Iraq.svg.png" alt="">
+                            <div><b>محفظة الطالب</b><small>Iraqi Student Wallet</small></div>
+                        </div>
+                        <button onclick="app.toggleBalanceVisibility()" id="balanceEyeBtn" class="wl-eye" aria-label="إظهار أو إخفاء الرصيد"><i data-lucide="eye"></i></button>
+                    </div>
+                    <div class="wl-label">الرصيد المتاح</div>
+                    <div id="walletBalanceValue" class="wl-balance" dir="ltr">$ 0.00</div>
+                    <div id="walletBalanceIqd" class="wl-iqd">≈ 0 د.ع</div>
+                    <div class="wl-split">
+                        <div><small>رصيد</small><b id="walletSplitBal" dir="rtl">0 د.ع</b></div>
+                        <div><small>نقاط</small><b id="walletSplitPts" dir="rtl">0 نقطة</b><em id="walletSplitPtsIqd" dir="rtl">≈ 0 د.ع</em></div>
+                        <div class="tot"><small>المجموع</small><b id="walletSplitTotal" dir="rtl">0 د.ع</b></div>
+                        <div class="gmc" onclick="app.goToGems()"><small>الماس</small><b id="walletSplitGems"></b></div>
+                    </div>
+                    <div class="wl-card-foot">
+                        <div><small>صاحب الحساب</small><b id="walletCardName">الطالب</b></div>
+                        <div class="wl-num"><small>رقم الطالب</small><b id="walletCardNumber" dir="ltr">—</b></div>
+                    </div>
+                </section>
+
+                <!-- actions -->
+                <section class="wl-actions">
+                    <button onclick="app.openRedeemCodeModal()" style="--c:#F59E0B"><span><i data-lucide="ticket"></i></span>إيداع بكود</button>
+                    <button onclick="app.openTransferModal()" style="--c:#8B5CF6"><span><i data-lucide="send"></i></span>تحويل</button>
+                    <button onclick="app.goToPointsStore()" style="--c:#EC4899"><span><i data-lucide="gift"></i></span>استبدال نقاط</button>
+                    <button onclick="app.goToGems()" style="--c:#06B6D4"><span><i data-lucide="gem"></i></span>متجر الماس</button>
+                </section>
+
+                <!-- points -->
+                <section class="wl-points">
+                    <div class="wl-points-top">
+                        <span class="wl-star" aria-hidden="true"><i data-lucide="star"></i></span>
+                        <div class="wl-points-body">
+                            <small>رصيد النقاط</small>
+                            <b id="walletPointsValue">0 نقطة</b>
+                            <span id="walletPointsIqd">≈ 0 د.ع</span>
+                        </div>
+                        <div id="walletStreakInfo" class="hidden wl-streak"></div>
+                    </div>
+                    <div class="wl-goal"><div class="wl-goal-bar"><i id="walletGoalBar" style="--w:0%"></i></div><span id="walletGoalText"></span></div>
+                </section>
+
+                <!-- transactions -->
+                <div class="wl-tx-head"><b>آخر المعاملات</b><button onclick="app.showAllTransactions()">عرض الكل</button></div>
+                <section class="wl-tx">
+                    <div id="walletTransactionsList"></div>
+                </section>
+            </div>
+            <div id="walletStates" class="hidden px-4 py-4">
+                <div id="walletLoadingState" class="hidden flex flex-col gap-3">
+                    <div class="skeleton h-44 w-full rounded-3xl"></div>
+                    <div class="skeleton h-16 w-full rounded-2xl"></div>
+                    <div class="skeleton h-16 w-full rounded-2xl"></div>
+                </div>
+                <div id="walletEmptyState" class="hidden hp-empty"><div><i data-lucide="wallet"></i></div>لا توجد معاملات بعد
+                    <button onclick="app.loadWallet()" class="lb-reset">إعادة المحاولة</button></div>
+                <div id="walletErrorState" class="hidden hp-empty"><div><i data-lucide="wifi-off"></i></div>تعذر تحميل الرصيد
+                    <button onclick="app.loadWallet()" class="lb-reset">إعادة المحاولة</button></div>
+            </div>
+        </div>
+
+        <!-- ===== LEADERBOARD VIEW ===== -->
+        <div id="leaderboardView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">المتقدمون</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">أوائل الطلاب بالنقاط وساعات الدراسة — نافس زملاءك</div>
+                </div>
+            </div>
+
+            <div id="lbPrizeBox" class="px-4 pt-3"></div>
+
+            <div class="lb2">
+                <!-- podium hero -->
+                <section class="lb-hero">
+                    <span class="lb-spark" style="--x:12%;--y:22%;--d:0s"></span><span class="lb-spark" style="--x:84%;--y:16%;--d:.8s"></span>
+                    <span class="lb-spark" style="--x:70%;--y:58%;--d:1.6s"></span><span class="lb-spark" style="--x:24%;--y:64%;--d:2.2s"></span>
+                    <div class="lb-seg" id="leaderboardStageTabs" role="tablist">
+                        <button onclick="app.setLeaderboardStage('all')" class="lb-stage-tab" data-stage="all">الكل <span class="lb-count">0</span></button>
+                        <button onclick="app.setLeaderboardStage('scientific')" class="lb-stage-tab" data-stage="scientific">علمي <span class="lb-count">0</span></button>
+                        <button onclick="app.setLeaderboardStage('literary')" class="lb-stage-tab" data-stage="literary">أدبي <span class="lb-count">0</span></button>
+                    </div>
+                    <div id="leaderboardPodium"></div>
+                </section>
+
+                <!-- my rank -->
+                <div id="lbMe"></div>
+                <div id="lbChampion"></div>
+
+                <!-- search + sort -->
+                <div class="lb-tools">
+                    <label class="lb-search">
+                        <i data-lucide="search"></i>
+                        <input type="text" id="leaderboardSearchInput" placeholder="ابحث عن اسم طالب..." oninput="app.handleLeaderboardSearch(this.value)">
+                    </label>
+                    <div class="lb-sorts" id="leaderboardSortTabs">
+                        <button onclick="app.setLeaderboardSort('points')" class="lb-sort-tab" data-sort="points">الأعلى نقاطاً</button>
+                        <button onclick="app.setLeaderboardSort('improvement')" class="lb-sort-tab" data-sort="improvement">الأكثر تحسناً هذا الأسبوع</button>
+                        <button onclick="app.setLeaderboardSort('hours')" class="lb-sort-tab" data-sort="hours">ساعات الدراسة</button>
+                    </div>
+                    <div class="lb-sorts hidden" id="lbHoursPeriod">
+                        <button onclick="app.setLeaderboardHoursPeriod('all')" data-p="all">الكل</button>
+                        <button onclick="app.setLeaderboardHoursPeriod('season')" data-p="season">هذا الموسم</button>
+                        <button onclick="app.setLeaderboardHoursPeriod('week')" data-p="week">هذا الأسبوع</button>
+                    </div>
+                </div>
+                <div class="lb-list-head"><span id="lbListTitle">باقي الترتيب</span><span id="leaderboardCount"></span></div>
+
+                <div id="leaderboardContent">
+                    <div class="lb-list" id="leaderboardListState"></div>
+                </div>
+
+                <div id="leaderboardStates" class="hidden">
+                    <div id="leaderboardLoadingState" class="hidden lb-list">
+                        <div class="skeleton h-16 w-full rounded-2xl"></div>
+                        <div class="skeleton h-16 w-full rounded-2xl"></div>
+                        <div class="skeleton h-16 w-full rounded-2xl"></div>
+                    </div>
+                    <div id="leaderboardEmptyState" class="hidden hp-empty">
+                        <div><i data-lucide="search-x"></i></div>ما لقينا طالب بهذا الاسم
+                        <button onclick="app.resetLeaderboardSearch()" class="lb-reset">مسح البحث</button>
+                    </div>
+                    <div id="leaderboardErrorState" class="hidden hp-empty">
+                        <div><i data-lucide="wifi-off"></i></div>تعذر تحميل الترتيب، تحقق من اتصالك
+                        <button onclick="app.loadLeaderboard()" class="lb-reset">إعادة المحاولة</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ===== FOCUS MODE VIEW (وضع التركيز) ===== -->
+        <div id="focusView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.focusBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">وضع التركيز</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">لا تلمس الهاتف لحد ما تخلص الجلسة</div>
+                </div>
+            </div>
+            <div id="focusContent" class="fc"></div>
+        </div>
+
+        <!-- ===== سما الأحلام ===== -->
+        <div id="dreamsView" class="hidden">
+            <div class="dr" id="drRoot" data-mode="lanterns">
+                <canvas aria-hidden="true"></canvas>
+                <div class="dr-layer"></div>
+                <div class="dr-empty hidden" id="drEmpty">السما بعدها فارغة<small>كون أول واحد يطلق حلمه</small></div>
+                <div class="dr-top">
+                    <button class="dr-ic" onclick="app.goBack()" aria-label="رجوع"><i data-lucide="chevron-right"></i></button>
+                    <div class="dr-title"><b>سما الأحلام</b><small id="drCount"></small></div>
+                    <button class="dr-mine-btn" onclick="app.openMyDreams()">أحلامي</button>
+                </div>
+                <div class="dr-modes">
+                    <button data-m="lanterns" class="on" onclick="app.dreamMode('lanterns')">فوانيس</button>
+                    <button data-m="bubbles" onclick="app.dreamMode('bubbles')">فقاعات</button>
+                    <button data-m="stars" onclick="app.dreamMode('stars')">نجوم</button>
+                    <button data-m="spotlight" onclick="app.dreamMode('spotlight')">الحلم الكبير</button>
+                </div>
+                <button class="dr-fab" onclick="app.openDreamWriter()"><i data-lucide="sparkles"></i>اكتب حلمك</button>
+                <div class="dr-sheet hidden" id="drSheet" onclick="if (event.target === this) app._drClose()"></div>
+                <div class="dr-sheet hidden" id="drView" onclick="if (event.target === this) app._drClose()"></div>
+                <div class="dr-sheet hidden" id="drMine" onclick="if (event.target === this) app._drClose()"></div>
+            </div>
+        </div>
+
+        <!-- ===== غابة العراق ===== -->
+        <div id="tutorView" class="hidden">
+            <div class="tt">
+                <div class="tt-top">
+                    <button class="tt-ic" onclick="app.tutorBack()" aria-label="رجوع"><i data-lucide="chevron-right"></i></button>
+                    <span class="tt-orb"><i data-lucide="sparkles"></i></span>
+                    <div class="tt-title"><b>المعلم</b><small>مدرس ذكي بكل المواد</small></div>
+                    <button class="tt-ic tt-bell" onclick="app.ttCoachSettings && app.ttCoachSettings()" aria-label="رسائل المعلم"><i data-lucide="bell-ring"></i></button>
+                    <button class="tt-ic tt-food" onclick="app.goToFood()" aria-label="غذائي ومائي"><i data-lucide="apple"></i></button>
+                    <button class="tt-ic" onclick="app.ttNew && app.ttNew()" aria-label="محادثة جديدة"><i data-lucide="square-pen"></i></button>
+                </div>
+                <div class="tt-body" id="ttBody"><div class="kd-loading"><span></span><span></span><span></span></div></div>
+                <div class="tt-composer hidden" id="ttComposer">
+                    <div class="tt-preview hidden" id="ttPreview"></div>
+                    <div class="tt-row">
+                        <label class="tt-att" aria-label="صورة سؤال"><i data-lucide="camera"></i><input type="file" id="ttFile" accept="image/*" onchange="app.ttPickImage(this)" hidden></label>
+                        <button class="tt-att" onclick="app.ttQuizPick && app.ttQuizPick()" aria-label="اختبار مفاجئ"><i data-lucide="list-checks"></i></button>
+                        <textarea id="ttInput" rows="1" maxlength="4000" placeholder="اكتب سؤالك..." oninput="app.ttAutosize(this)" onkeydown="app.ttKey(event)"></textarea>
+                        <button class="tt-send" id="ttSend" onclick="app.ttSend()" aria-label="إرسال"><i data-lucide="send"></i></button>
+                    </div>
+                    <small class="tt-note">المعلم ممكن يغلط، تأكد من الملزمة.</small>
+                </div>
+            </div>
+        </div>
+
+        <div id="ventView" class="hidden">
+            <div class="vt" id="vtRoot"><div class="vt-load"><i></i><i></i></div></div>
+        </div>
+
+        <div id="spotsView" class="hidden">
+            <div class="sp" data-view="google">
+                <iframe class="sp-gmap" id="spGmap" title="خارطة Google" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+                <div class="sp-map" id="spMap"><div class="sp-maperr"><span class="sp-spin"></span></div></div>
+                <div class="sp-top">
+                    <button class="sp-ic" onclick="app.goBack()" aria-label="رجوع"><i data-lucide="chevron-right"></i></button>
+                    <button class="sp-gov" id="spGov" onclick="app.spPickGov && app.spPickGov()"></button>
+                    <button class="sp-ic" id="spLocBtn" onclick="app.spLocate && app.spLocate()" aria-label="موقعي"><i data-lucide="locate-fixed"></i></button>
+                    <button class="sp-ic" id="spLayerBtn" onclick="app.spLayer && app.spLayer()" aria-label="صورة فضائية"><i data-lucide="layers"></i></button>
+                </div>
+                <div class="sp-views" id="spViews"></div>
+                <div class="sp-filters" id="spFilters"></div>
+                <div class="sp-pick">
+                    <div class="sp-pick-h"><b>حرّك الخارطة لحد ما الدبوس يصير على المكان</b><small>قرّب بإصبعين حتى تكون دقيق</small></div>
+                    <div class="sp-pick-pin"><i data-lucide="map-pin"></i><span></span></div>
+                    <div class="sp-pick-b">
+                        <button class="ghost" onclick="app.spPickCancel()">إلغاء</button>
+                        <button class="ghost" onclick="app.spLocate()"><i data-lucide="locate-fixed"></i>موقعي</button>
+                        <button onclick="app.spPickDone()">هنا بالضبط<i data-lucide="chevron-left"></i></button>
+                    </div>
+                </div>
+                <div class="sp-sheet" id="spSheet" data-st="peek">
+                    <div class="sp-grip" id="spGrip"><i></i><div class="sp-count" id="spCount"></div></div>
+                    <div class="sp-list" id="spList"></div>
+                </div>
+                <button class="sp-add" onclick="app.spAddOpen && app.spAddOpen()"><i data-lucide="plus"></i><span>ضيف مكان</span></button>
+            </div>
+        </div>
+
+        <div id="moodMapView" class="hidden">
+            <div class="mm">
+                <div class="mm-map" id="mmMap"><div class="kd-loading"><span></span><span></span><span></span></div></div>
+                <div class="mm-top">
+                    <button class="mm-ic" onclick="app.goBack()" aria-label="رجوع"><i data-lucide="chevron-right"></i></button>
+                    <div class="mm-title"><b>خارطة الطلاب</b><small id="mmTotal">شلون طلاب العراق اليوم</small></div>
+                    <div class="mm-zoom">
+                        <button class="mm-ic" onclick="app.mmZoom && app.mmZoom(1.5)" aria-label="كبّر"><i data-lucide="plus"></i></button>
+                        <button class="mm-ic" onclick="app.mmZoom && app.mmZoom(1 / 1.5)" aria-label="صغّر"><i data-lucide="minus"></i></button>
+                        <button class="mm-ic" onclick="app.mmReset && app.mmReset()" aria-label="كل العراق"><i data-lucide="maximize"></i></button>
+                    </div>
+                </div>
+                <div class="mm-sheet" id="mmSheet"></div>
+            </div>
+        </div>
+
+        <div id="gardenView" class="hidden">
+            <div class="gd">
+                <div class="gd-root" id="gdRoot"><div class="gd-load"><span></span><b>دا تتحضر الأرض...</b></div></div>
+                <div class="gd-top">
+                    <button class="gd-ic" onclick="app.gdBack ? app.gdBack() : app.goBack()" aria-label="رجوع"><i data-lucide="chevron-right"></i></button>
+                    <div class="gd-title"><b>شجرتي</b><small>تركيز لوحدك</small></div>
+                    <span class="gd-stage hidden" id="gdStage"></span>
+                </div>
+                <div class="gd-sheet" id="gdSheet"></div>
+                <div class="gd-check hidden" id="gdCheck"></div>
+            </div>
+        </div>
+
+        <div id="flightsView" class="hidden">
+            <div class="fl" id="flRoot"></div>
+        </div>
+
+        <div id="forestView" class="hidden">
+            <div class="fr" id="frRoot">
+                <div class="gw3d fr-map" id="fr3d">
+                    <canvas aria-hidden="true"></canvas>
+                    <div class="gw3d-labels"></div>
+                    <div class="gw3d-load"><span class="gw3d-radar"></span><b>جاري تحميل خارطة العراق...</b></div>
+                </div>
+                <div class="fr-top">
+                    <button class="fr-ic" onclick="app.forestBack()" aria-label="رجوع"><i data-lucide="chevron-right"></i></button>
+                    <div class="fr-title"><b>غابة العراق</b><small id="frSub"></small></div>
+                    <div class="fr-mine" title="شجراتك"><i data-lucide="trees"></i><b id="frMineN">0</b></div>
+                </div>
+                <div class="fr-dim" id="frDim"></div>
+                <div class="fr-flash" id="frFlash"></div>
+                <div class="fr-wx" id="frWx"><span class="ic"></span><div><b>صحو</b><small></small></div></div>
+                <div class="fr-wind" id="frWind"><span class="fr-wind-ar"><i></i></span><div><small>رياح شمالية غربية</small><b><span id="frWindKm">14</span> كم/س</b></div></div>
+                <div class="fr-ctl" id="frCtl">
+                    <button onclick="app.mapCtl('in')" aria-label="تقريب"><i data-lucide="plus"></i></button>
+                    <button onclick="app.mapCtl('out')" aria-label="تبعيد"><i data-lucide="minus"></i></button>
+                    <button onclick="app.mapCtl('north')" aria-label="الشمال للأعلى" class="fr-compass"><span id="frCompass"><i></i><b>ش</b></span></button>
+                    <button onclick="app.mapCtl('home')" aria-label="كل العراق"><i data-lucide="maximize"></i></button>
+                    <button onclick="app.mapCtl('mine')" aria-label="محافظتي"><i data-lucide="locate-fixed"></i></button>
+                </div>
+                <div class="fr-credit">Imagery: Copernicus Sentinel-2 2021 (ESA WorldCover) · Terrain: AWS Terrain Tiles</div>
+                <div class="fr-ticker" id="frTicker"></div>
+                <div class="fr-gov hidden" id="frGov"></div>
+                <div class="fr-sheet" id="frSheet"></div>
+                <div class="fr-check hidden" id="frCheck"></div>
+            </div>
+        </div>
+
+        <div id="pollsView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">الاستطلاعات</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">صوّت وشوف رأي طلاب العراق</div>
+                </div>
+            </div>
+            <div id="pollsContent" class="lv"></div>
+        </div>
+
+        <!-- ===== LIVE PAGES: governorate war, study twin, wasted time, points auction ===== -->
+        <div id="govWarView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.govWarBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">حرب المحافظات</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">أي محافظة أكثر تركيز هالأسبوع؟</div>
+                </div>
+            </div>
+            <div id="govWarContent" class="lv gw"></div>
+        </div>
+
+        <div id="twinView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">توأم المذاكرة</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">نذاكر سوا من محافظتين</div>
+                </div>
+            </div>
+            <div id="twinContent" class="lv tw"></div>
+        </div>
+
+        <div id="wasteView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">حاسبة الوقت الضايع</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">شكد يروح من وقتك على الهاتف؟</div>
+                </div>
+            </div>
+            <div id="wasteContent" class="lv ws"></div>
+        </div>
+
+        <div id="auctionView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">مزاد النقاط</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">زايد بنقاطك على جائزة الأسبوع</div>
+                </div>
+            </div>
+            <div id="auctionContent" class="lv au"></div>
+        </div>
+
+        <!-- ===== GRADES PROGRESS VIEW (تطور درجاتي) ===== -->
+        <div id="cardsView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.kdBack ? app.kdBack() : app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div id="cardsTitle" class="font-bold truncate theme-transition" style="color: var(--text);">بطاقات المراجعة</div>
+                    <div id="cardsSub" class="text-xs truncate theme-transition" style="color: var(--text2);">سوّي بطاقاتك وراجعها بذكاء</div>
+                </div>
+            </div>
+            <div id="cardsContent"></div>
+        </div>
+
+        <div id="ytRoomView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.yrBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div id="yrTitleTx" class="font-bold truncate theme-transition" style="color: var(--text);">غرفة يوتيوب جماعية</div>
+                    <div id="yrSubTx" class="text-xs truncate theme-transition" style="color: var(--text2);"></div>
+                </div>
+                <button id="yrMenuBtn" onclick="app.yrMenu()" class="hidden btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="خيارات">
+                    <i data-lucide="ellipsis-vertical" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+            </div>
+            <div id="yrContent"></div>
+        </div>
+
+        <div id="chalView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">التحديات</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">ادرس، كمّل التحدي، واربح</div>
+                </div>
+            </div>
+            <div id="chBody"><div class="ch-load"><i></i><i></i><i></i></div></div>
+        </div>
+
+        <div id="ideasView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" id="idHeadT" style="color: var(--text);">صندوق الأفكار</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">أفكار وشكاوي، والتطبيق يتطور بيكم</div>
+                </div>
+                <button onclick="app.idPlus && app.idPlus()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="جديد"><i data-lucide="plus" class="w-5 h-5" style="color: #F59E0B;"></i></button>
+            </div>
+            <div id="idContent"><div class="id-wrap"><div class="id-load"><i></i><i></i></div></div></div>
+        </div>
+
+        <div id="weeklyView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">ملخص للأهل</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">أسبوعك بأرقام تفرّح أهلك</div>
+                </div>
+            </div>
+            <div id="wkContent"><div class="wk-wrap"><div class="id-load"><i></i><i></i></div></div></div>
+        </div>
+
+        <div id="dhikrView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">روحانيات</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">ألا بذكر الله تطمئن القلوب</div>
+                </div>
+            </div>
+            <div id="dkContent"><div class="dk-wrap"><div class="id-load"><i></i><i></i></div></div></div>
+        </div>
+
+        <!-- ===== WEEKLY STUDY PLAN (js/plan.js) ===== -->
+        <div id="planView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">خطة الأسبوع</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">المعلم يرتبها من جدولك وامتحاناتك</div>
+                </div>
+            </div>
+            <div id="planContent" class="px-4 py-4"></div>
+        </div>
+
+        <!-- ===== EXAMS (js/exams.js) ===== -->
+        <div id="gemsView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">متجر الماس</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">وثّق حسابك وخذ ايدي مميز</div>
+                </div>
+            </div>
+            <div id="gmContent" class="gm"></div>
+        </div>
+
+        <div id="premiumView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">Premium</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">نقاطك تتضاعف باشتراك شهري</div>
+                </div>
+            </div>
+            <div id="pmContent" class="gm"></div>
+        </div>
+
+        <div id="examsView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.exBackBtn()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">الامتحانات</div>
+                    <div id="exSub" class="text-xs truncate theme-transition" style="color: var(--text2);">اختر المادة</div>
+                </div>
+            </div>
+            <div id="exContent" class="px-4 py-4"></div>
+        </div>
+
+        <!-- ===== TEACHERS' VIDEOS (js/ytube.js) ===== -->
+        <div id="tubeView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition flex items-center gap-2" style="color: var(--text);"><svg class="tu-logo" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="6" fill="#FF0000"/><path d="M11 5.5v9l8-4.5z" fill="#fff"/></svg>تيوب المدرسين</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">محاضرات أساتذتك، بدون تشتيت</div>
+                </div>
+                <button onclick="app.tuSearchToggle()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center" style="background-color: var(--input-bg);" aria-label="بحث"><i data-lucide="search" class="w-5 h-5" style="color: var(--text);"></i></button>
+                <button onclick="app.tuRefresh()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center" style="background-color: var(--input-bg);" aria-label="تحديث"><i data-lucide="refresh-cw" class="w-5 h-5" style="color: var(--text);"></i></button>
+            </div>
+            <div id="tuSearchBar" class="tu-search hidden"><i data-lucide="search"></i><input id="tuSearch" type="search" placeholder="ابحث عن محاضرة أو أستاذ..." oninput="app.tuSearchInput()"></div>
+            <div id="tuContent" class="tu"></div>
+        </div>
+        <div id="notesView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">دفتر الملاحظات</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">اكتب بالقلم، ارسم، خرائط ذهنية وأوراق لاصقة</div>
+                </div>
+            </div>
+            <div id="ntList" class="nt-list"></div>
+        </div>
+        <div id="tgView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition flex items-center gap-2" style="color: var(--text);"><svg class="tu-logo" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#229ED9"/><path d="M5.4 11.8l11.6-4.5c.5-.2 1 .1.8.9l-2 9.3c-.1.6-.5.8-1 .5l-2.8-2.1-1.4 1.3c-.2.2-.3.3-.6.3l.2-2.9 5.2-4.7c.2-.2 0-.3-.3-.1l-6.4 4-2.8-.9c-.6-.2-.6-.6.1-.9z" fill="#fff"/></svg>تلكرام المدرسين</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">منشورات وملازم أساتذتك بدون ما تفتح تلكرام</div>
+                </div>
+                <button onclick="app.tgSearchToggle()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center" style="background-color: var(--input-bg);" aria-label="بحث"><i data-lucide="search" class="w-5 h-5" style="color: var(--text);"></i></button>
+                <button onclick="app.chReqOpen('tg')" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center" style="background-color: var(--input-bg);" aria-label="اطلب إضافة قناة"><i data-lucide="plus" class="w-5 h-5" style="color: var(--text);"></i></button>
+                <button onclick="app.tgRefresh()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center" style="background-color: var(--input-bg);" aria-label="تحديث"><i data-lucide="refresh-cw" class="w-5 h-5" style="color: var(--text);"></i></button>
+            </div>
+            <div id="tgSearchBar" class="tu-search hidden"><i data-lucide="search"></i><input id="tgSearch" type="search" placeholder="ابحث بالمنشورات أو أسماء الملفات..." oninput="app.tgSearchInput()"></div>
+            <div id="tgContent" class="tu tg"></div>
+        </div>
+
+        <div id="gatherView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">تجمع دراسي</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">ادرس ويّا أصدقائك بغرفة 3D</div>
+                </div>
+            </div>
+            <div id="gtContent"><div class="gt-wrap"><div class="id-load"><i></i><i></i></div></div></div>
+        </div>
+        <div id="hallView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">قاعة الهمّة</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">طلاب من كل العراق، همّتكم تشتعل سوا</div>
+                </div>
+            </div>
+            <div id="hlContent"><div class="hl-wrap"><div class="id-load"><i></i><i></i></div></div></div>
+        </div>
+
+        <div id="tableView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">جدولي</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">محاضراتك مرتبة بالأسبوع</div>
+                </div>
+            </div>
+            <div id="tbContent"><div class="tb-wrap"><div class="id-load"><i></i><i></i></div></div></div>
+        </div>
+
+        <div id="tmView" class="hidden"><div id="tmContent"></div></div>
+        <div id="duelView" class="hidden"><div id="dlContent"></div></div>
+
+        <div id="inviteView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">ادعُ زملاءك</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">شارك التطبيق وخلّي الكل يدرس وياك</div>
+                </div>
+            </div>
+            <div id="ivContent"></div>
+        </div>
+
+        <div id="moneyView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">مصاريفي</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">فلوسك وميزانيتك وأهدافك</div>
+                </div>
+            </div>
+            <div id="mnContent"><div class="mn-wrap"><div class="id-load"><i></i><i></i></div></div></div>
+        </div>
+
+        <div id="mdrView" class="hidden"></div>
+
+        <div id="rmView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">غرفتنا</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">ادرس ويا أصدقائك بغرفة ثلاثية الأبعاد</div>
+                </div>
+            </div>
+            <div id="rmContent"><div class="rm-wrap"><div class="rm-skel"></div><div class="rm-skel"></div></div></div>
+        </div>
+
+        <div id="foodView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">غذائي ومائي</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">أكل يقوّي ذاكرتك، وماي يصحّي مخك</div>
+                </div>
+                <button onclick="app.fdSettings && app.fdSettings()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="إعدادات التنبيهات"><i data-lucide="bell-ring" class="w-5 h-5" style="color: #16A34A;"></i></button>
+            </div>
+            <div id="fdContent"><div class="fd-wrap"><div class="id-load"><i></i><i></i></div></div></div>
+        </div>
+
+        <div id="mistakesView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.mkBack ? app.mkBack() : app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">دفتر الغلطات</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);" id="mkSub">كل غلطة ترجعلك لحد ما تتقنها</div>
+                </div>
+                <button onclick="app.mkAddOpen && app.mkAddOpen()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="أضف غلطة"><i data-lucide="image-plus" class="w-5 h-5" style="color: #E11D48;"></i></button>
+            </div>
+            <div id="mkContent"><div class="kd-loading"><span></span><span></span><span></span></div></div>
+            <input type="file" id="mkFile" accept="image/*" hidden onchange="app.mkPickImage && app.mkPickImage(this)">
+        </div>
+
+        <div id="uniView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">حاسبة القبول</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">حرّك معدلك وشوف وين تنقبل</div>
+                </div>
+            </div>
+            <div id="uniContent"></div>
+        </div>
+
+        <div id="bioView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.bioBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div id="bioTitle" class="font-bold truncate theme-transition" style="color: var(--text);">رسومات الأحياء 3D</div>
+                    <div id="bioSub" class="text-xs truncate theme-transition" style="color: var(--text2);">السادس العلمي</div>
+                </div>
+            </div>
+            <div id="bioContent"></div>
+        </div>
+
+        <div id="wheelView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div class="font-bold truncate theme-transition" style="color: var(--text);">عجلة الحظ</div>
+                    <div class="text-xs truncate theme-transition" style="color: var(--text2);">لفة كل يوم بعد ساعة دراسة</div>
+                </div>
+            </div>
+            <div id="wheelContent"></div>
+        </div>
+
+        <div id="physView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.physBack && app.physBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1 min-w-0">
+                    <div id="physTitle" class="font-bold truncate theme-transition" style="color: var(--text);">الفيزياء التفاعلية 3D</div>
+                    <div id="physSub" class="text-xs truncate theme-transition" style="color: var(--text2);">السادس العلمي</div>
+                </div>
+            </div>
+            <div id="physContent"></div>
+        </div>
+
+        <div id="gradesView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">تطور درجاتي</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">درجاتك محفوظة بحسابك</div>
+                </div>
+            </div>
+            <div id="gradesContent" class="gr"></div>
+        </div>
+
+        <!-- ===== BEFORE THE EXAM VIEW (قبل الامتحان) ===== -->
+        <div id="calmView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.calmBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);" aria-label="رجوع">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">قبل الامتحان</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">اهدأ... إنت جاهز</div>
+                </div>
+            </div>
+            <div id="calmContent" class="cm"></div>
+        </div>
+
+        <!-- ===== HOLIDAYS CALENDAR VIEW (تقويم العطل) ===== -->
+        <div id="holidaysView" class="hidden page-slide-rtl">
+            <div class="sticky top-16 z-30 border-b px-4 py-3 flex items-center gap-3 theme-transition" style="background-color: var(--surface); border-color: var(--border);">
+                <button onclick="app.goBack()" class="btn-press w-10 h-10 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                    <i data-lucide="chevron-right" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                </button>
+                <div class="flex-1">
+                    <div class="font-bold theme-transition" style="color: var(--text);">تقويم العطل</div>
+                    <div class="text-xs theme-transition" style="color: var(--text2);">عطل كل محافظات العراق بمكان واحد</div>
+                </div>
+            </div>
+            <div class="px-4 pt-4" id="dayStatusWrap"></div>
+            <div class="px-4 py-4" id="holidaysPageContent"></div>
+        </div>
+
+    </main>
+
+    <!-- ==================== WALLET MODAL ==================== -->
+    <div id="walletModal" class="hidden fixed inset-0 z-[70] flex items-end justify-center">
+        <div class="absolute inset-0" style="background-color: rgba(0,0,0,0.5);" onclick="app.closeWalletModal()"></div>
+        <div class="relative w-full max-w-[480px] rounded-t-3xl theme-transition" style="background-color: var(--surface);">
+            <div class="p-4 pb-8">
+                <div class="flex items-center justify-between mb-4 px-1">
+                    <h3 id="walletModalTitle" class="font-bold theme-transition" style="color: var(--text);">سحب الأموال</h3>
+                    <button onclick="app.closeWalletModal()" class="btn-press w-9 h-9 rounded-xl flex items-center justify-center theme-transition" style="background-color: var(--input-bg);">
+                        <i data-lucide="x" class="w-5 h-5 theme-transition" style="color: var(--text);"></i>
+                    </button>
+                </div>
+                <div id="walletModalContent" class="flex flex-col gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== BOTTOM NAVIGATION ==================== -->
+    <!-- solid strip behind the phone's navigation bar (Android app / iPhone), so pages never scroll under its buttons -->
+    <div id="sysBottom" aria-hidden="true"></div>
+    <div id="navFade" aria-hidden="true"></div>
+    <nav id="bottomNav" aria-label="التنقل الرئيسي" class="fixed z-50 theme-transition">
+        <div class="nav-track">
+            <span class="nav-indicator" aria-hidden="true"></span>
+            <button onclick="app.setTab('home')" class="nav-item active" data-tab="home" aria-label="الرئيسية">
+                <span class="nav-ic"><i data-lucide="home"></i></span>
+                <span class="nav-label">الرئيسية</span>
+            </button>
+            <button onclick="app.setTab('resources')" class="nav-item" data-tab="resources" aria-label="الملازم">
+                <span class="nav-ic"><i data-lucide="book-open"></i></span>
+                <span class="nav-label">الملازم</span>
+            </button>
+            <button onclick="app.setTab('holidays')" class="nav-item" data-tab="holidays" aria-label="العطل والدوام">
+                <span class="nav-ic"><i data-lucide="calendar-days"></i></span>
+                <span class="nav-label">العطل</span>
+            </button>
+            <button onclick="app.setTab('leaderboard')" class="nav-item" data-tab="leaderboard" aria-label="المتقدمون">
+                <span class="nav-ic"><i data-lucide="trophy"></i></span>
+                <span class="nav-label">الأوائل</span>
+            </button>
+            <button onclick="app.setTab('tutor')" class="nav-item nav-ai" data-tab="tutor" aria-label="المعلم الذكي">
+                <span class="nav-ic"><span class="nav-ai-orb"><i data-lucide="sparkles"></i></span></span>
+                <span class="nav-label">المعلم</span>
+            </button>
+            <button onclick="app.setTab('store')" class="nav-item" data-tab="store" aria-label="المتجر">
+                <span class="nav-ic"><i data-lucide="store"></i><span id="navStoreCartBadge" class="hidden absolute w-4 h-4 bg-error text-white text-[10px] font-bold rounded-full flex items-center justify-center">0</span></span>
+                <span class="nav-label">المتجر</span>
+            </button>
+            <button onclick="app.setTab('messages')" class="nav-item" data-tab="messages" aria-label="الرسائل">
+                <span class="nav-ic"><i data-lucide="message-circle"></i><span id="navMessagesBadge" class="hidden absolute w-4 h-4 bg-error text-white text-[10px] font-bold rounded-full flex items-center justify-center">0</span></span>
+                <span class="nav-label">الرسائل</span>
+            </button>
+            <button onclick="app.setTab('profile')" class="nav-item" data-tab="profile" aria-label="حسابي">
+                <span class="nav-ic"><i data-lucide="user"></i></span>
+                <span class="nav-label">حسابي</span>
+            </button>
+        </div>
+    </nav>
+
+    <script src="js/pickers.js?v=6fcde53c1a"></script>
+    <script src="js/app.js?v=0b824be366"></script>
+    <script src="js/m3.js?v=2ddfd3e606"></script>
+    <div id="maintenanceOverlay" class="hidden" role="alertdialog" aria-labelledby="mtTitle" aria-describedby="mtMsg">
+        <canvas id="mtFx" aria-hidden="true"></canvas>
+        <div class="mt-stars" aria-hidden="true"></div>
+        <div class="mt-scene" id="mtScene" aria-hidden="true"></div>
+        <div class="mt-box">
+            <span class="mt-sorry"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>نعتذر منكم من القلب</span>
+            <h2 id="mtTitle">المنصة تحت الصيانة</h2>
+            <p id="mtMsg" aria-live="polite">نعمل على تحسين المنصة، ونرجع لكم قريباً.</p>
+            <div class="mt-eta hidden" id="mtEta"><span id="mtEtaLbl">نرجع لكم بعد</span><b id="mtClock" dir="ltr">00:00:00</b></div>
+            <div class="mt-bar" aria-hidden="true"><i></i></div>
+            <div class="mt-hint" id="mtHint">المس الدواليب وساعدنا نخلّص أسرع</div>
+            <button type="button" class="mt-retry" id="mtRetry" onclick="app.mtRetry()">رجّع المحاولة</button>
+        </div>
+    </div>
+</body>
+</html>
