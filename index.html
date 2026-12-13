@@ -12,7 +12,7 @@
     <script>if (window.top === window.self) { var s = document.getElementById('antiFrame'); if (s) s.remove(); } else { try { window.top.location = window.self.location; } catch (e) {} }</script>
     <title>أكـادمي السادس</title>
     <script>
-        window.APP_VER = 'bcbf51c6e4';
+        window.APP_VER = 'e8d9de8de2';
         // Errors are caught from the very first moment and reported once the app runs (app._reportError).
         window.__errq = [];
         (function () {
@@ -129,7 +129,7 @@
         }
     </script>
 
-    <link rel="stylesheet" href="css/app.css?v=590abbfd0b">
+    <link rel="stylesheet" href="css/app.css?v=1c5fb34ef3">
     <link rel="stylesheet" href="css/tw.css?v=ca6eb7468f">
 </head>
 <body class="antialiased">
@@ -189,6 +189,16 @@
                 </div>
             </section>
 
+            <section id="categoriesSection" class="px-4 py-3 sticky top-16 z-30 theme-transition" style="background-color: rgba(var(--bg-rgb), 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
+                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 scroll-fade-x" id="categoryTabs"></div>
+            </section>
+
+            <section class="px-4 py-2" id="carouselSection">
+                <div class="swiper mySwiper rounded-2xl overflow-hidden shadow-card" style="height: 200px;">
+                    <div class="swiper-wrapper" id="carouselWrapper"></div>
+                </div>
+            </section>
+
             <section class="px-4 py-2" id="tickerSection">
                 <div id="tickerBar" class="tk theme-transition hidden" role="region" aria-label="شريط الأخبار العاجلة">
                     <div class="tk-head">
@@ -205,14 +215,14 @@
                 </div>
             </section>
 
-            <section class="px-4 pt-2 hidden" id="goldenSection">
-                <div id="goldenBar" class="gold-bar"></div>
-            </section>
-
             <section class="px-4" id="dateStripSection">
                 <button type="button" id="dateStrip" class="ds off" aria-live="polite" aria-label="تاريخ اليوم، انقر ثلاث مرات لإظهاره" onclick="app.dateStripTap()">
                     <span class="ds-chip"><i data-lucide="calendar-days"></i><b id="dateStripText"></b></span>
                 </button>
+            </section>
+
+            <section class="px-4 pt-1 pb-2 hidden" id="voiceSection" aria-label="بصمة صوتية من الإدارة">
+                <div class="vn" id="vnCard"></div>
             </section>
 
             <section class="px-4 py-2 hidden" id="examCountdownSection">
@@ -223,10 +233,6 @@
                 <div class="hl-viewport" id="examCountdownViewport" role="region" aria-label="عدّاد الامتحانات">
                     <div class="hl-track" id="examCountdownList"></div>
                 </div>
-            </section>
-
-            <section class="px-4 pt-1 pb-2 hidden" id="voiceSection" aria-label="بصمة صوتية من الإدارة">
-                <div class="vn" id="vnCard"></div>
             </section>
 
             <section class="px-4 py-2" id="dailyTipSection">
@@ -242,26 +248,25 @@
                 </div>
             </section>
 
-            <section class="px-4 py-2" id="carouselSection">
-                <div class="swiper mySwiper rounded-2xl overflow-hidden shadow-card" style="height: 200px;">
-                    <div class="swiper-wrapper" id="carouselWrapper"></div>
-                </div>
+            <section class="px-4 pt-2 hidden" id="goldenSection">
+                <div id="goldenBar" class="gold-bar"></div>
             </section>
 
-            <div id="newsHead" class="px-4 pt-3">
-                <div class="flex items-center justify-between mb-1">
-                    <h2 class="text-lg font-bold theme-transition" style="color: var(--text);">أحدث الأخبار</h2>
-                    <button type="button" id="modPubBtn" class="hidden btn-press text-xs font-bold px-3 py-1.5 rounded-lg" style="background:#16a34a;color:#fff" onclick="app.modPubOpen()">+ نشر خبر</button>
-                    <span id="newsCount" class="text-xs px-2 py-1 rounded-lg border theme-transition" style="background-color: var(--surface); color: var(--text2); border-color: var(--border);">12 خبر</span>
-                </div>
-            </div>
+            <section class="px-4 py-2 hidden" id="pollSection">
+                <div id="pollCard"></div>
+            </section>
 
-            <section id="categoriesSection" class="px-4 py-3 sticky top-16 z-30 theme-transition" style="background-color: rgba(var(--bg-rgb), 0.95); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
-                <div class="flex gap-2 overflow-x-auto no-scrollbar pb-1 scroll-fade-x" id="categoryTabs"></div>
+            <section class="px-4 py-1 hidden" id="inviteSection">
+                <div class="iv-ban" id="inviteBanner"></div>
             </section>
 
             <div id="contentArea" class="px-4 py-2">
                 <div id="newsListState">
+                    <div class="flex items-center justify-between mb-3">
+                        <h2 class="text-lg font-bold theme-transition" style="color: var(--text);">أحدث الأخبار</h2>
+                        <button type="button" id="modPubBtn" class="hidden btn-press text-xs font-bold px-3 py-1.5 rounded-lg" style="background:#16a34a;color:#fff" onclick="app.modPubOpen()">+ نشر خبر</button>
+                        <span id="newsCount" class="text-xs px-2 py-1 rounded-lg border theme-transition" style="background-color: var(--surface); color: var(--text2); border-color: var(--border);">12 خبر</span>
+                    </div>
                     <div id="newsList" class="flex flex-col gap-3"></div>
                     <div id="newsMore" class="hidden flex justify-center pt-4 pb-2">
                         <button type="button" id="newsMoreBtn" onclick="app.loadOlderNews()" class="btn-press px-6 py-2.5 rounded-xl text-sm font-bold theme-transition" style="background-color: var(--surface); color: var(--text); border: 1px solid var(--border);">عرض أخبار أقدم</button>
@@ -295,14 +300,6 @@
                     <button onclick="app.loadData()" class="px-6 py-2.5 bg-primary text-white rounded-xl font-medium btn-press">إعادة المحاولة</button>
                 </div>
             </div>
-
-            <section class="px-4 py-2 hidden" id="pollSection">
-                <div id="pollCard"></div>
-            </section>
-
-            <section class="px-4 py-1 hidden" id="inviteSection">
-                <div class="iv-ban" id="inviteBanner"></div>
-            </section>
         </div>
 
         <!-- ===== NEWS DETAILS VIEW ===== -->
