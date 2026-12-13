@@ -7832,3 +7832,68 @@ body.gt-on { overflow: hidden; }
 .gt-load span { width: 36px; height: 36px; border-radius: 50%; border: 3px solid rgb(255 255 255 / .25); border-top-color: #fff; animation: gtSpin .9s linear infinite; }
 .gt-load.off { opacity: 0; pointer-events: none; }
 @keyframes gtSpin { to { transform: rotate(360deg); } }
+
+/* ===== The model's look (default and black appearances only; the bottom bar is left exactly as it was) =====
+   warm ground, white cards with one soft shadow and no edge line, emerald header cards, ink-filled active chip */
+:root:not(.dark):not([class*="theme-"]) {
+  --bg: #F5F4F0; --bg-rgb: 245, 244, 240; --surface: #FFFFFF; --card-hover: #FFFFFF;
+  --text: #121816; --text2: #5E6763;
+  --border: rgba(18, 24, 22, 0.07); --input-bg: #EFEEE9;
+  --shadow-card: 0 1px 2px rgba(16, 24, 20, .04), 0 6px 20px -8px rgba(16, 24, 20, .10);
+  --u-r: 22px; --u-line: transparent; --u-sh: 0 1px 2px rgba(16, 24, 20, .04), 0 6px 20px -8px rgba(16, 24, 20, .10);
+  --blob-a: transparent; --blob-b: transparent;
+  --ml-hero: radial-gradient(90% 80% at 100% 0%, #1FB892 0%, transparent 60%), radial-gradient(70% 70% at 0% 100%, #0A4F43 0%, transparent 70%), linear-gradient(160deg, #0F8A70, #08594A);
+  --ml-ink: #121816; --ml-onink: #FFFFFF;
+}
+.dark:not([class*="theme-"]) {
+  --u-r: 22px; --u-line: transparent;
+  --ml-hero: radial-gradient(90% 80% at 100% 0%, #1FB892 0%, transparent 60%), radial-gradient(70% 70% at 0% 100%, #0A4F43 0%, transparent 70%), linear-gradient(160deg, #0F8A70, #08594A);
+  --ml-ink: #F2F5F4; --ml-onink: #0B0F0E;
+}
+
+/* the cards keep their places; only their surface changes */
+:root:not([class*="theme-"]) :is(.pl, .vn, .tk, .ex-card, .hl-card, .site-announce) { border-color: transparent !important; box-shadow: var(--u-sh) !important; }
+:root:not([class*="theme-"]) :is(.pl, .vn, .ex-card) { border-radius: var(--u-r) !important; }
+:root:not(.dark):not([class*="theme-"]) .tip-card { background: #FFFFFF !important; }
+
+/* header cards on every page: the emerald card of the model */
+:root:not([class*="theme-"]) :is(.rs-hero, .hp-hero, .lb-hero, .mr-wheel, .pf-cover, .gm-hero, .pm-hero, .iv-hero, .fm-hero, .id-hero, .mn-hero) {
+  background: var(--ml-hero) !important; border-radius: 28px !important; box-shadow: 0 18px 36px -20px rgba(8, 89, 74, .65) !important; }
+
+/* home: the exam countdown becomes the emerald header card */
+:root:not([class*="theme-"]) #examCountdownSection:not(.hidden):not(.cfg-off) {
+  margin: 6px 16px 8px; padding: 16px 14px 14px !important; border-radius: 28px; color: #fff;
+  background: var(--ml-hero); box-shadow: 0 18px 36px -20px rgba(8, 89, 74, .65); }
+:root:not([class*="theme-"]) #examCountdownSection .hl-title { color: #fff; font-size: 16px; }
+:root:not([class*="theme-"]) #examCountdownSection .hl-count { color: rgba(255, 255, 255, .85); background: rgba(255, 255, 255, .14); }
+:root:not([class*="theme-"]) #examCountdownSection .hl-all { color: #fff; background: rgba(255, 255, 255, .16); }
+:root:not([class*="theme-"]) #examCountdownSection .hl-chip { background: rgba(255, 255, 255, .13) !important; border-color: transparent !important; box-shadow: none !important; }
+:root:not([class*="theme-"]) #examCountdownSection .hl-gov { color: #fff; }
+:root:not([class*="theme-"]) #examCountdownSection .hl-pin svg { color: #FFE3A3; }
+:root:not([class*="theme-"]) #examCountdownSection .ex-date { color: rgba(255, 255, 255, .8); background: rgba(255, 255, 255, .14); }
+:root:not([class*="theme-"]) #examCountdownSection .ex-clock { color: #FFE3A3; }
+:root:not([class*="theme-"]) #examCountdownSection .ex-chip.is-urgent .ex-clock { color: #FFC9C9; }
+:root:not([class*="theme-"]) #examCountdownSection .ex-clock small { color: rgba(255, 255, 255, .75); }
+:root:not([class*="theme-"]) #examCountdownSection .ex-chip .hl-dot { background: #FFE3A3; }
+:root:not([class*="theme-"]) #examCountdownSection .hl-viewport { -webkit-mask-image: none; mask-image: none; }
+
+/* home: golden hour in the warm gradient */
+:root:not(.dark):not([class*="theme-"]) .gold-bar { background: linear-gradient(100deg, #FFF1CC, #FFE3A3) !important; border-color: transparent !important; box-shadow: 0 10px 24px -16px rgba(183, 121, 31, .7) !important; }
+
+/* home: news header above the category chips; chips white, the chosen one filled with ink */
+#newsHead h2 { font-size: 21px; }
+#loadingState > .flex:first-child { display: none; }
+:root:not([class*="theme-"]) .cat-tab { background: var(--surface) !important; color: var(--text) !important; box-shadow: 0 1px 2px rgba(16, 24, 20, .05) !important; }
+:root:not([class*="theme-"]) :is(.cat-tab.active, .cat-tab[class*="bg-primary"]) { background: var(--ml-ink) !important; color: var(--ml-onink) !important; }
+:root:not([class*="theme-"]) #newsMoreBtn { color: rgb(var(--p)) !important; }
+/* the same chip on the other pages: white, the chosen one filled with ink */
+:root:not([class*="theme-"]) :is(.stage-tab, .lb-sort-tab, .hp-filter, .sh-tabs button):not(.on) { background: var(--surface) !important; color: var(--text) !important; box-shadow: 0 1px 2px rgba(16, 24, 20, .05) !important; }
+:root:not([class*="theme-"]) :is(.stage-tab, .lb-sort-tab, .hp-filter, .sh-tabs button).on { background: var(--ml-ink) !important; color: var(--ml-onink) !important; }
+/* the bottom bar keeps its own colours exactly as before */
+:root:not(.dark):not([class*="theme-"]) #bottomNav {
+  --bg: #F1F5F3; --bg-rgb: 241, 245, 243; --surface: rgba(255, 255, 255, 0.92); --card-hover: #FFFFFF;
+  --text: #0E1F1B; --text2: #5B6E69; --border: rgba(14, 52, 45, 0.09); --input-bg: rgba(14, 52, 45, 0.055);
+  --shadow-card: 0 1px 2px rgba(14, 40, 35, 0.04), 0 8px 24px -12px rgba(14, 40, 35, 0.18);
+  --blob-a: rgba(13, 124, 110, 0.13); --blob-b: rgba(212, 148, 15, 0.10);
+  --u-r: 18px; --u-line: var(--border); --u-sh: 0 1px 2px rgb(0 0 0 / .04); color: #0E1F1B; }
+.dark:not([class*="theme-"]) #bottomNav { --u-r: 18px; --u-line: var(--border); }
