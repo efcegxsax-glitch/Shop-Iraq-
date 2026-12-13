@@ -151,7 +151,7 @@
 
         // every appearance: name, whether it is a dark one (adds the .dark class so Tailwind's dark: utilities apply), its own class, the page colour, and the swatch
         const APP_THEMES = {
-        colored: { n: 'لوني', dark: false, cls: [], bg: '#F5F1E6', sw: 'linear-gradient(135deg, #F5F1E6 50%, #5B0F14 50%)' },
+        colored: { n: 'لوني', dark: false, cls: [], bg: '#FFFFFF', sw: 'linear-gradient(135deg, #F1F5F3 50%, #0D7C6E 50%)' },
         pink: { n: 'وردي فاتح', dark: false, cls: ["theme-pink"], bg: '#FFF4F8', sw: '#F9A8D4' },
         blue: { n: 'أزرق', dark: true, cls: ["theme-blue"], bg: '#0B1322', sw: '#0F172A' },
         black: { n: 'أسود', dark: true, cls: [], bg: '#000000', sw: '#000000' },
@@ -14379,7 +14379,7 @@
                 document.body.classList.toggle('forest-on', viewId === 'forestView');
                 window.scrollTo(0, 0);
 
-                if (viewId === 'homeView') { this._dateStripCheck(); this.updateNavActive('home'); this.renderExamCountdown(); this.renderHomeTools(); }
+                if (viewId === 'homeView') { this._dateStripCheck(); this.updateNavActive('home'); this.renderExamCountdown(); }
                 else if (viewId === 'resourcesView') this.updateNavActive('resources');
                 else if (viewId === 'leaderboardView') this.updateNavActive('leaderboard');
                 else if (viewId === 'savedView') this.updateNavActive('saved');
@@ -14554,22 +14554,6 @@
                 const f = this._moreFeat || (() => true);
                 this.MORE_ITEMS = this._MORE_ALL.filter((x) => f(x) && (!x.mod || this.modRoomOk()));
                 if (this.currentView === 'moreView' && this.renderMore) this.renderMore();
-                this.renderHomeTools();
-            },
-            // the home page shows the app's sections in compact boxes, one per group (the student's favourites first, six each)
-            renderHomeTools() {
-                const box = document.getElementById('homeTools');
-                if (!box) return;
-                const items = this.MORE_ITEMS || [], m = this._moreState();
-                box.innerHTML = this.MORE_GROUPS.map(([g, t, ic]) => {
-                    const all = items.filter((x) => x.g === g);
-                    if (!all.length) return '';
-                    const fav = all.filter((x) => m.favs.indexOf(x.id) !== -1);
-                    const list = fav.concat(all.filter((x) => fav.indexOf(x) === -1)).slice(0, 6);
-                    return `<section class="ht-box"><div class="ht-head"><b><i data-lucide="${ic}"></i>${escapeHtml(t)}</b><button type="button" onclick="app.goToMore()">الكل ${all.length} ›</button></div>
-                        <div class="ht-grid">${list.map((it) => `<button type="button" class="ht-it" style="--c:${it.c}" onclick="app.moreOpen(${jsArg(it.id)})"><i data-lucide="${it.ic}"></i><span>${escapeHtml(it.t)}</span></button>`).join('')}</div></section>`;
-                }).join('');
-                try { if (window.lucide) lucide.createIcons(); } catch (e) {}
             },
             // the room: the admin's switch is on, and I am a moderator who is on with the room permission
             modRoomOk() { return !!(this._modRoomOn === true && this.modCan('room')); },
