@@ -350,87 +350,20 @@ body.is-scrolled header.app-header, body.m3-scrolled header.app-header { border-
 /* the urgent strip: a soft tint of the accent, the label in a filled tile */
 :root:not(#n) .tk { background: rgb(var(--p) / .07) !important; box-shadow: inset 0 0 0 1px rgb(var(--p) / .14) !important; }
 :root:not(#n) .tk-live { background: rgb(var(--p)) !important; color: #fff !important; border-radius: 10px !important; }
-/* news in two columns, picture on top: only where there is room (tablets and up); phones keep the one-column list */
-@media (min-width: 600px) {
-  :root:not(#n) #newsList { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px !important; }
-  :root:not(#n) #newsList .nw-card { flex-direction: column !important; padding: 6px !important; gap: 6px !important; height: 100%; }
-  :root:not(#n) #newsList .nw-img { width: 100% !important; height: 104px !important; min-height: 0 !important; flex: none !important; }
-  :root:not(#n) #newsList .nw-img img { width: 100%; height: 100%; object-fit: cover; }
-  :root:not(#n) #newsList .nw-body { padding: 0 4px 2px !important; display: flex; flex-direction: column; flex: 1; }
-  :root:not(#n) #newsList .nw-title { font-size: 14px !important; line-height: 1.5 !important; -webkit-line-clamp: 3 !important; }
-  :root:not(#n) #newsList .nw-excerpt { font-size: 12px !important; -webkit-line-clamp: 2 !important; }
-  :root:not(#n) #newsList .nw-foot { flex-wrap: wrap; row-gap: 2px; margin-top: auto; font-size: 11px; }
-  :root:not(#n) #newsList .nw-foot .nw-meta:first-child, :root:not(#n) #newsList .nw-foot .nw-sep { flex-basis: 100%; }
-  :root:not(#n) #newsList .nw-foot .nw-sep { display: none; }
-}
+/* news in two columns, picture on top */
+:root:not(#n) #newsList { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px !important; }
+:root:not(#n) #newsList .nw-card { flex-direction: column !important; padding: 6px !important; gap: 6px !important; height: 100%; }
+:root:not(#n) #newsList .nw-img { width: 100% !important; height: 104px !important; min-height: 0 !important; flex: none !important; }
+:root:not(#n) #newsList .nw-img img { width: 100%; height: 100%; object-fit: cover; }
+:root:not(#n) #newsList .nw-body { padding: 0 4px 2px !important; display: flex; flex-direction: column; flex: 1; }
+:root:not(#n) #newsList .nw-title { font-size: 14px !important; line-height: 1.5 !important; -webkit-line-clamp: 3 !important; }
+:root:not(#n) #newsList .nw-excerpt { font-size: 12px !important; -webkit-line-clamp: 2 !important; }
+:root:not(#n) #newsList .nw-foot { flex-wrap: wrap; row-gap: 2px; margin-top: auto; font-size: 11px; }
+:root:not(#n) #newsList .nw-foot .nw-meta:first-child, :root:not(#n) #newsList .nw-foot .nw-sep { flex-basis: 100%; }
+:root:not(#n) #newsList .nw-foot .nw-sep { display: none; }
 :root:not(#n) #homeView .hl-count { color: var(--text2) !important; background: var(--n-fill2) !important; font-size: 12px !important; font-weight: 600 !important; margin: 0 !important; }
 :root:not(#n):not(.dark):not([class*="theme-"]) :is(.cat-tab.active, .cat-tab[class*="bg-primary"], .stage-tab.on, .lb-sort-tab.on, .hp-filter.on, .sh-tabs button.on) { background: #5B0F14 !important; color: #FFFFFF !important; }
 /* the black appearance in the identity's colours: a lighter burgundy that reads on black, gold for details */
 .dark:not([class*="theme-"]) { --p: 196 72 82; --ml-hero: #5B0F14; --bg: #0E0C0C; --bg-rgb: 14, 12, 12; --surface: #1C1919; --n-fill: #1C1919; --n-fill2: #2A2525; --u-card: #1C1919; --input-bg: #2A2525; --text2: #A39A92; }
 .dark:not(#n):not([class*="theme-"]) #carouselWrapper .swiper-slide { background: #5B0F14 !important; }
 .dark:not(#n):not([class*="theme-"]) #carouselWrapper .swiper-slide h3::before { border-color: rgb(212 182 118 / .6); color: #D4B676; }
-
-/* ---------- phones: one rhythm for the home page ---------- */
-/* sections: 16px sides, 8px between, 20px above a group title */
-#homeView > section, #homeView > .hm-group > section { padding-top: 4px !important; padding-bottom: 4px !important; }
-#homeView > #announceSection { padding-top: 12px !important; }
-.hm-title { margin: 20px 16px 8px; font-size: 18px; }
-#newsHead { margin-top: 20px; }
-#newsHead h2 { font-size: 18px !important; }
-#dateStripSection .ds { height: 36px; }
-/* the four shortcuts fit any phone */
-.hm-quick { gap: 8px; }
-.hm-q { padding: 10px 2px 9px; gap: 6px; font-size: 12px; line-height: 1.3; min-height: 86px; }
-.hm-q > span { width: 40px; height: 40px; border-radius: 13px; }
-.hm-q > span svg { width: 20px; height: 20px; }
-@media (max-width: 374px) { .hm-quick { gap: 6px; } .hm-q { font-size: 11px; } .hm-q > span { width: 36px; height: 36px; } }
-/* the banner keeps its text clear of the picture on narrow phones */
-:root:not(#n) #carouselSection .mySwiper { height: 176px !important; }
-@media (max-width: 374px) { :root:not(#n) #carouselWrapper .swiper-slide h3 { font-size: 16px !important; } :root:not(#n) #carouselSection .mySwiper { height: 164px !important; } }
-/* the one-column news card on phones: picture beside the text, quiet meta */
-@media (max-width: 599px) {
-  :root:not(#n) #newsList { display: flex !important; flex-direction: column; gap: 10px !important; }
-  :root:not(#n) #newsList .nw-title { font-size: 15px !important; line-height: 1.5 !important; }
-  :root:not(#n) #newsList .nw-excerpt { font-size: 12.5px !important; }
-}
-/* the floating bar on narrow phones: a little more room for eight labels */
-@media (max-width: 389px) {
-  :root:not(#n) #bottomNav { left: 8px !important; right: 8px !important; }
-  :root:not(#n) #bottomNav .nav-track { padding: 0 3px; }
-  :root:not(#n) #bottomNav .nav-label { font-size: 9px; letter-spacing: -.2px; }
-  :root:not(#n) #bottomNav .nav-ic, :root:not(#n) #bottomNav .nav-ai .nav-ic { width: 34px !important; }
-  :root:not(#n) #bottomNav .nav-item svg, :root:not(#n) #bottomNav .nav-ai svg { width: 21px !important; height: 21px !important; }
-}
-
-/* ---------- home, compact: more of the app on the first screen ---------- */
-#homeView > section, #homeView > .hm-group > section { padding-top: 4px !important; padding-bottom: 4px !important; }
-.hm-title { margin: 14px 16px 4px; font-size: 17px; }
-.hm-title svg { width: 20px; height: 20px; }
-:root:not(#n) .site-announce { padding: 9px 12px !important; font-size: 13px !important; line-height: 1.55 !important; border-radius: 14px !important; }
-:root:not(#n) #carouselSection .mySwiper { height: 140px !important; border-radius: 20px !important; }
-:root:not(#n) #carouselWrapper .swiper-slide h3 { font-size: 16px !important; }
-@media (max-width: 374px) { :root:not(#n) #carouselSection .mySwiper { height: 128px !important; } :root:not(#n) #carouselWrapper .swiper-slide h3 { font-size: 15px !important; } }
-:root:not(#n) .tk-head { padding: 6px 8px 0 !important; }
-:root:not(#n) .tk-viewport { height: 32px !important; margin: 0 0 2px !important; }
-:root:not(#n) .tk-btn { width: 28px !important; height: 28px !important; }
-#dateStripSection .ds { height: 32px; }
-:root:not(#n) #dateStripSection .ds-chip { padding: 4px 12px !important; font-size: 13px !important; }
-:root:not(#n) #examCountdownSection:not(.hidden) { padding: 12px !important; }
-:root:not(#n) .vn { padding: 10px 12px !important; gap: 10px !important; }
-:root:not(#n) .vn-play { width: 42px !important; height: 42px !important; }
-:root:not(#n) .vn-wave { height: 24px !important; margin: 4px 0 0 !important; }
-:root:not(#n) .tip-card { padding-block: 2px !important; }
-/* the app's sections, grouped like a native home: small coloured icons, three to a row */
-.hm-tools { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
-.hm-tools:empty { display: none; }
-.ht-box { background: var(--n-fill); border-radius: 18px; padding: 10px 8px 6px; box-shadow: inset 0 0 0 1px var(--border); }
-.ht-head { display: flex; align-items: center; justify-content: space-between; padding: 0 6px 4px; }
-.ht-head b { display: flex; align-items: center; gap: 6px; font-size: 15.5px; font-weight: 800; color: var(--text); }
-.ht-head b svg { width: 19px; height: 19px; color: rgb(var(--p)); }
-.ht-head button { font-size: 12.5px; font-weight: 600; color: rgb(var(--p)); padding: 4px 6px; }
-.ht-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }
-.ht-it { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 9px 2px 8px; border-radius: 12px; font-size: 12px; font-weight: 600; color: var(--text); line-height: 1.3; text-align: center; }
-.ht-it:active { background: var(--n-press); }
-.ht-it svg { width: 23px; height: 23px; color: var(--c); stroke-width: 1.8; }
-.ht-it span { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-@media (min-width: 600px) { .ht-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
