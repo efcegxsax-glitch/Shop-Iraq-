@@ -268,3 +268,32 @@ body.is-scrolled header.app-header, body.m3-scrolled header.app-header { border-
 :root:not(#n) .tt-starts button { border: 0 !important; background: var(--n-fill) !important; box-shadow: none !important; border-radius: var(--n-r) !important; }
 /* the system font is a little wider: a field inside a row shrinks instead of pushing its button out */
 :root:not(#n) input, :root:not(#n) textarea, :root:not(#n) select { min-width: 0; }
+
+/* ---------- the tab bar floats: a calm rounded dock above the home indicator ---------- */
+@media (max-width: 1023px) {
+  :root:not(#n) #bottomNav {
+    left: 12px !important; right: 12px !important; bottom: calc(10px + var(--safe-b)) !important;
+    height: 64px !important; padding: 0 !important; border-radius: 24px !important; overflow: hidden;
+    background: color-mix(in srgb, var(--bg) 92%, transparent) !important;
+    border: .5px solid var(--n-sep) !important;
+    box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .22), 0 1px 3px rgba(0, 0, 0, .06) !important;
+  }
+  .dark:not(#n) #bottomNav { background: #1C1C1E !important; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, .8) !important; }
+  :root:not(#n) #bottomNav .nav-track { height: 64px; padding: 0 6px; }
+  :root:not(#n) #bottomNav .nav-item { height: 64px !important; gap: 3px !important; }
+  :root:not(#n) #bottomNav .nav-ic { width: 44px; height: 28px; border-radius: 14px !important; transition: background-color .2s; }
+  :root:not(#n) #bottomNav .nav-item.active .nav-ic { background: rgb(var(--p) / .12) !important; }
+  :root:not(#n) #bottomNav .nav-item.active svg { fill: none; stroke-width: 2.1; }
+  :root:not(#n) #bottomNav .nav-item svg { width: 22px; height: 22px; }
+  :root:not(#n) #bottomNav .nav-label { font-size: 10px; }
+  :root:not(#n) #mainContent { padding-bottom: calc(96px + var(--safe-b)) !important; }
+}
+@media (max-width: 1023px) {
+  /* eight equal places, the tutor included */
+  :root:not(#n) #bottomNav .nav-item, :root:not(#n) #bottomNav .nav-item.nav-ai, :root:not(#n) #bottomNav .nav-ai ~ .nav-item { flex: 1 1 0 !important; min-width: 0 !important; }
+  :root:not(#n) #bottomNav .nav-ic, :root:not(#n) #bottomNav .nav-ai .nav-ic { width: 40px !important; height: 28px !important; }
+  :root:not(#n) #bottomNav .nav-ai svg { width: 22px !important; height: 22px !important; }
+  :root:not(#n) #bottomNav .nav-ai .nav-label { font-weight: 500 !important; }
+  :root:not(#n) #bottomNav .nav-ai.active .nav-label { font-weight: 600 !important; }
+  :root:not(#n) #bottomNav .nav-track { padding: 0 8px; }
+}
