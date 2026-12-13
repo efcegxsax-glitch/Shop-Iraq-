@@ -7880,9 +7880,7 @@ body.gt-on { overflow: hidden; }
 /* home: golden hour in the warm gradient */
 :root:not(.dark):not([class*="theme-"]) .gold-bar { background: linear-gradient(100deg, #FFF1CC, #FFE3A3) !important; border-color: transparent !important; box-shadow: 0 10px 24px -16px rgba(183, 121, 31, .7) !important; }
 
-/* home: news header above the category chips; chips white, the chosen one filled with ink */
-#newsHead h2 { font-size: 21px; }
-#loadingState > .flex:first-child { display: none; }
+/* home: category chips white, the chosen one filled with ink */
 :root:not([class*="theme-"]) .cat-tab { background: var(--surface) !important; color: var(--text) !important; box-shadow: 0 1px 2px rgba(16, 24, 20, .05) !important; }
 :root:not([class*="theme-"]) :is(.cat-tab.active, .cat-tab[class*="bg-primary"]) { background: var(--ml-ink) !important; color: var(--ml-onink) !important; }
 :root:not([class*="theme-"]) #newsMoreBtn { color: rgb(var(--p)) !important; }
