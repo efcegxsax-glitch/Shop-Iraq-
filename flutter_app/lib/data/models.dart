@@ -268,3 +268,71 @@ String _plural(int n, String one, String two, String many) {
   if (n <= 10) return '${arabicDigits(n)} $many';
   return '${arabicDigits(n)} $one';
 }
+
+// ----- reactions on news (same five as the website) -----
+const reactTypes = ['like', 'love', 'laugh', 'sad', 'angry'];
+const reactLabel = {
+  'like': 'إعجاب',
+  'love': 'حب',
+  'laugh': 'ضحك',
+  'sad': 'حزن',
+  'angry': 'غضب',
+};
+const reactEmoji = {
+  'like': '👍',
+  'love': '❤️',
+  'laugh': '😂',
+  'sad': '😢',
+  'angry': '😡',
+};
+
+// ----- notifications (the bell) -----
+const notifTypeLabel = {
+  'urgent': 'عاجل',
+  'announcement': 'إعلان رسمي',
+  'circular': 'تعميم',
+  'update': 'تحديث',
+  'reminder': 'تذكير',
+  'holiday': 'الدوام والعطل',
+  'weather': 'الأنواء الجوية',
+  'general': 'أخبار عامة',
+};
+
+class AppNotification {
+  final int id;
+  final String title;
+  final String description;
+  final String type;
+  final String src;
+  final List<String> govs;
+  final int publishAt;
+
+  const AppNotification({
+    required this.id,
+    required this.title,
+    required this.description,
+    required this.type,
+    required this.src,
+    required this.govs,
+    required this.publishAt,
+  });
+
+  String get key => '$id';
+  DateTime get date => DateTime.fromMillisecondsSinceEpoch(id);
+
+  static AppNotification? fromJson(Map m) {
+    final id = _int(m['id']);
+    final title = _str(m['title']).trim();
+    if (id == 0 || title.isEmpty) return null;
+    final g = m['govs'];
+    return AppNotification(
+      id: id,
+      title: title,
+      description: _str(m['description']).trim(),
+      type: _str(m['type']).isEmpty ? 'announcement' : _str(m['type']),
+      src: _str(m['src']),
+      govs: g is List ? [for (final x in g) normalizeGov('$x')] : const [],
+      publishAt: _int(m['publishAt']),
+    );
+  }
+}

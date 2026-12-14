@@ -6,6 +6,7 @@ import '../data/app_data.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
 import 'news_pages.dart';
+import 'notifications_page.dart';
 import 'section_pages.dart';
 
 void _push(BuildContext context, Widget page) =>
@@ -168,7 +169,7 @@ class _Header extends StatelessWidget {
         ),
         const SizedBox(width: 8),
         GestureDetector(
-          onTap: () => _push(context, const NewsPage(showBack: true)),
+          onTap: () => _push(context, const NotificationsPage()),
           child: Stack(
             children: [
               Container(
@@ -184,17 +185,36 @@ class _Header extends StatelessWidget {
                   color: AppColors.text,
                 ),
               ),
-              Positioned(
-                top: 3,
-                left: 5,
-                child: Container(
-                  width: 9,
-                  height: 9,
-                  decoration: const BoxDecoration(
-                    color: AppColors.red,
-                    shape: BoxShape.circle,
-                  ),
-                ),
+              ListenableBuilder(
+                listenable: AppData.instance,
+                builder: (_, _) {
+                  final n = AppData.instance.unreadNotifs;
+                  if (n == 0) return const SizedBox.shrink();
+                  return Positioned(
+                    top: 0,
+                    left: 0,
+                    child: Container(
+                      constraints: const BoxConstraints(minWidth: 18),
+                      height: 18,
+                      padding: const EdgeInsets.symmetric(horizontal: 4),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        color: AppColors.red,
+                        borderRadius: BorderRadius.circular(9),
+                        border: Border.all(color: AppColors.bg, width: 1.5),
+                      ),
+                      child: Text(
+                        n > 99 ? '+٩٩' : arabicDigits(n),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w800,
+                          height: 1.1,
+                        ),
+                      ),
+                    ),
+                  );
+                },
               ),
             ],
           ),

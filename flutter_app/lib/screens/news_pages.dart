@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../data/app_data.dart';
+import '../data/auth.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
+import 'account_pages.dart';
 
 void openNews(BuildContext context, News item) {
   Navigator.of(context)
@@ -286,6 +288,8 @@ class NewsTile extends StatelessWidget {
                             ),
                           ),
                           const Spacer(),
+                          ReactSummary(newsId: item.id),
+                          const SizedBox(width: 8),
                           ListenableBuilder(
                             listenable: data,
                             builder: (_, _) => InkResponse(
@@ -403,6 +407,8 @@ class NewsDetailsPage extends StatelessWidget {
                   ),
                 ),
               const SizedBox(height: 16),
+              ReactBar(newsId: item.id),
+              const SizedBox(height: 16),
               Text(
                 'المصدر: ${item.source}',
                 style: const TextStyle(color: AppColors.muted),
@@ -429,4 +435,188 @@ class NewsDetailsPage extends StatelessWidget {
       ),
     );
   }
+}
+
+// ---------------------------------------------------------------------------
+// Reactions (like, love, laugh, sad, angry), shared with the website
+// ---------------------------------------------------------------------------
+List<MapEntry<String, int>> _reactList(String id) {
+  final c = AppData.instance.reactCounts[id] ?? const {};
+  return [
+    for (final t in reactTypes)
+      if ((c[t] ?? 0) > 0) MapEntry(t, c[t]!),
+  ]..sort((a, b) => b.value.compareTo(a.value));
+}
+
+/// The small "icons + number" on a news card.
+class ReactSummary extends StatelessWidget {
+  final String newsId;
+  const ReactSummary({super.key, required this.newsId});
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: AppData.instance,
+    builder: (_, _) {
+      final list = _reactList(newsId);
+      if (list.isEmpty) return const SizedBox.shrink();
+      final total = list.fold<int>(0, (a, e) => a + e.value);
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(
+            list.take(3).map((e) => reactEmoji[e.key]).join(),
+            style: const TextStyle(fontSize: 12),
+          ),
+          const SizedBox(width: 3),
+          Text(
+            arabicDigits(total),
+            style: const TextStyle(
+              fontSize: 11.5,
+              color: AppColors.muted,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      );
+    },
+  );
+}
+
+/// The bar in the story page: my reaction + every count.
+class ReactBar extends StatelessWidget {
+  final String newsId;
+  const ReactBar({super.key, required this.newsId});
+
+  Future<void> _pick(BuildContext context) async {
+    if (!Auth.instance.signedIn) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('سجّل دخولك حتى تتفاعل')));
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
+    final data = AppData.instance;
+    final mine = data.myReacts[newsId];
+    final type = await showModalBottomSheet<String>(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 8),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              for (final t in reactTypes)
+                InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.pop(c, t),
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: mine == t ? AppColors.greenLight : null,
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      children: [
+                        Text(
+                          reactEmoji[t]!,
+                          style: const TextStyle(fontSize: 34),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          reactLabel[t]!,
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+    if (type == null) return;
+    final ok = await data.react(newsId, type);
+    if (!ok && context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('ما انحسب تفاعلك، حاول مرة ثانية')),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: AppData.instance,
+    builder: (_, _) {
+      final mine = AppData.instance.myReacts[newsId];
+      final list = _reactList(newsId);
+      return Container(
+        padding: const EdgeInsets.all(10),
+        decoration: cardDecoration(),
+        child: Row(
+          children: [
+            OutlinedButton(
+              onPressed: () => _pick(context),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: mine == null
+                    ? AppColors.text
+                    : AppColors.green,
+                backgroundColor: mine == null ? null : AppColors.greenLight,
+                side: const BorderSide(color: AppColors.border),
+                shape: const StadiumBorder(),
+                textStyle: const TextStyle(
+                  fontFamily: 'Tajawal',
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  mine == null
+                      ? const Icon(Icons.add_reaction_outlined, size: 20)
+                      : Text(
+                          reactEmoji[mine]!,
+                          style: const TextStyle(fontSize: 18),
+                        ),
+                  const SizedBox(width: 6),
+                  Text(mine == null ? 'تفاعل' : reactLabel[mine]!),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: list.isEmpty
+                  ? const Text(
+                      'كن أول من يتفاعل',
+                      style: TextStyle(color: AppColors.muted),
+                    )
+                  : Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final e in list)
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.chip,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '${reactEmoji[e.key]} ${arabicDigits(e.value)}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+            ),
+          ],
+        ),
+      );
+    },
+  );
 }

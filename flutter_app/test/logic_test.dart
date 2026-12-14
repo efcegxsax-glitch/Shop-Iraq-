@@ -40,4 +40,17 @@ void main() {
     expect(arabicNumber(54794150), '٥٤٬٧٩٤٬١٥٠');
     expect(arabicDigits(2026), '٢٠٢٦');
   });
+
+  test('notification parsing', () {
+    expect(AppNotification.fromJson({'title': 'x'}), isNull);
+    final n = AppNotification.fromJson({
+      'id': 1797192019468,
+      'title': ' عطلة ',
+      'govs': ['البصره'],
+    })!;
+    expect(n.title, 'عطلة');
+    expect(n.type, 'announcement');
+    expect(n.govs, [normalizeGov('البصره')]);
+    expect(n.key, '1797192019468');
+  });
 }
