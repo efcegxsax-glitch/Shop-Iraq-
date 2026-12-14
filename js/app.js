@@ -139,7 +139,14 @@
             if (diff < 60000) return 'الآن';
             if (diff < 3600000) return 'قبل ' + Math.floor(diff / 60000) + ' د';
             if (diff < 86400000) return 'قبل ' + Math.floor(diff / 3600000) + ' س';
-            return 'قبل ' + Math.floor(diff / 86400000) + ' يوم';
+            const d = Math.floor(diff / 86400000);
+            return d === 1 ? 'قبل يوم' : d === 2 ? 'قبل يومين' : d <= 10 ? 'قبل ' + d + ' أيام' : 'قبل ' + d + ' يوم';
+        }
+
+        // a number with the right Arabic word: 1 خبر واحد, 2 خبرين, 3-10 أخبار, 11+ خبر
+        function arCount(n, one, two, few, many) {
+            n = Number(n) || 0;
+            return n === 1 ? one : n === 2 ? two : (n >= 3 && n <= 10) ? n + ' ' + few : n + ' ' + many;
         }
 
         function hexToRgb(hex) {
@@ -2071,7 +2078,7 @@
                 tk.items = items.slice();
                 tk.speed = ({ 4: 85, 6: 65, 8: 48, 12: 34 })[Number(tcfg.duration)] || 48; // px per second
                 const sr = document.getElementById('tkSr');
-                if (sr) sr.textContent = items.length + ' خبر عاجل: ' + items.map(t => t.text).join(' — ');
+                if (sr) sr.textContent = arCount(items.length, 'خبر عاجل واحد', 'خبرين عاجلين', 'أخبار عاجلة', 'خبر عاجل') + ': ' + items.map(t => t.text).join(' — ');
                 const countEl = document.getElementById('tkCount');
                 if (countEl) countEl.textContent = items.length === 1 ? 'خبر واحد' : (items.length === 2 ? 'خبران' : items.length + (items.length <= 10 ? ' أخبار' : ' خبراً'));
                 this._tickerRenderList();
@@ -2196,7 +2203,7 @@
                 const filtered = this.activeCategory === 'all' ? newsData : newsData.filter(n => n.category === this.activeCategory);
                 const container = document.getElementById('newsList');
                 const newsCountEl = document.getElementById('newsCount');
-                if (newsCountEl) newsCountEl.textContent = `${filtered.length} خبر`;
+                if (newsCountEl) newsCountEl.textContent = arCount(filtered.length, 'خبر واحد', 'خبرين', 'أخبار', 'خبر');
                 if (filtered.length === 0) {
                     // not an empty list yet: the server hasn't answered, so show the placeholders
                     if (!this._newsGot && !newsData.length) { this.showLoading(); this._newsWatch(); return; }
@@ -4290,7 +4297,7 @@
                     const ss = Math.floor((diff % 60000) / 1000);
                     chip.classList.toggle('is-urgent', diff < 86400000);
                     chip.classList.toggle('is-soon', diff >= 86400000 && diff < 7 * 86400000);
-                    clock.innerHTML = (dd > 0 ? `${dd} <small>يوم</small> ` : '') + `<span dir="ltr">${pad(hh)}:${pad(mm)}:${pad(ss)}</span>`;
+                    clock.innerHTML = dd > 0 ? `${dd} <small>${dd === 1 ? 'يوم' : dd === 2 ? 'يومين' : dd <= 10 ? 'أيام' : 'يوم'}</small> <span dir="ltr">${pad(hh)}:${pad(mm)}</span>` : `<span dir="ltr">${pad(hh)}:${pad(mm)}:${pad(ss)}</span>`;
                 });
             },
 
@@ -5211,9 +5218,9 @@
             },
             dateStripTap() {
                 const now = Date.now();
-                this._dsTaps = (this._dsTaps || []).filter((t) => now - t < 900);
-                this._dsTaps.push(now);
-                if (this._dsTaps.length >= 3) { this._dsTaps = []; this._dateStripShow(); }
+                if (now - (this._dsLast || 0) < 400) return;
+                this._dsLast = now;
+                this._dateStripShow();
             },
             _dateStripStart() {
                 if (this._dsStarted) return;
@@ -9055,7 +9062,7 @@
                         </div>
                     </div>
 
-                    <div class="hp-sec-title">المحافظات <small class="hp-legend"><i class="g"></i>عطلة الآن <i class="o"></i>قريبة <i class="r"></i>ماكو</small></div>
+                    <div class="hp-sec-title">المحافظات <small class="hp-legend"><i class="g"></i>عطلة الآن <i class="o"></i>قريبة <i class="r"></i>لا عطل</small></div>
                     <div class="hp-govs">
                         <button class="hp-gov all ${sel === 'all' ? 'sel' : ''}" onclick="app.setHolidayPageGov('all')">
                             <span class="hp-gov-name"><i data-lucide="map"></i>كل المحافظات</span><span class="hp-gov-meta">${plural(all.length, 'عطلة واحدة', 'عطلتان', 'عطل')}</span>
@@ -9239,7 +9246,7 @@
             },
             copyStudentNumber() {
                 const num = this.currentUser && this.currentUser.studentNumber;
-                if (!num) return;
+                if (!num) { this.showToast('رقمك التعريفي يتجهز، جرّب بعد شوية'); return; }
                 const done = () => this.showToast('تم نسخ رقمك التعريفي: ' + num);
                 if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(num)).then(done).catch(() => this.showToast('رقمك التعريفي: ' + num));
                 else this.showToast('رقمك التعريفي: ' + num);
@@ -9514,8 +9521,8 @@
                 { id: 'moodmap', fn: 'goToMoodMap', t: 'خارطة الطلاب', d: 'مزاج طلاب العراق وتفاعلاتهم هسه', ic: 'map', c: '#0284C7', g: 'people' },
                 { id: 'ytroom', fn: 'goToYtRooms', t: 'غرفة يوتيوب جماعية', d: 'شوفوا الشرح سوا وكل واحد بسرعته', ic: 'tv', c: '#E11D48', g: 'people' },
                 { id: 'plan', fn: 'goToPlan', t: 'خطة الأسبوع', d: 'المعلم يرتب لك شنو تدرس كل يوم من جدولك وامتحاناتك', ic: 'calendar-check', c: '#0EA5E9', g: 'study', feat: 'plan' },
-                { id: 'premium', fn: 'goToPremium', t: 'Premium', d: 'نقاطك تتضاعف باشتراك شهري', ic: 'crown', c: '#F59E0B', g: 'tools' },
-                { id: 'pexam', fn: 'goToPmExam', t: 'امتحان من ملزمتي', d: 'ارفع ملزمتك ويطلعلك امتحان يصححه المعلم', ic: 'file-check-2', c: '#2563EB', g: 'study' },
+                { id: 'premium', fn: 'goToPremium', t: 'الاشتراك المميز', d: 'نقاطك تتضاعف باشتراك شهري', ic: 'crown', c: '#F59E0B', g: 'tools' },
+                { id: 'pexam', fn: 'goToPmExam', t: 'امتحان من ملزمتي', d: 'ارفع ملزمتك ويطلعلك امتحان يصححه المعلم', ic: 'file-question', c: '#2563EB', g: 'study' },
                 { id: 'psum', fn: 'goToPmSummary', t: 'ملخص ذكي', d: 'ملخص وأسئلة مراجعة لملزمة أو محاضرة', ic: 'sparkles', c: '#7C3AED', g: 'study' },
                 { id: 'gems', fn: 'goToGems', t: 'متجر الماس', d: 'وثّق حسابك وخذ ايدي مميز بالماس', ic: 'gem', c: '#06B6D4', g: 'tools' },
                 { id: 'exams', fn: 'goToExams', t: 'الامتحانات', d: 'امتحانات من الملازم وأسئلة وزارية سابقة تحمّلها وتطبعها', ic: 'file-check-2', c: '#7C3AED', g: 'study', feat: 'exams' },
@@ -9528,7 +9535,7 @@
                 { id: 'grades', fn: 'goToGrades', t: 'تطور درجاتي', d: 'درجاتك برسم بياني', ic: 'chart-line', c: '#22C55E', g: 'study' },
                 { id: 'forest', fn: 'goToForest', t: 'غابة العراق', d: 'ادرس وازرع شجرة بمحافظتك', ic: 'trees', c: '#16A34A', g: 'play' },
                 { id: 'war', fn: 'goToGovWar', t: 'حرب المحافظات', d: 'هاجم لمحافظتك بالدراسة', ic: 'swords', c: '#DC2626', g: 'play' },
-                { id: 'duels', fn: 'goToDuel', t: 'تحدي مباشر', d: 'سباق أسئلة لحظة بلحظة ويا صديقك', ic: 'swords', c: '#F97316', g: 'play', feat: 'duel' },
+                { id: 'duels', fn: 'goToDuel', t: 'تحدي مباشر', d: 'سباق أسئلة لحظة بلحظة ويا صديقك', ic: 'zap', c: '#F97316', g: 'play', feat: 'duel' },
                 { id: 'auction', fn: 'goToAuction', t: 'مزاد النقاط', d: 'زايد على جائزة الأسبوع', ic: 'gavel', c: '#D97706', g: 'play' },
                 { id: 'pstore', fn: 'goToPointsStore', t: 'متجر النقاط', d: 'استبدل نقاطك برصيد', ic: 'gift', c: '#EC4899', g: 'play' },
                 { id: 'polls', fn: 'goToPolls', t: 'الاستطلاعات', d: 'صوّت وشوف النتيجة', ic: 'vote', c: '#0891B2', g: 'play', feat: 'poll' },
@@ -9538,13 +9545,13 @@
                 { id: 'sroom', fn: 'goToStudyRoom', t: 'غرفة المذاكرة', d: 'منو يذاكر هسه', ic: 'users', c: '#0D9488', g: 'people' },
                 { id: 'gather', fn: 'goToGather', t: 'تجمع دراسي', d: 'غرفة 3D تدرس بيها ويّا أصدقائك', ic: 'sofa', c: '#8B5CF6', g: 'people', feat: 'gather' },
                 { id: 'hall', fn: 'goToHall', t: 'قاعة الهمّة', d: 'ادخل وشوف طلاب العراق ويّاك', ic: 'flame', c: '#F97316', g: 'people', feat: 'hall' },
-                { id: 'money', fn: 'goToMoney', t: 'مصاريفي', d: 'محفظتك وميزانيتك وأهدافك، والمعلم يراقب', ic: 'wallet', c: '#0F766E', g: 'study', feat: 'money' },
+                { id: 'money', fn: 'goToMoney', t: 'مصاريفي', d: 'محفظتك وميزانيتك وأهدافك، والمعلم يراقب', ic: 'piggy-bank', c: '#0F766E', g: 'study', feat: 'money' },
                 { id: 'room', fn: 'goToRoom', t: 'غرفتنا', d: 'ادرس ويا أصدقائك بغرفة 3D وشخصيات أنمي', ic: 'door-open', c: '#EC4899', g: 'people', feat: 'room' },
                 { id: 'mascot', fn: 'openMascot', t: 'أبو الهمّة', d: 'مرشد يحثك على الدراسة', ic: 'bird', c: '#B45309', g: 'study', feat: 'mascot' },
                 { id: 'invite', fn: 'goToInvite', t: 'ادعُ زملاءك', d: 'شارك التطبيق وخلّي الكل يدرس', ic: 'megaphone', c: '#E11D48', g: 'people', feat: 'invite' },
-                { id: 'timer', fn: 'goToTimer', t: 'المؤقت', d: 'بومودورو وعد تنازلي و40 خلفية', ic: 'timer', c: '#7C3AED', g: 'study', feat: 'timer' },
+                { id: 'pomodoro', fn: 'goToTimer', t: 'المؤقت', d: 'بومودورو وعد تنازلي و40 خلفية', ic: 'alarm-clock', c: '#7C3AED', g: 'study', feat: 'timer' },
                 { id: 'table', fn: 'goToTable', t: 'جدولي', d: 'جدول محاضراتك الأسبوعي تطبعه وتشاركه', ic: 'calendar-range', c: '#2563EB', g: 'study', feat: 'table' },
-                { id: 'dreams', fn: 'goToDreams', t: 'سما الأحلام', d: 'أحلام طلاب العراق', ic: 'sparkles', c: '#7C3AED', g: 'people' },
+                { id: 'dreams', fn: 'goToDreams', t: 'سما الأحلام', d: 'أحلام طلاب العراق', ic: 'cloud-moon', c: '#7C3AED', g: 'people' },
                 { id: 'calm', fn: 'goToCalm', t: 'قبل الامتحان', d: 'تنفّس ودعاء وتجهيز', ic: 'heart-handshake', c: '#DB2777', g: 'tools' },
                 { id: 'waste', fn: 'goToWaste', t: 'الوقت الضايع', d: 'شكد يروح وقتك بالهاتف', ic: 'hourglass', c: '#E5484D', g: 'tools' },
                 { id: 'saved', fn: 'goToSaved', t: 'الأخبار المحفوظة', d: 'اللي حفظتها للقراءة', ic: 'bookmark', c: '#64748B', g: 'tools' },
@@ -10875,7 +10882,7 @@
                 }
                 box.innerHTML = `<div class="lb-me">
                     <div class="lb-me-rank"><small>ترتيبك</small><b>#${me.rank}</b></div>
-                    <div class="lb-me-body"><b>${this._lbFmt(me)} · من ${ranked.length} طالب</b><span>${line}</span>
+                    <div class="lb-me-body"><b>${this._lbFmt(me)} · من ${arCount(ranked.length, 'طالب واحد', 'طالبين', 'طلاب', 'طالب')}</b><span>${line}</span>
                         <div class="lb-me-bar"><i style="--w:${pct.toFixed(1)}%"></i></div></div>
                 </div>`;
             },
@@ -10892,7 +10899,7 @@
                 if (titleEl) titleEl.textContent = q ? 'نتائج البحث' : (this.leaderboardSort === 'improvement' ? 'الأكثر تحسناً هذا الأسبوع' : this.leaderboardSort === 'hours' ? (this.leaderboardHoursPeriod === 'all' ? 'الأكثر دراسة من البداية' : this.leaderboardHoursPeriod === 'season' ? 'الأكثر دراسة هذا الموسم' : 'الأكثر دراسة هذا الأسبوع') : 'باقي الترتيب');
                 const countEl = document.getElementById('leaderboardCount');
                 const total = this.getLeaderboardRanked().length;
-                if (countEl) countEl.textContent = total + ' طالب';
+                if (countEl) countEl.textContent = arCount(total, 'طالب واحد', 'طالبين', 'طلاب', 'طالب');
                 if (q && students.length === 0) { this.showLeaderboardEmpty(); return; }
                 this.showLeaderboardList();
                 if (students.length === 0) {
