@@ -1,0 +1,1074 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../data/auth.dart';
+import '../data/points.dart';
+import '../data/rtdb.dart';
+import '../widgets/common.dart';
+
+// The diamond store (متجر الماس), the website's js/gems.js. With diamonds
+// (users/{uid}/gems) a student buys the blue verification badge for some
+// days, unlocks the wallet once, or a short special student number. Prices
+// are the panel's (gemShop/cfg). Diamonds come from GM-... codes. Every
+// purchase is one write (diamonds down and the thing granted together),
+// exactly as the website writes it, and the database rules check the price.
+
+const idLengths = [3, 4, 6, 7, 8];
+const _day = 86400000;
+
+num _n(Object? v) => v is num ? v : (num.tryParse('${v ?? ''}') ?? 0);
+String _ar(num n) => n.round().toString().replaceAllMapped(
+  RegExp(r'\B(?=(\d{3})+(?!\d))'),
+  (_) => ',',
+);
+
+/// Arabic and Persian digits to Western, everything else dropped.
+String westernDigits(String s) {
+  final b = StringBuffer();
+  for (final c in s.runes) {
+    if (c >= 0x660 && c <= 0x669) {
+      b.writeCharCode(c - 0x660 + 48);
+    } else if (c >= 0x6F0 && c <= 0x6F9) {
+      b.writeCharCode(c - 0x6F0 + 48);
+    } else if (c >= 48 && c <= 57) {
+      b.writeCharCode(c);
+    }
+  }
+  return b.toString();
+}
+
+/// Why a number can't be bought, before asking the database (website: check()).
+/// Null when it may be free.
+String? idProblem(String n, int len, Map cfg) {
+  if (n.isEmpty) return '';
+  if (len > 0 && n.length != len) return 'اكتب $len خانات بالضبط';
+  if (!idLengths.contains(n.length)) {
+    return n.length == 5
+        ? 'الأرقام من 5 خانات ما تنباع، اختار 3 أو 4 أو من 6 إلى 8'
+        : 'اكتب من 3 إلى 8 أرقام';
+  }
+  if (n[0] == '0') return 'الرقم ما يبدأ بصفر';
+  if (idPriceOf(cfg, n.length) == null) return 'هذا الطول مو متاح هسه';
+  return null;
+}
+
+num? idPriceOf(Map cfg, int len) {
+  final p = cfg['idp'];
+  final v = p is Map
+      ? p['$len']
+      : (p is List && len < p.length ? p[len] : null);
+  return v is num ? v : null;
+}
+
+String newLogId() {
+  final r = Random();
+  const a = '0123456789abcdefghijklmnopqrstuvwxyz';
+  final t = DateTime.now().millisecondsSinceEpoch.toRadixString(36);
+  return t.substring(max(0, t.length - 5)) +
+      List.generate(5, (_) => a[r.nextInt(36)]).join();
+}
+
+String _date(int t) {
+  const m = [
+    'كانون الثاني', 'شباط', 'آذار', 'نيسان', 'أيار', 'حزيران', //
+    'تموز', 'آب', 'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول',
+  ];
+  final d = DateTime.fromMillisecondsSinceEpoch(t);
+  return '${d.day} ${m[d.month - 1]} ${d.year}';
+}
+
+class GemsPage extends StatefulWidget {
+  /// For tests and screenshots: no database reads.
+  final Map<String, dynamic>? sampleUser;
+  final Map? sampleCfg;
+  const GemsPage({super.key, this.sampleUser, this.sampleCfg});
+
+  @override
+  State<GemsPage> createState() => _GemsPageState();
+}
+
+class _GemsPageState extends State<GemsPage> {
+  Map user = {};
+  Map cfg = {};
+  Map? verified;
+  Map? prem;
+  List<Map> log = [];
+  bool loading = true, failed = false, busy = false;
+  int len = 0;
+  final idCtl = TextEditingController();
+  String idState = '', idMsg = '';
+  bool idOk = false;
+  Timer? _chk;
+
+  bool get _sample => widget.sampleUser != null;
+
+  @override
+  void initState() {
+    super.initState();
+    if (_sample) {
+      user = widget.sampleUser!;
+      cfg = widget.sampleCfg ?? {};
+      loading = false;
+    } else {
+      _load();
+    }
+  }
+
+  @override
+  void dispose() {
+    _chk?.cancel();
+    idCtl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    setState(() {
+      loading = true;
+      failed = false;
+    });
+    final a = Auth.instance;
+    unawaited(Points.instance.syncClock());
+    try {
+      final r = await Future.wait([
+        a.getAs('users/${a.uid}'),
+        Rtdb.instance.get('gemShop/cfg').catchError((_) => null),
+        Rtdb.instance.get('verified/${a.uid}').catchError((_) => null),
+        a.getAs('gemLog/${a.uid}').catchError((_) => null),
+        Rtdb.instance.get('premium/${a.uid}').catchError((_) => null),
+      ]);
+      user = r[0] is Map ? r[0] as Map : {};
+      cfg = r[1] is Map ? r[1] as Map : {};
+      verified = r[2] is Map ? r[2] as Map : null;
+      final l = r[3];
+      log = [
+        if (l is Map)
+          for (final v in l.values)
+            if (v is Map) v,
+      ]..sort((x, y) => _n(y['at']).compareTo(_n(x['at'])));
+      if (log.length > 6) log = log.sublist(0, 6);
+      prem = r[4] is Map ? r[4] as Map : null;
+    } catch (_) {
+      failed = true;
+    }
+    if (mounted) setState(() => loading = false);
+  }
+
+  int get _now => Points.instance.now();
+  num get gems => _n(user['gems']);
+  num? _price(String k) => cfg[k] is num ? cfg[k] as num : null;
+  int get vdays => _n(cfg['vdays']) > 0 ? _n(cfg['vdays']).round() : 30;
+  int get walletPrice => _n(cfg['wallet']) > 0 ? _n(cfg['wallet']).round() : 0;
+  bool get walletLocked =>
+      walletPrice > 0 && !(_n(user['wa']) > 0) && !(_n(user['balance']) > 0);
+
+  void _toast(String t) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(t)));
+  }
+
+  Future<bool> _ask(String title, String text) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (c) => AlertDialog(
+          title: Text(title),
+          content: Text(text),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(c, false),
+              child: const Text('إلغاء'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.green),
+              onPressed: () => Navigator.pop(c, true),
+              child: const Text('تأكيد الدفع'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  /// Reads the diamonds again just before paying. Null (and a message,
+  /// and the top-up sheet) when they are not enough.
+  Future<num?> _haveGems(num need) async {
+    final a = Auth.instance;
+    final g = _n(await a.getAs('users/${a.uid}/gems'));
+    if (g < need) {
+      _toast('ماسك ما يكفي (${_ar(g)} من ${_ar(need)})');
+      if (mounted) setState(() => user = {...user, 'gems': g});
+      _topup();
+      return null;
+    }
+    return g;
+  }
+
+  Future<void> _buy(Future<void> Function() run, String denied) async {
+    if (busy) return;
+    setState(() => busy = true);
+    try {
+      await run();
+    } on _Refused {
+      _toast(denied);
+    } catch (_) {
+      _toast('ما تمت العملية، حاول مرة ثانية');
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  Future<void> _write(Map<String, dynamic> up) async {
+    if (!await Auth.instance.patchAs('', up)) throw _Refused();
+  }
+
+  // ---------- the verification ----------
+  Future<void> _buyVerify() async {
+    final vp = _price('verify');
+    final a = Auth.instance;
+    if (!a.signedIn || vp == null) return;
+    final cur = verified;
+    if (cur != null && cur['until'] is! num) {
+      _toast('حسابك موثّق دائماً من الإدارة');
+      return;
+    }
+    final now = _now;
+    final base = cur != null && _n(cur['until']) > now
+        ? _n(cur['until']).toInt()
+        : now;
+    if (!await _ask(
+      '${cur != null ? 'تجدد' : 'توثّق'} حسابك؟',
+      'تدفع ${_ar(vp)} ماس، والتوثيق يستمر $vdays يوم (لحد ${_date(base + vdays * _day)})',
+    )) {
+      return;
+    }
+    await _buy(() async {
+      final g = await _haveGems(vp);
+      if (g == null) return;
+      final until = base + vdays * _day - 30000, t = _now;
+      var nm = '${user['fullName'] ?? ''}'.trim();
+      if (nm.isEmpty) nm = 'طالب';
+      if (nm.length > 80) nm = nm.substring(0, 80);
+      final v = {'at': t, 'name': nm, 'until': until};
+      await _write({
+        'users/${a.uid}/gems': g - vp,
+        'verified/${a.uid}': v,
+        'gemLog/${a.uid}/${newLogId()}': {'k': 'verify', 'g': vp, 'at': t},
+      });
+      setState(() {
+        user = {...user, 'gems': g - vp};
+        verified = v;
+        log = [
+          {'k': 'verify', 'g': vp, 'at': t},
+          ...log,
+        ].take(6).toList();
+      });
+      _toast(cur != null ? 'تم تجديد التوثيق' : 'تم توثيق حسابك');
+    }, 'ما تمت العملية. تأكد إن المتجر مفعّل وإن الماس يكفي');
+  }
+
+  // ---------- the wallet, once ----------
+  Future<void> _buyWallet() async {
+    final wp = walletPrice, a = Auth.instance;
+    if (!a.signedIn || wp <= 0) return;
+    if (!walletLocked) {
+      _toast('محفظتك مفعّلة');
+      return;
+    }
+    if (!await _ask(
+      'تفعّل محفظتك؟',
+      'تدفع ${_ar(wp)} ماس مرة وحدة، وتبقى المحفظة لك دائماً.',
+    )) {
+      return;
+    }
+    await _buy(() async {
+      final g = await _haveGems(wp);
+      if (g == null) return;
+      final t = _now;
+      await _write({
+        'users/${a.uid}/gems': g - wp,
+        'users/${a.uid}/wa': t,
+        'gemLog/${a.uid}/${newLogId()}': {'k': 'wallet', 'g': wp, 'at': t},
+      });
+      setState(() {
+        user = {...user, 'gems': g - wp, 'wa': t};
+        log = [
+          {'k': 'wallet', 'g': wp, 'at': t},
+          ...log,
+        ].take(6).toList();
+      });
+      _toast('تفعّلت محفظتك');
+    }, 'ما تمت العملية. تأكد إن الماس يكفي');
+  }
+
+  // ---------- the special number ----------
+  void _pickLen(int l) {
+    setState(() {
+      len = l;
+      final n = idCtl.text;
+      if (n.length > l) idCtl.text = n.substring(0, l);
+    });
+    _checkId();
+  }
+
+  void _checkId() {
+    final n = westernDigits(idCtl.text);
+    if (n != idCtl.text) {
+      idCtl.value = TextEditingValue(
+        text: n,
+        selection: TextSelection.collapsed(offset: n.length),
+      );
+    }
+    _chk?.cancel();
+    final bad = idProblem(n, len, cfg);
+    if (bad != null) {
+      setState(() {
+        idState = n.isEmpty ? '' : 'bad';
+        idMsg = bad;
+        idOk = false;
+      });
+      return;
+    }
+    setState(() {
+      idState = 'wait';
+      idMsg = 'دا نتأكد...';
+      idOk = false;
+    });
+    if (_sample) return;
+    _chk = Timer(const Duration(milliseconds: 350), () async {
+      final a = Auth.instance;
+      try {
+        final v = await a.getAs('numIndex/$n');
+        if (!mounted || westernDigits(idCtl.text) != n) return;
+        setState(() {
+          if (v == a.uid) {
+            idState = 'mine';
+            idMsg = 'هذا رقمك هسه';
+          } else if (v != null) {
+            idState = 'taken';
+            idMsg = 'هذا الرقم مأخوذ، جرّب غيره';
+          } else {
+            idState = 'free';
+            idMsg = 'متاح. سعره ${_ar(idPriceOf(cfg, n.length)!)} ماس';
+            idOk = true;
+          }
+        });
+      } catch (_) {
+        if (mounted && westernDigits(idCtl.text) == n) {
+          setState(() {
+            idState = 'bad';
+            idMsg = 'تعذر التأكد، تحقق من النت';
+          });
+        }
+      }
+    });
+  }
+
+  Future<void> _buyId() async {
+    final a = Auth.instance, n = westernDigits(idCtl.text);
+    final p = idPriceOf(cfg, n.length);
+    if (!a.signedIn || n.isEmpty || p == null || idState != 'free') return;
+    if (!await _ask(
+      'تاخذ الرقم $n؟',
+      'تدفع ${_ar(p)} ماس، ورقمك القديم يتحرر ويقدر أحد غيرك ياخذه.',
+    )) {
+      return;
+    }
+    await _buy(() async {
+      // somebody may have taken it while the question was open
+      if (await a.getAs('numIndex/$n') != null) {
+        _toast('الرقم انأخذ من أحد، جرّب رقم ثاني');
+        setState(() {
+          idState = 'taken';
+          idMsg = 'هذا الرقم مأخوذ، جرّب غيره';
+          idOk = false;
+        });
+        return;
+      }
+      final g = await _haveGems(p);
+      if (g == null) return;
+      final old = '${user['studentNumber'] ?? ''}', t = _now;
+      final up = <String, dynamic>{
+        'users/${a.uid}/gems': g - p,
+        'users/${a.uid}/studentNumber': n,
+        'pub/${a.uid}/s': n,
+        'numIndex/$n': a.uid,
+        'gemLog/${a.uid}/${newLogId()}': {'k': 'id', 'g': p, 'at': t, 'x': n},
+      };
+      if (old.isNotEmpty &&
+          old != n &&
+          RegExp(r'^[0-9]{1,12}$').hasMatch(old)) {
+        up['numIndex/$old'] = null;
+      }
+      await _write(up);
+      setState(() {
+        user = {...user, 'gems': g - p, 'studentNumber': n};
+        log = [
+          {'k': 'id', 'g': p, 'at': t, 'x': n},
+          ...log,
+        ].take(6).toList();
+        idCtl.clear();
+        len = 0;
+        idState = idMsg = '';
+        idOk = false;
+      });
+      _toast('صار رقمك $n');
+    }, 'ما تمت العملية. الرقم انأخذ أو الماس ما يكفي');
+  }
+
+  // ---------- codes ----------
+  void _topup() {
+    if (!mounted) return;
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.bg,
+      builder: (_) => _TopupSheet(
+        gems: gems,
+        onAdded: (g) => setState(() => user = {...user, 'gems': g}),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    backgroundColor: AppColors.bg,
+    appBar: AppBar(
+      backgroundColor: AppColors.bg,
+      foregroundColor: AppColors.green,
+      title: const Text(
+        'متجر الماس',
+        style: TextStyle(fontWeight: FontWeight.w800),
+      ),
+    ),
+    body: loading
+        ? const Center(child: CircularProgressIndicator())
+        : failed
+        ? Column(
+            children: [
+              const EmptyState(
+                icon: Icons.wifi_off,
+                text: 'ما انفتح المتجر، تأكد من النت',
+              ),
+              TextButton(onPressed: _load, child: const Text('حاول مرة ثانية')),
+            ],
+          )
+        : RefreshIndicator(
+            onRefresh: _sample ? () async {} : _load,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+              children: [
+                _hero(),
+                const SizedBox(height: 12),
+                _premium(),
+                const SizedBox(height: 16),
+                _h('المتجر'),
+                _verifyCard(),
+                if (walletPrice > 0) ...[
+                  const SizedBox(height: 12),
+                  _walletCard(),
+                ],
+                const SizedBox(height: 12),
+                _idCard(),
+                if (log.isNotEmpty) ...[
+                  const SizedBox(height: 16),
+                  _h('آخر مشترياتك'),
+                  _card([
+                    for (final l in log)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 6),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    l['k'] == 'verify'
+                                        ? 'توثيق الحساب'
+                                        : l['k'] == 'wallet'
+                                        ? 'تفعيل المحفظة'
+                                        : l['k'] == 'prem'
+                                        ? 'Premium'
+                                        : 'ايدي مميز ${l['x'] ?? ''}',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w700,
+                                    ),
+                                  ),
+                                  Text(
+                                    _date(_n(l['at']).toInt()),
+                                    style: const TextStyle(
+                                      fontSize: 12,
+                                      color: AppColors.muted,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            GemPrice(_n(l['g'])),
+                          ],
+                        ),
+                      ),
+                  ]),
+                ],
+                const SizedBox(height: 16),
+                const Text(
+                  'الماس عملة داخل التطبيق بس، وما ينسحب نقداً.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+  );
+
+  Widget _h(String t) => Padding(
+    padding: const EdgeInsets.only(bottom: 8, right: 4),
+    child: Text(
+      t,
+      style: const TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w800,
+        color: AppColors.green,
+      ),
+    ),
+  );
+
+  Widget _card(List<Widget> children) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: children,
+    ),
+  );
+
+  Widget _row(Color c, Widget icon, String title, String sub, Widget? right) =>
+      Row(
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: c.withValues(alpha: 0.14),
+            child: IconTheme(
+              data: IconThemeData(color: c),
+              child: icon,
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 15.5,
+                  ),
+                ),
+                Text(
+                  sub,
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          ?right,
+        ],
+      );
+
+  Widget _btn(String label, VoidCallback? onTap, {bool gem = true}) => Padding(
+    padding: const EdgeInsets.only(top: 12),
+    child: FilledButton.icon(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.green,
+        padding: const EdgeInsets.symmetric(vertical: 12),
+      ),
+      onPressed: busy ? null : onTap,
+      icon: gem ? const Icon(Icons.diamond, size: 18) : const SizedBox.shrink(),
+      label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
+    ),
+  );
+
+  Widget _status(String t, {Color color = AppColors.muted}) => Padding(
+    padding: const EdgeInsets.only(top: 10),
+    child: Text(
+      t,
+      style: TextStyle(color: color, fontWeight: FontWeight.w600),
+    ),
+  );
+
+  Widget _hero() => Container(
+    padding: const EdgeInsets.all(18),
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        colors: [Color(0xFF0E7490), Color(0xFF6D28D9)],
+      ),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'رصيدك من الماس',
+                style: TextStyle(color: Colors.white70),
+              ),
+              const SizedBox(height: 4),
+              Row(
+                children: [
+                  const Icon(Icons.diamond, color: Color(0xFF7DD3FC), size: 30),
+                  const SizedBox(width: 8),
+                  Text(
+                    _ar(gems),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 30,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: const Color(0xFF6D28D9),
+          ),
+          onPressed: _topup,
+          icon: const Icon(Icons.add),
+          label: const Text(
+            'اشحن',
+            style: TextStyle(fontWeight: FontWeight.w800),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _premium() {
+    final p = prem;
+    final active =
+        p != null &&
+        (p['until'] is! num ||
+            _n(p['until']) > DateTime.now().millisecondsSinceEpoch);
+    final sub = active
+        ? p['until'] is num
+              ? 'مشترك. باقي ${max(0, ((_n(p['until']) - DateTime.now().millisecondsSinceEpoch) / _day).ceil())} يوم'
+              : 'مشترك دائماً'
+        : 'نقاطك تتضاعف ×2';
+    return Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(18),
+      child: ListTile(
+        shape: RoundedRectangleBorder(
+          side: const BorderSide(color: AppColors.border),
+          borderRadius: BorderRadius.circular(18),
+        ),
+        leading: const CircleAvatar(
+          backgroundColor: Color(0x22F59E0B),
+          child: Icon(Icons.workspace_premium, color: Color(0xFFF59E0B)),
+        ),
+        title: const Text(
+          'Premium',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        subtitle: Text(sub),
+        trailing: const Icon(Icons.open_in_new, size: 18),
+        onTap: () => openLink(context, legacySiteUrl, title: 'Premium'),
+      ),
+    );
+  }
+
+  Widget _verifyCard() {
+    final v = verified, now = _now, vp = _price('verify');
+    final permanent = v != null && v['until'] is! num;
+    final active = v != null && (permanent || _n(v['until']) > now);
+    final left = active && !permanent
+        ? max(1, ((_n(v['until']) - now) / _day).ceil())
+        : 0;
+    var name = '${user['fullName'] ?? ''}'.trim();
+    if (name.isEmpty) name = 'اسمك';
+    return _card([
+      _row(
+        const Color(0xFF0095F6),
+        const Icon(Icons.verified),
+        'توثيق الحساب',
+        'علامة زرقاء جنب اسمك لمدة $vdays يوم',
+        vp == null ? null : GemPrice(vp),
+      ),
+      const SizedBox(height: 12),
+      Container(
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.chip,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
+            const SizedBox(width: 4),
+            const Icon(Icons.verified, color: Color(0xFF0095F6), size: 18),
+          ],
+        ),
+      ),
+      permanent
+          ? _status('موثّق دائماً من الإدارة', color: AppColors.green)
+          : active
+          ? _status(
+              'موثّق لحد ${_date(_n(v['until']).toInt())} (باقي $left يوم)',
+              color: AppColors.green,
+            )
+          : v != null
+          ? _status('انتهى توثيقك. تريد تجدده؟', color: AppColors.copper)
+          : _status('حسابك مو موثّق'),
+      permanent
+          ? _btn('موثّق دائماً', null, gem: false)
+          : _btn(
+              vp == null
+                  ? 'غير متاح هسه'
+                  : '${active ? 'جدّد' : 'وثّق حسابي'} ${_ar(vp)}',
+              vp == null ? null : _buyVerify,
+            ),
+    ]);
+  }
+
+  Widget _walletCard() => _card([
+    _row(
+      const Color(0xFF10B981),
+      const Icon(Icons.account_balance_wallet_outlined),
+      'تفعيل المحفظة',
+      'مرة وحدة وتبقى لك للأبد',
+      GemPrice(walletPrice),
+    ),
+    walletLocked
+        ? _status('محفظتك مقفولة')
+        : _status('محفظتك مفعّلة', color: AppColors.green),
+    walletLocked
+        ? _btn('فعّل المحفظة', _buyWallet)
+        : _btn('مفعّلة', null, gem: false),
+  ]);
+
+  Widget _idCard() {
+    final sn = '${user['studentNumber'] ?? ''}';
+    final lp = len > 0 ? idPriceOf(cfg, len) : null;
+    final good = idState == 'free' || idState == 'wait';
+    return _card([
+      _row(
+        const Color(0xFF7C3AED),
+        const Icon(Icons.tag),
+        'ايدي مميز',
+        'رقم قصير يصير رقمك بالتطبيق',
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            border: Border.all(color: AppColors.border),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text.rich(
+            TextSpan(
+              children: [
+                const TextSpan(text: 'رقمك '),
+                TextSpan(
+                  text: sn.isEmpty ? '-' : sn,
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ],
+            ),
+            style: const TextStyle(fontSize: 12),
+          ),
+        ),
+      ),
+      const SizedBox(height: 12),
+      Row(
+        children: [
+          for (final l in idLengths)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 2),
+                child: _seg(l),
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: 10),
+      TextField(
+        controller: idCtl,
+        enabled: len > 0,
+        keyboardType: TextInputType.number,
+        textDirection: TextDirection.ltr,
+        textAlign: TextAlign.center,
+        maxLength: len > 0 ? len : 8,
+        inputFormatters: [
+          FilteringTextInputFormatter.allow(RegExp('[0-9٠-٩۰-۹]')),
+        ],
+        onChanged: (_) => _checkId(),
+        style: const TextStyle(
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          letterSpacing: 4,
+        ),
+        decoration: InputDecoration(
+          counterText: '',
+          hintText: len > 0
+              ? 'اكتب رقم من $len خانات'
+              : 'اختار عدد الخانات فوق',
+          hintStyle: const TextStyle(
+            fontSize: 14,
+            letterSpacing: 0,
+            fontWeight: FontWeight.w400,
+          ),
+          filled: true,
+          fillColor: AppColors.chip,
+          border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide.none,
+          ),
+        ),
+      ),
+      if (idMsg.isNotEmpty)
+        _status(idMsg, color: good ? AppColors.green : AppColors.red),
+      _btn(
+        lp == null ? 'اشتري الرقم' : 'اشتري الرقم ${_ar(lp)}',
+        idOk ? _buyId : null,
+      ),
+    ]);
+  }
+
+  Widget _seg(int l) {
+    final p = idPriceOf(cfg, l), on = len == l;
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: p == null ? null : () => _pickLen(l),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        decoration: BoxDecoration(
+          color: on ? const Color(0xFF7C3AED) : AppColors.chip,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          children: [
+            Text(
+              '$l',
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 17,
+                color: on
+                    ? Colors.white
+                    : (p == null ? AppColors.muted : AppColors.text),
+              ),
+            ),
+            Text(
+              p == null ? 'غير متاح' : _ar(p),
+              style: TextStyle(
+                fontSize: 10.5,
+                color: on ? Colors.white70 : AppColors.muted,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Refused implements Exception {}
+
+/// A price in diamonds.
+class GemPrice extends StatelessWidget {
+  final num value;
+  const GemPrice(this.value, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+      color: const Color(0x1A0E7490),
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.diamond, size: 14, color: Color(0xFF0E7490)),
+        const SizedBox(width: 3),
+        Text(
+          _ar(value),
+          style: const TextStyle(
+            fontWeight: FontWeight.w800,
+            color: Color(0xFF0E7490),
+          ),
+        ),
+      ],
+    ),
+  );
+}
+
+/// The code a student got from the panel: GM-XXXX-XXXX-XXXX.
+String? cleanGemCode(String s) {
+  final c = s.trim().toUpperCase().replaceAll(RegExp(r'\s+'), '');
+  return RegExp(r'^GM-[A-Z0-9-]{3,21}$').hasMatch(c) ? c : null;
+}
+
+class _TopupSheet extends StatefulWidget {
+  final num gems;
+  final void Function(num gems) onAdded;
+  const _TopupSheet({required this.gems, required this.onAdded});
+
+  @override
+  State<_TopupSheet> createState() => _TopupSheetState();
+}
+
+class _TopupSheetState extends State<_TopupSheet> {
+  final ctl = TextEditingController();
+  bool busy = false;
+  String msg = '';
+
+  @override
+  void dispose() {
+    ctl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _redeem() async {
+    final a = Auth.instance;
+    final code = cleanGemCode(ctl.text);
+    if (!a.signedIn || code == null) {
+      setState(() => msg = 'الكود غير صحيح، تأكد من كتابته');
+      return;
+    }
+    setState(() {
+      busy = true;
+      msg = '';
+    });
+    final path = 'gemCodes/$code';
+    try {
+      final d = await a.getAs(path);
+      if (d is! Map) {
+        msg = 'الكود غير موجود';
+      } else if (d['used'] == true) {
+        msg = 'هذا الكود مستخدم من قبل';
+      } else {
+        final gain = _n(d['gems']).round();
+        if (gain < 1) {
+          msg = 'الكود غير صالح';
+        } else {
+          final g = _n(await a.getAs('users/${a.uid}/gems'));
+          final ok = await a.patchAs('', {
+            '$path/used': true,
+            '$path/usedBy': a.uid,
+            '$path/usedAt': Points.instance.now(),
+            'users/${a.uid}/gems': g + gain,
+            'users/${a.uid}/gc': path,
+          });
+          if (ok) {
+            widget.onAdded(g + gain);
+            if (mounted) {
+              final m = ScaffoldMessenger.of(context);
+              Navigator.pop(context);
+              m.showSnackBar(
+                SnackBar(content: Text('انضاف ${_ar(gain)} ماس لحسابك')),
+              );
+            }
+            return;
+          }
+          msg = 'ما تفعّل الكود. تأكد من النت أو إنه ما انستخدم';
+        }
+      }
+    } catch (_) {
+      msg = 'ما تفعّل الكود. تأكد من النت أو إنه ما انستخدم';
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      20,
+      20,
+      20,
+      20 + MediaQuery.of(context).viewInsets.bottom,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        const Text(
+          'اشحن الماس',
+          style: TextStyle(
+            fontSize: 19,
+            fontWeight: FontWeight.w800,
+            color: AppColors.green,
+          ),
+        ),
+        const SizedBox(height: 12),
+        Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.diamond, color: Color(0xFF0E7490), size: 26),
+            const SizedBox(width: 6),
+            Text(
+              _ar(widget.gems),
+              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w800),
+            ),
+          ],
+        ),
+        const Text(
+          'رصيدك الحالي',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.muted),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'عندك كود ماس؟',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: TextField(
+                controller: ctl,
+                textDirection: TextDirection.ltr,
+                textCapitalization: TextCapitalization.characters,
+                decoration: InputDecoration(
+                  hintText: 'GM-XXXX-XXXX-XXXX',
+                  isDense: true,
+                  filled: true,
+                  fillColor: AppColors.chip,
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(12),
+                    borderSide: BorderSide.none,
+                  ),
+                ),
+                onSubmitted: (_) => busy ? null : _redeem(),
+              ),
+            ),
+            const SizedBox(width: 8),
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.green),
+              onPressed: busy ? null : _redeem,
+              child: Text(busy ? '...' : 'فعّل'),
+            ),
+          ],
+        ),
+        if (msg.isNotEmpty) ...[
+          const SizedBox(height: 8),
+          Text(msg, style: const TextStyle(color: AppColors.red)),
+        ],
+      ],
+    ),
+  );
+}

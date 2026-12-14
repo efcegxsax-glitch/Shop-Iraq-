@@ -10,6 +10,7 @@ import 'friends_page.dart';
 import 'news_pages.dart';
 import 'teachers_page.dart';
 import 'garden_page.dart';
+import 'gems_page.dart';
 import 'money_page.dart';
 import 'timer_page.dart';
 import 'tutor_page.dart';
@@ -626,6 +627,14 @@ class MorePage extends StatelessWidget {
             subtitle: 'رصيدك ونقاطك وماسك وسجل المعاملات',
             needsLogin: true,
             page: WalletPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.diamond_outlined,
+            title: 'متجر الماس',
+            subtitle: 'التوثيق الأزرق، الايدي المميز، وشحن الماس بالكود',
+            needsLogin: true,
+            page: GemsPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

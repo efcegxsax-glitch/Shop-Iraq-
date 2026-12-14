@@ -4,6 +4,7 @@ import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
+import 'gems_page.dart';
 
 // رصيدي: the student's wallet, same numbers as the website: the cash
 // balance (users/{uid}/balance, in dollars; ≈ ×1325 dinar), the points
@@ -535,10 +536,12 @@ class _WalletPageState extends State<WalletPage> {
           backgroundColor: AppColors.green,
           padding: const EdgeInsets.symmetric(vertical: 14),
         ),
-        onPressed: () => openLink(context, legacySiteUrl, title: 'متجر الماس'),
-        child: Text(
-          miss > 0 ? 'اشحن الماس من الموقع' : 'فعّل المحفظة من الموقع',
-        ),
+        onPressed: () async {
+          await Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const GemsPage()));
+          if (widget.sampleUser == null) _load();
+        },
+        child: Text(miss > 0 ? 'اشحن الماس' : 'فعّل المحفظة'),
       ),
     ];
   }
