@@ -9,6 +9,7 @@ import 'chat_pages.dart';
 import 'friends_page.dart';
 import 'news_pages.dart';
 import 'teachers_page.dart';
+import 'money_page.dart';
 import 'timer_page.dart';
 import 'wallet_page.dart';
 
@@ -618,6 +619,13 @@ class MorePage extends StatelessWidget {
             subtitle: 'رصيدك ونقاطك وماسك وسجل المعاملات',
             needsLogin: true,
             page: WalletPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.savings_outlined,
+            title: 'مصاريفي',
+            subtitle: 'محافظك وميزانيتك وأهدافك، والمعلم يراقب',
+            page: MoneyPage(),
           ),
           const SizedBox(height: 14),
           Container(
