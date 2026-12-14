@@ -9,6 +9,7 @@ import 'chat_pages.dart';
 import 'friends_page.dart';
 import 'news_pages.dart';
 import 'teachers_page.dart';
+import 'garden_page.dart';
 import 'money_page.dart';
 import 'timer_page.dart';
 import 'tutor_page.dart';
@@ -544,7 +545,6 @@ class MorePage extends StatelessWidget {
     (Icons.menu_book_outlined, 'الملازم', '?go=res'),
     (Icons.storefront_outlined, 'المتجر', ''),
     (Icons.forum_outlined, 'المنتدى', ''),
-    (Icons.park_outlined, 'الحديقة', ''),
   ];
 
   @override
@@ -633,6 +633,14 @@ class MorePage extends StatelessWidget {
             title: 'مصاريفي',
             subtitle: 'محافظك وميزانيتك وأهدافك، والمعلم يراقب',
             page: MoneyPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.park_outlined,
+            title: 'شجرتي',
+            subtitle: 'ازرع بذرة وادرس، تكبر شجرتك وتكسب نقاط',
+            needsLogin: true,
+            page: GardenPage(),
           ),
           const SizedBox(height: 14),
           Container(

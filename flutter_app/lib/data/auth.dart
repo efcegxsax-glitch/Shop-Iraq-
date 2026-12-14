@@ -369,6 +369,46 @@ class Auth extends ChangeNotifier {
     return jsonDecode(utf8.decode(r.bodyBytes));
   }
 
+  /// A transaction on one node, like the website's runTransaction: read
+  /// the value with its ETag, write [update]'s result only if nobody changed
+  /// it in between (if-match), and try again with the new value if they did.
+  /// [update] returns null to give up. Returns the saved value, or null.
+  Future<dynamic> transact(
+    String path,
+    dynamic Function(dynamic current) update, {
+    int tries = 5,
+  }) async {
+    final t = await token();
+    if (t == null) return null;
+    final uri = Uri.parse('${Rtdb.baseUrl}/$path.json?auth=$t');
+    try {
+      var r = await _client
+          .get(uri, headers: {'X-Firebase-ETag': 'true'})
+          .timeout(const Duration(seconds: 20));
+      for (var i = 0; i < tries; i++) {
+        if (r.statusCode != 200 && r.statusCode != 412) return null;
+        final etag = r.headers['etag'];
+        if (etag == null) return null;
+        final next = update(jsonDecode(utf8.decode(r.bodyBytes)));
+        if (next == null) return null;
+        r = await _client
+            .put(
+              uri,
+              headers: {
+                'Content-Type': 'application/json',
+                'if-match': etag,
+                'X-Firebase-ETag': 'true',
+              },
+              body: jsonEncode(next),
+            )
+            .timeout(const Duration(seconds: 20));
+        if (r.statusCode == 200) return next;
+        // 412: someone else wrote first; the answer carries the new value and ETag
+      }
+    } catch (_) {}
+    return null;
+  }
+
   /// PATCH (multi-path update) as the signed-in student. True when saved.
   Future<bool> patchAs(String path, Map<String, dynamic> value) async {
     final t = await token();
