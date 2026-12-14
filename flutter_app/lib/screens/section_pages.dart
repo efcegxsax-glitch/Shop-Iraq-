@@ -10,6 +10,7 @@ import 'friends_page.dart';
 import 'news_pages.dart';
 import 'teachers_page.dart';
 import 'timer_page.dart';
+import 'wallet_page.dart';
 
 const resultsSiteUrl = 'https://results.mlazemna.com/ntbth/';
 
@@ -541,7 +542,6 @@ class MorePage extends StatelessWidget {
     (Icons.menu_book_outlined, 'الملازم', '?go=res'),
     (Icons.auto_awesome_outlined, 'المعلم الذكي', ''),
     (Icons.storefront_outlined, 'المتجر', ''),
-    (Icons.account_balance_wallet_outlined, 'المحفظة', ''),
     (Icons.forum_outlined, 'المنتدى', ''),
     (Icons.park_outlined, 'الحديقة', ''),
   ];
@@ -610,6 +610,14 @@ class MorePage extends StatelessWidget {
             title: 'قنوات المدرسين',
             subtitle: 'فيديوهات يوتيوب ومنشورات تلكرام الأساتذة',
             page: TeachersPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.account_balance_wallet_outlined,
+            title: 'رصيدي',
+            subtitle: 'رصيدك ونقاطك وماسك وسجل المعاملات',
+            needsLogin: true,
+            page: WalletPage(),
           ),
           const SizedBox(height: 14),
           Container(

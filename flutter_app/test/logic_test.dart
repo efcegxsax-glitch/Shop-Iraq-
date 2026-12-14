@@ -28,10 +28,22 @@ void main() {
         'بغداد': {'s': 'off', 'reason': 'أمطار'},
       },
     };
-    expect(dayStatusFor(DateTime(2026, 12, 10), '', ds, [hol]).reason, 'عيد النصر');
-    expect(dayStatusFor(DateTime(2026, 12, 15), 'بغداد', ds, []).reason, 'أمطار');
-    expect(dayStatusFor(DateTime(2026, 12, 15), 'البصرة', ds, []).isPending, isTrue);
-    expect(dayStatusFor(DateTime(2026, 12, 11), '', ds, []).kind, 'weekend'); // Friday
+    expect(
+      dayStatusFor(DateTime(2026, 12, 10), '', ds, [hol]).reason,
+      'عيد النصر',
+    );
+    expect(
+      dayStatusFor(DateTime(2026, 12, 15), 'بغداد', ds, []).reason,
+      'أمطار',
+    );
+    expect(
+      dayStatusFor(DateTime(2026, 12, 15), 'البصرة', ds, []).isPending,
+      isTrue,
+    );
+    expect(
+      dayStatusFor(DateTime(2026, 12, 11), '', ds, []).kind,
+      'weekend',
+    ); // Friday
     expect(dayStatusFor(DateTime(2026, 8, 3), '', ds, []).kind, 'summer');
     expect(dayStatusFor(DateTime(2026, 12, 14), '', ds, []).s, 'on');
   });

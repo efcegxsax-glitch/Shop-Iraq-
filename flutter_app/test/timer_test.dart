@@ -11,14 +11,31 @@ Future<Map> _saved() async {
 }
 
 void main() {
-  testWidgets('focus that ended while closed counts and moves to break', (t) async {
+  testWidgets('focus that ended while closed counts and moves to break', (
+    t,
+  ) async {
     final past = DateTime.now().millisecondsSinceEpoch - 5 * 60000;
     SharedPreferences.setMockInitialValues({
       'isp:tm:flutter:v1': jsonEncode({
         'mode': 'focus',
-        'cfg': {'f': 25, 's': 5, 'l': 15, 'r': 4, 'auto': true, 'sound': false, 'vib': false},
+        'cfg': {
+          'f': 25,
+          's': 5,
+          'l': 15,
+          'r': 4,
+          'auto': true,
+          'sound': false,
+          'vib': false,
+        },
         'runs': {
-          'focus': {'ph': 'f', 'round': 4, 'running': true, 'total': 1500000, 'left': 0, 'end': past},
+          'focus': {
+            'ph': 'f',
+            'round': 4,
+            'running': true,
+            'total': 1500000,
+            'left': 0,
+            'end': past,
+          },
         },
       }),
     });
