@@ -297,3 +297,26 @@ body.is-scrolled header.app-header, body.m3-scrolled header.app-header { border-
   :root:not(#n) #bottomNav .nav-ai.active .nav-label { font-weight: 600 !important; }
   :root:not(#n) #bottomNav .nav-track { padding: 0 8px; }
 }
+
+/* =====================================================================================================
+   Smoothness fixes
+   1. No fading pages: a tab shows at once (like a phone's tab bar); a page pushed in slides a little, at full opacity,
+      so the screen never flashes white.
+   2. Big cards no longer shrink under the finger: on a touch screen :active starts as soon as the finger lands, so
+      scrolling over a card made it shrink and spring back. Small buttons keep their press.
+   3. The news list keeps its real height: the guessed height of off-screen cards (280px) made the page jump while scrolling.
+   4. Colours change at once instead of fading on every page switch.
+   ===================================================================================================== */
+:root:not(#n) .view-in-tab { animation: none !important; }
+:root:not(#n) .view-in-fwd { animation: nPush .22s cubic-bezier(.2, .8, .2, 1) both !important; }
+:root:not(#n) .view-in-back { animation: nPop .22s cubic-bezier(.2, .8, .2, 1) both !important; }
+@keyframes nPush { from { transform: translate3d(-22px, 0, 0); } to { transform: none; } }
+@keyframes nPop { from { transform: translate3d(22px, 0, 0); } to { transform: none; } }
+:root:not(#n) .page-enter { animation: none !important; }
+html.lite .view-in-fwd, html.lite .view-in-back { animation: none !important; }
+:root:not(#n) :is(.nw-card, .mr-tile, .rs-subj, .hp-gov, .pf-stat, .ex-card, .iv-ban-go, .hl-card, .lb-row, .pf-row):active { transform: none !important; }
+:root:not(#n) #newsList > * { content-visibility: visible !important; contain-intrinsic-size: none !important; }
+:root:not(#n) .theme-transition { transition: none !important; }
+html body { transition: none !important; }
+:root:not(#n) #bottomNav .nav-item, :root:not(#n) #bottomNav .nav-label, :root:not(#n) #bottomNav .nav-ic { transition: none !important; }
+@media (prefers-reduced-motion: reduce) { :root:not(#n) .view-in-fwd, :root:not(#n) .view-in-back { animation: none !important; } }
