@@ -49,21 +49,21 @@ class News {
   });
 
   factory News.fromJson(String key, Map m) => News(
-        id: key,
-        title: _str(m['title']).trim(),
-        excerpt: _str(m['excerpt']).trim(),
-        category: _str(m['category']).isEmpty ? 'other' : _str(m['category']),
-        image: _str(m['image']),
-        source: _str(m['source']).isEmpty ? 'أكـادمي السادس' : _str(m['source']),
-        link: _str(m['link']),
-        publishedAt: _int(m['publishedAt']) != 0
-            ? _int(m['publishedAt'])
-            : _int(m['id']) != 0
-                ? _int(m['id'])
-                : _int(key),
-        isUrgent: _bool(m['isUrgent']),
-        isPinned: _bool(m['isPinned']),
-      );
+    id: key,
+    title: _str(m['title']).trim(),
+    excerpt: _str(m['excerpt']).trim(),
+    category: _str(m['category']).isEmpty ? 'other' : _str(m['category']),
+    image: _str(m['image']),
+    source: _str(m['source']).isEmpty ? 'أكـادمي السادس' : _str(m['source']),
+    link: _str(m['link']),
+    publishedAt: _int(m['publishedAt']) != 0
+        ? _int(m['publishedAt'])
+        : _int(m['id']) != 0
+        ? _int(m['id'])
+        : _int(key),
+    isUrgent: _bool(m['isUrgent']),
+    isPinned: _bool(m['isPinned']),
+  );
 
   DateTime get date => DateTime.fromMillisecondsSinceEpoch(publishedAt);
 }
@@ -76,7 +76,11 @@ class PromoBanner {
   const PromoBanner(this.id, this.image, this.title, this.link);
 
   factory PromoBanner.fromJson(String key, Map m) => PromoBanner(
-      key, _str(m['image']), _str(m['title']), _str(m['link'] ?? m['url']));
+    key,
+    _str(m['image']),
+    _str(m['title']),
+    _str(m['link'] ?? m['url']),
+  );
 }
 
 class TickerItem {
@@ -93,8 +97,14 @@ class Holiday {
   final DateTime start;
   final DateTime end; // inclusive, end of day
 
-  const Holiday(this.id, this.title, this.type, this.governorate, this.start,
-      this.end);
+  const Holiday(
+    this.id,
+    this.title,
+    this.type,
+    this.governorate,
+    this.start,
+    this.end,
+  );
 
   static Holiday? fromJson(String key, Map m) {
     final s = DateTime.tryParse(_str(m['startDate']));
@@ -193,7 +203,9 @@ DayStatus dayStatusFor(
   if (date.weekday == DateTime.friday || date.weekday == DateTime.saturday) {
     return const DayStatus('off', 'عطلة نهاية الأسبوع', 'weekend');
   }
-  if (date.month == 7 || date.month == 8 || (date.month == 9 && date.day < 15)) {
+  if (date.month == 7 ||
+      date.month == 8 ||
+      (date.month == 9 && date.day < 15)) {
     return const DayStatus('off', 'العطلة الصيفية', 'summer');
   }
   return const DayStatus('on', '', 'default');
@@ -224,12 +236,29 @@ String arabicDigits(Object v) {
   return '$v'.replaceAllMapped(RegExp(r'\d'), (m) => d[int.parse(m[0]!)]);
 }
 
+/// 54794150 -> ٥٤٬٧٩٤٬١٥٠
+String arabicNumber(num v) {
+  final s = v.round().abs().toString();
+  final b = StringBuffer();
+  for (var i = 0; i < s.length; i++) {
+    if (i > 0 && (s.length - i) % 3 == 0) b.write('٬');
+    b.write(s[i]);
+  }
+  return arabicDigits('${v < 0 ? '-' : ''}$b');
+}
+
 String timeAgo(DateTime t) {
   final diff = DateTime.now().difference(t);
   if (diff.inMinutes < 1) return 'الآن';
-  if (diff.inMinutes < 60) return 'قبل ${_plural(diff.inMinutes, 'دقيقة', 'دقيقتين', 'دقائق')}';
-  if (diff.inHours < 24) return 'قبل ${_plural(diff.inHours, 'ساعة', 'ساعتين', 'ساعات')}';
-  if (diff.inDays < 30) return 'قبل ${_plural(diff.inDays, 'يوم', 'يومين', 'أيام')}';
+  if (diff.inMinutes < 60) {
+    return 'قبل ${_plural(diff.inMinutes, 'دقيقة', 'دقيقتين', 'دقائق')}';
+  }
+  if (diff.inHours < 24) {
+    return 'قبل ${_plural(diff.inHours, 'ساعة', 'ساعتين', 'ساعات')}';
+  }
+  if (diff.inDays < 30) {
+    return 'قبل ${_plural(diff.inDays, 'يوم', 'يومين', 'أيام')}';
+  }
   return '${arabicDigits(t.day)} ${iraqiMonths[t.month - 1]} ${arabicDigits(t.year)}';
 }
 

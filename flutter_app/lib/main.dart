@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'data/app_data.dart';
+import 'data/auth.dart';
 import 'screens/home_page.dart';
 import 'screens/news_pages.dart';
 import 'screens/section_pages.dart';
@@ -8,6 +9,7 @@ import 'widgets/common.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  Auth.instance.restore();
   AppData.instance.start();
   runApp(const AkadmyApp());
 }
@@ -26,10 +28,8 @@ class AkadmyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.green),
         useMaterial3: true,
       ),
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: child!,
-      ),
+      builder: (context, child) =>
+          Directionality(textDirection: TextDirection.rtl, child: child!),
       home: const HomeShell(),
     );
   }
@@ -143,12 +143,14 @@ class _NavItem extends StatelessWidget {
           children: [
             Icon(icon, color: color, size: 26),
             const SizedBox(height: 2),
-            Text(label,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 13,
-                  fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-                )),
+            Text(
+              label,
+              style: TextStyle(
+                color: color,
+                fontSize: 13,
+                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
+              ),
+            ),
           ],
         ),
       ),

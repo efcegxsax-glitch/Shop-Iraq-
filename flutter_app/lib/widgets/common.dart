@@ -28,14 +28,20 @@ class AppColors {
 const legacySiteUrl = 'https://efcegxsax-glitch.github.io/Shop-Iraq-/';
 
 /// Opens a link inside the app on phones, in a new tab on the web.
-Future<void> openLink(BuildContext context, String url, {String title = ''}) async {
+Future<void> openLink(
+  BuildContext context,
+  String url, {
+  String title = '',
+}) async {
   if (url.isEmpty) return;
   if (kIsWeb) {
     await launchUrl(Uri.parse(url), webOnlyWindowName: '_blank');
     return;
   }
   await Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => WebPage(url: url, title: title)),
+    MaterialPageRoute(
+      builder: (_) => WebPage(url: url, title: title),
+    ),
   );
 }
 
@@ -58,7 +64,8 @@ class NetImage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    Widget fallback() => Image.asset(fallbackAsset, fit: fit, alignment: alignment);
+    Widget fallback() =>
+        Image.asset(fallbackAsset, fit: fit, alignment: alignment);
     if (src.startsWith('data:image')) {
       final bytes = _imgCache.putIfAbsent(src, () {
         try {
@@ -68,11 +75,13 @@ class NetImage extends StatelessWidget {
         }
       });
       if (bytes.isEmpty) return fallback();
-      return Image.memory(bytes,
-          fit: fit,
-          alignment: alignment,
-          gaplessPlayback: true,
-          errorBuilder: (_, _, _) => fallback());
+      return Image.memory(
+        bytes,
+        fit: fit,
+        alignment: alignment,
+        gaplessPlayback: true,
+        errorBuilder: (_, _, _) => fallback(),
+      );
     }
     if (src.startsWith('http')) {
       return Image.network(
@@ -90,12 +99,12 @@ class NetImage extends StatelessWidget {
 
 /// Picks a local picture for a news category when the story has none.
 String categoryAsset(String category) => switch (category) {
-      'schools' => 'assets/images/news_school.png',
-      'results' => 'assets/images/results.png',
-      'exams' => 'assets/images/schedules.png',
-      'admission' || 'grants' => 'assets/images/admission.png',
-      _ => 'assets/images/news_ministry.png',
-    };
+  'schools' => 'assets/images/news_school.png',
+  'results' => 'assets/images/results.png',
+  'exams' => 'assets/images/schedules.png',
+  'admission' || 'grants' => 'assets/images/admission.png',
+  _ => 'assets/images/news_ministry.png',
+};
 
 class Tag extends StatelessWidget {
   final String text;
@@ -103,17 +112,20 @@ class Tag extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
-        decoration: BoxDecoration(
-          color: AppColors.copperLight,
-          borderRadius: BorderRadius.circular(12),
-        ),
-        child: Text(text,
-            style: const TextStyle(
-                color: AppColors.copper,
-                fontSize: 12,
-                fontWeight: FontWeight.w700)),
-      );
+    padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+    decoration: BoxDecoration(
+      color: AppColors.copperLight,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Text(
+      text,
+      style: const TextStyle(
+        color: AppColors.copper,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
+    ),
+  );
 }
 
 /// Title row at the top of the inner pages
@@ -121,27 +133,34 @@ class PageHeader extends StatelessWidget {
   final String title;
   final IconData icon;
   final Widget? trailing;
-  const PageHeader(
-      {super.key, required this.title, required this.icon, this.trailing});
+  const PageHeader({
+    super.key,
+    required this.title,
+    required this.icon,
+    this.trailing,
+  });
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
-        child: Row(
-          children: [
-            Icon(icon, color: AppColors.copper, size: 26),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(title,
-                  style: const TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.green)),
+    padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+    child: Row(
+      children: [
+        Icon(icon, color: AppColors.copper, size: 26),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            title,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: AppColors.green,
             ),
-            ?trailing,
-          ],
+          ),
         ),
-      );
+        ?trailing,
+      ],
+    ),
+  );
 }
 
 class EmptyState extends StatelessWidget {
@@ -151,21 +170,23 @@ class EmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.symmetric(vertical: 40),
-        child: Column(
-          children: [
-            Icon(icon, size: 48, color: AppColors.muted.withValues(alpha: .6)),
-            const SizedBox(height: 10),
-            Text(text,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted, fontSize: 15)),
-          ],
+    padding: const EdgeInsets.symmetric(vertical: 40),
+    child: Column(
+      children: [
+        Icon(icon, size: 48, color: AppColors.muted.withValues(alpha: .6)),
+        const SizedBox(height: 10),
+        Text(
+          text,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.muted, fontSize: 15),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 BoxDecoration cardDecoration({double radius = 18}) => BoxDecoration(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: AppColors.border),
-    );
+  color: AppColors.card,
+  borderRadius: BorderRadius.circular(radius),
+  border: Border.all(color: AppColors.border),
+);

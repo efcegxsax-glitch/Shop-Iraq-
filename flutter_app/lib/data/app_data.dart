@@ -96,31 +96,42 @@ class AppData extends ChangeNotifier {
       this.news = list;
     }
     if (carousel is Map) {
-      banners = [
-        for (final e in carousel.entries)
-          if (e.value is Map) PromoBanner.fromJson('${e.key}', e.value as Map)
-      ]
-        ..removeWhere((b) => b.image.isEmpty)
-        ..sort((a, b) => a.id.compareTo(b.id));
+      banners =
+          [
+              for (final e in carousel.entries)
+                if (e.value is Map)
+                  PromoBanner.fromJson('${e.key}', e.value as Map),
+            ]
+            ..removeWhere((b) => b.image.isEmpty)
+            ..sort((a, b) => a.id.compareTo(b.id));
     } else if (carousel == null && !loading) {
       banners = [];
     }
     if (ticker is Map) {
       final list = <TickerItem>[];
       ticker.forEach((k, v) {
-        if (v is Map && v['active'] != false && '${v['text'] ?? ''}'.trim().isNotEmpty) {
-          list.add(TickerItem('${v['text']}'.trim(), (v['order'] as num?)?.toInt() ?? 0));
+        if (v is Map &&
+            v['active'] != false &&
+            '${v['text'] ?? ''}'.trim().isNotEmpty) {
+          list.add(
+            TickerItem(
+              '${v['text']}'.trim(),
+              (v['order'] as num?)?.toInt() ?? 0,
+            ),
+          );
         }
       });
       list.sort((a, b) => a.order.compareTo(b.order));
       this.ticker = list;
     }
     if (holidays is Map) {
-      this.holidays = [
-        for (final e in holidays.entries)
-          if (e.value is Map) Holiday.fromJson('${e.key}', e.value as Map)
-      ].whereType<Holiday>().toList()
-        ..sort((a, b) => a.start.compareTo(b.start));
+      this.holidays =
+          [
+            for (final e in holidays.entries)
+              if (e.value is Map) Holiday.fromJson('${e.key}', e.value as Map),
+          ].whereType<Holiday>().toList()..sort(
+            (a, b) => a.start.compareTo(b.start),
+          );
     }
     if (exams is Map) {
       final list = <ExamItem>[];
@@ -140,7 +151,10 @@ class AppData extends ChangeNotifier {
       final a = siteConfig['announcement'];
       if (a is Map) {
         announcement = Announcement(
-            a['enabled'] == true, '${a['text'] ?? ''}'.trim(), '${a['tone'] ?? 'info'}');
+          a['enabled'] == true,
+          '${a['text'] ?? ''}'.trim(),
+          '${a['tone'] ?? 'info'}',
+        );
       }
       final m = siteConfig['maintenance'];
       maintenance = m is Map && m['enabled'] == true;

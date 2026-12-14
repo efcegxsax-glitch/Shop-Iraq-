@@ -5,9 +5,8 @@ import '../data/models.dart';
 import '../widgets/common.dart';
 
 void openNews(BuildContext context, News item) {
-  Navigator.of(context).push(
-    MaterialPageRoute(builder: (_) => NewsDetailsPage(item: item)),
-  );
+  Navigator.of(context)
+      .push(MaterialPageRoute(builder: (_) => NewsDetailsPage(item: item)));
 }
 
 // ---------------------------------------------------------------------------
@@ -48,7 +47,9 @@ class _NewsPageState extends State<NewsPage> {
       builder: (context, _) {
         final q = _search.text.trim();
         var list = data.newsIn(_category);
-        if (_savedOnly) list = list.where((n) => data.isBookmarked(n.id)).toList();
+        if (_savedOnly) {
+          list = list.where((n) => data.isBookmarked(n.id)).toList();
+        }
         if (q.isNotEmpty) {
           list = list
               .where((n) => n.title.contains(q) || n.excerpt.contains(q))
@@ -66,14 +67,13 @@ class _NewsPageState extends State<NewsPage> {
                 trailing: IconButton(
                   tooltip: 'المحفوظة',
                   onPressed: () => setState(() => _savedOnly = !_savedOnly),
-                  icon: Icon(_savedOnly ? Icons.bookmark : Icons.bookmark_border,
-                      color: AppColors.copper),
+                  icon: Icon(
+                    _savedOnly ? Icons.bookmark : Icons.bookmark_border,
+                    color: AppColors.copper,
+                  ),
                 ),
               ),
-              SearchBox(
-                controller: _search,
-                onChanged: (_) => setState(() {}),
-              ),
+              SearchBox(controller: _search, onChanged: (_) => setState(() {})),
               const SizedBox(height: 10),
               SizedBox(
                 height: 40,
@@ -92,7 +92,8 @@ class _NewsPageState extends State<NewsPage> {
                       selectedColor: AppColors.green,
                       backgroundColor: AppColors.card,
                       side: BorderSide(
-                          color: sel ? AppColors.green : AppColors.border),
+                        color: sel ? AppColors.green : AppColors.border,
+                      ),
                       shape: const StadiumBorder(),
                       labelStyle: TextStyle(
                         fontFamily: 'Tajawal',
@@ -110,8 +111,8 @@ class _NewsPageState extends State<NewsPage> {
                   text: data.loading
                       ? 'جاري التحميل...'
                       : _savedOnly
-                          ? 'ما عندك أخبار محفوظة'
-                          : 'ماكو أخبار هنا حالياً',
+                      ? 'ما عندك أخبار محفوظة'
+                      : 'ماكو أخبار هنا حالياً',
                 )
               else
                 for (final n in list) NewsTile(item: n),
@@ -129,7 +130,9 @@ class _NewsPageState extends State<NewsPage> {
       ),
       body: Center(
         child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 600), child: body),
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: body,
+        ),
       ),
     );
   }
@@ -150,35 +153,37 @@ class SearchBox extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        height: 44,
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(22),
-          border: Border.all(color: AppColors.border),
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: TextField(
-                controller: controller,
-                onChanged: onChanged,
-                onSubmitted: onSubmitted,
-                textInputAction: TextInputAction.search,
-                style: const TextStyle(fontSize: 13.5),
-                decoration: InputDecoration(
-                  hintText: hint,
-                  hintStyle:
-                      const TextStyle(fontSize: 12.5, color: AppColors.muted),
-                  border: InputBorder.none,
-                  isDense: true,
-                ),
+    height: 44,
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: controller,
+            onChanged: onChanged,
+            onSubmitted: onSubmitted,
+            textInputAction: TextInputAction.search,
+            style: const TextStyle(fontSize: 13.5),
+            decoration: InputDecoration(
+              hintText: hint,
+              hintStyle: const TextStyle(
+                fontSize: 12.5,
+                color: AppColors.muted,
               ),
+              border: InputBorder.none,
+              isDense: true,
             ),
-            const Icon(Icons.search, color: AppColors.text, size: 22),
-          ],
+          ),
         ),
-      );
+        const Icon(Icons.search, color: AppColors.text, size: 22),
+      ],
+    ),
+  );
 }
 
 /// A news story as a row (lists)
@@ -208,8 +213,10 @@ class NewsTile extends StatelessWidget {
                   child: SizedBox(
                     width: 96,
                     height: 80,
-                    child: NetImage(item.image,
-                        fallbackAsset: categoryAsset(item.category)),
+                    child: NetImage(
+                      item.image,
+                      fallbackAsset: categoryAsset(item.category),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 10),
@@ -222,44 +229,62 @@ class NewsTile extends StatelessWidget {
                           if (item.isUrgent) ...[
                             Container(
                               padding: const EdgeInsets.symmetric(
-                                  horizontal: 7, vertical: 2),
+                                horizontal: 7,
+                                vertical: 2,
+                              ),
                               decoration: BoxDecoration(
                                 color: AppColors.red,
                                 borderRadius: BorderRadius.circular(8),
                               ),
-                              child: const Text('عاجل',
-                                  style: TextStyle(
-                                      color: Colors.white,
-                                      fontSize: 10.5,
-                                      fontWeight: FontWeight.w800)),
+                              child: const Text(
+                                'عاجل',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
                             ),
                             const SizedBox(width: 6),
                           ],
-                          Text(categoryLabel(item.category),
-                              style: const TextStyle(
-                                  color: AppColors.copper,
-                                  fontSize: 11.5,
-                                  fontWeight: FontWeight.w700)),
+                          Text(
+                            categoryLabel(item.category),
+                            style: const TextStyle(
+                              color: AppColors.copper,
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                         ],
                       ),
                       const SizedBox(height: 4),
-                      Text(item.title,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                              fontSize: 14,
-                              height: 1.4,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.text)),
+                      Text(
+                        item.title,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          height: 1.4,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.text,
+                        ),
+                      ),
                       const SizedBox(height: 4),
                       Row(
                         children: [
-                          const Icon(Icons.access_time,
-                              size: 14, color: AppColors.muted),
+                          const Icon(
+                            Icons.access_time,
+                            size: 14,
+                            color: AppColors.muted,
+                          ),
                           const SizedBox(width: 4),
-                          Text(timeAgo(item.date),
-                              style: const TextStyle(
-                                  fontSize: 11.5, color: AppColors.muted)),
+                          Text(
+                            timeAgo(item.date),
+                            style: const TextStyle(
+                              fontSize: 11.5,
+                              color: AppColors.muted,
+                            ),
+                          ),
                           const Spacer(),
                           ListenableBuilder(
                             listenable: data,
@@ -305,8 +330,10 @@ class NewsDetailsPage extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.bg,
         foregroundColor: AppColors.green,
-        title: const Text('تفاصيل الخبر',
-            style: TextStyle(fontWeight: FontWeight.w800)),
+        title: const Text(
+          'تفاصيل الخبر',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
         actions: [
           ListenableBuilder(
             listenable: data,
@@ -332,8 +359,10 @@ class NewsDetailsPage extends StatelessWidget {
                 borderRadius: BorderRadius.circular(18),
                 child: AspectRatio(
                   aspectRatio: 16 / 9,
-                  child: NetImage(item.image,
-                      fallbackAsset: categoryAsset(item.category)),
+                  child: NetImage(
+                    item.image,
+                    fallbackAsset: categoryAsset(item.category),
+                  ),
                 ),
               ),
               const SizedBox(height: 14),
@@ -341,28 +370,43 @@ class NewsDetailsPage extends StatelessWidget {
                 children: [
                   Tag(categoryLabel(item.category)),
                   const Spacer(),
-                  const Icon(Icons.access_time,
-                      size: 16, color: AppColors.muted),
+                  const Icon(
+                    Icons.access_time,
+                    size: 16,
+                    color: AppColors.muted,
+                  ),
                   const SizedBox(width: 4),
-                  Text(timeAgo(item.date),
-                      style: const TextStyle(color: AppColors.muted)),
+                  Text(
+                    timeAgo(item.date),
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
-              SelectableText(item.title,
-                  style: const TextStyle(
-                      fontSize: 21,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.text,
-                      height: 1.5)),
+              SelectableText(
+                item.title,
+                style: const TextStyle(
+                  fontSize: 21,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.text,
+                  height: 1.5,
+                ),
+              ),
               const SizedBox(height: 12),
               if (item.excerpt.isNotEmpty)
-                SelectableText(item.excerpt,
-                    style: const TextStyle(
-                        fontSize: 16, color: AppColors.text, height: 1.8)),
+                SelectableText(
+                  item.excerpt,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    color: AppColors.text,
+                    height: 1.8,
+                  ),
+                ),
               const SizedBox(height: 16),
-              Text('المصدر: ${item.source}',
-                  style: const TextStyle(color: AppColors.muted)),
+              Text(
+                'المصدر: ${item.source}',
+                style: const TextStyle(color: AppColors.muted),
+              ),
               if (item.link.isNotEmpty) ...[
                 const SizedBox(height: 16),
                 FilledButton.icon(
@@ -373,7 +417,9 @@ class NewsDetailsPage extends StatelessWidget {
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.copper,
                     textStyle: const TextStyle(
-                        fontFamily: 'Tajawal', fontWeight: FontWeight.w700),
+                      fontFamily: 'Tajawal',
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
               ],

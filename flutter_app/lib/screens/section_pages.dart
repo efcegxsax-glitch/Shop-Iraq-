@@ -3,6 +3,8 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_data.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
+import '../data/auth.dart';
+import 'account_pages.dart';
 import 'news_pages.dart';
 
 const resultsSiteUrl = 'https://results.mlazemna.com/ntbth/';
@@ -11,7 +13,9 @@ const resultsSiteUrl = 'https://results.mlazemna.com/ntbth/';
 Widget _page(BuildContext context, bool pushed, Widget child) {
   final body = Center(
     child: ConstrainedBox(
-        constraints: const BoxConstraints(maxWidth: 600), child: child),
+      constraints: const BoxConstraints(maxWidth: 600),
+      child: child,
+    ),
   );
   if (!pushed) return SafeArea(bottom: false, child: body);
   return Scaffold(
@@ -43,7 +47,9 @@ class HolidaysPage extends StatelessWidget {
         builder: (context, _) {
           final now = DateTime.now();
           final today = DateTime(now.year, now.month, now.day);
-          final days = [for (var i = 0; i < 7; i++) today.add(Duration(days: i))];
+          final days = [
+            for (var i = 0; i < 7; i++) today.add(Duration(days: i)),
+          ];
           final upcoming = data.upcomingHolidays;
           return RefreshIndicator(
             color: AppColors.green,
@@ -52,14 +58,20 @@ class HolidaysPage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
               children: [
                 const PageHeader(
-                    title: 'العطل والدوام', icon: Icons.event_outlined),
+                  title: 'العطل والدوام',
+                  icon: Icons.event_outlined,
+                ),
                 _GovernoratePicker(data: data),
                 const SizedBox(height: 12),
                 Row(
                   children: [
-                    Expanded(child: _DayCard(label: 'اليوم', date: days[0])),
+                    Expanded(
+                      child: _DayCard(label: 'اليوم', date: days[0]),
+                    ),
                     const SizedBox(width: 10),
-                    Expanded(child: _DayCard(label: 'باچر', date: days[1])),
+                    Expanded(
+                      child: _DayCard(label: 'باچر', date: days[1]),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -67,17 +79,16 @@ class HolidaysPage extends StatelessWidget {
                 Container(
                   decoration: cardDecoration(),
                   child: Column(
-                    children: [
-                      for (final d in days.skip(2)) _DayRow(date: d),
-                    ],
+                    children: [for (final d in days.skip(2)) _DayRow(date: d)],
                   ),
                 ),
                 const SizedBox(height: 16),
                 const _SubTitle('العطل الرسمية القادمة'),
                 if (upcoming.isEmpty)
                   const EmptyState(
-                      icon: Icons.event_available_outlined,
-                      text: 'ماكو عطل معلنة حالياً')
+                    icon: Icons.event_available_outlined,
+                    text: 'ماكو عطل معلنة حالياً',
+                  )
                 else
                   for (final h in upcoming) _HolidayTile(h: h),
               ],
@@ -95,13 +106,16 @@ class _SubTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-        padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-        child: Text(text,
-            style: const TextStyle(
-                fontSize: 17,
-                fontWeight: FontWeight.w800,
-                color: AppColors.text)),
-      );
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 17,
+        fontWeight: FontWeight.w800,
+        color: AppColors.text,
+      ),
+    ),
+  );
 }
 
 class _GovernoratePicker extends StatelessWidget {
@@ -110,46 +124,54 @@ class _GovernoratePicker extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12),
-        decoration: cardDecoration(radius: 14),
-        child: Row(
-          children: [
-            const Icon(Icons.location_on_outlined, color: AppColors.copper),
-            const SizedBox(width: 8),
-            const Text('المحافظة:',
-                style: TextStyle(fontWeight: FontWeight.w700)),
-            const SizedBox(width: 8),
-            Expanded(
-              child: DropdownButtonHideUnderline(
-                child: DropdownButton<String>(
-                  value: data.governorate,
-                  isExpanded: true,
-                  style: const TextStyle(
-                      fontFamily: 'Tajawal',
-                      color: AppColors.text,
-                      fontSize: 15),
-                  items: [
-                    const DropdownMenuItem(value: '', child: Text('كل العراق')),
-                    for (final g in iraqGovernorates)
-                      DropdownMenuItem(value: g, child: Text(g)),
-                  ],
-                  onChanged: (g) => data.setGovernorate(g ?? ''),
-                ),
+    padding: const EdgeInsets.symmetric(horizontal: 12),
+    decoration: cardDecoration(radius: 14),
+    child: Row(
+      children: [
+        const Icon(Icons.location_on_outlined, color: AppColors.copper),
+        const SizedBox(width: 8),
+        const Text('المحافظة:', style: TextStyle(fontWeight: FontWeight.w700)),
+        const SizedBox(width: 8),
+        Expanded(
+          child: DropdownButtonHideUnderline(
+            child: DropdownButton<String>(
+              value: data.governorate,
+              isExpanded: true,
+              style: const TextStyle(
+                fontFamily: 'Tajawal',
+                color: AppColors.text,
+                fontSize: 15,
               ),
+              items: [
+                const DropdownMenuItem(value: '', child: Text('كل العراق')),
+                for (final g in iraqGovernorates)
+                  DropdownMenuItem(value: g, child: Text(g)),
+              ],
+              onChanged: (g) => data.setGovernorate(g ?? ''),
             ),
-          ],
+          ),
         ),
-      );
+      ],
+    ),
+  );
 }
 
 (Color, Color, IconData, String) _statusLook(DayStatus s) {
   if (s.isPending) {
-    return (const Color(0xFFFFF4DC), const Color(0xFFB7791F),
-        Icons.hourglass_top_rounded, 'بانتظار القرار');
+    return (
+      const Color(0xFFFFF4DC),
+      const Color(0xFFB7791F),
+      Icons.hourglass_top_rounded,
+      'بانتظار القرار',
+    );
   }
   if (s.isOff) {
-    return (AppColors.alertBg, AppColors.copper, Icons.beach_access_outlined,
-        'عطلة');
+    return (
+      AppColors.alertBg,
+      AppColors.copper,
+      Icons.beach_access_outlined,
+      'عطلة',
+    );
   }
   return (AppColors.greenLight, AppColors.green, Icons.school_outlined, 'دوام');
 }
@@ -172,24 +194,33 @@ class _DayCard extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('$label · ${arabicDays[date.weekday]}',
-              style: TextStyle(color: fg, fontWeight: FontWeight.w700)),
+          Text(
+            '$label · ${arabicDays[date.weekday]}',
+            style: TextStyle(color: fg, fontWeight: FontWeight.w700),
+          ),
           const SizedBox(height: 8),
           Row(
             children: [
               Icon(icon, color: fg, size: 28),
               const SizedBox(width: 8),
-              Text(word,
-                  style: TextStyle(
-                      color: fg, fontSize: 24, fontWeight: FontWeight.w800)),
+              Text(
+                word,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
             ],
           ),
           if (s.reason.isNotEmpty) ...[
             const SizedBox(height: 6),
-            Text(s.reason,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 12.5, color: AppColors.text)),
+            Text(
+              s.reason,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 12.5, color: AppColors.text),
+            ),
           ],
         ],
       ),
@@ -212,11 +243,14 @@ class _DayRow extends StatelessWidget {
         child: Icon(icon, color: fg, size: 20),
       ),
       title: Text(
-          '${arabicDays[date.weekday]} ${arabicDigits(date.day)} ${iraqiMonths[date.month - 1]}',
-          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
+        '${arabicDays[date.weekday]} ${arabicDigits(date.day)} ${iraqiMonths[date.month - 1]}',
+        style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
+      ),
       subtitle: s.reason.isEmpty ? null : Text(s.reason),
-      trailing: Text(word,
-          style: TextStyle(color: fg, fontWeight: FontWeight.w800)),
+      trailing: Text(
+        word,
+        style: TextStyle(color: fg, fontWeight: FontWeight.w800),
+      ),
     );
   }
 }
@@ -227,7 +261,8 @@ class _HolidayTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final sameDay = h.start.year == h.end.year &&
+    final sameDay =
+        h.start.year == h.end.year &&
         h.start.month == h.end.month &&
         h.start.day == h.end.day;
     String fmt(DateTime d) =>
@@ -247,13 +282,18 @@ class _HolidayTile extends StatelessWidget {
             ),
             child: Column(
               children: [
-                Text(arabicDigits(h.start.day),
-                    style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 20,
-                        fontWeight: FontWeight.w800)),
-                Text(iraqiMonths[h.start.month - 1],
-                    style: const TextStyle(color: Colors.white70, fontSize: 9)),
+                Text(
+                  arabicDigits(h.start.day),
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  iraqiMonths[h.start.month - 1],
+                  style: const TextStyle(color: Colors.white70, fontSize: 9),
+                ),
               ],
             ),
           ),
@@ -262,16 +302,20 @@ class _HolidayTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(h.title,
-                    style: const TextStyle(
-                        fontSize: 15.5, fontWeight: FontWeight.w800)),
+                Text(
+                  h.title,
+                  style: const TextStyle(
+                    fontSize: 15.5,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
                 const SizedBox(height: 3),
                 Text(
-                    sameDay
-                        ? fmt(h.start)
-                        : 'من ${fmt(h.start)} إلى ${fmt(h.end)}',
-                    style:
-                        const TextStyle(fontSize: 12, color: AppColors.muted)),
+                  sameDay
+                      ? fmt(h.start)
+                      : 'من ${fmt(h.start)} إلى ${fmt(h.end)}',
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
               ],
             ),
           ),
@@ -310,14 +354,17 @@ class ExamsPage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
               children: [
                 const PageHeader(
-                    title: 'الامتحانات', icon: Icons.edit_outlined),
+                  title: 'الامتحانات',
+                  icon: Icons.edit_outlined,
+                ),
                 const _SubTitle('جدول الامتحانات'),
                 if (exams.isEmpty)
                   Container(
                     decoration: cardDecoration(),
                     child: const EmptyState(
-                        icon: Icons.calendar_month_outlined,
-                        text: 'ما انضاف جدول امتحانات بعد\nأول ما ينزل يطلع هنا'),
+                      icon: Icons.calendar_month_outlined,
+                      text: 'ما انضاف جدول امتحانات بعد\nأول ما ينزل يطلع هنا',
+                    ),
                   )
                 else
                   for (final e in exams)
@@ -327,24 +374,29 @@ class ExamsPage extends StatelessWidget {
                       child: ListTile(
                         leading: const CircleAvatar(
                           backgroundColor: AppColors.greenLight,
-                          child: Icon(Icons.menu_book_outlined,
-                              color: AppColors.green),
+                          child: Icon(
+                            Icons.menu_book_outlined,
+                            color: AppColors.green,
+                          ),
                         ),
-                        title: Text(e.subject,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w800)),
+                        title: Text(
+                          e.subject,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
                         subtitle: Text(
-                            '${arabicDays[e.date.weekday]} ${arabicDigits(e.date.day)} ${iraqiMonths[e.date.month - 1]}'),
+                          '${arabicDays[e.date.weekday]} ${arabicDigits(e.date.day)} ${iraqiMonths[e.date.month - 1]}',
+                        ),
                         trailing: Tag(() {
-                          final d = DateTime(e.date.year, e.date.month,
-                                  e.date.day)
-                              .difference(t0)
-                              .inDays;
+                          final d = DateTime(
+                            e.date.year,
+                            e.date.month,
+                            e.date.day,
+                          ).difference(t0).inDays;
                           return d == 0
                               ? 'اليوم'
                               : d == 1
-                                  ? 'باچر'
-                                  : 'بعد ${arabicDigits(d)} يوم';
+                              ? 'باچر'
+                              : 'بعد ${arabicDigits(d)} يوم';
                         }()),
                       ),
                     ),
@@ -352,7 +404,9 @@ class ExamsPage extends StatelessWidget {
                 const _SubTitle('أخبار الامتحانات'),
                 if (news.isEmpty)
                   const EmptyState(
-                      icon: Icons.inbox_outlined, text: 'ماكو أخبار حالياً')
+                    icon: Icons.inbox_outlined,
+                    text: 'ماكو أخبار حالياً',
+                  )
                 else
                   for (final n in news) NewsTile(item: n),
               ],
@@ -389,7 +443,9 @@ class ResultsPage extends StatelessWidget {
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
               children: [
                 const PageHeader(
-                    title: 'النتائج', icon: Icons.bar_chart_rounded),
+                  title: 'النتائج',
+                  icon: Icons.bar_chart_rounded,
+                ),
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -402,28 +458,37 @@ class ResultsPage extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Text('شوف نتيجتك',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w800)),
+                            const Text(
+                              'شوف نتيجتك',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 20,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
                             const SizedBox(height: 4),
-                            Text('موقع النتائج الرسمي، بالرقم الامتحاني',
-                                style: TextStyle(
-                                    color: Colors.white.withValues(alpha: .85),
-                                    fontSize: 12.5)),
+                            Text(
+                              'موقع النتائج الرسمي، بالرقم الامتحاني',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: .85),
+                                fontSize: 12.5,
+                              ),
+                            ),
                             const SizedBox(height: 12),
                             FilledButton.icon(
                               onPressed: () => openLink(
-                                  context, resultsSiteUrl,
-                                  title: 'النتائج'),
+                                context,
+                                resultsSiteUrl,
+                                title: 'النتائج',
+                              ),
                               icon: const Icon(Icons.open_in_new, size: 18),
                               label: const Text('عرض النتائج'),
                               style: FilledButton.styleFrom(
                                 backgroundColor: AppColors.copper,
                                 textStyle: const TextStyle(
-                                    fontFamily: 'Tajawal',
-                                    fontWeight: FontWeight.w700),
+                                  fontFamily: 'Tajawal',
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ],
@@ -431,8 +496,12 @@ class ResultsPage extends StatelessWidget {
                       ),
                       ClipRRect(
                         borderRadius: BorderRadius.circular(14),
-                        child: Image.asset('assets/images/results.png',
-                            width: 90, height: 90, fit: BoxFit.cover),
+                        child: Image.asset(
+                          'assets/images/results.png',
+                          width: 90,
+                          height: 90,
+                          fit: BoxFit.cover,
+                        ),
                       ),
                     ],
                   ),
@@ -441,7 +510,9 @@ class ResultsPage extends StatelessWidget {
                 const _SubTitle('أخبار النتائج'),
                 if (news.isEmpty)
                   const EmptyState(
-                      icon: Icons.inbox_outlined, text: 'ماكو أخبار حالياً')
+                    icon: Icons.inbox_outlined,
+                    text: 'ماكو أخبار حالياً',
+                  )
                 else
                   for (final n in news) NewsTile(item: n),
               ],
@@ -461,17 +532,16 @@ class ResultsPage extends StatelessWidget {
 class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
+  /// Still on the website (opened inside the app on phones)
   static const _features = [
     (Icons.menu_book_outlined, 'الملازم', '?go=res'),
     (Icons.auto_awesome_outlined, 'المعلم الذكي', ''),
     (Icons.storefront_outlined, 'المتجر', ''),
     (Icons.chat_bubble_outline, 'الرسائل', ''),
-    (Icons.emoji_events_outlined, 'المتقدمون', ''),
     (Icons.account_balance_wallet_outlined, 'المحفظة', ''),
     (Icons.timer_outlined, 'المؤقت والدراسة', ''),
     (Icons.forum_outlined, 'المنتدى', ''),
     (Icons.park_outlined, 'الحديقة', ''),
-    (Icons.person_outline, 'حسابي', ''),
   ];
 
   @override
@@ -483,6 +553,33 @@ class MorePage extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
         children: [
           const PageHeader(title: 'المزيد', icon: Icons.apps_rounded),
+          const _AccountCard(),
+          const SizedBox(height: 10),
+          Material(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              shape: RoundedRectangleBorder(
+                side: const BorderSide(color: AppColors.border),
+                borderRadius: BorderRadius.circular(16),
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const LeaderboardPage()),
+              ),
+              leading: const CircleAvatar(
+                backgroundColor: AppColors.green,
+                child: Icon(Icons.emoji_events_outlined, color: Colors.white),
+              ),
+              title: const Text(
+                'المتقدمون',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: const Text('ترتيب الطلاب بالنقاط وساعات الدراسة'),
+              trailing: const Icon(Icons.chevron_left),
+            ),
+          ),
+          const SizedBox(height: 14),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
@@ -517,9 +614,8 @@ class MorePage extends StatelessWidget {
                   borderRadius: BorderRadius.circular(16),
                   clipBehavior: Clip.antiAlias,
                   child: InkWell(
-                    onTap: () => openLink(
-                        context, '$legacySiteUrl${f.$3}',
-                        title: f.$2),
+                    onTap: () =>
+                        openLink(context, '$legacySiteUrl${f.$3}', title: f.$2),
                     child: Container(
                       decoration: cardDecoration(radius: 16),
                       child: Column(
@@ -535,10 +631,14 @@ class MorePage extends StatelessWidget {
                             child: Icon(f.$1, color: Colors.white),
                           ),
                           const SizedBox(height: 8),
-                          Text(f.$2,
-                              textAlign: TextAlign.center,
-                              style: const TextStyle(
-                                  fontWeight: FontWeight.w700, fontSize: 13)),
+                          Text(
+                            f.$2,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w700,
+                              fontSize: 13,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -548,8 +648,7 @@ class MorePage extends StatelessWidget {
           ),
           const SizedBox(height: 14),
           OutlinedButton.icon(
-            onPressed: () =>
-                openLink(context, legacySiteUrl, title: 'أكاديمي'),
+            onPressed: () => openLink(context, legacySiteUrl, title: 'أكاديمي'),
             icon: const Icon(Icons.public),
             label: const Text('فتح الموقع الكامل'),
             style: OutlinedButton.styleFrom(
@@ -557,10 +656,77 @@ class MorePage extends StatelessWidget {
               side: const BorderSide(color: AppColors.green),
               padding: const EdgeInsets.symmetric(vertical: 12),
               textStyle: const TextStyle(
-                  fontFamily: 'Tajawal', fontWeight: FontWeight.w700),
+                fontFamily: 'Tajawal',
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _AccountCard extends StatelessWidget {
+  const _AccountCard();
+
+  @override
+  Widget build(BuildContext context) {
+    final auth = Auth.instance;
+    return ListenableBuilder(
+      listenable: auth,
+      builder: (context, _) => Material(
+        color: AppColors.green,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) =>
+                  auth.signedIn ? const ProfilePage() : const LoginPage(),
+            ),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                const CircleAvatar(
+                  radius: 24,
+                  backgroundColor: AppColors.copper,
+                  child: Icon(Icons.person, color: Colors.white),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        auth.signedIn ? 'حسابي' : 'سجّل دخولك',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        auth.signedIn
+                            ? (auth.email ?? '')
+                            : 'بنفس حسابك بالموقع، وشوف نقاطك وترتيبك',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const Icon(Icons.chevron_left, color: Colors.white),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }

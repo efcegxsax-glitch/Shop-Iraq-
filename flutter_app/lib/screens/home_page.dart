@@ -33,14 +33,16 @@ class HomePage extends StatelessWidget {
               if (data.offline) ...[
                 const SizedBox(height: 10),
                 const _Notice(
-                    icon: Icons.wifi_off_rounded,
-                    text: 'بدون نت: تشوف آخر نسخة محفوظة'),
+                  icon: Icons.wifi_off_rounded,
+                  text: 'بدون نت: تشوف آخر نسخة محفوظة',
+                ),
               ],
               if (data.maintenance) ...[
                 const SizedBox(height: 10),
                 const _Notice(
-                    icon: Icons.build_circle_outlined,
-                    text: 'الموقع بصيانة حالياً، بعض الأشياء ممكن ما تشتغل'),
+                  icon: Icons.build_circle_outlined,
+                  text: 'الموقع بصيانة حالياً، بعض الأشياء ممكن ما تشتغل',
+                ),
               ],
               const SizedBox(height: 18),
               const _CategoryChips(),
@@ -77,22 +79,24 @@ class _Notice extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: AppColors.chip,
-          borderRadius: BorderRadius.circular(12),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+    decoration: BoxDecoration(
+      color: AppColors.chip,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      children: [
+        Icon(icon, size: 18, color: AppColors.muted),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+          ),
         ),
-        child: Row(
-          children: [
-            Icon(icon, size: 18, color: AppColors.muted),
-            const SizedBox(width: 8),
-            Expanded(
-                child: Text(text,
-                    style: const TextStyle(
-                        fontSize: 12.5, color: AppColors.muted))),
-          ],
-        ),
-      );
+      ],
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -122,21 +126,29 @@ class _Header extends StatelessWidget {
         const Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('أكاديمي',
-                style: TextStyle(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.green,
-                    height: 1.1)),
-            Text('AKADMY',
-                style: TextStyle(
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.copper,
-                    letterSpacing: 6,
-                    height: 1.2)),
-            Text('أخبار وزارة التربية أولاً بأول',
-                style: TextStyle(fontSize: 12.5, color: AppColors.muted)),
+            Text(
+              'أكاديمي',
+              style: TextStyle(
+                fontSize: 26,
+                fontWeight: FontWeight.w800,
+                color: AppColors.green,
+                height: 1.1,
+              ),
+            ),
+            Text(
+              'AKADMY',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: AppColors.copper,
+                letterSpacing: 6,
+                height: 1.2,
+              ),
+            ),
+            Text(
+              'أخبار وزارة التربية أولاً بأول',
+              style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+            ),
           ],
         ),
         Container(
@@ -149,7 +161,9 @@ class _Header extends StatelessWidget {
           child: SearchBox(
             hint: 'ابحث عن خبر...',
             onSubmitted: (q) => _push(
-                context, NewsPage(initialQuery: q.trim(), showBack: true)),
+              context,
+              NewsPage(initialQuery: q.trim(), showBack: true),
+            ),
           ),
         ),
         const SizedBox(width: 8),
@@ -165,8 +179,10 @@ class _Header extends StatelessWidget {
                   color: AppColors.card,
                   border: Border.all(color: AppColors.border),
                 ),
-                child: const Icon(Icons.notifications_none_rounded,
-                    color: AppColors.text),
+                child: const Icon(
+                  Icons.notifications_none_rounded,
+                  color: AppColors.text,
+                ),
               ),
               Positioned(
                 top: 3,
@@ -175,7 +191,9 @@ class _Header extends StatelessWidget {
                   width: 9,
                   height: 9,
                   decoration: const BoxDecoration(
-                      color: AppColors.red, shape: BoxShape.circle),
+                    color: AppColors.red,
+                    shape: BoxShape.circle,
+                  ),
                 ),
               ),
             ],
@@ -197,16 +215,32 @@ class _CategoryChips extends StatelessWidget {
   Widget build(BuildContext context) {
     final items = <(IconData, String, VoidCallback?)>[
       (Icons.newspaper_outlined, 'الأخبار', null),
-      (Icons.edit_outlined, 'الامتحانات',
-          () => _push(context, const ExamsPage(pushed: true))),
-      (Icons.bar_chart_rounded, 'النتائج',
-          () => _push(context, const ResultsPage(pushed: true))),
-      (Icons.domain_outlined, 'المدارس',
-          () => _push(context,
-              const NewsPage(initialCategory: 'schools', showBack: true))),
-      (Icons.school_outlined, 'المنح',
-          () => _push(context,
-              const NewsPage(initialCategory: 'grants', showBack: true))),
+      (
+        Icons.edit_outlined,
+        'الامتحانات',
+        () => _push(context, const ExamsPage(pushed: true)),
+      ),
+      (
+        Icons.bar_chart_rounded,
+        'النتائج',
+        () => _push(context, const ResultsPage(pushed: true)),
+      ),
+      (
+        Icons.domain_outlined,
+        'المدارس',
+        () => _push(
+          context,
+          const NewsPage(initialCategory: 'schools', showBack: true),
+        ),
+      ),
+      (
+        Icons.school_outlined,
+        'المنح',
+        () => _push(
+          context,
+          const NewsPage(initialCategory: 'grants', showBack: true),
+        ),
+      ),
     ];
     return SizedBox(
       height: 44,
@@ -225,17 +259,21 @@ class _CategoryChips extends StatelessWidget {
                 color: selected ? AppColors.green : AppColors.card,
                 borderRadius: BorderRadius.circular(22),
                 border: Border.all(
-                    color: selected ? AppColors.green : AppColors.border),
+                  color: selected ? AppColors.green : AppColors.border,
+                ),
               ),
               child: Row(
                 children: [
                   Icon(items[i].$1, color: fg, size: 21),
                   const SizedBox(width: 8),
-                  Text(items[i].$2,
-                      style: TextStyle(
-                          color: fg,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w700)),
+                  Text(
+                    items[i].$2,
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ],
               ),
             ),
@@ -269,8 +307,11 @@ class _HeroCarouselState extends State<_HeroCarousel> {
     _auto = Timer.periodic(const Duration(seconds: 6), (_) {
       final n = widget.stories.length;
       if (n < 2 || !_controller.hasClients) return;
-      _controller.animateToPage((_page + 1) % n,
-          duration: const Duration(milliseconds: 500), curve: Curves.easeInOut);
+      _controller.animateToPage(
+        (_page + 1) % n,
+        duration: const Duration(milliseconds: 500),
+        curve: Curves.easeInOut,
+      );
     });
   }
 
@@ -335,124 +376,143 @@ class _HeroSlide extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return LayoutBuilder(builder: (context, c) {
-      final w = c.maxWidth;
-      return GestureDetector(
-        onTap: () => openNews(context, item),
-        child: Container(
-          color: AppColors.green,
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: ClipPath(
-                  clipper: _DiagonalClipper(top: 0.44, bottom: 0.53),
-                  child: Container(color: AppColors.copper),
+    return LayoutBuilder(
+      builder: (context, c) {
+        final w = c.maxWidth;
+        return GestureDetector(
+          onTap: () => openNews(context, item),
+          child: Container(
+            color: AppColors.green,
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: ClipPath(
+                    clipper: _DiagonalClipper(top: 0.44, bottom: 0.53),
+                    child: Container(color: AppColors.copper),
+                  ),
                 ),
-              ),
-              Positioned.fill(
-                child: ClipPath(
-                  clipper: _DiagonalClipper(top: 0.41, bottom: 0.505),
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: SizedBox(
-                      width: w * 0.53,
-                      height: double.infinity,
-                      child: NetImage(item.image,
-                          fallbackAsset: 'assets/images/hero.png'),
+                Positioned.fill(
+                  child: ClipPath(
+                    clipper: _DiagonalClipper(top: 0.41, bottom: 0.505),
+                    child: Align(
+                      alignment: Alignment.centerLeft,
+                      child: SizedBox(
+                        width: w * 0.53,
+                        height: double.infinity,
+                        child: NetImage(
+                          item.image,
+                          fallbackAsset: 'assets/images/hero.png',
+                        ),
+                      ),
                     ),
                   ),
                 ),
-              ),
-              Positioned(
-                top: 0,
-                bottom: 0,
-                right: 0,
-                width: w * 0.5,
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(4, 12, 14, 12),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: 0.12),
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                              color: Colors.white.withValues(alpha: 0.35)),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Icon(
+                Positioned(
+                  top: 0,
+                  bottom: 0,
+                  right: 0,
+                  width: w * 0.5,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 12, 14, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withValues(alpha: 0.12),
+                            borderRadius: BorderRadius.circular(14),
+                            border: Border.all(
+                              color: Colors.white.withValues(alpha: 0.35),
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
                                 item.isUrgent
                                     ? Icons.campaign_rounded
                                     : Icons.star_rounded,
                                 color: const Color(0xFFF2B33D),
-                                size: 15),
-                            const SizedBox(width: 4),
-                            Text(
+                                size: 15,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
                                 item.isUrgent
                                     ? 'عاجل'
                                     : timeAgo(item.date) == 'الآن'
-                                        ? 'تحديث اليوم'
-                                        : timeAgo(item.date),
+                                    ? 'تحديث اليوم'
+                                    : timeAgo(item.date),
                                 style: const TextStyle(
-                                    color: Colors.white, fontSize: 11)),
-                          ],
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 6),
-                          child: Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              item.title,
-                              maxLines: 3,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Colors.white,
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                height: 1.35,
+                        Expanded(
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 6),
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                item.title,
+                                maxLines: 3,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  height: 1.35,
+                                ),
                               ),
                             ),
                           ),
                         ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 14, vertical: 6),
-                        decoration: BoxDecoration(
-                          color: AppColors.copper,
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: const Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            Text('اقرأ التفاصيل',
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.copper,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                'اقرأ التفاصيل',
                                 style: TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 12.5,
-                                    fontWeight: FontWeight.w700)),
-                            SizedBox(width: 8),
-                            Icon(Icons.arrow_back,
-                                color: Colors.white, size: 16),
-                          ],
+                                  color: Colors.white,
+                                  fontSize: 12.5,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                              SizedBox(width: 8),
+                              Icon(
+                                Icons.arrow_back,
+                                color: Colors.white,
+                                size: 16,
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-        ),
-      );
-    });
+        );
+      },
+    );
   }
 }
 
@@ -507,15 +567,21 @@ class _UrgentAlert extends StatelessWidget {
                 color: AppColors.copper,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: const Icon(Icons.campaign_outlined,
-                  color: Colors.white, size: 28),
+              child: const Icon(
+                Icons.campaign_outlined,
+                color: Colors.white,
+                size: 28,
+              ),
             ),
             const SizedBox(width: 10),
-            const Text('تنبيه عاجل',
-                style: TextStyle(
-                    color: AppColors.copper,
-                    fontSize: 17,
-                    fontWeight: FontWeight.w800)),
+            const Text(
+              'تنبيه عاجل',
+              style: TextStyle(
+                color: AppColors.copper,
+                fontSize: 17,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
             Container(
               width: 1,
               height: 30,
@@ -523,11 +589,16 @@ class _UrgentAlert extends StatelessWidget {
               color: AppColors.copper.withValues(alpha: 0.4),
             ),
             Expanded(
-              child: Text(line.text,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                      fontSize: 12.5, color: AppColors.text, height: 1.4)),
+              child: Text(
+                line.text,
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontSize: 12.5,
+                  color: AppColors.text,
+                  height: 1.4,
+                ),
+              ),
             ),
             if (line.news != null)
               const Icon(Icons.chevron_left, color: AppColors.copper),
@@ -548,22 +619,22 @@ class _Banners extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => AspectRatio(
-        aspectRatio: 2.4,
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(18),
-          child: PageView(
-            children: [
-              for (final b in banners)
-                GestureDetector(
-                  onTap: b.link.isEmpty
-                      ? null
-                      : () => openLink(context, b.link, title: b.title),
-                  child: NetImage(b.image),
-                ),
-            ],
-          ),
-        ),
-      );
+    aspectRatio: 2.4,
+    child: ClipRRect(
+      borderRadius: BorderRadius.circular(18),
+      child: PageView(
+        children: [
+          for (final b in banners)
+            GestureDetector(
+              onTap: b.link.isEmpty
+                  ? null
+                  : () => openLink(context, b.link, title: b.title),
+              child: NetImage(b.image),
+            ),
+        ],
+      ),
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -576,15 +647,34 @@ class _ServicesGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final items = <(String, String, IconData, String, Widget)>[
-      ('النتائج', 'نتائج الامتحانات فور صدورها', Icons.bar_chart_rounded,
-          'assets/images/results.png', const ResultsPage(pushed: true)),
-      ('الجداول', 'جداول الامتحانات والمواعيد', Icons.calendar_month_outlined,
-          'assets/images/schedules.png', const ExamsPage(pushed: true)),
-      ('العطل', 'العطل الرسمية وتعليمات الدوام', Icons.event_outlined,
-          'assets/images/holidays.png', const HolidaysPage(pushed: true)),
-      ('القبول', 'إعلانات القبول والتقديم', Icons.school_outlined,
-          'assets/images/admission.png',
-          const NewsPage(initialCategory: 'admission', showBack: true)),
+      (
+        'النتائج',
+        'نتائج الامتحانات فور صدورها',
+        Icons.bar_chart_rounded,
+        'assets/images/results.png',
+        const ResultsPage(pushed: true),
+      ),
+      (
+        'الجداول',
+        'جداول الامتحانات والمواعيد',
+        Icons.calendar_month_outlined,
+        'assets/images/schedules.png',
+        const ExamsPage(pushed: true),
+      ),
+      (
+        'العطل',
+        'العطل الرسمية وتعليمات الدوام',
+        Icons.event_outlined,
+        'assets/images/holidays.png',
+        const HolidaysPage(pushed: true),
+      ),
+      (
+        'القبول',
+        'إعلانات القبول والتقديم',
+        Icons.school_outlined,
+        'assets/images/admission.png',
+        const NewsPage(initialCategory: 'admission', showBack: true),
+      ),
     ];
     return GridView.count(
       crossAxisCount: 2,
@@ -668,18 +758,24 @@ class _ServiceCard extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text(title,
-                              style: const TextStyle(
-                                  fontSize: 16,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.text)),
+                          Text(
+                            title,
+                            style: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.text,
+                            ),
+                          ),
                           const SizedBox(height: 2),
-                          Text(subtitle,
-                              maxLines: 2,
-                              style: const TextStyle(
-                                  fontSize: 9.5,
-                                  height: 1.3,
-                                  color: AppColors.muted)),
+                          Text(
+                            subtitle,
+                            maxLines: 2,
+                            style: const TextStyle(
+                              fontSize: 9.5,
+                              height: 1.3,
+                              color: AppColors.muted,
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -722,23 +818,25 @@ class _WeekAgendaState extends State<_WeekAgenda> {
     final days = [for (var i = 0; i < 5; i++) first.add(Duration(days: i))];
     final status = data.statusOf(_selected);
     final exams = data.exams
-        .where((e) =>
-            e.date.year == _selected.year &&
-            e.date.month == _selected.month &&
-            e.date.day == _selected.day)
+        .where(
+          (e) =>
+              e.date.year == _selected.year &&
+              e.date.month == _selected.month &&
+              e.date.day == _selected.day,
+        )
         .toList();
     final isToday = _selected == _today;
     final isTomorrow = _selected == _today.add(const Duration(days: 1));
     final dayName = isToday
         ? 'اليوم'
         : isTomorrow
-            ? 'باچر'
-            : arabicDays[_selected.weekday]!;
+        ? 'باچر'
+        : arabicDays[_selected.weekday]!;
     final statusText = status.isPending
         ? '$dayName: بانتظار قرار الدوام'
         : status.isOff
-            ? '$dayName عطلة${status.reason.isEmpty ? '' : ' · ${status.reason}'}'
-            : '$dayName دوام عادي';
+        ? '$dayName عطلة${status.reason.isEmpty ? '' : ' · ${status.reason}'}'
+        : '$dayName دوام عادي';
 
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 10),
@@ -754,22 +852,29 @@ class _WeekAgendaState extends State<_WeekAgenda> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.calendar_month_outlined,
-                            color: AppColors.copper, size: 20),
+                        Icon(
+                          Icons.calendar_month_outlined,
+                          color: AppColors.copper,
+                          size: 20,
+                        ),
                         SizedBox(width: 4),
                         Flexible(
-                          child: Text('أجندة الاسبوع',
-                              style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w800,
-                                  color: AppColors.green)),
+                          child: Text(
+                            'أجندة الاسبوع',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.green,
+                            ),
+                          ),
                         ),
                       ],
                     ),
                     SizedBox(height: 4),
-                    Text('أهم المواعيد القادمة للطلبة',
-                        style:
-                            TextStyle(fontSize: 11.5, color: AppColors.muted)),
+                    Text(
+                      'أهم المواعيد القادمة للطلبة',
+                      style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                    ),
                   ],
                 ),
               ),
@@ -800,8 +905,8 @@ class _WeekAgendaState extends State<_WeekAgenda> {
                 color: status.isOff
                     ? AppColors.alertBg
                     : status.isPending
-                        ? const Color(0xFFFFF4DC)
-                        : AppColors.greenLight,
+                    ? const Color(0xFFFFF4DC)
+                    : AppColors.greenLight,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Column(
@@ -810,30 +915,41 @@ class _WeekAgendaState extends State<_WeekAgenda> {
                   Row(
                     children: [
                       Icon(
-                          status.isOff
-                              ? Icons.beach_access_outlined
-                              : Icons.school_outlined,
-                          size: 18,
-                          color: status.isOff
-                              ? AppColors.copper
-                              : AppColors.green),
+                        status.isOff
+                            ? Icons.beach_access_outlined
+                            : Icons.school_outlined,
+                        size: 18,
+                        color: status.isOff
+                            ? AppColors.copper
+                            : AppColors.green,
+                      ),
                       const SizedBox(width: 6),
                       Expanded(
-                        child: Text(statusText,
-                            style: const TextStyle(
-                                fontSize: 13, fontWeight: FontWeight.w700)),
+                        child: Text(
+                          statusText,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                       if (data.governorate.isNotEmpty)
-                        Text(data.governorate,
-                            style: const TextStyle(
-                                fontSize: 11.5, color: AppColors.muted)),
+                        Text(
+                          data.governorate,
+                          style: const TextStyle(
+                            fontSize: 11.5,
+                            color: AppColors.muted,
+                          ),
+                        ),
                     ],
                   ),
                   for (final e in exams)
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
-                      child: Text('📝 امتحان ${e.subject}',
-                          style: const TextStyle(fontSize: 12.5)),
+                      child: Text(
+                        '📝 امتحان ${e.subject}',
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
                     ),
                 ],
               ),
@@ -845,16 +961,20 @@ class _WeekAgendaState extends State<_WeekAgenda> {
   }
 
   Widget _arrow(IconData icon, VoidCallback onTap) => InkResponse(
-        onTap: onTap,
-        radius: 18,
-        child: Icon(icon, color: AppColors.text, size: 22),
-      );
+    onTap: onTap,
+    radius: 18,
+    child: Icon(icon, color: AppColors.text, size: 22),
+  );
 
   Widget _dayTile(DateTime d, AppData data) {
     final sel = d == _selected;
     final off = data.statusOf(d).isOff;
-    final hasExam = data.exams.any((e) =>
-        e.date.year == d.year && e.date.month == d.month && e.date.day == d.day);
+    final hasExam = data.exams.any(
+      (e) =>
+          e.date.year == d.year &&
+          e.date.month == d.month &&
+          e.date.day == d.day,
+    );
     final fg = sel ? Colors.white : AppColors.text;
     return GestureDetector(
       onTap: () => setState(() => _selected = d),
@@ -870,25 +990,36 @@ class _WeekAgendaState extends State<_WeekAgenda> {
           fit: BoxFit.scaleDown,
           child: Column(
             children: [
-              Text(arabicDays[d.weekday]!,
-                  style: TextStyle(
-                      color: fg, fontSize: 12, fontWeight: FontWeight.w700)),
-              Text(arabicDigits(d.day),
-                  style: TextStyle(
-                      color: fg, fontSize: 20, fontWeight: FontWeight.w800)),
-              Text(iraqiMonths[d.month - 1],
-                  softWrap: false,
-                  style: TextStyle(
-                      color: sel ? Colors.white70 : AppColors.muted,
-                      fontSize: 10)),
+              Text(
+                arabicDays[d.weekday]!,
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              Text(
+                arabicDigits(d.day),
+                style: TextStyle(
+                  color: fg,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              Text(
+                iraqiMonths[d.month - 1],
+                softWrap: false,
+                style: TextStyle(
+                  color: sel ? Colors.white70 : AppColors.muted,
+                  fontSize: 10,
+                ),
+              ),
               const SizedBox(height: 3),
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  if (off)
-                    _dot(sel ? Colors.white : AppColors.copper),
-                  if (hasExam)
-                    _dot(sel ? Colors.white : AppColors.green),
+                  if (off) _dot(sel ? Colors.white : AppColors.copper),
+                  if (hasExam) _dot(sel ? Colors.white : AppColors.green),
                   if (!off && !hasExam) _dot(Colors.transparent),
                 ],
               ),
@@ -900,11 +1031,11 @@ class _WeekAgendaState extends State<_WeekAgenda> {
   }
 
   Widget _dot(Color c) => Container(
-        width: 6,
-        height: 6,
-        margin: const EdgeInsets.symmetric(horizontal: 1.5),
-        decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-      );
+    width: 6,
+    height: 6,
+    margin: const EdgeInsets.symmetric(horizontal: 1.5),
+    decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -921,11 +1052,14 @@ class _SectionTitle extends StatelessWidget {
       children: [
         const Icon(Icons.newspaper_outlined, color: AppColors.copper, size: 26),
         const SizedBox(width: 6),
-        const Text('آخر الأخبار',
-            style: TextStyle(
-                fontSize: 21,
-                fontWeight: FontWeight.w800,
-                color: AppColors.green)),
+        const Text(
+          'آخر الأخبار',
+          style: TextStyle(
+            fontSize: 21,
+            fontWeight: FontWeight.w800,
+            color: AppColors.green,
+          ),
+        ),
         const Spacer(),
         TextButton.icon(
           onPressed: onMore,
@@ -935,7 +1069,9 @@ class _SectionTitle extends StatelessWidget {
           style: TextButton.styleFrom(
             foregroundColor: AppColors.copper,
             textStyle: const TextStyle(
-                fontFamily: 'Tajawal', fontWeight: FontWeight.w700),
+              fontFamily: 'Tajawal',
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
       ],
@@ -951,7 +1087,9 @@ class _LatestNews extends StatelessWidget {
   Widget build(BuildContext context) {
     if (news.isEmpty) {
       return const EmptyState(
-          icon: Icons.hourglass_empty_rounded, text: 'جاري تحميل الأخبار...');
+        icon: Icons.hourglass_empty_rounded,
+        text: 'جاري تحميل الأخبار...',
+      );
     }
     return IntrinsicHeight(
       child: Row(
@@ -995,13 +1133,18 @@ class _NewsCard extends StatelessWidget {
                       aspectRatio: 2.6,
                       child: SizedBox(
                         width: double.infinity,
-                        child: NetImage(item.image,
-                            fallbackAsset: categoryAsset(item.category)),
+                        child: NetImage(
+                          item.image,
+                          fallbackAsset: categoryAsset(item.category),
+                        ),
                       ),
                     ),
                   ),
                   Positioned(
-                      top: 6, right: 6, child: Tag(categoryLabel(item.category))),
+                    top: 6,
+                    right: 6,
+                    child: Tag(categoryLabel(item.category)),
+                  ),
                 ],
               ),
               Padding(
@@ -1023,12 +1166,19 @@ class _NewsCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
                 child: Row(
                   children: [
-                    const Icon(Icons.access_time,
-                        size: 16, color: AppColors.muted),
+                    const Icon(
+                      Icons.access_time,
+                      size: 16,
+                      color: AppColors.muted,
+                    ),
                     const SizedBox(width: 4),
-                    Text(timeAgo(item.date),
-                        style: const TextStyle(
-                            fontSize: 12, color: AppColors.muted)),
+                    Text(
+                      timeAgo(item.date),
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                      ),
+                    ),
                     const Spacer(),
                     InkResponse(
                       onTap: () => data.toggleBookmark(item.id),

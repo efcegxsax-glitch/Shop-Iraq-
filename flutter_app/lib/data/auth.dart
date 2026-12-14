@@ -1,0 +1,354 @@
+import 'dart:convert';
+import 'dart:math';
+
+import 'package:http/http.dart' as http;
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+
+import 'rtdb.dart';
+
+/// Signing in with the same Firebase accounts as the website, over
+/// Firebase's REST API. Keeps the website's rules:
+///  - a phone number is looked up to its email the same way (the Worker)
+///  - a banned account can't sign in, and this phone is reported as banned
+///  - one account per phone ("deviceOwners"), unless the admin freed it
+///  - an email account must have confirmed its email
+class Auth extends ChangeNotifier {
+  Auth._();
+  static final instance = Auth._();
+
+  static const apiKey = 'AIzaSyBTb8xXZka320h1vS9Przl4ygzHXwesUWI';
+  static const defaultWorker = 'https://isp-tutor.efceg-xsax.workers.dev';
+
+  /// accounts made after this need a confirmed email (same date as the website)
+  static final evFrom = DateTime.utc(2026, 12, 7, 12);
+
+  final _client = http.Client();
+
+  String? uid;
+  String? email;
+  String? _idToken;
+  String? _refreshToken;
+  DateTime _expires = DateTime(2000);
+
+  bool get signedIn => uid != null;
+
+  Future<void> restore() async {
+    final p = await SharedPreferences.getInstance();
+    uid = p.getString('auth_uid');
+    email = p.getString('auth_email');
+    _refreshToken = p.getString('auth_refresh');
+    if (uid == null || _refreshToken == null) {
+      uid = null;
+      return;
+    }
+    notifyListeners();
+  }
+
+  Future<void> _persist() async {
+    final p = await SharedPreferences.getInstance();
+    if (uid == null) {
+      await p.remove('auth_uid');
+      await p.remove('auth_email');
+      await p.remove('auth_refresh');
+    } else {
+      await p.setString('auth_uid', uid!);
+      await p.setString('auth_email', email ?? '');
+      await p.setString('auth_refresh', _refreshToken ?? '');
+    }
+  }
+
+  /// A fresh ID token for database requests (refreshed when old).
+  Future<String?> token() async {
+    if (uid == null) return null;
+    if (_idToken != null && DateTime.now().isBefore(_expires)) return _idToken;
+    try {
+      final r = await _client.post(
+        Uri.parse('https://securetoken.googleapis.com/v1/token?key=$apiKey'),
+        headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+        body:
+            'grant_type=refresh_token&refresh_token=${Uri.encodeQueryComponent(_refreshToken ?? '')}',
+      );
+      final j = jsonDecode(r.body);
+      if (r.statusCode != 200) {
+        final msg = '${j['error']?['message'] ?? ''}';
+        // the account was deleted or disabled, or the password changed
+        if (msg.contains('TOKEN_EXPIRED') ||
+            msg.contains('USER_DISABLED') ||
+            msg.contains('USER_NOT_FOUND') ||
+            msg.contains('INVALID_REFRESH_TOKEN')) {
+          await signOut();
+        }
+        return null;
+      }
+      _idToken = j['id_token'];
+      _refreshToken = j['refresh_token'];
+      _expires = DateTime.now().add(
+        Duration(seconds: int.parse('${j['expires_in']}') - 120),
+      );
+      await _persist();
+      return _idToken;
+    } catch (_) {
+      return null; // offline: keep the session, try later
+    }
+  }
+
+  /// Signs in with an email or an Iraqi phone number.
+  /// Returns null when signed in, otherwise the message to show.
+  Future<String?> signIn(String identifier, String password) async {
+    identifier = identifier.trim();
+    if (identifier.isEmpty || password.isEmpty) {
+      return 'اكتب البريد أو رقم الهاتف وكلمة المرور';
+    }
+    var loginEmail = identifier;
+    if (!identifier.contains('@')) {
+      final pk = phoneKey(identifier);
+      if (pk.isEmpty) return 'رقم الهاتف غير صحيح';
+      final found = await _phoneToEmail(pk);
+      if (found == null) {
+        return 'لا يوجد حساب مرتبط برقم الهاتف هذا، جرّب البريد الإلكتروني';
+      }
+      loginEmail = found;
+    }
+
+    Map j;
+    try {
+      final r = await _client.post(
+        Uri.parse(
+          'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$apiKey',
+        ),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': loginEmail,
+          'password': password,
+          'returnSecureToken': true,
+        }),
+      );
+      j = jsonDecode(r.body);
+      if (r.statusCode != 200) {
+        return _authError('${j['error']?['message'] ?? ''}');
+      }
+    } catch (_) {
+      return 'تعذر الاتصال بالخادم، تحقق من اتصالك بالإنترنت';
+    }
+
+    final newUid = '${j['localId']}';
+    final idToken = '${j['idToken']}';
+
+    // email confirmation, as on the website
+    final ev = await _needsEmailCheck(idToken);
+    if (ev) {
+      return 'لازم تأكد بريدك الإلكتروني أول. افتح بريدك (وشوف مجلد Spam) واضغط رابط التأكيد، بعدين سجّل دخول.';
+    }
+
+    // bans and one account per phone
+    final guard = await _accountGuard(newUid, idToken);
+    if (guard != null) return guard;
+
+    uid = newUid;
+    email = loginEmail;
+    _idToken = idToken;
+    _refreshToken = '${j['refreshToken']}';
+    _expires = DateTime.now().add(
+      Duration(seconds: int.parse('${j['expiresIn']}') - 120),
+    );
+    await _persist();
+    notifyListeners();
+    return null;
+  }
+
+  Future<void> signOut() async {
+    uid = null;
+    email = null;
+    _idToken = null;
+    _refreshToken = null;
+    await _persist();
+    notifyListeners();
+  }
+
+  // ----- helpers -----
+
+  static String phoneKey(String p) {
+    final d = _westernDigits(p).replaceAll(RegExp(r'[^0-9]'), '');
+    return d.length >= 7 && d.length <= 20 ? d : '';
+  }
+
+  static String _westernDigits(String s) => s
+      .replaceAllMapped(
+        RegExp('[٠-٩]'),
+        (m) => '${m[0]!.codeUnitAt(0) - 0x0660}',
+      )
+      .replaceAllMapped(
+        RegExp('[۰-۹]'),
+        (m) => '${m[0]!.codeUnitAt(0) - 0x06F0}',
+      );
+
+  Future<String> _workerUrl() async {
+    final cfg = await Rtdb.instance.get('siteConfig');
+    if (cfg is Map) {
+      final f = cfg['features'];
+      if (f is Map && f['tutor'] == false) return '';
+      final u = '${cfg['tutorUrl'] ?? ''}'.trim().replaceAll(
+        RegExp(r'/+$'),
+        '',
+      );
+      if (RegExp(r'^https://\S+$').hasMatch(u)) return u;
+    }
+    return defaultWorker;
+  }
+
+  Future<String?> _phoneToEmail(String pk) async {
+    final url = await _workerUrl();
+    if (url.isEmpty) return null;
+    try {
+      final r = await _client.post(
+        Uri.parse('$url/'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'mode': 'phonelogin', 'pk': pk}),
+      );
+      if (r.statusCode == 200) {
+        final j = jsonDecode(r.body);
+        return j['e'] is String ? j['e'] : null;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<bool> _needsEmailCheck(String idToken) async {
+    try {
+      final r = await _client.post(
+        Uri.parse(
+          'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=$apiKey',
+        ),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'idToken': idToken}),
+      );
+      if (r.statusCode != 200) return false;
+      final u = (jsonDecode(r.body)['users'] as List).first as Map;
+      if (u['emailVerified'] == true || '${u['email'] ?? ''}'.isEmpty) {
+        return false;
+      }
+      final providers = [
+        for (final p in (u['providerUserInfo'] as List? ?? const []))
+          '${(p as Map)['providerId']}',
+      ];
+      if (!providers.contains('password') || providers.contains('google.com')) {
+        return false;
+      }
+      final made = DateTime.fromMillisecondsSinceEpoch(
+        int.tryParse('${u['createdAt']}') ?? 0,
+        isUtc: true,
+      );
+      if (!made.isBefore(evFrom)) return true;
+      final cfg = await Rtdb.instance.get('siteConfig');
+      final a = cfg is Map ? cfg['auth'] : null;
+      return a is Map && a['strictOld'] == true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// This phone's id, same format the website uses
+  Future<String> deviceId() async {
+    final p = await SharedPreferences.getInstance();
+    var id = p.getString('isp_did') ?? '';
+    if (!RegExp(r'^[a-z0-9]{16,40}$').hasMatch(id)) {
+      final r = Random.secure();
+      const chars = '0123456789abcdefghijklmnopqrstuvwxyz';
+      id =
+          List.generate(16, (_) => chars[r.nextInt(36)]).join() +
+          DateTime.now().millisecondsSinceEpoch.toRadixString(36).substring(2);
+      await p.setString('isp_did', id);
+    }
+    return id;
+  }
+
+  Future<dynamic> _read(String path, String token) async {
+    final r = await _client.get(
+      Uri.parse('${Rtdb.baseUrl}/$path.json?auth=$token'),
+    );
+    if (r.statusCode != 200) throw Exception('read $path ${r.statusCode}');
+    return jsonDecode(utf8.decode(r.bodyBytes));
+  }
+
+  /// Writes like the website does; a refused write is ignored, as there.
+  Future<void> _put(String path, String token, Object value) async {
+    try {
+      await _client.put(
+        Uri.parse('${Rtdb.baseUrl}/$path.json?auth=$token'),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode(value),
+      );
+    } catch (_) {}
+  }
+
+  /// Same checks as the website's _accountGuard. Returns null when allowed.
+  Future<String?> _accountGuard(String uid, String token) async {
+    final id = await deviceId();
+    try {
+      final r = await Future.wait([
+        _read('bannedUsers/$uid', token),
+        _read('bannedDevices/$id', token),
+        _read('deviceOwners/$id', token),
+        _read('deviceMulti/$id', token),
+        Rtdb.instance.get('siteConfig'),
+      ]);
+      final ban = r[0], dban = r[1], owner = r[2], multi = r[3], cfg = r[4];
+      if (ban != null || dban != null) {
+        final reason = '${((ban ?? dban) as Map?)?['reason'] ?? ''}';
+        if (ban != null && dban == null) {
+          await _put('bannedDevices/$id', token, {
+            'uid': uid,
+            'reason': reason.length > 200 ? reason.substring(0, 200) : reason,
+            'at': {'.sv': 'timestamp'},
+          });
+        }
+        return 'هذا الحساب محظور${reason.isEmpty ? '' : ': $reason'}';
+      }
+      final features = cfg is Map ? cfg['features'] : null;
+      final oneAccount =
+          !(features is Map && features['oneAccount'] == false) &&
+          multi == null;
+      if (oneAccount && owner != null && owner != uid) {
+        return 'هذا الجهاز مربوط بحساب ثاني. كل جهاز يشتغل بيه حساب واحد بس. سجّل دخول بحسابك الأصلي، وإذا تحتاج تغيره تواصل ويا إدارة المنصة.';
+      }
+      if (owner == null && multi == null) {
+        await _put('deviceOwners/$id', token, uid);
+      }
+      await _put('users/$uid/dev/$id', token, {'.sv': 'timestamp'});
+    } catch (_) {
+      // the website lets the sign-in through when the check itself fails
+    }
+    return null;
+  }
+
+  String _authError(String code) {
+    if (code.contains('INVALID_EMAIL')) {
+      return 'صيغة البريد الإلكتروني غير صحيحة';
+    }
+    if (code.contains('EMAIL_NOT_FOUND') ||
+        code.contains('INVALID_PASSWORD') ||
+        code.contains('INVALID_LOGIN_CREDENTIALS')) {
+      return 'البريد أو كلمة المرور غير صحيحة';
+    }
+    if (code.contains('USER_DISABLED')) return 'هذا الحساب موقوف';
+    if (code.contains('TOO_MANY_ATTEMPTS')) {
+      return 'محاولات كثيرة جداً، يرجى المحاولة لاحقاً';
+    }
+    if (code.contains('CONFIGURATION_NOT_FOUND')) {
+      return 'خدمة تسجيل الدخول غير مُفعّلة على الخادم حالياً، تواصل مع الدعم';
+    }
+    return 'تعذر تسجيل الدخول، يرجى المحاولة مرة أخرى';
+  }
+
+  /// Reads a private node of the signed-in student (users/{uid}/...).
+  Future<dynamic> readMine(String path) async {
+    final t = await token();
+    if (t == null) return null;
+    try {
+      return await _read(path, t);
+    } catch (_) {
+      return null;
+    }
+  }
+}

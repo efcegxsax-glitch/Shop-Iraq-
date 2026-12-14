@@ -25,9 +25,9 @@ class _WebPageState extends State<WebPage> {
     _controller = WebViewController()
       ..setJavaScriptMode(JavaScriptMode.unrestricted)
       ..setBackgroundColor(AppColors.bg)
-      ..setNavigationDelegate(NavigationDelegate(
-        onProgress: (p) => setState(() => _progress = p),
-      ))
+      ..setNavigationDelegate(
+        NavigationDelegate(onProgress: (p) => setState(() => _progress = p)),
+      )
       ..loadRequest(Uri.parse(widget.url));
   }
 
@@ -47,8 +47,10 @@ class _WebPageState extends State<WebPage> {
         appBar: AppBar(
           backgroundColor: AppColors.bg,
           foregroundColor: AppColors.green,
-          title: Text(widget.title,
-              style: const TextStyle(fontWeight: FontWeight.w800)),
+          title: Text(
+            widget.title,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
           bottom: _progress < 100
               ? PreferredSize(
                   preferredSize: const Size.fromHeight(3),
