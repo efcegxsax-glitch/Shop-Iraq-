@@ -6,6 +6,7 @@ import '../widgets/common.dart';
 import '../data/auth.dart';
 import 'account_pages.dart';
 import 'calm_page.dart';
+import 'chal_page.dart';
 import 'chat_pages.dart';
 import 'friends_page.dart';
 import 'news_pages.dart';
@@ -703,6 +704,13 @@ class MorePage extends StatelessWidget {
             subtitle: 'اكتب اللي بقلبك بدون اسم، والطلاب يدعمونك',
             needsLogin: true,
             page: VentPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.emoji_events_outlined,
+            title: 'التحديات',
+            subtitle: 'ادرس بالتطبيق واربح جوائز حقيقية توصلك للبيت',
+            page: ChalPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(
