@@ -670,9 +670,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     });
     final mine = list.indexWhere((e) => e.uid == myUid);
 
-    String value(_LbEntry e) => _sort == 'points'
-        ? '${arabicNumber(e.points)} نقطة'
-        : _fmtMin(e.v);
+    String value(_LbEntry e) =>
+        _sort == 'points' ? '${arabicNumber(e.points)} نقطة' : _fmtMin(e.v);
 
     Widget seg(String label, String key, String cur, void Function(String) on) {
       final sel = key == cur;

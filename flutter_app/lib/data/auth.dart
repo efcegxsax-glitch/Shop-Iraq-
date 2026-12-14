@@ -351,4 +351,75 @@ class Auth extends ChangeNotifier {
       return null;
     }
   }
+
+  /// GET a node as the signed-in student. Throws when refused or offline.
+  Future<dynamic> getAs(String path, {Map<String, String>? query}) async {
+    final t = await token();
+    if (t == null) throw Exception('signed out');
+    final uri = Uri.parse('${Rtdb.baseUrl}/$path.json')
+        .replace(queryParameters: {...?query, 'auth': t});
+    final r = await _client.get(uri).timeout(const Duration(seconds: 20));
+    if (r.statusCode != 200) throw Exception('read $path ${r.statusCode}');
+    return jsonDecode(utf8.decode(r.bodyBytes));
+  }
+
+  /// PATCH (multi-path update) as the signed-in student. True when saved.
+  Future<bool> patchAs(String path, Map<String, dynamic> value) async {
+    final t = await token();
+    if (t == null) return false;
+    try {
+      final r = await _client
+          .patch(
+            Uri.parse(
+              '${Rtdb.baseUrl}/${path.isEmpty ? '' : path}.json?auth=$t',
+            ),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(value),
+          )
+          .timeout(const Duration(seconds: 20));
+      return r.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// PUT (set) as the signed-in student. True when saved.
+  Future<bool> putAs(String path, Object? value) async {
+    final t = await token();
+    if (t == null) return false;
+    try {
+      final r = await _client
+          .put(
+            Uri.parse('${Rtdb.baseUrl}/$path.json?auth=$t'),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(value),
+          )
+          .timeout(const Duration(seconds: 20));
+      return r.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Asks the Worker to send a push notification (as the website does after a message).
+  Future<void> notifyPush(String kind, String to, Object mid) async {
+    try {
+      final url = await _workerUrl();
+      final t = await token();
+      if (url.isEmpty || t == null) return;
+      await _client.post(
+        Uri.parse(url),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $t',
+        },
+        body: jsonEncode({
+          'mode': 'notify',
+          'kind': kind,
+          'to': to,
+          'mid': mid,
+        }),
+      );
+    } catch (_) {}
+  }
 }

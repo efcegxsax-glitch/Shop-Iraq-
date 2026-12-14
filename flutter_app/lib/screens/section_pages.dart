@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../widgets/common.dart';
 import '../data/auth.dart';
 import 'account_pages.dart';
+import 'chat_pages.dart';
 import 'news_pages.dart';
 
 const resultsSiteUrl = 'https://results.mlazemna.com/ntbth/';
@@ -537,7 +538,6 @@ class MorePage extends StatelessWidget {
     (Icons.menu_book_outlined, 'الملازم', '?go=res'),
     (Icons.auto_awesome_outlined, 'المعلم الذكي', ''),
     (Icons.storefront_outlined, 'المتجر', ''),
-    (Icons.chat_bubble_outline, 'الرسائل', ''),
     (Icons.account_balance_wallet_outlined, 'المحفظة', ''),
     (Icons.timer_outlined, 'المؤقت والدراسة', ''),
     (Icons.forum_outlined, 'المنتدى', ''),
@@ -578,6 +578,14 @@ class MorePage extends StatelessWidget {
               subtitle: const Text('ترتيب الطلاب بالنقاط وساعات الدراسة'),
               trailing: const Icon(Icons.chevron_left),
             ),
+          ),
+          const SizedBox(height: 10),
+          _NativeTile(
+            icon: Icons.chat_bubble_outline,
+            title: 'الرسائل',
+            subtitle: 'محادثاتك ويا أصدقائك',
+            needsLogin: true,
+            page: const ChatListPage(),
           ),
           const SizedBox(height: 14),
           Container(
@@ -730,4 +738,46 @@ class _AccountCard extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A row for a section that is already converted to Flutter
+class _NativeTile extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final bool needsLogin;
+  final Widget page;
+  const _NativeTile({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.page,
+    this.needsLogin = false,
+  });
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: AppColors.card,
+    borderRadius: BorderRadius.circular(16),
+    clipBehavior: Clip.antiAlias,
+    child: ListTile(
+      shape: RoundedRectangleBorder(
+        side: const BorderSide(color: AppColors.border),
+        borderRadius: BorderRadius.circular(16),
+      ),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) =>
+              needsLogin && !Auth.instance.signedIn ? const LoginPage() : page,
+        ),
+      ),
+      leading: CircleAvatar(
+        backgroundColor: AppColors.green,
+        child: Icon(icon, color: Colors.white),
+      ),
+      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
+      subtitle: Text(subtitle),
+      trailing: const Icon(Icons.chevron_left),
+    ),
+  );
 }
