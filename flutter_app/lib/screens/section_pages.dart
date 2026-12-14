@@ -12,7 +12,11 @@ import 'teachers_page.dart';
 import 'dhikr_page.dart';
 import 'garden_page.dart';
 import 'gems_page.dart';
+import 'ideas_page.dart';
 import 'mistakes_page.dart';
+import 'vent_page.dart';
+import 'weekly_page.dart';
+import 'invite_page.dart';
 import 'plan_page.dart';
 import 'money_page.dart';
 import 'timer_page.dart';
@@ -674,6 +678,37 @@ class MorePage extends StatelessWidget {
             title: 'خطة الأسبوع',
             subtitle: 'المعلم يكتبلك شنو تدرس كل يوم من الأسبوع',
             page: PlanPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.lightbulb_outline,
+            title: 'صندوق الأفكار',
+            subtitle: 'اقترح وصوّت، وبلّغ عن مشكلة أو شكوى',
+            needsLogin: true,
+            page: IdeasPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.edit_note_outlined,
+            title: 'فضفضة',
+            subtitle: 'اكتب اللي بقلبك بدون اسم، والطلاب يدعمونك',
+            needsLogin: true,
+            page: VentPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.family_restroom,
+            title: 'ملخص الأسبوع للأهل',
+            subtitle: 'دراستك بالأسبوع برسالة أو صورة تدزها لأهلك',
+            needsLogin: true,
+            page: WeeklyPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.campaign_outlined,
+            title: 'ادعُ زملاءك',
+            subtitle: 'رابطك الخاص ورسائل جاهزة وصورة للستوري',
+            page: InvitePage(),
           ),
           const SizedBox(height: 14),
           Container(
