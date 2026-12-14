@@ -6,6 +6,7 @@ import '../data/auth.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
+import 'friends_page.dart';
 
 // Private chats, the same database layout as the website (js/chat.js):
 // privateChats/{chat}/{messages, deletedFor, readReceipts, cleared},
@@ -63,11 +64,11 @@ String _clock(int ms) {
   return '${arabicDigits(h)}:${arabicDigits(d.minute.toString().padLeft(2, '0'))} ${d.hour < 12 ? 'ص' : 'م'}';
 }
 
-String _liteImg(String v) =>
+String liteImg(String v) =>
     v.startsWith('data:image') && v.length > 9000 ? '' : v;
 
 /// The signed-in student's own name/photo/number, needed when sending
-class _Me {
+class MyProfile {
   static Map? _cache;
   static String? _for;
   static Future<Map> get() async {
@@ -151,6 +152,14 @@ class _ChatListPageState extends State<ChatListPage> {
           'الرسائل',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
+        actions: [
+          IconButton(
+            tooltip: 'محادثة جديدة',
+            onPressed: () => Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const FriendsPage())),
+            icon: const Icon(Icons.edit_square),
+          ),
+        ],
       ),
       body: Center(
         child: ConstrainedBox(
@@ -448,7 +457,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     final o = _outbox[id];
     if (o == null) return;
     setState(() => o.state = 'sending');
-    final me = await _Me.get();
+    final me = await MyProfile.get();
     final pv = _preview(o.raw);
     final other = widget.otherUid;
     final mine = <String, dynamic>{
@@ -458,8 +467,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       'unread': false,
       if (widget.otherName.isNotEmpty && widget.otherName != 'طالب')
         'otherName': widget.otherName,
-      if (_liteImg(widget.otherAvatar).isNotEmpty)
-        'otherAvatar': _liteImg(widget.otherAvatar),
+      if (liteImg(widget.otherAvatar).isNotEmpty)
+        'otherAvatar': liteImg(widget.otherAvatar),
       if (widget.otherStudentNumber.isNotEmpty)
         'otherStudentNumber': widget.otherStudentNumber,
     };
@@ -468,7 +477,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       'otherName': '${me['fullName'] ?? ''}'.isEmpty
           ? 'طالب'
           : '${me['fullName']}',
-      'otherAvatar': _liteImg('${me['avatar'] ?? ''}'),
+      'otherAvatar': liteImg('${me['avatar'] ?? ''}'),
       'otherStudentNumber': '${me['studentNumber'] ?? ''}',
       'lastMessage': pv,
       'lastAt': id,

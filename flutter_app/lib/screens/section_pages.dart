@@ -6,6 +6,7 @@ import '../widgets/common.dart';
 import '../data/auth.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart';
+import 'friends_page.dart';
 import 'news_pages.dart';
 
 const resultsSiteUrl = 'https://results.mlazemna.com/ntbth/';
@@ -586,6 +587,14 @@ class MorePage extends StatelessWidget {
             subtitle: 'محادثاتك ويا أصدقائك',
             needsLogin: true,
             page: const ChatListPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.people_outline,
+            title: 'الأصدقاء',
+            subtitle: 'الطلبات، الإضافة برقم الطالب، المحظورون',
+            needsLogin: true,
+            page: FriendsPage(),
           ),
           const SizedBox(height: 14),
           Container(
