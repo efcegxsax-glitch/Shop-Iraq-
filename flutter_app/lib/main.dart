@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/app_data.dart';
 import 'data/auth.dart';
+import 'data/study_clock.dart';
 import 'screens/home_page.dart';
 import 'screens/news_pages.dart';
 import 'screens/section_pages.dart';
@@ -11,6 +12,7 @@ void main() {
   WidgetsFlutterBinding.ensureInitialized();
   Auth.instance.restore();
   AppData.instance.start();
+  StudyClock.instance.start();
   runApp(const AkadmyApp());
 }
 

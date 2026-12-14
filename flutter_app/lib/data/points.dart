@@ -164,17 +164,23 @@ class Points {
 
   /// Adds earned points, one write at a time (website: addPointsAtomic).
   /// Returns the new total, or null when it didn't go through.
-  Future<int?> add(int delta) {
-    final run = _queue.then((_) => _add(delta));
+  /// [claim]: a prize the database checks through [extra] (written in the
+  /// same update): not doubled by premium and no pAt step, as on the website.
+  Future<int?> add(
+    int delta, {
+    bool claim = false,
+    Map<String, dynamic> extra = const {},
+  }) {
+    final run = _queue.then((_) => _add(delta, claim, extra));
     _queue = run.then((_) {}, onError: (_) {});
     return run;
   }
 
-  Future<int?> _add(int delta) async {
+  Future<int?> _add(int delta, bool claim, Map<String, dynamic> extra) async {
     final a = Auth.instance;
     if (!a.signedIn || delta == 0) return null;
     await syncClock();
-    if (delta > 0) delta *= await _premiumMult();
+    if (delta > 0 && !claim) delta *= await _premiumMult();
     final base = 'users/${a.uid}';
     var tries = 0, waits = 0;
     while (tries < 4) {
@@ -192,10 +198,11 @@ class Points {
       var next = p.toInt() + delta;
       if (next < 0) next = max(0, min(p.toInt(), next));
       final up = <String, dynamic>{
+        ...extra,
         '$base/points': next,
         'leaderboard/${a.uid}/points': next,
       };
-      if (next > p) {
+      if (next > p && !claim) {
         final t = now(), at = max(t, pAt.toInt() + 20000);
         if (at > t + 8000) {
           if (++waits > 3) return null;
@@ -332,4 +339,29 @@ class Points {
     final a = Auth.instance;
     if (a.signedIn) await a.patchAs('users/${a.uid}', patch);
   }
+}
+
+/// A line in the wallet's history (website: addWalletTransaction).
+Future<void> addWalletTx({
+  required String title,
+  required String amount,
+  bool negative = false,
+  String icon = 'gift',
+  String color = '#A855F7',
+}) async {
+  final a = Auth.instance;
+  if (!a.signedIn) return;
+  final now = DateTime.now(), id = now.millisecondsSinceEpoch;
+  String p(int n) => n.toString().padLeft(2, '0');
+  await a.putAs('walletTransactions/${a.uid}/$id', {
+    'id': id,
+    'title': title,
+    'date':
+        '${now.year}/${p(now.month)}/${p(now.day)} - ${p(now.hour)}:${p(now.minute)}',
+    'amount': amount,
+    'isNegative': negative,
+    'icon': icon,
+    'iconColor': color,
+    'iconBg': 'bg-primary/10',
+  });
 }
