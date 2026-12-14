@@ -1,0 +1,171 @@
+import 'dart:convert';
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:material_ui/material_ui.dart';
+import 'package:url_launcher/url_launcher.dart';
+
+import '../screens/web_page.dart';
+
+/// App colours
+class AppColors {
+  static const bg = Color(0xFFF8F3EC);
+  static const card = Color(0xFFFBF7F1);
+  static const border = Color(0xFFEADFD1);
+  static const green = Color(0xFF1C5B3A);
+  static const greenDark = Color(0xFF154A2F);
+  static const greenLight = Color(0xFFE3EEE5);
+  static const copper = Color(0xFFB4622D);
+  static const copperLight = Color(0xFFF7E6D8);
+  static const text = Color(0xFF2A2622);
+  static const muted = Color(0xFF7D7268);
+  static const alertBg = Color(0xFFF5E1D8);
+  static const red = Color(0xFFD9573B);
+  static const chip = Color(0xFFF3ECE2);
+}
+
+/// The old website: features that aren't converted yet open from here.
+const legacySiteUrl = 'https://efcegxsax-glitch.github.io/Shop-Iraq-/';
+
+/// Opens a link inside the app on phones, in a new tab on the web.
+Future<void> openLink(BuildContext context, String url, {String title = ''}) async {
+  if (url.isEmpty) return;
+  if (kIsWeb) {
+    await launchUrl(Uri.parse(url), webOnlyWindowName: '_blank');
+    return;
+  }
+  await Navigator.of(context).push(
+    MaterialPageRoute(builder: (_) => WebPage(url: url, title: title)),
+  );
+}
+
+final _imgCache = <String, Uint8List>{};
+
+/// Shows a news/banner image: a web address, a base64 "data:" image
+/// (the admin panel stores uploads that way), or a local asset.
+class NetImage extends StatelessWidget {
+  final String src;
+  final BoxFit fit;
+  final String fallbackAsset;
+  final Alignment alignment;
+  const NetImage(
+    this.src, {
+    super.key,
+    this.fit = BoxFit.cover,
+    this.fallbackAsset = 'assets/images/news_ministry.png',
+    this.alignment = Alignment.center,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget fallback() => Image.asset(fallbackAsset, fit: fit, alignment: alignment);
+    if (src.startsWith('data:image')) {
+      final bytes = _imgCache.putIfAbsent(src, () {
+        try {
+          return base64Decode(src.substring(src.indexOf(',') + 1));
+        } catch (_) {
+          return Uint8List(0);
+        }
+      });
+      if (bytes.isEmpty) return fallback();
+      return Image.memory(bytes,
+          fit: fit,
+          alignment: alignment,
+          gaplessPlayback: true,
+          errorBuilder: (_, _, _) => fallback());
+    }
+    if (src.startsWith('http')) {
+      return Image.network(
+        src,
+        fit: fit,
+        alignment: alignment,
+        errorBuilder: (_, _, _) => fallback(),
+        loadingBuilder: (c, child, p) =>
+            p == null ? child : Container(color: AppColors.chip),
+      );
+    }
+    return fallback();
+  }
+}
+
+/// Picks a local picture for a news category when the story has none.
+String categoryAsset(String category) => switch (category) {
+      'schools' => 'assets/images/news_school.png',
+      'results' => 'assets/images/results.png',
+      'exams' => 'assets/images/schedules.png',
+      'admission' || 'grants' => 'assets/images/admission.png',
+      _ => 'assets/images/news_ministry.png',
+    };
+
+class Tag extends StatelessWidget {
+  final String text;
+  const Tag(this.text, {super.key});
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 5),
+        decoration: BoxDecoration(
+          color: AppColors.copperLight,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(text,
+            style: const TextStyle(
+                color: AppColors.copper,
+                fontSize: 12,
+                fontWeight: FontWeight.w700)),
+      );
+}
+
+/// Title row at the top of the inner pages
+class PageHeader extends StatelessWidget {
+  final String title;
+  final IconData icon;
+  final Widget? trailing;
+  const PageHeader(
+      {super.key, required this.title, required this.icon, this.trailing});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.fromLTRB(4, 4, 4, 12),
+        child: Row(
+          children: [
+            Icon(icon, color: AppColors.copper, size: 26),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(title,
+                  style: const TextStyle(
+                      fontSize: 22,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.green)),
+            ),
+            ?trailing,
+          ],
+        ),
+      );
+}
+
+class EmptyState extends StatelessWidget {
+  final IconData icon;
+  final String text;
+  const EmptyState({super.key, required this.icon, required this.text});
+
+  @override
+  Widget build(BuildContext context) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 40),
+        child: Column(
+          children: [
+            Icon(icon, size: 48, color: AppColors.muted.withValues(alpha: .6)),
+            const SizedBox(height: 10),
+            Text(text,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: AppColors.muted, fontSize: 15)),
+          ],
+        ),
+      );
+}
+
+BoxDecoration cardDecoration({double radius = 18}) => BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(radius),
+      border: Border.all(color: AppColors.border),
+    );
