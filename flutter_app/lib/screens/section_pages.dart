@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../widgets/common.dart';
 import '../data/auth.dart';
 import 'account_pages.dart';
+import 'calm_page.dart';
 import 'chat_pages.dart';
 import 'friends_page.dart';
 import 'news_pages.dart';
@@ -370,9 +371,15 @@ class ExamsPage extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
               children: [
-                const PageHeader(
+                PageHeader(
                   title: 'الامتحانات',
                   icon: Icons.edit_outlined,
+                  trailing: TextButton(
+                    onPressed: () => Navigator.of(
+                      context,
+                    ).push(MaterialPageRoute(builder: (_) => const CalmPage())),
+                    child: const Text('استعد ›'),
+                  ),
                 ),
                 const _SubTitle('جدول الامتحانات'),
                 if (exams.isEmpty)
@@ -695,6 +702,13 @@ class MorePage extends StatelessWidget {
             subtitle: 'اكتب اللي بقلبك بدون اسم، والطلاب يدعمونك',
             needsLogin: true,
             page: VentPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.self_improvement,
+            title: 'قبل الامتحان',
+            subtitle: 'مزاجك اليوم، تنفّس ودعاء وتجهيز',
+            page: CalmPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

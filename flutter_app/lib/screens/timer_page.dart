@@ -62,7 +62,10 @@ const _themes = <(String, String, List<Color>)>[
 ];
 
 class TimerPage extends StatefulWidget {
-  const TimerPage({super.key});
+  /// Opens on a focus session of this many minutes (from "مزاجي اليوم"),
+  /// unless a focus session is already running.
+  final int? focusMinutes;
+  const TimerPage({super.key, this.focusMinutes});
 
   @override
   State<TimerPage> createState() => _TimerPageState();
@@ -162,6 +165,14 @@ class _TimerPageState extends State<TimerPage> {
     }
     // a phase that ended while the app was closed
     if (_checkEnds(late: true)) await _save();
+    final fm = widget.focusMinutes;
+    if (fm != null && runs['focus']?['running'] != true) {
+      mode = 'focus';
+      preset = 'cus';
+      f = fm;
+      runs['focus'] = _newRun('focus');
+      await _save();
+    }
     setState(() => _ready = true);
     _tick = Timer.periodic(const Duration(milliseconds: 250), (_) {
       if (_checkEnds()) _save();
