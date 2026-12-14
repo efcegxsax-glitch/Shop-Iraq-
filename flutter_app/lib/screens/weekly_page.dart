@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../data/app_data.dart';
 import '../data/auth.dart';
+import '../data/grades.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
 import '../widgets/share_card.dart';
@@ -40,15 +41,6 @@ const _days = [
   'الجمعة',
   'السبت',
   'الأحد',
-];
-const gradePeriods = [
-  'الشهر الأول',
-  'الشهر الثاني',
-  'نصف السنة',
-  'الشهر الأول ف2',
-  'الشهر الثاني ف2',
-  'السعي السنوي',
-  'الامتحان النهائي',
 ];
 
 String wkDate(DateTime d) => '${d.day} ${_months[d.month - 1]}';
@@ -133,20 +125,6 @@ class WkPrefs {
 
 num _n(Object? v) => v is num ? v : 0;
 
-/// The website's _gradeSeries: one mark (0–100) or null for each period.
-List<num?> gradeSeries(Map g, String subj) {
-  final m = (g['marks'] is Map ? g['marks'][subj] : null) ?? {};
-  return [
-    for (var i = 0; i < gradePeriods.length; i++)
-      () {
-        final v = m is Map ? m['p$i'] : null;
-        final x = v is num ? v : num.tryParse('${v ?? ''}');
-        if (v == null || v == '' || x == null || x.isNaN) return null;
-        return x.clamp(0, 100);
-      }(),
-  ];
-}
-
 /// The week ending today, and the one before it (website: _wkData).
 WkData weeklyData({
   required Map act,
@@ -174,12 +152,12 @@ WkData weeklyData({
   ];
   final days = pick(0), prev = pick(7);
   final marks = <({String s, num v, num? diff})>[];
-  for (final s
-      in (grades['subjects'] is List ? grades['subjects'] as List : [])) {
-    final vals = gradeSeries(grades, '$s').whereType<num>().toList();
+  final book = GradeBook.fromJson(grades);
+  for (final s in book?.subjects ?? const <String>[]) {
+    final vals = book!.series(s).whereType<num>().toList();
     if (vals.isEmpty) continue;
     marks.add((
-      s: '$s',
+      s: s,
       v: vals.last,
       diff: vals.length > 1 ? vals.last - vals[vals.length - 2] : null,
     ));
@@ -320,10 +298,7 @@ class _WeeklyPageState extends State<WeeklyPage> {
     note.text = p.note;
     Map grades = {};
     List quiz = [];
-    try {
-      final g = jsonDecode(sp.getString('isp_grades') ?? 'null');
-      if (g is Map) grades = g;
-    } catch (_) {}
+    grades = (await Grades.instance.load()).toJson();
     try {
       final q = jsonDecode(
         sp.getString('isp_tutor_quiz_${Auth.instance.uid}') ?? '[]',

@@ -11,6 +11,7 @@ import 'news_pages.dart';
 import 'teachers_page.dart';
 import 'dhikr_page.dart';
 import 'garden_page.dart';
+import 'grades_page.dart';
 import 'gems_page.dart';
 import 'ideas_page.dart';
 import 'mistakes_page.dart';
@@ -694,6 +695,13 @@ class MorePage extends StatelessWidget {
             subtitle: 'اكتب اللي بقلبك بدون اسم، والطلاب يدعمونك',
             needsLogin: true,
             page: VentPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.insights,
+            title: 'تطور درجاتي',
+            subtitle: 'سجّل درجاتك وشوف تطورك خلال السنة',
+            page: GradesPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(
