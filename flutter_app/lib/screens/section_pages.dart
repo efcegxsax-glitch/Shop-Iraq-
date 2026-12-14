@@ -9,8 +9,11 @@ import 'chat_pages.dart';
 import 'friends_page.dart';
 import 'news_pages.dart';
 import 'teachers_page.dart';
+import 'dhikr_page.dart';
 import 'garden_page.dart';
 import 'gems_page.dart';
+import 'mistakes_page.dart';
+import 'plan_page.dart';
 import 'money_page.dart';
 import 'timer_page.dart';
 import 'tutor_page.dart';
@@ -650,6 +653,27 @@ class MorePage extends StatelessWidget {
             subtitle: 'ازرع بذرة وادرس، تكبر شجرتك وتكسب نقاط',
             needsLogin: true,
             page: GardenPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.brightness_3_outlined,
+            title: 'روحانيات',
+            subtitle: 'المسبحة، الأدعية، أعمال تريح النفس، ورمضان',
+            page: DhikrPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.edit_note,
+            title: 'دفتر الغلطات',
+            subtitle: 'غلطاتك ترجعلك بعد يوم و3 أيام وأسبوع لحد ما تتقنها',
+            page: MistakesPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.event_note_outlined,
+            title: 'خطة الأسبوع',
+            subtitle: 'المعلم يكتبلك شنو تدرس كل يوم من الأسبوع',
+            page: PlanPage(),
           ),
           const SizedBox(height: 14),
           Container(

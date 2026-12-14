@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/app_data.dart';
 import '../data/auth.dart';
+import '../data/mistakes.dart';
 import '../data/money.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
@@ -25,7 +26,7 @@ import 'account_pages.dart';
 
 const _keep = 40, _sendLast = 20;
 const _letters = ['أ', 'ب', 'ج', 'د', 'هـ'];
-const _subjects = [
+const tutorSubjects = [
   'الإسلامية',
   'العربي',
   'الإنكليزي',
@@ -74,7 +75,10 @@ class _TutorErr implements Exception {
 }
 
 class TutorPage extends StatefulWidget {
-  const TutorPage({super.key});
+  /// A question ready to send (from the mistakes notebook), and its photo.
+  final String initialText;
+  final ({String type, String data, String thumb})? initialImage;
+  const TutorPage({super.key, this.initialText = '', this.initialImage});
 
   @override
   State<TutorPage> createState() => _TutorPageState();
@@ -118,6 +122,8 @@ class _TutorPageState extends State<TutorPage> {
     } catch (_) {}
     url = await Auth.instance.tutorUrl();
     off = url.isEmpty;
+    if (widget.initialText.isNotEmpty) input.text = widget.initialText;
+    img ??= widget.initialImage;
     if (mounted) setState(() => ready = true);
     _toEnd();
   }
@@ -142,77 +148,6 @@ class _TutorPageState extends State<TutorPage> {
   void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
     if (scroll.hasClients) scroll.jumpTo(scroll.position.maxScrollExtent);
   });
-
-  // ------------------------------------------------ the student's report
-  Future<String> _context() async {
-    final a = Auth.instance, l = <String>[];
-    try {
-      final u = await a.getAs('users/${a.uid}');
-      final act = await a.getAs('userActivity/${a.uid}') ?? {};
-      final name = '${u is Map ? u['fullName'] ?? '' : ''}'.split(' ').first;
-      if (name.isNotEmpty) l.add('الاسم: $name');
-      bool studied(String k) {
-        final x = act is Map ? act[k] : null;
-        return x is Map &&
-            ((x['studySessions'] ?? 0) as num > 0 ||
-                (x['tasksDone'] ?? 0) as num > 0);
-      }
-
-      num sessions(String k) {
-        final x = act is Map ? act[k] : null;
-        return x is Map ? (x['studySessions'] ?? 0) as num : 0;
-      }
-
-      int? since;
-      num week = 0, lastWeek = 0;
-      var days14 = 0;
-      final now = DateTime.now();
-      for (var i = 0; i < 60; i++) {
-        final k = _day(now.subtract(Duration(days: i)));
-        if (since == null && studied(k)) since = i;
-        if (i < 7) {
-          week += sessions(k);
-        } else if (i < 14) {
-          lastWeek += sessions(k);
-        }
-        if (i < 14 && studied(k)) days14++;
-      }
-      l.add(
-        'آخر جلسة دراسة مسجلة بالتطبيق: ${since == null
-            ? 'ماكو بآخر شهرين'
-            : since == 0
-            ? 'اليوم'
-            : 'قبل $since يوم'}',
-      );
-      l.add(
-        'جلسات الدراسة: هالأسبوع $week، الأسبوع اللي قبله $lastWeek. درس $days14 يوم من آخر 14 يوم.',
-      );
-      final streak = u is Map ? u['loginStreak'] : null;
-      if (streak is num && streak > 0) l.add('أيام الدخول المتتالية: $streak');
-    } catch (_) {}
-    final exams = [
-      for (final e in AppData.instance.upcomingExams)
-        if (e.date.difference(DateTime.now()).inDays <= 21) e,
-    ];
-    if (exams.isNotEmpty) {
-      l.add(
-        'امتحانات قريبة: ${exams.take(4).map((e) {
-          final d = e.date.difference(DateTime.now()).inHours / 24;
-          final n = d.ceil();
-          return '${e.subject}${n <= 0 ? ' اليوم' : ' بعد $n يوم'}';
-        }).join('، ')}',
-      );
-    }
-    final money = await MoneyStore.instance.load();
-    if (money != null && (money.tx.isNotEmpty || money.totalBal != 0)) {
-      final s = money.monthStats(ymOf(DateTime.now()));
-      l.add(
-        'مصاريفه (بالدينار العراقي): رصيده الكلي ${fmtMoney(money.totalBal)}، هالشهر دخل ${fmtMoney(s.inc)} وصرف ${fmtMoney(s.exp)}.',
-      );
-    }
-    final txt = l.join('\n');
-    return txt.length > 3300 ? txt.substring(0, 3300) : txt;
-  }
 
   // ------------------------------------------------ asking
   bool _needLogin() {
@@ -269,7 +204,7 @@ class _TutorPageState extends State<TutorPage> {
     _stop = false;
     final client = _live = http.Client();
     try {
-      final ctx = await _context();
+      final ctx = await tutorContext();
       final token = await Auth.instance.token();
       if (token == null) throw _TutorErr(401);
       final req = http.Request('POST', Uri.parse(url))
@@ -411,7 +346,7 @@ class _TutorPageState extends State<TutorPage> {
           'mode': 'quiz',
           'subject': subject,
           'topic': t,
-          'context': await _context(),
+          'context': await tutorContext(),
         }),
       );
       Map? data;
@@ -449,6 +384,19 @@ class _TutorPageState extends State<TutorPage> {
     final picks = q['picks'] as List;
     if (picks[k] != null) return;
     picks[k] = j;
+    // a wrong answer goes to the mistakes notebook, as on the website
+    final x = (q['qs'] as List)[k] as Map;
+    if (x['answer'] is num && j != (x['answer'] as num).toInt()) {
+      Mistakes.instance.add({
+        'src': 'quiz',
+        's': q['s'],
+        'q': x['q'],
+        'ch': x['choices'],
+        'a': (x['answer'] as num).toInt(),
+        'why': x['why'],
+        'pick': j,
+      });
+    }
     if (!picks.contains(null)) {
       final qs = q['qs'] as List;
       final n = qs.length;
@@ -830,7 +778,7 @@ class _TutorPageState extends State<TutorPage> {
           spacing: 6,
           runSpacing: 6,
           children: [
-            for (final s in _subjects)
+            for (final s in tutorSubjects)
               ActionChip(label: Text(s), onPressed: () => _quiz(s)),
           ],
         ),
@@ -1039,4 +987,76 @@ class MarkdownText extends StatelessWidget {
       ],
     ),
   );
+}
+
+/// The student's own report for the tutor (website: _ttContext): name,
+/// study sessions, streak, exams in the next 3 weeks and money.
+Future<String> tutorContext() async {
+  final a = Auth.instance, l = <String>[];
+  try {
+    final u = await a.getAs('users/${a.uid}');
+    final act = await a.getAs('userActivity/${a.uid}') ?? {};
+    final name = '${u is Map ? u['fullName'] ?? '' : ''}'.split(' ').first;
+    if (name.isNotEmpty) l.add('الاسم: $name');
+    bool studied(String k) {
+      final x = act is Map ? act[k] : null;
+      return x is Map &&
+          ((x['studySessions'] ?? 0) as num > 0 ||
+              (x['tasksDone'] ?? 0) as num > 0);
+    }
+
+    num sessions(String k) {
+      final x = act is Map ? act[k] : null;
+      return x is Map ? (x['studySessions'] ?? 0) as num : 0;
+    }
+
+    int? since;
+    num week = 0, lastWeek = 0;
+    var days14 = 0;
+    final now = DateTime.now();
+    for (var i = 0; i < 60; i++) {
+      final k = _day(now.subtract(Duration(days: i)));
+      if (since == null && studied(k)) since = i;
+      if (i < 7) {
+        week += sessions(k);
+      } else if (i < 14) {
+        lastWeek += sessions(k);
+      }
+      if (i < 14 && studied(k)) days14++;
+    }
+    l.add(
+      'آخر جلسة دراسة مسجلة بالتطبيق: ${since == null
+          ? 'ماكو بآخر شهرين'
+          : since == 0
+          ? 'اليوم'
+          : 'قبل $since يوم'}',
+    );
+    l.add(
+      'جلسات الدراسة: هالأسبوع $week، الأسبوع اللي قبله $lastWeek. درس $days14 يوم من آخر 14 يوم.',
+    );
+    final streak = u is Map ? u['loginStreak'] : null;
+    if (streak is num && streak > 0) l.add('أيام الدخول المتتالية: $streak');
+  } catch (_) {}
+  final exams = [
+    for (final e in AppData.instance.upcomingExams)
+      if (e.date.difference(DateTime.now()).inDays <= 21) e,
+  ];
+  if (exams.isNotEmpty) {
+    l.add(
+      'امتحانات قريبة: ${exams.take(4).map((e) {
+        final d = e.date.difference(DateTime.now()).inHours / 24;
+        final n = d.ceil();
+        return '${e.subject}${n <= 0 ? ' اليوم' : ' بعد $n يوم'}';
+      }).join('، ')}',
+    );
+  }
+  final money = await MoneyStore.instance.load();
+  if (money != null && (money.tx.isNotEmpty || money.totalBal != 0)) {
+    final s = money.monthStats(ymOf(DateTime.now()));
+    l.add(
+      'مصاريفه (بالدينار العراقي): رصيده الكلي ${fmtMoney(money.totalBal)}، هالشهر دخل ${fmtMoney(s.inc)} وصرف ${fmtMoney(s.exp)}.',
+    );
+  }
+  final txt = l.join('\n');
+  return txt.length > 3300 ? txt.substring(0, 3300) : txt;
 }
