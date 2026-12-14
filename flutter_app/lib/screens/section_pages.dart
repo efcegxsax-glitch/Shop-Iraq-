@@ -8,6 +8,7 @@ import 'account_pages.dart';
 import 'chat_pages.dart';
 import 'friends_page.dart';
 import 'news_pages.dart';
+import 'timer_page.dart';
 
 const resultsSiteUrl = 'https://results.mlazemna.com/ntbth/';
 
@@ -540,7 +541,6 @@ class MorePage extends StatelessWidget {
     (Icons.auto_awesome_outlined, 'المعلم الذكي', ''),
     (Icons.storefront_outlined, 'المتجر', ''),
     (Icons.account_balance_wallet_outlined, 'المحفظة', ''),
-    (Icons.timer_outlined, 'المؤقت والدراسة', ''),
     (Icons.forum_outlined, 'المنتدى', ''),
     (Icons.park_outlined, 'الحديقة', ''),
   ];
@@ -595,6 +595,13 @@ class MorePage extends StatelessWidget {
             subtitle: 'الطلبات، الإضافة برقم الطالب، المحظورون',
             needsLogin: true,
             page: FriendsPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.timer_outlined,
+            title: 'المؤقت',
+            subtitle: 'بومودورو، عد تنازلي، ساعة توقيت وإحصائيات',
+            page: TimerPage(),
           ),
           const SizedBox(height: 14),
           Container(
