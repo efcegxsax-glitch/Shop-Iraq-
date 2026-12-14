@@ -183,11 +183,17 @@ class Auth extends ChangeNotifier {
         (m) => '${m[0]!.codeUnitAt(0) - 0x06F0}',
       );
 
+  /// The tutor's server ('' when the admin turned the tutor off).
+  Future<String> tutorUrl() async {
+    final cfg = await Rtdb.instance.get('siteConfig');
+    final f = cfg is Map ? cfg['features'] : null;
+    if (f is Map && f['tutor'] == false) return '';
+    return _workerUrl();
+  }
+
   Future<String> _workerUrl() async {
     final cfg = await Rtdb.instance.get('siteConfig');
     if (cfg is Map) {
-      final f = cfg['features'];
-      if (f is Map && f['tutor'] == false) return '';
       final u = '${cfg['tutorUrl'] ?? ''}'.trim().replaceAll(
         RegExp(r'/+$'),
         '',

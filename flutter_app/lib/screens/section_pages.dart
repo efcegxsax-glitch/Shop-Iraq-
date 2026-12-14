@@ -11,6 +11,7 @@ import 'news_pages.dart';
 import 'teachers_page.dart';
 import 'money_page.dart';
 import 'timer_page.dart';
+import 'tutor_page.dart';
 import 'wallet_page.dart';
 
 const resultsSiteUrl = 'https://results.mlazemna.com/ntbth/';
@@ -541,7 +542,6 @@ class MorePage extends StatelessWidget {
   /// Still on the website (opened inside the app on phones)
   static const _features = [
     (Icons.menu_book_outlined, 'الملازم', '?go=res'),
-    (Icons.auto_awesome_outlined, 'المعلم الذكي', ''),
     (Icons.storefront_outlined, 'المتجر', ''),
     (Icons.forum_outlined, 'المنتدى', ''),
     (Icons.park_outlined, 'الحديقة', ''),
@@ -581,6 +581,13 @@ class MorePage extends StatelessWidget {
               subtitle: const Text('ترتيب الطلاب بالنقاط وساعات الدراسة'),
               trailing: const Icon(Icons.chevron_left),
             ),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.auto_awesome_outlined,
+            title: 'المعلم الذكي',
+            subtitle: 'اسأله بأي مادة، صوّر السؤال، واختبار مفاجئ',
+            page: TutorPage(),
           ),
           const SizedBox(height: 10),
           _NativeTile(

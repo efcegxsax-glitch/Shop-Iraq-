@@ -6,6 +6,10 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>حتى تصوّر السؤال ويحله المعلم الذكي</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>حتى تختار صورة السؤال ويحله المعلم الذكي</string>
 	<key>CFBundleDisplayName</key>
 	<string>أكاديمي</string>
 	<key>CFBundleExecutable</key>
