@@ -401,6 +401,27 @@ class Auth extends ChangeNotifier {
     }
   }
 
+  /// A call to the Worker as the signed-in student (same as the website's
+  /// workerCall). Throws when signed out, refused or offline.
+  Future<Map> workerCall(Map<String, dynamic> body) async {
+    final url = await _workerUrl();
+    final t = await token();
+    if (url.isEmpty || t == null) throw Exception('signin');
+    final r = await _client
+        .post(
+          Uri.parse(url),
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer $t',
+          },
+          body: jsonEncode(body),
+        )
+        .timeout(const Duration(seconds: 30));
+    if (r.statusCode != 200) throw Exception('worker ${r.statusCode}');
+    final j = jsonDecode(utf8.decode(r.bodyBytes));
+    return j is Map ? j : {};
+  }
+
   /// Asks the Worker to send a push notification (as the website does after a message).
   Future<void> notifyPush(String kind, String to, Object mid) async {
     try {

@@ -8,6 +8,7 @@ import 'account_pages.dart';
 import 'chat_pages.dart';
 import 'friends_page.dart';
 import 'news_pages.dart';
+import 'teachers_page.dart';
 import 'timer_page.dart';
 
 const resultsSiteUrl = 'https://results.mlazemna.com/ntbth/';
@@ -602,6 +603,13 @@ class MorePage extends StatelessWidget {
             title: 'المؤقت',
             subtitle: 'بومودورو، عد تنازلي، ساعة توقيت وإحصائيات',
             page: TimerPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.smart_display_outlined,
+            title: 'قنوات المدرسين',
+            subtitle: 'فيديوهات يوتيوب ومنشورات تلكرام الأساتذة',
+            page: TeachersPage(),
           ),
           const SizedBox(height: 14),
           Container(

@@ -54,17 +54,22 @@ class NetImage extends StatelessWidget {
   final BoxFit fit;
   final String fallbackAsset;
   final Alignment alignment;
+
+  /// Shown instead of [fallbackAsset] when the image can't load.
+  final Widget? fallbackWidget;
   const NetImage(
     this.src, {
     super.key,
     this.fit = BoxFit.cover,
     this.fallbackAsset = 'assets/images/news_ministry.png',
     this.alignment = Alignment.center,
+    this.fallbackWidget,
   });
 
   @override
   Widget build(BuildContext context) {
     Widget fallback() =>
+        fallbackWidget ??
         Image.asset(fallbackAsset, fit: fit, alignment: alignment);
     if (src.startsWith('data:image')) {
       final bytes = _imgCache.putIfAbsent(src, () {
