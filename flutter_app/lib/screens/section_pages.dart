@@ -22,7 +22,9 @@ import 'weekly_page.dart';
 import 'wheel_page.dart';
 import 'invite_page.dart';
 import 'plan_page.dart';
+import 'hall_page.dart';
 import 'room_page.dart';
+import 'ytroom_page.dart';
 import 'money_page.dart';
 import 'timer_page.dart';
 import 'tutor_page.dart';
@@ -705,6 +707,20 @@ class MorePage extends StatelessWidget {
             subtitle: 'اكتب اللي بقلبك بدون اسم، والطلاب يدعمونك',
             needsLogin: true,
             page: VentPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.live_tv_rounded,
+            title: 'غرفة يوتيوب جماعية',
+            subtitle: 'ادرسوا سوا من يوتيوب وكل واحد بسرعته',
+            page: YtRoomsPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.local_fire_department_outlined,
+            title: 'قاعة الهمّة',
+            subtitle: 'ادخل وشوف طلاب العراق ويّاك',
+            page: HallPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

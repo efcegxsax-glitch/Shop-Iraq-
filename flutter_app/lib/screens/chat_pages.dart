@@ -6,6 +6,7 @@ import '../data/auth.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
+import 'ytroom_page.dart' show yrJoin;
 import 'friends_page.dart';
 
 // Private chats, the same database layout as the website (js/chat.js):
@@ -720,7 +721,15 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                       ),
                     ],
                   ),
-                if (type == 'voice' ||
+                if (type == 'room' &&
+                    !mine &&
+                    '${m.raw['rid'] ?? ''}'.isNotEmpty)
+                  TextButton.icon(
+                    onPressed: () => yrJoin(context, '${m.raw['rid']}'),
+                    icon: const Icon(Icons.login, size: 18),
+                    label: const Text('ادخل الغرفة'),
+                  )
+                else if (type == 'voice' ||
                     type == 'file' ||
                     type == 'call' ||
                     type == 'room')
