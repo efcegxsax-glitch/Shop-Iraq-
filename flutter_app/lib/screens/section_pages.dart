@@ -24,6 +24,7 @@ import 'wheel_page.dart';
 import 'invite_page.dart';
 import 'plan_page.dart';
 import 'duel_page.dart';
+import 'flight_page.dart';
 import 'forest_page.dart';
 import 'govwar_page.dart';
 import 'hall_page.dart';
@@ -749,6 +750,13 @@ class MorePage extends StatelessWidget {
             title: 'حرب المحافظات',
             subtitle: 'محافظتك ضد العراق كله: كل دقيقة دراسة تنحسب',
             page: GovWarPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.flight_takeoff_rounded,
+            title: 'رحلة الطالب الجوية',
+            subtitle: 'اختار من وين لوين، وطيارتك تطير وانت تدرس',
+            page: FlightPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

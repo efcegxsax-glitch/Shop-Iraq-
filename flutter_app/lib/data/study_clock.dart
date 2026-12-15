@@ -69,6 +69,12 @@ class StudyClock {
           }
         }
       }
+      // a flight (رحلة الطالب الجوية) that has not landed yet
+      final f = jsonDecode(p.getString('isp_fl_active') ?? 'null');
+      if (f is Map && f['s'] is num && f['du'] is num) {
+        final end = (f['s'] as num) + (f['du'] as num);
+        if (end > Points.instance.now()) return true;
+      }
       final g = jsonDecode(p.getString('isp_garden_session') ?? 'null');
       if (g is Map && g['start'] is num && g['dur'] is num) {
         final end = (g['start'] as num) + (g['dur'] as num);

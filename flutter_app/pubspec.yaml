@@ -45,6 +45,7 @@ dependencies:
   youtube_player_iframe: ^6.0.4
   crypto: ^3.0.8
   archive: ^4.7.1
+  geolocator: ^14.2.0
 
 dev_dependencies:
   flutter_test:

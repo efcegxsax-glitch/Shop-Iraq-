@@ -412,9 +412,14 @@ class Auth extends ChangeNotifier {
   }
 
   /// PATCH (multi-path update) as the signed-in student. True when saved.
-  Future<bool> patchAs(String path, Map<String, dynamic> value) async {
+  Future<bool> patchAs(String path, Map<String, dynamic> value) async =>
+      await patchCode(path, value) == 200;
+
+  /// The same PATCH, giving the HTTP status (0 when offline or signed out),
+  /// so a refusal by the rules (401) can be told apart from no network.
+  Future<int> patchCode(String path, Map<String, dynamic> value) async {
     final t = await token();
-    if (t == null) return false;
+    if (t == null) return 0;
     try {
       final r = await _client
           .patch(
@@ -425,9 +430,9 @@ class Auth extends ChangeNotifier {
             body: jsonEncode(value),
           )
           .timeout(const Duration(seconds: 20));
-      return r.statusCode == 200;
+      return r.statusCode;
     } catch (_) {
-      return false;
+      return 0;
     }
   }
 

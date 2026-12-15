@@ -6,6 +6,8 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>حتى تبدأ رحلتك الجوية من مكانك (ما ينحفظ موقعك)</string>
 	<key>NSCameraUsageDescription</key>
 	<string>حتى تصوّر السؤال ويحله المعلم الذكي</string>
 	<key>NSPhotoLibraryUsageDescription</key>
