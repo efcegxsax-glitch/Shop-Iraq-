@@ -24,6 +24,8 @@ import 'wheel_page.dart';
 import 'invite_page.dart';
 import 'plan_page.dart';
 import 'duel_page.dart';
+import 'forest_page.dart';
+import 'govwar_page.dart';
 import 'hall_page.dart';
 import 'moodmap_page.dart';
 import 'notes_page.dart';
@@ -733,6 +735,20 @@ class MorePage extends StatelessWidget {
             title: 'بطاقات المراجعة',
             subtitle: 'سؤال بوجه وجواب بالثاني، ترجعلك بوقتها',
             page: CardsPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.forest_outlined,
+            title: 'غابة العراق',
+            subtitle: 'ادرس وازرع شجرة بمحافظتك',
+            page: ForestPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.shield_outlined,
+            title: 'حرب المحافظات',
+            subtitle: 'محافظتك ضد العراق كله: كل دقيقة دراسة تنحسب',
+            page: GovWarPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

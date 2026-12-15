@@ -168,16 +168,18 @@ class Points {
   /// same update): not doubled by premium and no pAt step, as on the website.
   /// [spend]: what the points pay for (users/{uid}/ps, e.g. `w:<order>`),
   /// so one payment can't pay for two things; [reject]: fail instead of
-  /// stopping at 0.
+  /// stopping at 0. [fixed]: not doubled by premium (a set prize).
   Future<int?> add(
     int delta, {
     bool claim = false,
+    bool fixed = false,
     Map<String, dynamic> extra = const {},
     String? spend,
     bool reject = false,
   }) {
     final run = _queue.then(
-      (_) => _add(delta, claim, extra, spend: spend, reject: reject),
+      (_) =>
+          _add(delta, claim, extra, spend: spend, reject: reject, fixed: fixed),
     );
     _queue = run.then((_) {}, onError: (_) {});
     return run;
@@ -189,11 +191,14 @@ class Points {
     Map<String, dynamic> extra, {
     String? spend,
     bool reject = false,
+    bool fixed = false,
   }) async {
     final a = Auth.instance;
     if (!a.signedIn || delta == 0) return null;
     await syncClock();
-    if (delta > 0 && !claim && spend == null) delta *= await _premiumMult();
+    if (delta > 0 && !claim && !fixed && spend == null) {
+      delta *= await _premiumMult();
+    }
     final base = 'users/${a.uid}';
     var tries = 0, waits = 0;
     while (tries < 4) {
