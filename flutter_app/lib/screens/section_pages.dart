@@ -22,6 +22,7 @@ import 'weekly_page.dart';
 import 'wheel_page.dart';
 import 'invite_page.dart';
 import 'plan_page.dart';
+import 'room_page.dart';
 import 'money_page.dart';
 import 'timer_page.dart';
 import 'tutor_page.dart';
@@ -704,6 +705,13 @@ class MorePage extends StatelessWidget {
             subtitle: 'اكتب اللي بقلبك بدون اسم، والطلاب يدعمونك',
             needsLogin: true,
             page: VentPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.meeting_room_outlined,
+            title: 'غرفتنا',
+            subtitle: 'ادرس ويا أصدقائك بغرفة وحدة وشخصيات أنمي تدرس معاكم',
+            page: RoomsPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

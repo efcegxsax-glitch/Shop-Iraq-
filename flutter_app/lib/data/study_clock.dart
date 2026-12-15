@@ -46,9 +46,14 @@ class StudyClock {
     await earn(m);
   }
 
+  /// Set by غرفتنا while the student studies in a room (website:
+  /// _rmStudying, part of _studyNow).
+  static bool roomStudying = false;
+
   /// Something is being studied on this phone now: the timer (its state is
   /// kept on the phone, so it counts with its page closed) or the garden.
   static Future<bool> studyingNow() async {
+    if (roomStudying) return true;
     try {
       final p = await SharedPreferences.getInstance();
       final now = DateTime.now().millisecondsSinceEpoch;
