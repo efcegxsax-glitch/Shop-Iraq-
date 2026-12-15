@@ -6,6 +6,7 @@ import '../widgets/common.dart';
 import '../data/auth.dart';
 import 'account_pages.dart';
 import 'calm_page.dart';
+import 'cards_page.dart';
 import 'chal_page.dart';
 import 'chat_pages.dart';
 import 'friends_page.dart';
@@ -725,6 +726,13 @@ class MorePage extends StatelessWidget {
             title: 'تحدي مباشر',
             subtitle: 'سباق أسئلة لحظة بلحظة ويا صديقك',
             page: DuelPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.style_outlined,
+            title: 'بطاقات المراجعة',
+            subtitle: 'سؤال بوجه وجواب بالثاني، ترجعلك بوقتها',
+            page: CardsPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

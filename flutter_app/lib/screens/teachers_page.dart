@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -8,6 +9,7 @@ import '../data/models.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
+import 'tube_page.dart';
 
 // The teachers' channels the admin picks in the panel, same data as the
 // website: ytChannels/{key} = {id, n, a, s, o} and tgChannels/{key} =
@@ -68,6 +70,17 @@ class _TeachersPageState extends State<TeachersPage> {
   String subject = 'all';
   String ytCh = '', tgCh = '';
   final Set<String> openPosts = {};
+  Set<String> hid = {};
+  List<Map> hist = [];
+  final chans = <String, _ChanPages>{};
+  final ytQ = TextEditingController();
+  int shown = 20;
+
+  @override
+  void dispose() {
+    ytQ.dispose();
+    super.dispose();
+  }
 
   @override
   void initState() {
@@ -80,6 +93,8 @@ class _TeachersPageState extends State<TeachersPage> {
     // cached copies first
     yt = parseChannels(await db.cached('ytChannels'), youtube: true);
     tg = parseChannels(await db.cached('tgChannels'), youtube: false);
+    hid = await TubeStore.hidden();
+    hist = await TubeStore.hist();
     final p = await SharedPreferences.getInstance();
     try {
       videos = List<Map>.from(jsonDecode(p.getString('tube_feed') ?? '[]'));
@@ -95,7 +110,7 @@ class _TeachersPageState extends State<TeachersPage> {
   }
 
   Future<void> _fetchVideos() async {
-    if (yt.isEmpty || ytBusy) return;
+    if (_ytShown.isEmpty || ytBusy) return;
     if (!Auth.instance.signedIn) {
       setState(() => ytErr = 'سجّل دخولك حتى تشوف فيديوهات المدرسين');
       return;
@@ -107,7 +122,7 @@ class _TeachersPageState extends State<TeachersPage> {
     try {
       final j = await Auth.instance.workerCall({
         'mode': 'ytfeed',
-        'ids': yt.map((c) => c.id).take(12).toList(),
+        'ids': _ytShown.map((c) => c.id).toList(),
       });
       videos = [
         for (final x in (j['videos'] as List? ?? const []))
@@ -353,52 +368,475 @@ class _TeachersPageState extends State<TeachersPage> {
 
   // ----- YouTube -----
 
-  Widget _ytTab() {
-    Channel? chOf(String id) {
-      for (final c in yt) {
-        if (c.id == id) return c;
-      }
-      return null;
+  Channel? _ytOf(String id) {
+    for (final c in yt) {
+      if (c.id == id) return c;
     }
+    return null;
+  }
 
-    final list =
-        videos.where((x) {
-          final c = chOf('${x['c']}');
-          if (c == null) return false;
-          if (ytCh.isNotEmpty) return c.id == ytCh;
-          return subject == 'all' || c.subject == subject;
-        }).toList()..sort(
-          (a, b) => ((b['p'] as num?) ?? 0).compareTo((a['p'] as num?) ?? 0),
-        );
-    final sel = chOf(ytCh);
+  List<Channel> get _ytShown => [
+    for (final c in yt)
+      if (!hid.contains(c.id)) c,
+  ];
+
+  /// A teacher's whole channel, 100 a page, through the Worker (ytchan).
+  Future<void> _loadChan(String id, {bool more = false}) async {
+    final a = chans[id] ??= _ChanPages();
+    if (a.busy || (a.pages > 0 && a.next.isEmpty && a.fail.isEmpty)) return;
+    if (more && a.next.isEmpty) return;
+    setState(() {
+      a.busy = true;
+      a.fail = '';
+    });
+    try {
+      final j = await Auth.instance.workerCall({
+        'mode': 'ytchan',
+        'id': id,
+        'cont': a.pages > 0 ? a.next : '',
+      });
+      final seen = {for (final x in a.list) x['v']};
+      for (final x in (j['videos'] as List? ?? const [])) {
+        if (x is Map &&
+            _videoId.hasMatch('${x['v']}') &&
+            !seen.contains(x['v'])) {
+          a.list.add({
+            'v': x['v'],
+            't': x['t'],
+            'c': id,
+            'wt': x['w'],
+            'at': x['a'],
+            'p': x['p'] ?? 0,
+          });
+        }
+      }
+      a.next = '${j['next'] ?? ''}';
+      a.pages++;
+    } catch (e) {
+      a.fail = Auth.instance.signedIn
+          ? 'ما كدرت أجيب الفيديوهات القديمة'
+          : 'سجّل دخولك';
+    }
+    if (!mounted) return;
+    setState(() => a.busy = false);
+    // searching: keep reading older pages until something matches
+    if (ytQ.text.trim().isNotEmpty &&
+        ytCh == id &&
+        a.next.isNotEmpty &&
+        a.pages < 8 &&
+        a.fail.isEmpty &&
+        _ytVisible().isEmpty) {
+      _loadChan(id, more: true);
+    }
+  }
+
+  List<Map> _ytVisible() {
+    final q = ytQ.text.trim();
+    final a = ytCh.isNotEmpty ? chans[ytCh] : null;
+    final src = a != null && a.list.isNotEmpty
+        ? [
+            for (final x in a.list)
+              {...x, ...?videos.where((f) => f['v'] == x['v']).firstOrNull},
+          ]
+        : ([...videos]..sort(
+            (a, b) => ((b['p'] as num?) ?? 0).compareTo((a['p'] as num?) ?? 0),
+          ));
+    return [
+      for (final x in src)
+        if (_ytOf('${x['c']}') case final c?)
+          if (!hid.contains(c.id) &&
+              (ytCh.isEmpty || c.id == ytCh) &&
+              (subject == 'all' || c.subject == subject) &&
+              (q.isEmpty || '${x['t']} ${c.name}'.contains(q)))
+            x,
+    ];
+  }
+
+  Future<void> _play(Map x) async {
+    if (!Auth.instance.signedIn) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('سجّل دخولك حتى تشاهد وتحصل نقاط')),
+      );
+      await Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => const LoginPage()));
+      return;
+    }
+    final c = _ytOf('${x['c']}');
+    final next = [
+      for (final y in videos)
+        if (y['v'] != x['v'] && (c == null || y['c'] == c.id)) y,
+    ].take(8).toList();
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => TubePlayerPage(
+          v: '${x['v']}',
+          title: '${x['t'] ?? 'فيديو'}',
+          channel: c,
+          views: (x['w'] as num?) ?? 0,
+          next: next,
+        ),
+      ),
+    );
+    hist = await TubeStore.hist();
+    if (mounted) setState(() {});
+  }
+
+  void _pickTeachers() {
+    final q = TextEditingController();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) {
+          void save() {
+            TubeStore.setHidden(hid);
+            set(() {});
+            setState(() {});
+          }
+
+          final f = q.text.trim().toLowerCase();
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(c).size.height * .85,
+              ),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  12 + MediaQuery.of(c).viewInsets.bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'اختيار أساتذتي',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'كل الأساتذة معلّم عليهم وتطلع محاضراتهم. شيل العلامة عن اللي ما تريده وينخفي، وارجع علّمه بأي وقت. أي أستاذ تضيفه الإدارة يطلع لك تلقائياً.',
+                      style: TextStyle(color: AppColors.muted, height: 1.6),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: q,
+                      onChanged: (_) => set(() {}),
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'ابحث عن أستاذ...',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        TextButton(
+                          onPressed: () {
+                            hid.clear();
+                            save();
+                          },
+                          child: const Text('اختيار الكل'),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            hid.addAll(yt.map((c) => c.id));
+                            save();
+                          },
+                          child: const Text('مسح الكل'),
+                        ),
+                      ],
+                    ),
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (final ch in yt)
+                            if (f.isEmpty ||
+                                '${ch.name} ${ch.subject}'
+                                    .toLowerCase()
+                                    .contains(f))
+                              CheckboxListTile(
+                                value: !hid.contains(ch.id),
+                                secondary: _avatar(ch, r: 20),
+                                title: Text(ch.name),
+                                subtitle: ch.subject.isEmpty
+                                    ? null
+                                    : Text(ch.subject),
+                                onChanged: (_) {
+                                  hid.contains(ch.id)
+                                      ? hid.remove(ch.id)
+                                      : hid.add(ch.id);
+                                  save();
+                                },
+                              ),
+                        ],
+                      ),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.green,
+                      ),
+                      onPressed: () => Navigator.pop(c),
+                      child: const Text('تم'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    ).then((_) {
+      if (hid.contains(ytCh)) ytCh = '';
+      shown = 20;
+      _fetchVideos();
+      if (mounted) setState(() {});
+    });
+  }
+
+  Widget _ytTab() {
+    final shownCh = _ytShown;
+    final list = _ytVisible();
+    final a = ytCh.isNotEmpty ? chans[ytCh] : null;
+    final sel = _ytOf(ytCh);
+    final recent = ytCh.isEmpty && subject == 'all' && ytQ.text.trim().isEmpty
+        ? [
+            for (final h in hist)
+              if ('${h['c'] ?? ''}'.isEmpty || !hid.contains(h['c'])) h,
+          ].take(8).toList()
+        : const <Map>[];
     return RefreshIndicator(
       onRefresh: _fetchVideos,
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: TextField(
+              controller: ytQ,
+              onChanged: (_) {
+                setState(() => shown = 20);
+                final a = ytCh.isNotEmpty ? chans[ytCh] : null;
+                if (a != null &&
+                    a.next.isNotEmpty &&
+                    !a.busy &&
+                    _ytVisible().isEmpty) {
+                  _loadChan(ytCh, more: true);
+                }
+              },
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: 'ابحث بعنوان المحاضرة أو اسم الأستاذ',
+                isDense: true,
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 6),
-          _subjectChips(yt),
+          _subjectChips(shownCh),
           if (yt.isEmpty)
             const EmptyState(
-              icon: Icons.smart_display_outlined,
-              text: 'ماكو قنوات بعد',
+              icon: Icons.school_outlined,
+              text: 'ما انضاف أي أستاذ بعد\nالإدارة تضيف قنوات المدرسين من لوحة التحكم، وتطلع هنا.',
             )
-          else
-            _channelsRow(yt, ytCh, (id) => setState(() => ytCh = id)),
-          if (sel != null)
+          else ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 8, 0),
+              child: Row(
+                children: [
+                  const Text(
+                    'الأساتذة',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: _pickTeachers,
+                    icon: const Icon(Icons.groups_outlined, size: 18),
+                    label: Text(
+                      hid.isEmpty
+                          ? 'أساتذتي'
+                          : 'أساتذتي (${shownCh.length} من ${yt.length})',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _channelsRow(shownCh, ytCh, (id) {
+              setState(() {
+                ytCh = id;
+                shown = 20;
+              });
+              if (id.isNotEmpty) _loadChan(id);
+            }),
+          ],
+          if (recent.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 6, 8, 4),
+              child: Row(
+                children: [
+                  const Text(
+                    'آخر ما شاهدته',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                  const Spacer(),
+                  TextButton(
+                    onPressed: () async {
+                      await TubeStore.histClear();
+                      hist = [];
+                      setState(() {});
+                    },
+                    child: const Text('مسح'),
+                  ),
+                ],
+              ),
+            ),
+            SizedBox(
+              height: 128,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                children: [
+                  for (final h in recent)
+                    GestureDetector(
+                      onTap: () => _play(h),
+                      child: Container(
+                        width: 150,
+                        margin: const EdgeInsets.symmetric(horizontal: 4),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: SizedBox(
+                                width: 150,
+                                height: 84,
+                                child: Stack(
+                                  fit: StackFit.expand,
+                                  children: [
+                                    NetImage(
+                                      'https://i.ytimg.com/vi/${h['v']}/mqdefault.jpg',
+                                    ),
+                                    Align(
+                                      alignment:
+                                          AlignmentDirectional.bottomStart,
+                                      child: FractionallySizedBox(
+                                        widthFactor:
+                                            (((h['p'] as num?) ?? 0) /
+                                                    math.max(
+                                                      1,
+                                                      (h['d'] as num?) ?? 1,
+                                                    ))
+                                                .clamp(0.0, 1.0)
+                                                .toDouble(),
+                                        child: Container(
+                                          height: 4,
+                                          color: const Color(0xFFEF4444),
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${h['t'] ?? ''}',
+                              maxLines: 2,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(fontSize: 12, height: 1.3),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+          if (sel != null) ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 14, 6),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      a == null
+                          ? 'آخر فيديوهاته'
+                          : a.busy
+                          ? 'دا يحمّل كل فيديوهات القناة...'
+                          : a.fail.isNotEmpty
+                          ? a.fail
+                          : a.list.isNotEmpty
+                          ? '${a.list.length} فيديو محمّل${a.next.isNotEmpty ? ' ، والباقي بزر عرض المزيد' : ' ، هذا كل شي'}'
+                          : 'آخر فيديوهاته',
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12.5,
+                      ),
+                    ),
+                  ),
+                  if (a != null && a.fail.isNotEmpty && !a.busy)
+                    TextButton(
+                      onPressed: () {
+                        a.fail = '';
+                        _loadChan(ytCh, more: a.pages > 0);
+                      },
+                      child: const Text('إعادة المحاولة'),
+                    ),
+                ],
+              ),
+            ),
             _openChannelButton(
               'قناة ${sel.name} على يوتيوب',
               'https://www.youtube.com/channel/${sel.id}',
             ),
-          if (ytBusy && list.isEmpty)
+          ],
+          if (yt.isNotEmpty && shownCh.isEmpty)
+            const EmptyState(
+              icon: Icons.groups_outlined,
+              text: 'أخفيت كل الأساتذة\nارجع علّم على اللي تريد تشوف محاضراتهم من "أساتذتي".',
+            )
+          else if (ytBusy && list.isEmpty)
             const Padding(
               padding: EdgeInsets.all(30),
               child: Center(
                 child: CircularProgressIndicator(color: AppColors.green),
               ),
+            )
+          else if (ytErr.isNotEmpty && list.isEmpty)
+            _message(ytErr, _fetchVideos)
+          else if (list.isEmpty && yt.isNotEmpty && !(a?.busy ?? false))
+            const EmptyState(icon: Icons.search_off, text: 'ما لكيت فيديوهات'),
+          for (final x in list.take(shown)) _videoCard(x, _ytOf('${x['c']}')!),
+          if (list.length > shown ||
+              (a != null && (a.next.isNotEmpty || a.busy)))
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: OutlinedButton(
+                onPressed: a != null && a.busy
+                    ? null
+                    : () {
+                        setState(() => shown += 20);
+                        if (a != null &&
+                            a.next.isNotEmpty &&
+                            shown > list.length - 5) {
+                          _loadChan(ytCh, more: true);
+                        }
+                      },
+                child: Text(a != null && a.busy ? 'دا يحمّل...' : 'عرض المزيد'),
+              ),
             ),
-          if (ytErr.isNotEmpty && list.isEmpty) _message(ytErr, _fetchVideos),
-          for (final x in list) _videoCard(x, chOf('${x['c']}')!),
         ],
       ),
     );
@@ -408,15 +846,12 @@ class _TeachersPageState extends State<TeachersPage> {
     final v = '${x['v']}';
     final p = (x['p'] as num?)?.toInt() ?? 0;
     final w = (x['w'] as num?) ?? 0;
+    final wt = '${x['wt'] ?? ''}', at = '${x['at'] ?? ''}';
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 0, 12, 14),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
-        onTap: () => openLink(
-          context,
-          'https://www.youtube.com/watch?v=$v',
-          title: '${x['t'] ?? 'فيديو'}',
-        ),
+        onTap: () => _play(x),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -465,9 +900,11 @@ class _TeachersPageState extends State<TeachersPage> {
                       Text(
                         [
                           c.name,
-                          if (w > 0) _views(w),
+                          if (w > 0) _views(w) else if (wt.isNotEmpty) wt,
                           if (p > 0)
-                            timeAgo(DateTime.fromMillisecondsSinceEpoch(p)),
+                            timeAgo(DateTime.fromMillisecondsSinceEpoch(p))
+                          else if (at.isNotEmpty)
+                            at,
                         ].join(' · '),
                         style: const TextStyle(
                           color: AppColors.muted,
@@ -660,4 +1097,12 @@ class _TeachersPageState extends State<TeachersPage> {
       ),
     );
   }
+}
+
+/// A teacher's whole channel as it is read, page by page.
+class _ChanPages {
+  final list = <Map>[];
+  String next = '', fail = '';
+  bool busy = false;
+  int pages = 0;
 }
