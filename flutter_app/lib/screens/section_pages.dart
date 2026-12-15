@@ -22,7 +22,11 @@ import 'weekly_page.dart';
 import 'wheel_page.dart';
 import 'invite_page.dart';
 import 'plan_page.dart';
+import 'duel_page.dart';
 import 'hall_page.dart';
+import 'moodmap_page.dart';
+import 'notes_page.dart';
+import 'rewards_page.dart';
 import 'room_page.dart';
 import 'ytroom_page.dart';
 import 'money_page.dart';
@@ -707,6 +711,34 @@ class MorePage extends StatelessWidget {
             subtitle: 'اكتب اللي بقلبك بدون اسم، والطلاب يدعمونك',
             needsLogin: true,
             page: VentPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.edit_note_rounded,
+            title: 'دفتر الملاحظات',
+            subtitle: 'اكتب ورسم بالقلم، خرائط ذهنية وأوراق لاصقة',
+            page: NotesPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.bolt_rounded,
+            title: 'تحدي مباشر',
+            subtitle: 'سباق أسئلة لحظة بلحظة ويا صديقك',
+            page: DuelPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.map_outlined,
+            title: 'خارطة الطلاب',
+            subtitle: 'مزاج طلاب العراق وتفاعلاتهم هسه',
+            page: MoodMapPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.card_giftcard_rounded,
+            title: 'متجر الجوائز',
+            subtitle: 'بدّل نقاطك بجوائز حقيقية توصلك لبيتك',
+            page: RewardsPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

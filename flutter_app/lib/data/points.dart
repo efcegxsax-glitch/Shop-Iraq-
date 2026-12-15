@@ -166,21 +166,34 @@ class Points {
   /// Returns the new total, or null when it didn't go through.
   /// [claim]: a prize the database checks through [extra] (written in the
   /// same update): not doubled by premium and no pAt step, as on the website.
+  /// [spend]: what the points pay for (users/{uid}/ps, e.g. `w:<order>`),
+  /// so one payment can't pay for two things; [reject]: fail instead of
+  /// stopping at 0.
   Future<int?> add(
     int delta, {
     bool claim = false,
     Map<String, dynamic> extra = const {},
+    String? spend,
+    bool reject = false,
   }) {
-    final run = _queue.then((_) => _add(delta, claim, extra));
+    final run = _queue.then(
+      (_) => _add(delta, claim, extra, spend: spend, reject: reject),
+    );
     _queue = run.then((_) {}, onError: (_) {});
     return run;
   }
 
-  Future<int?> _add(int delta, bool claim, Map<String, dynamic> extra) async {
+  Future<int?> _add(
+    int delta,
+    bool claim,
+    Map<String, dynamic> extra, {
+    String? spend,
+    bool reject = false,
+  }) async {
     final a = Auth.instance;
     if (!a.signedIn || delta == 0) return null;
     await syncClock();
-    if (delta > 0 && !claim) delta *= await _premiumMult();
+    if (delta > 0 && !claim && spend == null) delta *= await _premiumMult();
     final base = 'users/${a.uid}';
     var tries = 0, waits = 0;
     while (tries < 4) {
@@ -196,11 +209,15 @@ class Points {
         return null;
       }
       var next = p.toInt() + delta;
-      if (next < 0) next = max(0, min(p.toInt(), next));
+      if (next < 0) {
+        if (reject) return null;
+        next = max(0, min(p.toInt(), next));
+      }
       final up = <String, dynamic>{
         ...extra,
         '$base/points': next,
         'leaderboard/${a.uid}/points': next,
+        '$base/ps': ?spend,
       };
       if (next > p && !claim) {
         final t = now(), at = max(t, pAt.toInt() + 20000);

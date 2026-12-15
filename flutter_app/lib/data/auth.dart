@@ -372,7 +372,9 @@ class Auth extends ChangeNotifier {
   /// A transaction on one node, like the website's runTransaction: read
   /// the value with its ETag, write [update]'s result only if nobody changed
   /// it in between (if-match), and try again with the new value if they did.
-  /// [update] returns null to give up. Returns the saved value, or null.
+  /// [update] returns null to give up, or [txDelete] to remove the node.
+  /// Returns the saved value, or null.
+  static const txDelete = '\u0000delete';
   Future<dynamic> transact(
     String path,
     dynamic Function(dynamic current) update, {
@@ -399,7 +401,7 @@ class Auth extends ChangeNotifier {
                 'if-match': etag,
                 'X-Firebase-ETag': 'true',
               },
-              body: jsonEncode(next),
+              body: next == txDelete ? 'null' : jsonEncode(next),
             )
             .timeout(const Duration(seconds: 20));
         if (r.statusCode == 200) return next;
