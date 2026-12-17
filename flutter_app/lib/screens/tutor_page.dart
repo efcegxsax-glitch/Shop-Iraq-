@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/timetable.dart';
 import '../data/app_data.dart';
 import '../data/auth.dart';
 import '../data/mistakes.dart';
@@ -1050,6 +1051,8 @@ Future<String> tutorContext() async {
       }).join('، ')}',
     );
   }
+  final tb = tbSummary(await TimetableStore.instance.load(), DateTime.now());
+  if (tb.isNotEmpty) l.add(tb);
   final money = await MoneyStore.instance.load();
   if (money != null && (money.tx.isNotEmpty || money.totalBal != 0)) {
     final s = money.monthStats(ymOf(DateTime.now()));

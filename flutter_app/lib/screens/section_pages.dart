@@ -28,6 +28,8 @@ import 'flight_page.dart';
 import 'forum_page.dart';
 import 'resources_page.dart';
 import 'shop_page.dart';
+import 'table_page.dart';
+import 'uni_page.dart';
 import 'forest_page.dart';
 import 'govwar_page.dart';
 import 'hall_page.dart';
@@ -756,6 +758,20 @@ class MorePage extends StatelessWidget {
             title: 'المنتدى',
             subtitle: 'اسأل، جاوب، وشارك اللي يفيد زملاءك',
             page: ForumPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.calendar_view_week_rounded,
+            title: 'جدولي',
+            subtitle: 'جدول محاضراتك بالأسبوع، يتوزع وحده وينبهك قبل المحاضرة',
+            page: TablePage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.school_outlined,
+            title: 'حاسبة القبول',
+            subtitle: 'اكتب معدلك وشوف وين تنقبل، حكومي وأهلي',
+            page: UniPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

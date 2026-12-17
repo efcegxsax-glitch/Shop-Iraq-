@@ -3,9 +3,11 @@ import 'package:material_ui/material_ui.dart';
 import 'data/app_data.dart';
 import 'data/auth.dart';
 import 'data/study_clock.dart';
+import 'data/timetable.dart';
 import 'screens/home_page.dart';
 import 'screens/news_pages.dart';
 import 'screens/section_pages.dart';
+import 'screens/table_page.dart';
 import 'widgets/common.dart';
 
 void main() {
@@ -13,7 +15,26 @@ void main() {
   Auth.instance.restore();
   AppData.instance.start();
   StudyClock.instance.start();
+  TimetableStore.instance.startReminders(_lectureNote);
   runApp(const AkadmyApp());
+}
+
+/// A lecture is about to start (جدولي's reminder, while the app is open).
+void _lectureNote(String title, String body) {
+  appMessengerKey.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 15),
+        content: Text('$title\n$body'),
+        action: SnackBarAction(
+          label: 'جدولي',
+          onPressed: () => appNavigatorKey.currentState?.push(
+            MaterialPageRoute(builder: (_) => const TablePage()),
+          ),
+        ),
+      ),
+    );
 }
 
 class AkadmyApp extends StatelessWidget {
@@ -24,6 +45,8 @@ class AkadmyApp extends StatelessWidget {
     return MaterialApp(
       title: 'أكاديمي',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: appMessengerKey,
+      navigatorKey: appNavigatorKey,
       theme: ThemeData(
         fontFamily: 'Tajawal',
         scaffoldBackgroundColor: AppColors.bg,

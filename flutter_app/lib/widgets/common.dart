@@ -25,6 +25,11 @@ class AppColors {
 }
 
 /// The old website: features that aren't converted yet open from here.
+/// The app's messenger and navigator, for notes shown from anywhere
+/// (the lecture reminder).
+final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
+final appNavigatorKey = GlobalKey<NavigatorState>();
+
 const legacySiteUrl = 'https://efcegxsax-glitch.github.io/Shop-Iraq-/';
 
 /// Opens a link inside the app on phones, in a new tab on the web.
