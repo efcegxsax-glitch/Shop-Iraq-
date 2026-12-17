@@ -46,20 +46,20 @@ class HomePage extends StatelessWidget {
                   text: 'الموقع بصيانة حالياً، بعض الأشياء ممكن ما تشتغل',
                 ),
               ],
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
               const _CategoryChips(),
-              const SizedBox(height: 14),
+              const SizedBox(height: 12),
               _HeroCarousel(stories: data.topStories),
               if (data.urgentLine != null) ...[
                 const SizedBox(height: 10),
                 _UrgentAlert(line: data.urgentLine!),
               ],
-              if (data.banners.isNotEmpty) ...[
-                const SizedBox(height: 10),
-                _Banners(banners: data.banners),
-              ],
               const SizedBox(height: 12),
               const _ServicesGrid(),
+              if (data.banners.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _Banners(banners: data.banners),
+              ],
               const SizedBox(height: 12),
               const _WeekAgenda(),
               const HomePollCard(),
@@ -351,8 +351,11 @@ class _HeroCarouselState extends State<_HeroCarousel> {
   @override
   Widget build(BuildContext context) {
     final stories = widget.stories;
+    // small phones (iPhone SE…) get a flatter slider so the whole first
+    // screen, service cards included, fits above the bottom bar
+    final short = MediaQuery.sizeOf(context).height < 740;
     return AspectRatio(
-      aspectRatio: 2.55,
+      aspectRatio: short ? 3.0 : 2.55,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(22),
         child: stories.isEmpty
@@ -596,8 +599,8 @@ class _UrgentAlert extends StatelessWidget {
         child: Row(
           children: [
             Container(
-              width: 48,
-              height: 48,
+              width: 40,
+              height: 40,
               decoration: BoxDecoration(
                 color: AppColors.copper,
                 borderRadius: BorderRadius.circular(14),
@@ -605,22 +608,22 @@ class _UrgentAlert extends StatelessWidget {
               child: const Icon(
                 Icons.campaign_outlined,
                 color: Colors.white,
-                size: 28,
+                size: 24,
               ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: 8),
             const Text(
               'تنبيه عاجل',
               style: TextStyle(
                 color: AppColors.copper,
-                fontSize: 17,
+                fontSize: 15,
                 fontWeight: FontWeight.w800,
               ),
             ),
             Container(
               width: 1,
               height: 30,
-              margin: const EdgeInsets.symmetric(horizontal: 12),
+              margin: const EdgeInsets.symmetric(horizontal: 8),
               color: AppColors.copper.withValues(alpha: 0.4),
             ),
             Expanded(
@@ -629,7 +632,7 @@ class _UrgentAlert extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12.5,
                   color: AppColors.text,
-                  height: 1.4,
+                  height: 1.35,
                 ),
               ),
             ),
@@ -752,6 +755,7 @@ class _ServiceCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final short = MediaQuery.sizeOf(context).height < 740;
     return Material(
       color: AppColors.card,
       borderRadius: BorderRadius.circular(18),
@@ -785,9 +789,14 @@ class _ServiceCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(62, 10, 10, 10),
+                padding: EdgeInsets.fromLTRB(
+                  62,
+                  short ? 7 : 10,
+                  10,
+                  short ? 7 : 10,
+                ),
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(minHeight: 66),
+                  constraints: BoxConstraints(minHeight: short ? 50 : 66),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
@@ -805,7 +814,7 @@ class _ServiceCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Expanded(
-                            child: Text(
+                            child: FullText(
                               title,
                               style: const TextStyle(
                                 fontSize: 15,
