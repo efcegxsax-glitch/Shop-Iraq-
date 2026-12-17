@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/app_data.dart';
 import 'data/auth.dart';
+import 'data/calls.dart';
 import 'data/mods.dart';
 import 'data/nutrition.dart';
 import 'data/study_clock.dart';
@@ -12,6 +13,7 @@ import 'screens/home_page.dart';
 import 'screens/news_pages.dart';
 import 'screens/section_pages.dart';
 import 'screens/table_page.dart';
+import 'widgets/call_layer.dart';
 import 'widgets/common.dart';
 import 'widgets/mascot.dart';
 import 'widgets/mascot_layer.dart';
@@ -25,6 +27,7 @@ void main() {
   NutStore.instance.startReminders(_nutNote);
   Mascot.instance.start();
   ModStore.instance.start();
+  Calls.instance.start();
   TaskStore.instance.startReminders(_taskNote);
   runApp(const AkadmyApp());
 }
@@ -107,7 +110,7 @@ class AkadmyApp extends StatelessWidget {
       ),
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
-        child: MascotLayer(child: child!),
+        child: CallLayer(child: MascotLayer(child: child!)),
       ),
       home: const HomeShell(),
     );

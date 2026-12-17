@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/auth.dart';
+import '../data/calls.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot.dart';
@@ -57,6 +58,18 @@ String _preview(Map m) {
     return s.length > 120 ? s.substring(0, 120) : s;
   }
   if (t == 'file') return 'ملف: ${m['fileName'] ?? 'PDF'}';
+  if (t == 'call') {
+    final st = '${m['st'] ?? ''}';
+    final dur = (m['dur'] as num?)?.toInt() ?? 0;
+    return st == 'done'
+        ? 'مكالمة صوتية ${callClock(dur)}'
+        : const {
+                'no': 'مكالمة مرفوضة',
+                'busy': 'مكالمة (مشغول)',
+                'cancel': 'مكالمة ملغية',
+              }[st] ??
+              'مكالمة فائتة';
+  }
   return _kindLabel[t] ?? 'مرفق';
 }
 
@@ -528,6 +541,18 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               ),
             ],
           ),
+          actions: [
+            if (!_blockedByOther)
+              IconButton(
+                tooltip: 'مكالمة صوتية',
+                onPressed: () => Calls.instance.call(
+                  widget.otherUid,
+                  widget.otherName,
+                  widget.otherAvatar,
+                ),
+                icon: const Icon(Icons.call_outlined),
+              ),
+          ],
         ),
         body: Center(
           child: ConstrainedBox(
@@ -733,10 +758,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     icon: const Icon(Icons.login, size: 18),
                     label: const Text('ادخل الغرفة'),
                   )
-                else if (type == 'voice' ||
-                    type == 'file' ||
-                    type == 'call' ||
-                    type == 'room')
+                else if (type == 'voice' || type == 'file' || type == 'room')
                   Padding(
                     padding: const EdgeInsets.only(top: 2),
                     child: Text(

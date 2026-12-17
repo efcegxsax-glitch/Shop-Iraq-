@@ -8,6 +8,8 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>حتى تبدأ رحلتك الجوية من مكانك (ما ينحفظ موقعك)</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>حتى تحچي بالمكالمات الصوتية وغرفة المشرفين</string>
 	<key>NSCameraUsageDescription</key>
 	<string>حتى تصوّر السؤال ويحله المعلم الذكي</string>
 	<key>NSPhotoLibraryUsageDescription</key>
@@ -71,6 +73,10 @@
 		<string>UIInterfaceOrientationPortraitUpsideDown</string>
 		<string>UIInterfaceOrientationLandscapeLeft</string>
 		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
 	</array>
 </dict>
 </plist>

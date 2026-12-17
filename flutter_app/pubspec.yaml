@@ -55,6 +55,7 @@ dependencies:
   sensors_plus: ^7.1.1
   flutter_tts: ^4.2.5
   wakelock_plus: ^1.8.0
+  flutter_webrtc: ^1.8.0
 
 dev_dependencies:
   flutter_test:

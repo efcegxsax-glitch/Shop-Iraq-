@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/auth.dart';
+import '../data/mdr_voice.dart';
 import '../data/mods.dart';
 import '../widgets/common.dart';
 
@@ -20,9 +21,8 @@ import '../widgets/common.dart';
 //   modRoom/state/locked, lockSeat/{n}, muted/{uid}, silenced/{uid},
 //   kicked/{uid} = time
 //
-// The voice (WebRTC between the phones) comes with the voice calls; on the
-// app the seats show who is talking on the website and the manager can run
-// them.
+// The voice: every phone inside talks to every other one over WebRTC
+// (data/mdr_voice.dart); sitting on a seat turns the microphone on.
 
 const mdrSeats = 8, mdrMax = 12, mdrStale = 90000;
 
@@ -114,6 +114,12 @@ class _ModRoomPageState extends State<ModRoomPage> {
   bool entered = false, joined = false, busy = true, gone = false;
   String? error;
   Timer? _poll, _beat;
+  MdrVoice? voice;
+
+  /// My seat (null: listening only), my own mute, and the speaker off.
+  int? seat;
+  bool myMuted = false, deaf = false;
+  int _satAt = 0;
 
   bool get adm => ModStore.instance.can('roomAdmin');
   int get now => DateTime.now().millisecondsSinceEpoch;
@@ -183,6 +189,8 @@ class _ModRoomPageState extends State<ModRoomPage> {
       });
       if (!ok) throw 'ما كدرت أدخل الغرفة، تأكد من النت';
       entered = true;
+      voice = MdrVoice(uid, sid)..addListener(_repaint);
+      unawaited(voice!.start().then((_) => _voiceSync()));
       _beat = Timer.periodic(const Duration(seconds: 25), (_) => _heartbeat());
       await _refresh();
       _poll = Timer.periodic(const Duration(seconds: 3), (_) => _refresh());
@@ -279,6 +287,8 @@ class _ModRoomPageState extends State<ModRoomPage> {
         silenced = m(r[6]);
       });
       if (chat.length != before) _toBottom();
+      _seatCheck();
+      _voiceSync();
     } catch (e) {
       // the permission was taken away (or the switch turned off)
       final s = '$e';
@@ -304,11 +314,127 @@ class _ModRoomPageState extends State<ModRoomPage> {
     if (mounted) Navigator.of(context).maybePop();
   }
 
+  void _repaint() {
+    if (mounted && !gone) setState(() {});
+  }
+
+  /// The voice follows who is inside, and whom this phone may play.
+  void _voiceSync() {
+    final v = voice;
+    if (v == null || gone) return;
+    v.members(members, mdrFresh(members, now));
+    v.setHeard(
+      deaf: deaf,
+      off: {
+        for (final e in muted.entries)
+          if (e.value == true) '${e.key}',
+        for (final e in silenced.entries)
+          if (e.value == true) '${e.key}',
+      },
+    );
+    v.setMuted(_meMuted);
+  }
+
+  bool get _meMuted => myMuted || muted[uid] == true;
+
+  /// What the manager did to me: a silence or a removed seat takes my mic.
+  void _seatCheck() {
+    if (seat == null) return;
+    final mine = seats['$seat'];
+    if (silenced[uid] == true) {
+      voice?.micOff();
+      seat = null;
+      _toast('مشرف الغرفة سكّتك');
+    } else if ((mine is! Map || mine['u'] != uid) && now - _satAt > 6000) {
+      voice?.micOff();
+      seat = null;
+      _toast('انشال مقعدك');
+    }
+  }
+
+  /// Takes a mic seat (or moves to another one) and starts the microphone.
+  Future<void> _sit(int n) async {
+    if (seat == n || voice == null) return;
+    if (silenced[uid] == true) {
+      _toast('مشرف الغرفة سكّتك');
+      return;
+    }
+    if (lockSeat['$n'] == true) {
+      _toast('هذا المقعد مقفول');
+      return;
+    }
+    final s = seats['$n'];
+    if (s is Map && s['u'] != uid) {
+      _toast('المقعد محجوز');
+      return;
+    }
+    final on = await voice!.micOn(_meMuted);
+    if (!on || gone) return;
+    final old = seat;
+    final ok = await a.patchAs('', {
+      'modRoom/seats/$n': {'u': uid, 'n': name, 'at': _sv, 'm': myMuted},
+      if (old != null) 'modRoom/seats/$old': null,
+    });
+    if (!ok) {
+      if (seat == null) voice?.micOff();
+      _toast('ما كدرت أجلس، المقعد انحجز أو انقفل');
+      return;
+    }
+    seat = n;
+    _satAt = now;
+    seats = {
+      ...seats,
+      '$n': {'u': uid, 'n': name, 'at': now, 'm': myMuted},
+    }..remove(old == null ? '-' : '$old');
+    _repaint();
+  }
+
+  void _stand() {
+    final n = seat;
+    if (n == null) return;
+    seat = null;
+    voice?.micOff();
+    final s = seats['$n'];
+    if (s is Map && s['u'] == uid) {
+      unawaited(a.putAs('modRoom/seats/$n', null).then((_) => _refresh()));
+    }
+    _repaint();
+  }
+
+  void _mute() {
+    if (seat == null) {
+      for (var i = 0; i < mdrSeats; i++) {
+        if (seats['$i'] == null && lockSeat['$i'] != true) {
+          _sit(i);
+          return;
+        }
+      }
+      _toast('كل المقاعد ممتلية');
+      return;
+    }
+    if (muted[uid] == true) {
+      _toast('مشرف الغرفة كتم مايكك');
+      return;
+    }
+    myMuted = !myMuted;
+    voice?.setMuted(_meMuted);
+    unawaited(a.putAs('modRoom/seats/$seat/m', myMuted));
+    _repaint();
+  }
+
+  void _deaf() {
+    deaf = !deaf;
+    _voiceSync();
+    _repaint();
+  }
+
   void _teardown() {
     if (gone) return;
     gone = true;
     _poll?.cancel();
     _beat?.cancel();
+    voice?.close();
+    voice?.removeListener(_repaint);
     if (!entered) return;
     final mine = _mySeat;
     final me = uid;
@@ -519,8 +645,7 @@ class _ModRoomPageState extends State<ModRoomPage> {
                       Expanded(
                         child: Text(
                           'هذي الغرفة لمشرفين أكـادمي السادس بس. الرسائل تنمسح '
-                          'لمن تفرغ الغرفة. الصوت بالتطبيق ينضاف وية المكالمات '
-                          'الصوتية.',
+                          'لمن تفرغ الغرفة.',
                           style: TextStyle(
                             color: Colors.white54,
                             fontSize: 11.5,
@@ -567,11 +692,29 @@ class _ModRoomPageState extends State<ModRoomPage> {
     } else {
       final u = '${s['u']}';
       final me = u == uid;
-      final isMuted = s['m'] == true || muted[u] == true;
+      final isMuted = me ? _meMuted : (s['m'] == true || muted[u] == true);
       final nm = '${s['n'] ?? ''}'.trim();
+      final talk =
+          !isMuted &&
+          silenced[u] != true &&
+          (voice?.talking(u) ?? false) &&
+          (!me || !_meMuted);
       circle = Stack(
         clipBehavior: Clip.none,
         children: [
+          if (talk)
+            Positioned(
+              left: -4,
+              top: -4,
+              right: -4,
+              bottom: -4,
+              child: Container(
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  border: Border.all(color: AppColors.copperLight, width: 3),
+                ),
+              ),
+            ),
           CircleAvatar(
             radius: 27,
             backgroundColor: mdrColor(u),
@@ -647,14 +790,23 @@ class _ModRoomPageState extends State<ModRoomPage> {
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
         const SizedBox(height: 6),
-        Text(
-          lockedSeat
-              ? 'هذا المقعد مقفول من مشرف الغرفة.'
-              : 'الجلوس على المايك بالتطبيق ينضاف وية المكالمات الصوتية. '
-                    'هسه تكدر تتكلم من الموقع، وهنا تقرا وتكتب.',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.muted),
-        ),
+        if (lockedSeat)
+          const Text(
+            'هذا المقعد مقفول من مشرف الغرفة.',
+            style: TextStyle(color: AppColors.muted),
+          )
+        else if (silenced[uid] == true)
+          const Text(
+            'مشرف الغرفة سكّتك، ما تكدر تتكلم هسه.',
+            style: TextStyle(color: AppColors.muted),
+          )
+        else
+          _opt(
+            Icons.mic,
+            seat != null ? 'انتقل لهذا المقعد وتكلم' : 'اجلس هنا وتكلم',
+            () => _sit(n),
+            color: AppColors.green,
+          ),
         if (adm)
           _opt(
             lockedSeat ? Icons.lock_open : Icons.lock,
@@ -671,8 +823,25 @@ class _ModRoomPageState extends State<ModRoomPage> {
           'مقعدك (${n + 1})',
           style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
         ),
-        _opt(Icons.logout, 'انزل من المقعد', () {
-          unawaited(a.putAs('modRoom/seats/$n', null).then((_) => _refresh()));
+        if (muted[uid] == true)
+          const Padding(
+            padding: EdgeInsets.all(8),
+            child: Text('مشرف الغرفة كتم مايكك.'),
+          )
+        else
+          _opt(
+            myMuted ? Icons.mic : Icons.mic_off,
+            myMuted ? 'شغّل المايك' : 'اكتم المايك',
+            _mute,
+          ),
+        _opt(Icons.logout, 'انزل من المقعد (أسمع بس)', () {
+          if (seat == n) {
+            _stand();
+          } else {
+            unawaited(
+              a.putAs('modRoom/seats/$n', null).then((_) => _refresh()),
+            );
+          }
         }),
       ]);
       return;
@@ -854,6 +1023,37 @@ class _ModRoomPageState extends State<ModRoomPage> {
         color: const Color(0xFF1C1F2B),
         child: Row(
           children: [
+            IconButton(
+              tooltip: seat == null
+                  ? 'اجلس وتكلم'
+                  : _meMuted
+                  ? 'شغّل المايك'
+                  : 'اكتم المايك',
+              onPressed: _mute,
+              style: IconButton.styleFrom(
+                backgroundColor: seat == null
+                    ? Colors.white10
+                    : _meMuted
+                    ? AppColors.red
+                    : AppColors.green,
+              ),
+              icon: Icon(
+                seat != null && _meMuted ? Icons.mic_off : Icons.mic,
+                color: Colors.white,
+              ),
+            ),
+            IconButton(
+              tooltip: 'الصوت',
+              onPressed: _deaf,
+              style: IconButton.styleFrom(
+                backgroundColor: deaf ? AppColors.red : Colors.white10,
+              ),
+              icon: Icon(
+                deaf ? Icons.volume_off : Icons.volume_up,
+                color: Colors.white,
+              ),
+            ),
+            const SizedBox(width: 4),
             Expanded(
               child: TextField(
                 controller: input,

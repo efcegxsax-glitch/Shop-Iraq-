@@ -700,7 +700,7 @@ class MorePage extends StatelessWidget {
                     child: _NativeTile(
                       icon: Icons.verified_user_outlined,
                       title: 'غرفة المشرفين',
-                      subtitle: 'دردشة ومقاعد للمشرفين بس',
+                      subtitle: 'صوت ودردشة للمشرفين بس',
                       page: ModRoomPage(),
                     ),
                   )
