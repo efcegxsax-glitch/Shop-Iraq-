@@ -14,6 +14,7 @@ import 'news_pages.dart';
 import 'teachers_page.dart';
 import 'dhikr_page.dart';
 import 'garden_page.dart';
+import 'gather_page.dart';
 import 'grades_page.dart';
 import 'gems_page.dart';
 import 'ideas_page.dart';
@@ -821,6 +822,13 @@ class MorePage extends StatelessWidget {
             subtitle: 'ملخص وأسئلة مراجعة لملزمة أو محاضرة',
             page: PmSummaryPage(),
             part: 'summary',
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.groups_outlined,
+            title: 'تجمع دراسي',
+            subtitle: 'غرفة ثلاثية الأبعاد ويّا أصدقائك برقم ورمز، مؤقت ودردشة',
+            page: GatherPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>تجمع دراسي</title>
+<!-- The 3D room of تجمع دراسي for the Flutter app: the website's own scene (js/gather3d.js, its models in g3d/),
+     with the name tags, chat bubbles and reactions over the heads. The app sends the state (who sits where, the clock,
+     a message, a reaction) and hears back when the room is up (ok, ready) or cannot run here (fail).
+     Messages: window.g3d(json) or postMessage({g3dIn: json}) in; G3D.postMessage(json) or parent.postMessage({g3d: json}) out. -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1430;font-family:Tajawal,"Segoe UI",system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#r{position:absolute;inset:0}
+#r canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+#tg{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.t,.b,.f{position:absolute;left:0;top:0;white-space:nowrap;will-change:transform}
+.t{padding:3px 10px;border-radius:999px;font-size:11.5px;font-weight:700;color:#fff;background:rgb(20 14 40/.62);border:1px solid rgb(255 255 255/.22)}
+.t.me{background:#1f6f4a;border-color:transparent}
+.b{max-width:210px;white-space:normal;padding:7px 11px;border-radius:14px 14px 14px 4px;background:#fff;color:#2a2040;font-size:12.5px;font-weight:600;box-shadow:0 6px 18px -6px rgb(0 0 0/.5)}
+.f{font-size:26px}
+</style>
+</head>
+<body>
+<div id="r"></div><div id="tg"></div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const base = q.get('b') || (location.hostname.endsWith('github.io') ? 'https://efcegxsax-glitch.github.io/Shop-Iraq-/' : '/Shop-Iraq-/');
+const RX = { heart: '❤️', fire: '🔥', clap: '👏', book: '📚', tea: '☕', star: '⭐' };
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const out = (m) => {
+    const s = JSON.stringify(m);
+    try { if (window.G3D && window.G3D.postMessage) window.G3D.postMessage(s); } catch (e) {}
+    try { if (window.parent !== window) window.parent.postMessage({ g3d: s }, '*'); } catch (e) {}
+};
+let room = null, bub = {}, rx = [];
+const box = document.getElementById('tg');
+function tags() {
+    if (!room) return;
+    const now = Date.now(); let html = '';
+    room.tags().forEach((t) => {
+        if (!t.vis) return;
+        html += `<span class="t${t.m.me ? ' me' : ''}" style="transform:translate(${t.x.toFixed(1)}px,${t.y.toFixed(1)}px) translate(-50%,-100%)">${esc(String(t.m.name).split(' ')[0])}${t.loading ? ' <i>…</i>' : ''}</span>`;
+        const b = bub[t.uid];
+        if (b && now - b.at < 6500) html += `<span class="b" style="transform:translate(${t.x.toFixed(1)}px,${(t.y - 26).toFixed(1)}px) translate(-50%,-100%)">${esc(b.t)}</span>`;
+        rx.filter((r) => r.u === t.uid && now - r.at < 2200).forEach((r) => {
+            const k = (now - r.at) / 2200;
+            html += `<span class="f" style="transform:translate(${(t.x + r.dx).toFixed(1)}px,${(t.y - 30 - k * 90).toFixed(1)}px) translate(-50%,-100%) scale(${(0.7 + k * 0.5).toFixed(2)});opacity:${(1 - k).toFixed(2)}">${RX[r.e] || ''}</span>`;
+        });
+    });
+    rx = rx.filter((r) => now - r.at < 2200);
+    if (box._h !== html) { box.innerHTML = html; box._h = html; }
+}
+function handle(m) {
+    if (!room || !m) return;
+    if (m.t === 'members') room.setMembers(m.list || []);
+    else if (m.t === 'clock') room.setClock(m.a, m.b);
+    else if (m.t === 'bubble') { bub[m.u] = { t: String(m.text).slice(0, 80), at: Date.now() }; room.glance(m.u); }
+    else if (m.t === 'rx') { rx.push({ u: m.u, e: m.e, at: Date.now(), dx: (Math.random() - 0.5) * 30 }); room.glance(m.u); }
+}
+window.g3d = (s) => { try { handle(JSON.parse(s)); } catch (e) {} };
+window.addEventListener('message', (e) => { if (e.source === window.parent && e.data && typeof e.data.g3dIn === 'string') window.g3d(e.data.g3dIn); });
+try {
+    const c = document.createElement('canvas');
+    if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('webgl');
+    const mod = await import(new URL('js/gather3d.js', new URL(base, location.href)).href);
+    room = new mod.Gather3D(document.getElementById('r'), { base: new URL(base, location.href).href });
+    room.onFrame = tags;
+    room.start(() => true);
+    out({ t: 'ok' });
+    room.ready.then(() => out({ t: 'ready' }), () => out({ t: 'ready' }));
+} catch (e) {
+    out({ t: 'fail', e: String(e && e.message || e) });
+}
+</script>
+</body>
+</html>
