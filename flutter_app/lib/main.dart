@@ -2,8 +2,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/app_data.dart';
 import 'data/auth.dart';
+import 'data/nutrition.dart';
 import 'data/study_clock.dart';
 import 'data/timetable.dart';
+import 'screens/food_page.dart';
 import 'screens/home_page.dart';
 import 'screens/news_pages.dart';
 import 'screens/section_pages.dart';
@@ -16,6 +18,7 @@ void main() {
   AppData.instance.start();
   StudyClock.instance.start();
   TimetableStore.instance.startReminders(_lectureNote);
+  NutStore.instance.startReminders(_nutNote);
   runApp(const AkadmyApp());
 }
 
@@ -32,6 +35,30 @@ void _lectureNote(String title, String body) {
           onPressed: () => appNavigatorKey.currentState?.push(
             MaterialPageRoute(builder: (_) => const TablePage()),
           ),
+        ),
+      ),
+    );
+}
+
+/// A meal is coming up, or time for water (غذائي ومائي, while the app is open).
+void _nutNote(String kind, String? meal, String title, String body) {
+  appMessengerKey.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 15),
+        content: Text('$title\n$body'),
+        action: SnackBarAction(
+          label: kind == 'water' ? 'شربت كوب' : 'سجّل أكلي',
+          onPressed: () {
+            if (kind == 'water') {
+              NutStore.instance.drink(1);
+            } else {
+              appNavigatorKey.currentState?.push(
+                MaterialPageRoute(builder: (_) => FoodPage(meal: meal)),
+              );
+            }
+          },
         ),
       ),
     );

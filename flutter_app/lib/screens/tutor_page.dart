@@ -12,6 +12,7 @@ import '../data/timetable.dart';
 import '../data/app_data.dart';
 import '../data/auth.dart';
 import '../data/mistakes.dart';
+import '../data/nutrition.dart';
 import '../data/money.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
@@ -1053,6 +1054,8 @@ Future<String> tutorContext() async {
   }
   final tb = tbSummary(await TimetableStore.instance.load(), DateTime.now());
   if (tb.isNotEmpty) l.add(tb);
+  final nut = nutSummary(await NutStore.instance.load(), DateTime.now());
+  if (nut.isNotEmpty) l.add(nut);
   final money = await MoneyStore.instance.load();
   if (money != null && (money.tx.isNotEmpty || money.totalBal != 0)) {
     final s = money.monthStats(ymOf(DateTime.now()));

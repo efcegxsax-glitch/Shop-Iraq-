@@ -23,11 +23,14 @@ import 'weekly_page.dart';
 import 'wheel_page.dart';
 import 'invite_page.dart';
 import 'plan_page.dart';
+import 'dreams_page.dart';
 import 'duel_page.dart';
 import 'flight_page.dart';
+import 'food_page.dart';
 import 'forum_page.dart';
 import 'resources_page.dart';
 import 'shop_page.dart';
+import 'spots_page.dart';
 import 'table_page.dart';
 import 'uni_page.dart';
 import 'forest_page.dart';
@@ -765,6 +768,27 @@ class MorePage extends StatelessWidget {
             title: 'جدولي',
             subtitle: 'جدول محاضراتك بالأسبوع، يتوزع وحده وينبهك قبل المحاضرة',
             page: TablePage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.local_library_outlined,
+            title: 'أماكن الدراسة',
+            subtitle: 'مكتبات ومقاهي هادئة وقاعات دراسة بمحافظتك، على الخارطة',
+            page: SpotsPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.nights_stay_outlined,
+            title: 'سما الأحلام',
+            subtitle: 'أحلام طلاب العراق، أطلق حلمك وكول آمين لغيرك',
+            page: DreamsPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.apple,
+            title: 'غذائي ومائي',
+            subtitle: 'أكل يقوي ذاكرتك وتذكير بالماي',
+            page: FoodPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

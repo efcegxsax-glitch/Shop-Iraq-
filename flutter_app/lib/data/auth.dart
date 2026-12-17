@@ -373,16 +373,20 @@ class Auth extends ChangeNotifier {
   /// the value with its ETag, write [update]'s result only if nobody changed
   /// it in between (if-match), and try again with the new value if they did.
   /// [update] returns null to give up, or [txDelete] to remove the node.
-  /// Returns the saved value, or null.
+  /// Returns the saved value, or null. [guest] lets a signed-out visitor
+  /// try too (for nodes the rules open to everyone).
   static const txDelete = '\u0000delete';
   Future<dynamic> transact(
     String path,
     dynamic Function(dynamic current) update, {
     int tries = 5,
+    bool guest = false,
   }) async {
     final t = await token();
-    if (t == null) return null;
-    final uri = Uri.parse('${Rtdb.baseUrl}/$path.json?auth=$t');
+    if (t == null && !guest) return null;
+    final uri = Uri.parse(
+      '${Rtdb.baseUrl}/$path.json${t == null ? '' : '?auth=$t'}',
+    );
     try {
       var r = await _client
           .get(uri, headers: {'X-Firebase-ETag': 'true'})
