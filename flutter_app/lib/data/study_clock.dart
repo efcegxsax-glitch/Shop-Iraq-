@@ -50,10 +50,14 @@ class StudyClock {
   /// _rmStudying, part of _studyNow).
   static bool roomStudying = false;
 
+  /// Set by يوتيوب دراسة while a watch session runs (website:
+  /// youtubeStudySessionActive, part of _studyNow).
+  static bool ytStudying = false;
+
   /// Something is being studied on this phone now: the timer (its state is
   /// kept on the phone, so it counts with its page closed) or the garden.
   static Future<bool> studyingNow() async {
-    if (roomStudying) return true;
+    if (roomStudying || ytStudying) return true;
     try {
       final p = await SharedPreferences.getInstance();
       final now = DateTime.now().millisecondsSinceEpoch;

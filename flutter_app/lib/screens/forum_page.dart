@@ -17,6 +17,7 @@ import '../data/auth.dart';
 import '../data/models.dart' show timeAgo;
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
+import '../widgets/phoenix.dart';
 import '../widgets/report_sheet.dart';
 import 'account_pages.dart' show Avatar, LoginPage;
 import 'chat_pages.dart' show ChatThreadPage, MyProfile, filterBadWords;
@@ -607,7 +608,17 @@ Future<void> showAuthorSheet(BuildContext context, Map o) async {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Avatar(src: '${o['authorAvatar'] ?? ''}', name: name, size: 72),
+          PhxAvatar(
+            uid: uid,
+            diameter: 72,
+            size: 'md',
+            room: true,
+            child: Avatar(
+              src: '${o['authorAvatar'] ?? ''}',
+              name: name,
+              size: 72,
+            ),
+          ),
           const SizedBox(height: 8),
           Text(
             name,

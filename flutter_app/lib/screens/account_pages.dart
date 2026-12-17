@@ -6,6 +6,7 @@ import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
+import '../widgets/phoenix.dart';
 import '../widgets/mascot.dart';
 
 String gradeLabel(String g) => g == 'literary' ? 'سادس أدبي' : 'سادس علمي';
@@ -340,16 +341,22 @@ class _ProfilePageState extends State<ProfilePage> {
                     ),
                     child: Column(
                       children: [
-                        Container(
-                          padding: const EdgeInsets.all(3),
-                          decoration: const BoxDecoration(
-                            color: AppColors.copper,
-                            shape: BoxShape.circle,
-                          ),
-                          child: Avatar(
-                            src: '${u['avatar'] ?? ''}',
-                            name: name,
-                            size: 86,
+                        PhxAvatar(
+                          uid: Auth.instance.uid,
+                          diameter: 92,
+                          size: 'lg',
+                          room: true,
+                          child: Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: const BoxDecoration(
+                              color: AppColors.copper,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Avatar(
+                              src: '${u['avatar'] ?? ''}',
+                              name: name,
+                              size: 86,
+                            ),
                           ),
                         ),
                         const SizedBox(height: 10),
@@ -811,7 +818,11 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                   ),
           ),
           const SizedBox(width: 6),
-          Avatar(src: e.avatar, name: e.name, size: 40),
+          PhxAvatar(
+            uid: e.uid,
+            diameter: 40,
+            child: Avatar(src: e.avatar, name: e.name, size: 40),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

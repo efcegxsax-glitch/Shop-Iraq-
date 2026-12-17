@@ -9,6 +9,7 @@ import '../data/models.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
+import 'chan_request.dart';
 import 'tube_page.dart';
 
 // The teachers' channels the admin picks in the panel, same data as the
@@ -74,10 +75,17 @@ class _TeachersPageState extends State<TeachersPage> {
   List<Map> hist = [];
   final chans = <String, _ChanPages>{};
   final ytQ = TextEditingController();
-  int shown = 20;
+  final tgQ = TextEditingController();
+  int shown = 20, tgShownN = 12;
+  Set<String> tgHid = {};
+  Map<String, int> tgSeen = {};
+  List<String> tgFailed = [];
+  final tgMore = <String, _TgMore>{};
 
   @override
   void dispose() {
+    _tgMarkSeen();
+    tgQ.dispose();
     ytQ.dispose();
     super.dispose();
   }
@@ -99,6 +107,17 @@ class _TeachersPageState extends State<TeachersPage> {
     try {
       videos = List<Map>.from(jsonDecode(p.getString('tube_feed') ?? '[]'));
       posts = List<Map>.from(jsonDecode(p.getString('tg_feed') ?? '[]'));
+      tgHid = {
+        for (final x in jsonDecode(p.getString('isp_tg_hide') ?? '[]') as List)
+          '$x'.toLowerCase(),
+      };
+      final seen = jsonDecode(p.getString('isp_tg_seen') ?? '{}');
+      if (seen is Map) {
+        tgSeen = {
+          for (final e in seen.entries)
+            if (e.value is num) '${e.key}': (e.value as num).toInt(),
+        };
+      }
     } catch (_) {}
     if (mounted) setState(() {});
     final r = await Future.wait([db.get('ytChannels'), db.get('tgChannels')]);
@@ -138,10 +157,44 @@ class _TeachersPageState extends State<TeachersPage> {
     if (mounted) setState(() => ytBusy = false);
   }
 
-  Future<void> _fetchPosts() async {
-    if (tg.isEmpty || tgBusy) return;
+  /// A post kept small on the phone (website slim()).
+  static Map tgSlim(Map x) {
+    final t = '${x['t'] ?? ''}';
+    final vd = x['vd'], vo = x['vo'];
+    return {
+      'c': x['c'],
+      'i': x['i'],
+      'p': x['p'],
+      'w': x['w'],
+      't': t.length > 700 ? t.substring(0, 700) : t,
+      'im': (x['im'] as List? ?? const []).take(4).toList(),
+      'd': (x['d'] as List? ?? const []).take(4).toList(),
+      'vd': vd is Map
+          ? {'th': vd['th'] ?? '', 'du': vd['du'] ?? '', 'u': vd['u'] ?? ''}
+          : null,
+      'vo': vo is Map ? {'u': vo['u'] ?? '', 'du': vo['du'] ?? ''} : null,
+    };
+  }
+
+  List<Channel> get _tgShown => [
+    for (final c in tg)
+      if (!tgHid.contains(c.id.toLowerCase())) c,
+  ];
+
+  Future<void> _fetchPosts({bool force = false}) async {
+    final names = _tgShown.map((c) => c.id).toList();
+    if (names.isEmpty || tgBusy) return;
     if (!Auth.instance.signedIn) {
       setState(() => tgErr = 'سجّل دخولك حتى تشوف منشورات المدرسين');
+      return;
+    }
+    final p = await SharedPreferences.getInstance();
+    final sig = names.join(',').toLowerCase();
+    if (!force &&
+        p.getString('tg_feed_sig') == sig &&
+        DateTime.now().millisecondsSinceEpoch - (p.getInt('tg_feed_at') ?? 0) <
+            5 * 60000 &&
+        posts.isNotEmpty) {
       return;
     }
     setState(() {
@@ -151,31 +204,74 @@ class _TeachersPageState extends State<TeachersPage> {
     try {
       final j = await Auth.instance.workerCall({
         'mode': 'tgfeed',
-        'names': tg.map((c) => c.id).take(12).toList(),
+        'names': names.take(12).toList(),
       });
       posts = [
         for (final x in (j['posts'] as List? ?? const []))
-          if (x is Map && x['c'] != null && x['i'] is num)
-            {
-              'c': x['c'],
-              'i': x['i'],
-              'p': x['p'],
-              't': '${x['t'] ?? ''}'.length > 700
-                  ? '${x['t']}'.substring(0, 700)
-                  : '${x['t'] ?? ''}',
-              'im': (x['im'] as List? ?? const []).take(4).toList(),
-              'd': (x['d'] as List? ?? const []).take(4).toList(),
-              'vd': x['vd'] is Map ? {'th': x['vd']['th'] ?? ''} : null,
-            },
+          if (x is Map && x['c'] != null && x['i'] is num) tgSlim(x),
       ];
-      final p = await SharedPreferences.getInstance();
+      tgFailed = [for (final u in (j['fail'] as List? ?? const [])) '$u'];
       await p.setString('tg_feed', jsonEncode(posts.take(80).toList()));
+      await p.setString('tg_feed_sig', sig);
+      await p.setInt('tg_feed_at', DateTime.now().millisecondsSinceEpoch);
     } catch (_) {
       if (posts.isEmpty) {
         tgErr = 'ما كدرت أجيب المنشورات، تأكد من النت وجرّب مرة ثانية';
       }
     }
     if (mounted) setState(() => tgBusy = false);
+  }
+
+  /// Older posts of one channel, a page at a time (Worker "tgchan").
+  Future<void> _tgOlder(String u) async {
+    final m = tgMore.putIfAbsent(u.toLowerCase(), _TgMore.new);
+    if (m.busy || m.done) return;
+    setState(() {
+      m.busy = true;
+      m.fail = false;
+    });
+    try {
+      var before = m.next;
+      if (before < 0) {
+        final own = [
+          for (final x in posts)
+            if ('${x['c']}'.toLowerCase() == u.toLowerCase())
+              (x['i'] as num).toInt(),
+        ];
+        before = own.isEmpty ? 0 : own.reduce(math.min);
+      }
+      final j = await Auth.instance.workerCall({
+        'mode': 'tgchan',
+        'u': u,
+        'before': before,
+      });
+      final seen = {
+        for (final x in [...posts, ...m.list])
+          if ('${x['c']}'.toLowerCase() == u.toLowerCase()) x['i'],
+      };
+      final got = j['posts'] as List? ?? const [];
+      for (final x in got) {
+        if (x is Map && x['i'] is num && !seen.contains(x['i'])) {
+          m.list.add(tgSlim(x));
+        }
+      }
+      m.next = (j['next'] as num?)?.toInt() ?? 0;
+      if (got.isEmpty || m.next == 0) m.done = true;
+    } catch (_) {
+      m.fail = true;
+    }
+    if (mounted) setState(() => m.busy = false);
+  }
+
+  /// What the student saw stops being "new" next time (isp_tg_seen).
+  Future<void> _tgMarkSeen() async {
+    final p = await SharedPreferences.getInstance();
+    for (final x in posts) {
+      final k = '${x['c']}'.toLowerCase();
+      final t = (x['p'] as num?)?.toInt() ?? 0;
+      if (t > (tgSeen[k] ?? 0)) tgSeen[k] = t;
+    }
+    await p.setString('isp_tg_seen', jsonEncode(tgSeen));
   }
 
   List<String> _subjects(List<Channel> list) => <String>{
@@ -195,6 +291,18 @@ class _TeachersPageState extends State<TeachersPage> {
           'قنوات المدرسين',
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
+        actions: [
+          Builder(
+            builder: (c) => IconButton(
+              tooltip: 'اطلب إضافة قناة أستاذك',
+              onPressed: () => showChanRequest(
+                c,
+                DefaultTabController.of(c).index == 1 ? 'tg' : 'yt',
+              ),
+              icon: const Icon(Icons.add_circle_outline),
+            ),
+          ),
+        ],
         bottom: const TabBar(
           labelColor: AppColors.green,
           indicatorColor: AppColors.copper,
@@ -924,53 +1032,342 @@ class _TeachersPageState extends State<TeachersPage> {
 
   // ----- Telegram -----
 
-  Widget _tgTab() {
-    Channel? chOf(String u) {
-      for (final c in tg) {
-        if (c.id.toLowerCase() == u.toLowerCase()) return c;
+  Channel? _tgOf(String u) {
+    for (final c in tg) {
+      if (c.id.toLowerCase() == u.toLowerCase()) return c;
+    }
+    return null;
+  }
+
+  List<Map> _tgVisible() {
+    final m = tgCh.isNotEmpty ? tgMore[tgCh.toLowerCase()] : null;
+    final q = tgQ.text.trim();
+    return [...posts, ...?m?.list].where((x) {
+      final c = _tgOf('${x['c']}');
+      if (c == null || tgHid.contains(c.id.toLowerCase())) return false;
+      if (tgCh.isNotEmpty && c.id.toLowerCase() != tgCh.toLowerCase()) {
+        return false;
       }
-      return null;
+      if (subject != 'all' && c.subject != subject) return false;
+      if (q.isNotEmpty) {
+        final files = [
+          for (final d in (x['d'] as List? ?? const []))
+            if (d is Map) '${d['n'] ?? ''}',
+        ].join(' ');
+        if (!'${x['t'] ?? ''} $files ${c.name}'.contains(q)) return false;
+      }
+      return true;
+    }).toList()..sort(
+      (a, b) => ((b['p'] as num?) ?? 0).compareTo((a['p'] as num?) ?? 0),
+    );
+  }
+
+  void _tgPick() {
+    final q = TextEditingController();
+    Future<void> save() async {
+      final p = await SharedPreferences.getInstance();
+      await p.setString('isp_tg_hide', jsonEncode(tgHid.toList()));
     }
 
-    final list =
-        posts.where((x) {
-          final c = chOf('${x['c']}');
-          if (c == null) return false;
-          if (tgCh.isNotEmpty) return c.id == tgCh;
-          return subject == 'all' || c.subject == subject;
-        }).toList()..sort(
-          (a, b) => ((b['p'] as num?) ?? 0).compareTo((a['p'] as num?) ?? 0),
-        );
-    final sel = chOf(tgCh);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (c) => StatefulBuilder(
+        builder: (c, set) {
+          final f = q.text.trim().toLowerCase();
+          void flip(Set<String> Function() fn) {
+            fn();
+            save();
+            set(() {});
+            setState(() {});
+          }
+
+          return SafeArea(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(
+                maxHeight: MediaQuery.of(c).size.height * .85,
+              ),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  16,
+                  0,
+                  16,
+                  12 + MediaQuery.of(c).viewInsets.bottom,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'اختيار أساتذتي',
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    const Text(
+                      'كل الأساتذة معلّم عليهم وتطلع منشوراتهم. شيل العلامة عن اللي ما تريده وينخفي، وارجع علّمه بأي وقت. أي أستاذ تضيفه الإدارة يطلع لك تلقائياً.',
+                      style: TextStyle(color: AppColors.muted, height: 1.6),
+                    ),
+                    const SizedBox(height: 8),
+                    TextField(
+                      controller: q,
+                      onChanged: (_) => set(() {}),
+                      decoration: const InputDecoration(
+                        prefixIcon: Icon(Icons.search),
+                        hintText: 'ابحث عن أستاذ...',
+                        isDense: true,
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        TextButton(
+                          onPressed: () => flip(() => tgHid..clear()),
+                          child: const Text('اختيار الكل'),
+                        ),
+                        TextButton(
+                          onPressed: () => flip(
+                            () =>
+                                tgHid
+                                  ..addAll(tg.map((c) => c.id.toLowerCase())),
+                          ),
+                          child: const Text('مسح الكل'),
+                        ),
+                      ],
+                    ),
+                    Flexible(
+                      child: ListView(
+                        shrinkWrap: true,
+                        children: [
+                          for (final ch in tg)
+                            if (f.isEmpty ||
+                                '${ch.name} ${ch.subject} ${ch.id}'
+                                    .toLowerCase()
+                                    .contains(f))
+                              CheckboxListTile(
+                                value: !tgHid.contains(ch.id.toLowerCase()),
+                                secondary: _avatar(ch, r: 20),
+                                title: Text(ch.name),
+                                subtitle: ch.subject.isEmpty
+                                    ? null
+                                    : Text(ch.subject),
+                                onChanged: (_) => flip(() {
+                                  final k = ch.id.toLowerCase();
+                                  tgHid.contains(k)
+                                      ? tgHid.remove(k)
+                                      : tgHid.add(k);
+                                  return tgHid;
+                                }),
+                              ),
+                        ],
+                      ),
+                    ),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.green,
+                      ),
+                      onPressed: () => Navigator.pop(c),
+                      child: const Text('تم'),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    ).then((_) {
+      if (tgHid.contains(tgCh.toLowerCase())) tgCh = '';
+      tgShownN = 12;
+      _fetchPosts();
+      if (mounted) setState(() {});
+    });
+  }
+
+  Widget _tgTab() {
+    final shownCh = _tgShown;
+    final list = _tgVisible();
+    final sel = _tgOf(tgCh);
+    final m = tgCh.isNotEmpty ? tgMore[tgCh.toLowerCase()] : null;
+    final failed = [for (final u in tgFailed) _tgOf(u)?.name ?? u];
+    Widget? more;
+    if (list.length > tgShownN) {
+      more = TextButton(
+        onPressed: () => setState(() => tgShownN += 12),
+        child: const Text('عرض المزيد'),
+      );
+    } else if (tgCh.isNotEmpty) {
+      more = m != null && m.busy
+          ? const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text(
+                'دا يحمّل المنشورات القديمة...',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.muted),
+              ),
+            )
+          : m != null && m.done
+          ? const Padding(
+              padding: EdgeInsets.all(12),
+              child: Text(
+                'هذا كل المنشورات',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.muted),
+              ),
+            )
+          : TextButton(
+              onPressed: () => _tgOlder(tgCh),
+              child: Text(
+                m != null && m.fail
+                    ? 'تعذر التحميل، أعد المحاولة'
+                    : 'منشورات أقدم',
+              ),
+            );
+    }
     return RefreshIndicator(
-      onRefresh: _fetchPosts,
+      onRefresh: () => _fetchPosts(force: true),
       child: ListView(
         padding: const EdgeInsets.only(bottom: 24),
         children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: TextField(
+              controller: tgQ,
+              onChanged: (_) => setState(() => tgShownN = 12),
+              decoration: InputDecoration(
+                prefixIcon: const Icon(Icons.search),
+                hintText: 'ابحث بالمنشورات والملفات',
+                isDense: true,
+                filled: true,
+                fillColor: Colors.white,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: AppColors.border),
+                ),
+              ),
+            ),
+          ),
           const SizedBox(height: 6),
-          _subjectChips(tg),
+          _subjectChips(shownCh),
           if (tg.isEmpty)
-            const EmptyState(icon: Icons.send_outlined, text: 'ماكو قنوات بعد')
-          else
-            _channelsRow(tg, tgCh, (id) => setState(() => tgCh = id)),
+            const EmptyState(
+              icon: Icons.send_outlined,
+              text: 'ما انضافت أي قناة بعد\nالإدارة تضيف قنوات تلكرام من لوحة التحكم، أو اطلب إضافة قناة أستاذك من تحت.',
+            )
+          else ...[
+            Padding(
+              padding: const EdgeInsets.fromLTRB(14, 4, 8, 0),
+              child: Row(
+                children: [
+                  const Text(
+                    'القنوات',
+                    style: TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: _tgPick,
+                    icon: const Icon(Icons.groups_outlined, size: 18),
+                    label: Text(
+                      tgHid.isEmpty
+                          ? 'أساتذتي'
+                          : 'أساتذتي (${shownCh.length} من ${tg.length})',
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            _channelsRow(shownCh, tgCh, (id) {
+              setState(() {
+                tgCh = id;
+                tgShownN = 12;
+              });
+              if (id.isNotEmpty) _tgOlder(id);
+            }),
+          ],
           if (sel != null)
             _openChannelButton(
               'افتح ${sel.name} بالتلكرام',
               'https://t.me/${sel.id}',
             ),
-          if (tgBusy && list.isEmpty)
+          if (failed.isNotEmpty && tgCh.isEmpty)
+            Container(
+              margin: const EdgeInsets.fromLTRB(12, 4, 12, 8),
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: const Color(0xFFFEF3C7),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                'ما انقرأت منشورات: ${failed.join('، ')} (يمكن القناة مو عامة)',
+                style: const TextStyle(fontSize: 12, color: Color(0xFF92400E)),
+              ),
+            ),
+          if (tg.isNotEmpty && shownCh.isEmpty)
+            EmptyState(
+              icon: Icons.groups_outlined,
+              text:
+                  'أخفيت كل الأساتذة\nارجع علّم على اللي تريد تشوف منشوراتهم.',
+            )
+          else if (tgBusy && list.isEmpty)
             const Padding(
               padding: EdgeInsets.all(30),
               child: Center(
                 child: CircularProgressIndicator(color: AppColors.green),
               ),
+            )
+          else if (tgErr.isNotEmpty && posts.isEmpty)
+            _message(tgErr, () => _fetchPosts(force: true))
+          else if (list.isEmpty && tg.isNotEmpty && !(m?.busy ?? false))
+            EmptyState(
+              icon: Icons.search_off,
+              text: posts.isNotEmpty
+                  ? 'ما لكيت منشورات'
+                  : 'ما كدرت أقرأ منشورات هذه القنوات',
             ),
-          if (tgErr.isNotEmpty && list.isEmpty) _message(tgErr, _fetchPosts),
-          for (final x in list) _postCard(x, chOf('${x['c']}')!),
+          for (final x in list.take(tgShownN))
+            _postCard(x, _tgOf('${x['c']}')!),
+          ?more,
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+            child: OutlinedButton.icon(
+              onPressed: () => showChanRequest(context, 'tg'),
+              icon: const Icon(Icons.add_circle_outline),
+              label: const Text('اطلب إضافة قناة أستاذك'),
+            ),
+          ),
         ],
       ),
     );
   }
+
+  void _tgImage(String u) => showDialog(
+    context: context,
+    builder: (c) => GestureDetector(
+      onTap: () => Navigator.pop(c),
+      child: Container(
+        color: Colors.black,
+        alignment: Alignment.center,
+        child: Stack(
+          children: [
+            InteractiveViewer(
+              maxScale: 5,
+              child: Center(child: NetImage(u, fit: BoxFit.contain)),
+            ),
+            Positioned(
+              top: 30,
+              left: 10,
+              child: IconButton(
+                onPressed: () => Navigator.pop(c),
+                icon: const Icon(Icons.close, color: Colors.white),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _postCard(Map x, Channel c) {
     final key = '${x['c']}/${x['i']}';
@@ -978,12 +1375,20 @@ class _TeachersPageState extends State<TeachersPage> {
     final long = text.length > 260 || '\n'.allMatches(text).length > 5;
     final open = openPosts.contains(key);
     final p = (x['p'] as num?)?.toInt() ?? 0;
-    final imgs = [for (final u in (x['im'] as List? ?? const [])) '$u'];
+    final w = (x['w'] as num?) ?? 0;
+    final fresh = p > (tgSeen[c.id.toLowerCase()] ?? 0);
+    final imgs = [
+      for (final u in (x['im'] as List? ?? const []))
+        if ('$u'.startsWith('https://')) '$u',
+    ];
     final files = [
       for (final d in (x['d'] as List? ?? const []))
         if (d is Map) d,
     ];
+    final vd = x['vd'] is Map ? x['vd'] as Map : null;
+    final vo = x['vo'] is Map ? x['vo'] as Map : null;
     final url = 'https://t.me/${x['c']}/${x['i']}';
+    String ok(Object? u) => '$u'.startsWith('https://') ? '$u' : '';
     return Container(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, 12),
       padding: const EdgeInsets.all(12),
@@ -1008,6 +1413,7 @@ class _TeachersPageState extends State<TeachersPage> {
                         if (c.subject.isNotEmpty) c.subject,
                         if (p > 0)
                           timeAgo(DateTime.fromMillisecondsSinceEpoch(p)),
+                        if (w > 0) _views(w),
                       ].join(' · '),
                       style: const TextStyle(
                         color: AppColors.muted,
@@ -1017,15 +1423,25 @@ class _TeachersPageState extends State<TeachersPage> {
                   ],
                 ),
               ),
-              IconButton(
-                tooltip: 'افتح بالتلكرام',
-                onPressed: () => openLink(context, url, title: c.name),
-                icon: const Icon(
-                  Icons.open_in_new,
-                  size: 20,
-                  color: AppColors.muted,
+              if (fresh)
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.copper,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Text(
+                    'جديد',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
                 ),
-              ),
             ],
           ),
           if (text.isNotEmpty) ...[
@@ -1049,24 +1465,104 @@ class _TeachersPageState extends State<TeachersPage> {
             ClipRRect(
               borderRadius: BorderRadius.circular(12),
               child: imgs.length == 1
-                  ? NetImage(imgs.first)
+                  ? GestureDetector(
+                      onTap: () => _tgImage(imgs.first),
+                      child: NetImage(imgs.first),
+                    )
                   : GridView.count(
                       crossAxisCount: 2,
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       mainAxisSpacing: 4,
                       crossAxisSpacing: 4,
-                      children: [for (final u in imgs) NetImage(u)],
+                      children: [
+                        for (final u in imgs)
+                          GestureDetector(
+                            onTap: () => _tgImage(u),
+                            child: NetImage(u, fit: BoxFit.cover),
+                          ),
+                      ],
                     ),
             ),
           ],
-          if (x['vd'] != null)
+          if (vd != null)
             Padding(
               padding: const EdgeInsets.only(top: 8),
-              child: OutlinedButton.icon(
-                onPressed: () => openLink(context, url, title: c.name),
-                icon: const Icon(Icons.play_circle_outline),
-                label: const Text('شوف الفيديو بالتلكرام'),
+              child: GestureDetector(
+                // plays from Telegram's servers; nothing is kept on the phone
+                onTap: () => openLink(
+                  context,
+                  ok(vd['u']).isNotEmpty ? ok(vd['u']) : url,
+                  title: c.name,
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: AspectRatio(
+                    aspectRatio: 16 / 9,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        ok(vd['th']).isNotEmpty
+                            ? NetImage(ok(vd['th']), fit: BoxFit.cover)
+                            : Container(color: Colors.black87),
+                        const Center(
+                          child: CircleAvatar(
+                            radius: 26,
+                            backgroundColor: Colors.black54,
+                            child: Icon(
+                              Icons.play_arrow,
+                              color: Colors.white,
+                              size: 34,
+                            ),
+                          ),
+                        ),
+                        if ('${vd['du'] ?? ''}'.isNotEmpty)
+                          Positioned(
+                            bottom: 6,
+                            left: 6,
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 6,
+                                vertical: 2,
+                              ),
+                              color: Colors.black54,
+                              child: Text(
+                                '${vd['du']}',
+                                textDirection: TextDirection.ltr,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          if (vo != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: ListTile(
+                tileColor: AppColors.chip,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                leading: const Icon(Icons.mic, color: AppColors.copper),
+                title: Text(
+                  'رسالة صوتية${'${vo['du'] ?? ''}'.isNotEmpty ? ' ${vo['du']}' : ''}',
+                ),
+                subtitle: Text(
+                  ok(vo['u']).isNotEmpty ? 'اضغط حتى تسمعها' : 'تنفتح بتلكرام',
+                ),
+                trailing: const Icon(Icons.play_circle_outline),
+                onTap: () => openLink(
+                  context,
+                  ok(vo['u']).isNotEmpty ? ok(vo['u']) : url,
+                  title: c.name,
+                ),
               ),
             ),
           for (final d in files)
@@ -1093,10 +1589,25 @@ class _TeachersPageState extends State<TeachersPage> {
                 onTap: () => openLink(context, url, title: c.name),
               ),
             ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              onPressed: () => openLink(context, url, title: c.name),
+              icon: const Icon(Icons.send, size: 16),
+              label: const Text('افتح بتلكرام'),
+            ),
+          ),
         ],
       ),
     );
   }
+}
+
+/// Older posts of one Telegram channel (website MORE[u]).
+class _TgMore {
+  final list = <Map>[];
+  int next = -1;
+  bool busy = false, fail = false, done = false;
 }
 
 /// A teacher's whole channel as it is read, page by page.

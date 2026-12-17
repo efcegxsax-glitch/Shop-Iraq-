@@ -6,6 +6,9 @@ import '../widgets/common.dart';
 import '../widgets/mascot.dart';
 import 'daily_pages.dart';
 import 'extra_pages.dart';
+import 'yt_study_page.dart';
+import 'mod_room_page.dart';
+import '../data/mods.dart';
 import '../data/auth.dart';
 import 'account_pages.dart';
 import 'calm_page.dart';
@@ -687,6 +690,22 @@ class MorePage extends StatelessWidget {
             page: TimerPage(),
           ),
           const SizedBox(height: 10),
+          // غرفة المشرفين: only for a moderator who holds the room permission
+          // while the admin's switch is on
+          ListenableBuilder(
+            listenable: ModStore.instance,
+            builder: (_, _) => ModStore.instance.roomOk
+                ? const Padding(
+                    padding: EdgeInsets.only(bottom: 10),
+                    child: _NativeTile(
+                      icon: Icons.verified_user_outlined,
+                      title: 'غرفة المشرفين',
+                      subtitle: 'دردشة ومقاعد للمشرفين بس',
+                      page: ModRoomPage(),
+                    ),
+                  )
+                : const SizedBox.shrink(),
+          ),
           const _NativeTile(
             icon: Icons.smart_display_outlined,
             title: 'قنوات المدرسين',
@@ -883,6 +902,13 @@ class MorePage extends StatelessWidget {
             title: 'الاستطلاعات',
             subtitle: 'صوّت وشوف النتيجة',
             page: PollsPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.smart_display_outlined,
+            title: 'يوتيوب دراسة',
+            subtitle: 'ذاكر من فيديو وأكّد حضورك وخذ نقاط',
+            page: YtStudyPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

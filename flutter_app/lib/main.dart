@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/app_data.dart';
 import 'data/auth.dart';
+import 'data/mods.dart';
 import 'data/nutrition.dart';
 import 'data/study_clock.dart';
 import 'data/timetable.dart';
@@ -23,6 +24,7 @@ void main() {
   TimetableStore.instance.startReminders(_lectureNote);
   NutStore.instance.startReminders(_nutNote);
   Mascot.instance.start();
+  ModStore.instance.start();
   TaskStore.instance.startReminders(_taskNote);
   runApp(const AkadmyApp());
 }
