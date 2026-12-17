@@ -4,6 +4,7 @@ import '../data/app_data.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot.dart';
+import 'daily_pages.dart';
 import '../data/auth.dart';
 import 'account_pages.dart';
 import 'calm_page.dart';
@@ -823,6 +824,43 @@ class MorePage extends StatelessWidget {
             subtitle: 'ملخص وأسئلة مراجعة لملزمة أو محاضرة',
             page: PmSummaryPage(),
             part: 'summary',
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.phonelink_erase,
+            title: 'وضع التركيز',
+            subtitle: 'لا تلمس الهاتف: كمّل الجلسة واكسب نقاطها',
+            page: FocusPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.checklist,
+            title: 'مهامي اليومية',
+            subtitle: 'اكتب مهام اليوم ووقتها، ونذكّرك إذا تأخرت',
+            needsLogin: true,
+            page: TasksPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.calendar_month_outlined,
+            title: 'التقويم الشهري',
+            subtitle: 'نشاطك ونقاطك بكل يوم من الشهر',
+            needsLogin: true,
+            page: CalendarPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.hourglass_bottom,
+            title: 'الوقت الضايع',
+            subtitle: 'شكد يروح وقتك على الهاتف، وشكد تكدر تدرس بيه',
+            page: WastePage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.groups_2_outlined,
+            title: 'غرفة المذاكرة',
+            subtitle: 'منو يذاكر هسه من طلاب العراق',
+            page: StudyRoomPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

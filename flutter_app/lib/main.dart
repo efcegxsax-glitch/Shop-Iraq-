@@ -5,6 +5,7 @@ import 'data/auth.dart';
 import 'data/nutrition.dart';
 import 'data/study_clock.dart';
 import 'data/timetable.dart';
+import 'screens/daily_pages.dart';
 import 'screens/food_page.dart';
 import 'screens/home_page.dart';
 import 'screens/news_pages.dart';
@@ -22,6 +23,7 @@ void main() {
   TimetableStore.instance.startReminders(_lectureNote);
   NutStore.instance.startReminders(_nutNote);
   Mascot.instance.start();
+  TaskStore.instance.startReminders(_taskNote);
   runApp(const AkadmyApp());
 }
 
@@ -37,6 +39,24 @@ void _lectureNote(String title, String body) {
           label: 'جدولي',
           onPressed: () => appNavigatorKey.currentState?.push(
             MaterialPageRoute(builder: (_) => const TablePage()),
+          ),
+        ),
+      ),
+    );
+}
+
+/// An overdue task (مهامي اليومية), told once.
+void _taskNote(String text) {
+  appMessengerKey.currentState
+    ?..hideCurrentSnackBar()
+    ..showSnackBar(
+      SnackBar(
+        duration: const Duration(seconds: 12),
+        content: Text('تذكير: $text — لسه ما خلّصتها'),
+        action: SnackBarAction(
+          label: 'مهامي',
+          onPressed: () => appNavigatorKey.currentState?.push(
+            MaterialPageRoute(builder: (_) => const TasksPage()),
           ),
         ),
       ),

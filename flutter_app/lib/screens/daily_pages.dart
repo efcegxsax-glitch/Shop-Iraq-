@@ -1,0 +1,1936 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:math' as math;
+
+import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
+
+import '../data/app_data.dart';
+import '../data/auth.dart';
+import '../data/models.dart';
+import '../data/iraq_live.dart';
+import '../data/points.dart';
+import '../data/rtdb.dart';
+import '../widgets/common.dart';
+import '../widgets/mascot.dart';
+import '../widgets/share_card.dart';
+import 'account_pages.dart';
+import 'govwar_page.dart';
+
+// The website's small personal pages: مهامي اليومية (userTasks/{uid}),
+// التقويم الشهري (userActivity/{uid}), وضع التركيز (focus stats on
+// users/{uid}), الوقت الضايع (isp_waste on the phone) and غرفة المذاكرة
+// (studyRoom/: who is studying now).
+
+num _n(Object? v) => v is num ? v : 0;
+String _p2(int n) => '$n'.padLeft(2, '0');
+
+void _toast(BuildContext context, String t) => ScaffoldMessenger.of(context)
+  ..hideCurrentSnackBar()
+  ..showSnackBar(SnackBar(content: Text(t)));
+
+AppBar _bar(String t) => AppBar(
+  backgroundColor: AppColors.bg,
+  foregroundColor: AppColors.green,
+  title: Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
+);
+
+Widget _signIn(BuildContext context, String text) => Center(
+  child: Padding(
+    padding: const EdgeInsets.all(24),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const Icon(Icons.lock_outline, size: 48, color: AppColors.muted),
+        const SizedBox(height: 10),
+        Text(text, textAlign: TextAlign.center),
+        const SizedBox(height: 12),
+        FilledButton(
+          style: FilledButton.styleFrom(backgroundColor: AppColors.green),
+          onPressed: () =>
+              Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const LoginPage())),
+          child: const Text('سجّل دخول'),
+        ),
+      ],
+    ),
+  ),
+);
+
+// ============================ مهامي اليومية ============================
+
+class DayTask {
+  final int id;
+  String text;
+  int dueAt;
+  bool done;
+  DayTask(this.id, this.text, this.dueAt, this.done);
+  static DayTask? from(Object? v) {
+    if (v is! Map || v['id'] is! num) return null;
+    return DayTask(
+      (v['id'] as num).toInt(),
+      '${v['text'] ?? ''}',
+      _n(v['dueAt']).toInt(),
+      v['done'] == true,
+    );
+  }
+
+  Map<String, Object> toJson() => {
+    'id': id,
+    'text': text,
+    'dueAt': dueAt,
+    'done': done,
+  };
+  bool late(int now) => !done && dueAt > 0 && dueAt <= now;
+}
+
+/// The day's tasks, with the website's reminder for the overdue ones
+/// (each told once; reopening a task lets it remind again).
+class TaskStore extends ChangeNotifier {
+  TaskStore._();
+  static final instance = TaskStore._();
+  List<DayTask> tasks = [];
+  bool loaded = false;
+  final _told = <int>{};
+  Timer? _t;
+
+  static List<DayTask> parse(Object? v) {
+    final out = <DayTask>[];
+    if (v is Map) {
+      for (final x in v.values) {
+        final t = DayTask.from(x);
+        if (t != null) out.add(t);
+      }
+    } else if (v is List) {
+      for (final x in v) {
+        final t = DayTask.from(x);
+        if (t != null) out.add(t);
+      }
+    }
+    out.sort((a, b) => a.dueAt.compareTo(b.dueAt));
+    return out;
+  }
+
+  Future<void> load() async {
+    final a = Auth.instance;
+    if (!a.signedIn) return;
+    try {
+      tasks = parse(await a.getAs('userTasks/${a.uid}'));
+      loaded = true;
+      notifyListeners();
+    } catch (_) {}
+  }
+
+  Future<void> add(String text, int dueAt) async {
+    final a = Auth.instance;
+    final t = DayTask(
+      DateTime.now().millisecondsSinceEpoch,
+      text,
+      dueAt,
+      false,
+    );
+    tasks = [...tasks, t]..sort((x, y) => x.dueAt.compareTo(y.dueAt));
+    notifyListeners();
+    await a.putAs('userTasks/${a.uid}/${t.id}', t.toJson());
+  }
+
+  Future<void> toggle(DayTask t) async {
+    final a = Auth.instance;
+    t.done = !t.done;
+    if (!t.done) _told.remove(t.id);
+    notifyListeners();
+    unawaited(Points.instance.logActivity(tasksDone: t.done ? 1 : -1));
+    await a.putAs('userTasks/${a.uid}/${t.id}/done', t.done);
+  }
+
+  Future<void> remove(DayTask t) async {
+    final a = Auth.instance;
+    tasks = tasks.where((x) => x.id != t.id).toList();
+    _told.remove(t.id);
+    notifyListeners();
+    await a.putAs('userTasks/${a.uid}/${t.id}', null);
+  }
+
+  /// The overdue tasks not told yet (and marks them told).
+  List<DayTask> dueNow(int now) {
+    final l = tasks.where((t) => t.late(now) && !_told.contains(t.id)).toList();
+    _told.addAll(l.map((t) => t.id));
+    return l;
+  }
+
+  /// Every 2 minutes while the app is open (website checkTaskReminders).
+  void startReminders(void Function(String text) say) {
+    _t?.cancel();
+    Timer(const Duration(seconds: 20), load);
+    _t = Timer.periodic(const Duration(minutes: 2), (_) {
+      if (!Auth.instance.signedIn || tasks.isEmpty) return;
+      final l = dueNow(DateTime.now().millisecondsSinceEpoch);
+      if (l.isEmpty) return;
+      SystemSound.play(SystemSoundType.alert);
+      say(l.length == 1 ? l.first.text : '${l.length} مهام متأخرة');
+    });
+  }
+}
+
+class TasksPage extends StatefulWidget {
+  const TasksPage({super.key});
+  @override
+  State<TasksPage> createState() => _TasksPageState();
+}
+
+class _TasksPageState extends State<TasksPage> {
+  final _text = TextEditingController();
+  TimeOfDay? _time;
+  final s = TaskStore.instance;
+
+  @override
+  void initState() {
+    super.initState();
+    s.addListener(_up);
+    s.load();
+  }
+
+  void _up() {
+    if (mounted) setState(() {});
+  }
+
+  @override
+  void dispose() {
+    s.removeListener(_up);
+    _text.dispose();
+    super.dispose();
+  }
+
+  Future<void> _add() async {
+    final t = _text.text.trim();
+    if (t.isEmpty) return _toast(context, 'اكتب نص المهمة');
+    if (_time == null) return _toast(context, 'حدد وقت إنجاز المهمة');
+    final n = DateTime.now();
+    final due = DateTime(n.year, n.month, n.day, _time!.hour, _time!.minute);
+    _text.clear();
+    setState(() => _time = null);
+    try {
+      await s.add(t, due.millisecondsSinceEpoch);
+    } catch (_) {
+      if (mounted) _toast(context, 'ما انحفظت المهمة، تأكد من النت');
+    }
+  }
+
+  String _clock(int ms) {
+    final d = DateTime.fromMillisecondsSinceEpoch(ms);
+    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
+    return '$h:${_p2(d.minute)} ${d.hour < 12 ? 'ص' : 'م'}';
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return Scaffold(
+      appBar: _bar('مهامي اليومية'),
+      body: !Auth.instance.signedIn
+          ? _signIn(context, 'سجّل دخولك حتى تكتب مهامك')
+          : ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: cardDecoration(radius: 16),
+                  child: Column(
+                    children: [
+                      TextField(
+                        controller: _text,
+                        maxLength: 120,
+                        decoration: const InputDecoration(
+                          hintText: 'شنو لازم تخلص اليوم؟',
+                          counterText: '',
+                          border: OutlineInputBorder(),
+                          isDense: true,
+                        ),
+                        onSubmitted: (_) => _add(),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              icon: const Icon(Icons.schedule),
+                              label: Text(
+                                _time == null
+                                    ? 'وقت الإنجاز'
+                                    : _time!.format(context),
+                              ),
+                              onPressed: () async {
+                                final t = await showTimePicker(
+                                  context: context,
+                                  initialTime: TimeOfDay.now(),
+                                );
+                                if (t != null) setState(() => _time = t);
+                              },
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton.icon(
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.green,
+                            ),
+                            onPressed: _add,
+                            icon: const Icon(Icons.add),
+                            label: const Text('أضف'),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                if (!s.loaded)
+                  const Padding(
+                    padding: EdgeInsets.all(30),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                else if (s.tasks.isEmpty)
+                  const EmptyState(
+                    icon: Icons.checklist,
+                    text: 'ما عندك مهام. اكتب أول مهمة وحدد وقتها، ونذكّرك إذا تأخرت.',
+                  )
+                else
+                  for (final t in s.tasks)
+                    Container(
+                      margin: const EdgeInsets.only(bottom: 8),
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(
+                          color: t.late(now) ? AppColors.red : AppColors.border,
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          InkWell(
+                            onTap: () => s.toggle(t),
+                            child: Container(
+                              width: 28,
+                              height: 28,
+                              decoration: BoxDecoration(
+                                color: t.done ? AppColors.green : null,
+                                borderRadius: BorderRadius.circular(8),
+                                border: Border.all(
+                                  width: 2,
+                                  color: t.done
+                                      ? AppColors.green
+                                      : AppColors.border,
+                                ),
+                              ),
+                              child: t.done
+                                  ? const Icon(
+                                      Icons.check,
+                                      size: 17,
+                                      color: Colors.white,
+                                    )
+                                  : null,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  t.text,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    color: t.done
+                                        ? AppColors.muted
+                                        : AppColors.text,
+                                    decoration: t.done
+                                        ? TextDecoration.lineThrough
+                                        : null,
+                                  ),
+                                ),
+                                Text(
+                                  '${t.late(now) ? 'متأخرة • ' : ''}الساعة ${_clock(t.dueAt)}',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: t.late(now)
+                                        ? AppColors.red
+                                        : AppColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'حذف',
+                            onPressed: () => s.remove(t),
+                            icon: const Icon(
+                              Icons.delete_outline,
+                              color: AppColors.red,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+              ],
+            ),
+    );
+  }
+}
+
+// ============================ التقويم الشهري ============================
+
+const calMonths = [
+  'يناير',
+  'فبراير',
+  'مارس',
+  'أبريل',
+  'مايو',
+  'يونيو',
+  'يوليو',
+  'أغسطس',
+  'سبتمبر',
+  'أكتوبر',
+  'نوفمبر',
+  'ديسمبر',
+];
+
+/// One month of userActivity: (points, sessions, tasks, active days) and
+/// the points of each day.
+({int pts, int ses, int tasks, int days, List<int> perDay}) calMonth(
+  Map act,
+  int year,
+  int month,
+) {
+  final n = DateTime(year, month + 1, 0).day;
+  var pts = 0, ses = 0, tasks = 0, days = 0;
+  final per = <int>[];
+  for (var d = 1; d <= n; d++) {
+    final a = act['$year-${_p2(month)}-${_p2(d)}'];
+    final p = a is Map ? _n(a['points']).toInt() : 0;
+    final s = a is Map ? _n(a['studySessions']).toInt() : 0;
+    final t = a is Map ? _n(a['tasksDone']).toInt() : 0;
+    pts += p;
+    ses += s;
+    tasks += t;
+    if (p > 0 || s > 0 || t > 0) days++;
+    per.add(p);
+  }
+  return (pts: pts, ses: ses, tasks: tasks, days: days, perDay: per);
+}
+
+class CalendarPage extends StatefulWidget {
+  const CalendarPage({super.key});
+  @override
+  State<CalendarPage> createState() => _CalendarPageState();
+}
+
+class _CalendarPageState extends State<CalendarPage> {
+  Map act = {};
+  int off = 0;
+  bool loading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    final a = Auth.instance;
+    if (!a.signedIn) return;
+    try {
+      final v = await a.getAs('userActivity/${a.uid}');
+      if (v is Map) act = v;
+    } catch (_) {}
+    if (mounted) setState(() => loading = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!Auth.instance.signedIn) {
+      return Scaffold(
+        appBar: _bar('التقويم الشهري'),
+        body: _signIn(context, 'سجّل دخولك حتى تشوف تقويم أدائك'),
+      );
+    }
+    final now = DateTime.now();
+    final t = DateTime(now.year, now.month + off, 1);
+    final m = calMonth(act, t.year, t.month);
+    final today = '${now.year}-${_p2(now.month)}-${_p2(now.day)}';
+    final start = t.weekday % 7; // Sunday first, like the website
+    final mx = math.max(1, m.perDay.fold(0, math.max));
+    Widget stat(int n, String l) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            '$n',
+            style: const TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.w900,
+              color: AppColors.green,
+            ),
+          ),
+          Text(
+            l,
+            style: const TextStyle(fontSize: 10.5, color: AppColors.muted),
+          ),
+        ],
+      ),
+    );
+    return Scaffold(
+      appBar: _bar('التقويم الشهري'),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: const EdgeInsets.all(14),
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => setState(() => off--),
+                      icon: const Icon(Icons.chevron_right),
+                    ),
+                    Expanded(
+                      child: Text(
+                        '${calMonths[t.month - 1]} ${t.year}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    IconButton(
+                      onPressed: () => setState(() => off++),
+                      icon: const Icon(Icons.chevron_left),
+                    ),
+                  ],
+                ),
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: cardDecoration(radius: 16),
+                  child: Column(
+                    children: [
+                      Row(
+                        children: [
+                          for (final d in const [
+                            'أحد',
+                            'اثنين',
+                            'ثلاثاء',
+                            'أربعاء',
+                            'خميس',
+                            'جمعة',
+                            'سبت',
+                          ])
+                            Expanded(
+                              child: Text(
+                                d,
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      GridView.count(
+                        crossAxisCount: 7,
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        mainAxisSpacing: 4,
+                        crossAxisSpacing: 4,
+                        children: [
+                          for (var i = 0; i < start; i++) const SizedBox(),
+                          for (var d = 1; d <= m.perDay.length; d++)
+                            _day(t, d, today),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: cardDecoration(radius: 16),
+                  child: Row(
+                    children: [
+                      stat(m.pts, 'نقطة هذا الشهر'),
+                      stat(m.ses, 'جلسة مذاكرة'),
+                      stat(m.tasks, 'مهمة منجزة'),
+                      stat(m.days, 'يوم نشاط'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  height: 120,
+                  padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
+                  decoration: cardDecoration(radius: 16),
+                  child: Row(
+                    crossAxisAlignment: CrossAxisAlignment.end,
+                    children: [
+                      for (final p in m.perDay)
+                        Expanded(
+                          child: Container(
+                            margin: const EdgeInsets.symmetric(horizontal: .8),
+                            height: 100 * (p > 0 ? math.max(.06, p / mx) : .03),
+                            decoration: BoxDecoration(
+                              color: p > 0 ? AppColors.green : AppColors.border,
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(2),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const Padding(
+                  padding: EdgeInsets.only(top: 6),
+                  child: Text(
+                    'نقاطك بكل يوم من الشهر',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(fontSize: 11, color: AppColors.muted),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _day(DateTime t, int d, String today) {
+    final key = '${t.year}-${_p2(t.month)}-${_p2(d)}';
+    final a = act[key];
+    final p = a is Map ? _n(a['points']) : 0;
+    final s = a is Map ? _n(a['studySessions']) : 0;
+    final k = a is Map ? _n(a['tasksDone']) : 0;
+    final on = p > 0 || s > 0 || k > 0;
+    return InkWell(
+      borderRadius: BorderRadius.circular(10),
+      onTap: () => _toast(
+        context,
+        on
+            ? '$key: $p نقطة • $s جلسة مذاكرة • $k مهمة منجزة'
+            : '$key: لا يوجد نشاط مسجل بهذا اليوم',
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: on ? AppColors.chip : null,
+          borderRadius: BorderRadius.circular(10),
+          border: key == today
+              ? Border.all(color: AppColors.green, width: 2)
+              : null,
+        ),
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Text(
+              '$d',
+              style: TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: key == today ? AppColors.text : AppColors.muted,
+              ),
+            ),
+            if (on)
+              Container(
+                width: 6,
+                height: 6,
+                margin: const EdgeInsets.only(top: 2),
+                decoration: const BoxDecoration(
+                  color: AppColors.green,
+                  shape: BoxShape.circle,
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// ============================ وضع التركيز ============================
+
+const focusDurations = [15, 25, 45, 60];
+const focusKey = 'isp_focus_session', focusGraceMs = 5000;
+
+class _FocusRun {
+  final int start, dur, minutes;
+  final steady = Stopwatch()..start();
+  int? hiddenAt, hiddenWall;
+  _FocusRun(this.start, this.minutes) : dur = minutes * 60000;
+}
+
+typedef _FocusRes = ({
+  bool ok,
+  int minutes,
+  int done,
+  String reason,
+  int golden,
+});
+
+/// Put the phone down: leaving the app for more than 5 seconds breaks the
+/// session; a finished one gives its minutes as points (website focus mode).
+class FocusPage extends StatefulWidget {
+  final int? minutes;
+  const FocusPage({super.key, this.minutes});
+  @override
+  State<FocusPage> createState() => _FocusPageState();
+}
+
+class _FocusPageState extends State<FocusPage>
+    with WidgetsBindingObserver, McHold<FocusPage> {
+  @override
+  String get mcHold => run != null ? 'timer' : 'none';
+
+  late int minutes = focusDurations.contains(widget.minutes)
+      ? widget.minutes!
+      : 25;
+  _FocusRun? run;
+  _FocusRes? res;
+  bool starting = false;
+  Map user = {};
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _init();
+  }
+
+  Future<void> _init() async {
+    final p = await SharedPreferences.getInstance();
+    if (p.getString(focusKey) != null) {
+      // the app was closed in the middle of a session: it is broken
+      await p.remove(focusKey);
+      await _bump({'focusBroken': 1});
+      if (mounted) _toast(context, 'انكسرت جلستك السابقة لأن التطبيق انسد');
+    }
+    final a = Auth.instance;
+    if (!a.signedIn) return;
+    try {
+      final u = await a.getAs('users/${a.uid}');
+      if (u is Map && mounted) setState(() => user = u);
+    } catch (_) {}
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    if (run != null) _stop();
+    _t?.cancel();
+    super.dispose();
+  }
+
+  ({int done, int broken, int minutes}) get stats => (
+    done: _n(user['focusDone']).toInt(),
+    broken: _n(user['focusBroken']).toInt(),
+    minutes: _n(user['focusMinutes']).toInt(),
+  );
+
+  Future<void> _bump(Map<String, int> add) async {
+    final up = {for (final e in add.entries) e.key: _n(user[e.key]) + e.value};
+    if (mounted) setState(() => user = {...user, ...up});
+    try {
+      await Points.instance.saveStats(up);
+    } catch (_) {}
+  }
+
+  String get _gov {
+    final g = normalizeGov('${user['governorate'] ?? ''}');
+    return iraqGovernorates.contains(g) ? g : '';
+  }
+
+  Future<void> _start() async {
+    if (run != null || starting) return;
+    setState(() => starting = true);
+    final a = Auth.instance;
+    var free = true;
+    if (a.signedIn) free = await Points.instance.sessionFree();
+    if (!mounted) return;
+    setState(() => starting = false);
+    if (!free) {
+      return _toast(
+        context,
+        'عندك جلسة شغالة بجهاز ثاني. خلّصها أو انتظرها تنتهي',
+      );
+    }
+    if (a.signedIn) await Points.instance.syncClock();
+    final now = Points.instance.now();
+    final r = _FocusRun(now, minutes);
+    (await SharedPreferences.getInstance()).setString(
+      focusKey,
+      jsonEncode({'start': now, 'dur': r.dur, 'minutes': minutes}),
+    );
+    if (a.signedIn) {
+      if (_gov.isNotEmpty) {
+        unawaited(Points.instance.sessionLock(now + r.dur + 60000, _gov));
+      }
+      unawaited(
+        a
+            .putAs('studyRoom/${a.uid}', {
+              'name': '${user['fullName'] ?? 'طالب'}',
+              'avatar': '${user['avatar'] ?? ''}'.startsWith('data:')
+                  ? ''
+                  : '${user['avatar'] ?? ''}',
+              'activity': 'focus',
+              'startedAt': DateTime.now().millisecondsSinceEpoch,
+            })
+            .catchError((_) => false),
+      );
+    }
+    _wake(true);
+    if (!mounted) return;
+    setState(() {
+      run = r;
+      res = null;
+    });
+    Mascot.instance.hold(this, 'timer');
+    HapticFeedback.mediumImpact();
+    _t?.cancel();
+    _t = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
+  }
+
+  /// Keep the screen on during a session (website wakeLock).
+  void _wake(bool on) {
+    try {
+      (on ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((_) {});
+    } catch (_) {}
+  }
+
+  int get _left {
+    final f = run!;
+    return f.dur -
+        math.min(
+          Points.instance.now() - f.start,
+          f.steady.elapsedMilliseconds + 2000,
+        );
+  }
+
+  void _tick() {
+    final f = run;
+    if (f == null || f.hiddenAt != null) return;
+    if (_left <= 0) {
+      _win();
+      return;
+    }
+    setState(() {});
+  }
+
+  _FocusRun? _stop() {
+    _t?.cancel();
+    _t = null;
+    SharedPreferences.getInstance().then((p) => p.remove(focusKey));
+    _wake(false);
+    Mascot.instance.release(this);
+    final a = Auth.instance;
+    if (a.signedIn) {
+      unawaited(Points.instance.sessionUnlock().catchError((_) {}));
+      unawaited(a.putAs('studyRoom/${a.uid}', null).catchError((_) => false));
+    }
+    final f = run;
+    run = null;
+    return f;
+  }
+
+  Future<void> _win() async {
+    final f = _stop();
+    if (f == null) return;
+    SystemSound.play(SystemSoundType.alert);
+    HapticFeedback.mediumImpact();
+    setState(
+      () => res = (
+        ok: true,
+        minutes: f.minutes,
+        done: f.minutes,
+        reason: '',
+        golden: 0,
+      ),
+    );
+    final pts = Points.instance;
+    final cm = await pts.credit(f.minutes);
+    if (cm < f.minutes && mounted) {
+      _toast(
+        context,
+        cm > 0
+            ? 'انحسبت $cm دقيقة بس: الباقي انحسب قبل بمؤقت ثاني'
+            : 'هذا الوقت انحسب قبل بمؤقت ثاني، ما ينحسب مرتين',
+      );
+    }
+    await _bump({'focusDone': 1, 'focusMinutes': cm});
+    if (!Auth.instance.signedIn || cm == 0) return;
+    final golden =
+        (await pts.goldenCredit(f.start, f.dur, f.minutes) * cm / f.minutes)
+            .round();
+    if (mounted) {
+      setState(
+        () => res = (
+          ok: true,
+          minutes: f.minutes,
+          done: f.minutes,
+          reason: '',
+          golden: golden,
+        ),
+      );
+    }
+    await pts.add(cm + golden);
+    await pts.logActivity(points: cm + golden, studySessions: 1, minutes: cm);
+    if (_gov.isNotEmpty) await govWarAdd(_gov, cm);
+  }
+
+  void _break(String reason) {
+    final f = _stop();
+    if (f == null) return;
+    HapticFeedback.heavyImpact();
+    final done = math.max(0, (f.steady.elapsedMilliseconds / 60000).floor());
+    _bump({'focusBroken': 1});
+    setState(
+      () => res = (
+        ok: false,
+        minutes: f.minutes,
+        done: done,
+        reason: reason,
+        golden: 0,
+      ),
+    );
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    final f = run;
+    if (f == null) return;
+    if (state == AppLifecycleState.resumed) {
+      if (f.hiddenAt == null) return;
+      final away = math.max(
+        f.steady.elapsedMilliseconds - f.hiddenAt!,
+        DateTime.now().millisecondsSinceEpoch - (f.hiddenWall ?? 0),
+      );
+      f.hiddenAt = null;
+      f.hiddenWall = null;
+      if (away > focusGraceMs) {
+        _break('طلعت من التطبيق أثناء الجلسة');
+      } else {
+        _tick();
+      }
+    } else if (state == AppLifecycleState.paused ||
+        state == AppLifecycleState.hidden) {
+      f.hiddenAt ??= f.steady.elapsedMilliseconds;
+      f.hiddenWall ??= DateTime.now().millisecondsSinceEpoch;
+    }
+  }
+
+  Future<bool> _giveUp() async {
+    if (run == null) return true;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('تنهي الجلسة؟'),
+        content: const Text('إذا أنهيتها هسه تنكسر وما تاخذ نقاطها.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('أكمل'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text(
+              'أنهِ الجلسة',
+              style: TextStyle(color: AppColors.red),
+            ),
+          ),
+        ],
+      ),
+    );
+    if (ok == true) _break('أنهيت الجلسة قبل وقتها');
+    return ok == true;
+  }
+
+  @override
+  Widget build(BuildContext context) => PopScope(
+    canPop: run == null,
+    onPopInvokedWithResult: (did, _) async {
+      if (did) return;
+      if (await _giveUp() && context.mounted) Navigator.of(context).pop();
+    },
+    child: Scaffold(
+      appBar: _bar('وضع التركيز'),
+      body: run != null
+          ? _running()
+          : res != null
+          ? _result(res!)
+          : _setup(),
+    ),
+  );
+
+  Widget _setup() {
+    final st = stats;
+    final total = st.done + st.broken;
+    final rate = total > 0 ? (st.done * 100 / total).round() : 0;
+    Widget rule(IconData i, Color c, String t, [VoidCallback? tap]) => Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(14),
+        onTap: tap,
+        child: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: cardDecoration(radius: 14),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 16,
+                backgroundColor: c.withValues(alpha: .12),
+                child: Icon(i, size: 17, color: c),
+              ),
+              const SizedBox(width: 10),
+              Expanded(child: Text(t, style: const TextStyle(fontSize: 12.5))),
+            ],
+          ),
+        ),
+      ),
+    );
+    Widget statBox(int n, String l, Color c) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 12),
+        decoration: cardDecoration(radius: 14),
+        child: Column(
+          children: [
+            Text(
+              '$n',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.w900,
+                color: c,
+              ),
+            ),
+            Text(
+              l,
+              style: const TextStyle(fontSize: 11, color: AppColors.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+    const sec = TextStyle(fontWeight: FontWeight.w800, fontSize: 15);
+    return ListView(
+      padding: const EdgeInsets.all(14),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(14),
+          decoration: BoxDecoration(
+            gradient: const LinearGradient(
+              colors: [AppColors.green, AppColors.greenDark],
+            ),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: const Row(
+            children: [
+              Icon(Icons.phonelink_erase, color: Colors.white, size: 34),
+              SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'لا تلمس الهاتف',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 17,
+                      ),
+                    ),
+                    Text(
+                      'اختر مدة، ابدأ، وخلي الهاتف على جنب. إذا كملت الجلسة تكسب نقاط، وإذا طلعت من التطبيق تنكسر وتخسرها.',
+                      style: TextStyle(color: Colors.white70, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text('مدة الجلسة', style: sec),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (final m in focusDurations)
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 3),
+                  child: Material(
+                    color: m == minutes ? AppColors.green : AppColors.card,
+                    borderRadius: BorderRadius.circular(14),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: () => setState(() => minutes = m),
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(14),
+                          border: Border.all(
+                            color: m == minutes
+                                ? AppColors.green
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              '$m',
+                              style: TextStyle(
+                                fontSize: 20,
+                                fontWeight: FontWeight.w900,
+                                color: m == minutes
+                                    ? Colors.white
+                                    : AppColors.text,
+                              ),
+                            ),
+                            Text(
+                              'دقيقة',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: m == minutes
+                                    ? Colors.white70
+                                    : AppColors.muted,
+                              ),
+                            ),
+                            Text(
+                              '+$m نقطة',
+                              style: TextStyle(
+                                fontSize: 10.5,
+                                fontWeight: FontWeight.w700,
+                                color: m == minutes
+                                    ? const Color(0xFFFDE68A)
+                                    : AppColors.copper,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        const Text('القواعد', style: sec),
+        const SizedBox(height: 8),
+        rule(
+          Icons.logout,
+          const Color(0xFFE5484D),
+          'إذا طلعت من التطبيق أكثر من 5 ثواني تنكسر الجلسة',
+        ),
+        const SizedBox(height: 6),
+        rule(
+          Icons.lock_outline,
+          const Color(0xFFF59E0B),
+          'قفل الشاشة يكسر الجلسة — الشاشة تبقى شغالة وحدها طول الجلسة',
+        ),
+        const SizedBox(height: 6),
+        rule(
+          Icons.groups_outlined,
+          AppColors.green,
+          'تظهر بغرفة المذاكرة الجماعية حتى يشوفك زملاءك تركّز',
+          () => Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const StudyRoomPage())),
+        ),
+        const SizedBox(height: 6),
+        rule(
+          Icons.flag_outlined,
+          const Color(0xFFDC2626),
+          'دقائقك تنحسب لمحافظتك بحرب المحافظات، شوف الترتيب',
+          () =>
+              Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const GovWarPage())),
+        ),
+        const SizedBox(height: 14),
+        FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.green,
+            padding: const EdgeInsets.symmetric(vertical: 14),
+          ),
+          onPressed: starting ? null : _start,
+          icon: const Icon(Icons.play_arrow),
+          label: Text(
+            'ابدأ $minutes دقيقة تركيز',
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text('إنجازاتك', style: sec),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            statBox(st.done, 'جلسة مكتملة', AppColors.green),
+            const SizedBox(width: 6),
+            statBox(st.broken, 'جلسة منكسرة', const Color(0xFFE5484D)),
+            const SizedBox(width: 6),
+            statBox(st.minutes, 'دقيقة تركيز', AppColors.copper),
+          ],
+        ),
+        if (total > 0) ...[
+          const SizedBox(height: 10),
+          Text(
+            'نسبة نجاحك $rate% من $total جلسة',
+            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+          ),
+          const SizedBox(height: 4),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: LinearProgressIndicator(
+              value: math.max(3, rate) / 100,
+              minHeight: 8,
+              color: AppColors.green,
+              backgroundColor: AppColors.border,
+            ),
+          ),
+        ],
+        if (!Auth.instance.signedIn)
+          const Padding(
+            padding: EdgeInsets.only(top: 10),
+            child: Text(
+              'سجّل دخولك حتى تنحسب نقاطك وإنجازاتك',
+              style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _running() {
+    final f = run!;
+    final left = math.max(0, _left);
+    final secs = (left / 1000).ceil();
+    final gw = goldenWindow(Points.instance.now());
+    final gold =
+        f.minutes >= 25 &&
+        Points.instance.now() >= gw.start &&
+        Points.instance.now() < gw.end;
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const SizedBox(height: 10),
+        Center(
+          child: SizedBox(
+            width: 240,
+            height: 240,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                CircularProgressIndicator(
+                  value: 1 - left / f.dur,
+                  strokeWidth: 14,
+                  color: AppColors.green,
+                  backgroundColor: AppColors.border,
+                  strokeCap: StrokeCap.round,
+                ),
+                Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      '${_p2(secs ~/ 60)}:${_p2(secs % 60)}',
+                      textDirection: TextDirection.ltr,
+                      style: const TextStyle(
+                        fontSize: 46,
+                        fontWeight: FontWeight.w900,
+                        fontFeatures: [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Text(
+                      'متبقي من ${f.minutes} دقيقة',
+                      style: const TextStyle(color: AppColors.muted),
+                    ),
+                    if (gold)
+                      const Text(
+                        '×2 ذهبية',
+                        style: TextStyle(
+                          color: Color(0xFFB45309),
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 22),
+        const Text(
+          'ركّز… الهاتف على جنب',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          'كمّل الجلسة وتكسب ${f.minutes} نقطة. التطبيق مفتوح لحد ما يخلص الوقت.',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.muted),
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFEF2F2),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: const Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.warning_amber, color: AppColors.red, size: 18),
+              SizedBox(width: 6),
+              Flexible(
+                child: Text(
+                  'إذا طلعت من التطبيق تنكسر الجلسة',
+                  style: TextStyle(color: AppColors.red, fontSize: 12.5),
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 16),
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.red,
+            side: const BorderSide(color: AppColors.red),
+          ),
+          onPressed: _giveUp,
+          child: const Text('إنهاء الجلسة الآن'),
+        ),
+      ],
+    );
+  }
+
+  Widget _result(_FocusRes r) {
+    final st = stats;
+    final c = r.ok ? AppColors.green : AppColors.red;
+    return ListView(
+      padding: const EdgeInsets.all(20),
+      children: [
+        const SizedBox(height: 20),
+        Center(
+          child: CircleAvatar(
+            radius: 40,
+            backgroundColor: c,
+            child: Icon(
+              r.ok ? Icons.check : Icons.close,
+              size: 44,
+              color: Colors.white,
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        Text(
+          r.ok ? 'أحسنت! كملت الجلسة' : 'انكسرت الجلسة',
+          textAlign: TextAlign.center,
+          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
+        ),
+        const SizedBox(height: 6),
+        Text(
+          r.ok
+              ? 'ركّزت ${r.minutes} دقيقة بدون ما تلمس هاتفك'
+              : '${r.reason}${r.done > 0 ? ' — ركّزت ${r.done} دقيقة من ${r.minutes}' : ''}',
+          textAlign: TextAlign.center,
+        ),
+        if (!r.ok)
+          const Text(
+            'ما تنحسب نقاط الجلسة. جرّب مرة ثانية وخلي الهاتف على جنب.',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.muted),
+          ),
+        if (r.ok && Auth.instance.signedIn) ...[
+          const SizedBox(height: 10),
+          Center(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+              decoration: BoxDecoration(
+                color: AppColors.copperLight,
+                borderRadius: BorderRadius.circular(20),
+              ),
+              child: Text(
+                '+${r.minutes + r.golden} نقطة',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.copper,
+                  fontSize: 17,
+                ),
+              ),
+            ),
+          ),
+          if (r.golden > 0)
+            Text(
+              'منها ${r.golden} نقطة ذهبية من الساعة الذهبية',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Color(0xFFB45309)),
+            ),
+          if (_gov.isNotEmpty)
+            Text(
+              '+${r.minutes} دقيقة لمحافظة $_gov بحرب المحافظات',
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+            ),
+        ],
+        if (r.ok && !Auth.instance.signedIn)
+          const Text(
+            'سجّل دخولك المرة الجاية حتى تنحسب نقاطك',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: AppColors.muted),
+          ),
+        const SizedBox(height: 18),
+        Row(
+          children: [
+            Expanded(
+              child: FilledButton(
+                style: FilledButton.styleFrom(backgroundColor: AppColors.green),
+                onPressed: _start,
+                child: Text(r.ok ? 'جلسة ثانية' : 'حاول مرة ثانية'),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: r.ok
+                    ? () => showStorySheet(
+                        context,
+                        StoryOpts(
+                          badge: 'وضع التركيز',
+                          badgeColor: const Color(0xFF0F766E),
+                          title: 'ركّزت ${r.minutes} دقيقة بدون ما ألمس هاتفي',
+                          sub: 'كملت جلسة تركيز كاملة، وهاي إنجازاتي لحد هسه',
+                          stats: [
+                            ('${st.done}', 'جلسة مكتملة'),
+                            ('${st.minutes}', 'دقيقة تركيز'),
+                            ('+${r.minutes}', 'نقطة'),
+                          ],
+                        ),
+                      )
+                    : () => setState(() => res = null),
+                child: Text(r.ok ? 'شارك إنجازك' : 'رجوع'),
+              ),
+            ),
+          ],
+        ),
+        if (r.ok)
+          TextButton(
+            onPressed: () => setState(() => res = null),
+            child: const Text('رجوع'),
+          ),
+      ],
+    );
+  }
+}
+
+// ============================ الوقت الضايع ============================
+
+const wasteCats = [
+  ('reels', 'فيديوهات قصيرة', Icons.movie_outlined, Color(0xFFE5484D)),
+  ('social', 'سوشيال ميديا', Icons.people_outline, Color(0xFF8B5CF6)),
+  ('games', 'ألعاب', Icons.sports_esports_outlined, Color(0xFF0EA5E9)),
+  ('series', 'مسلسلات ويوتيوب', Icons.tv, Color(0xFFF59E0B)),
+  ('chat', 'دردشة', Icons.chat_bubble_outline, Color(0xFF16A34A)),
+];
+const wasteKey = 'isp_waste';
+
+Map<String, double> wasteParse(Object? v) {
+  final d = <String, double>{
+    'reels': 1.5,
+    'social': 1,
+    'games': 1,
+    'series': 1,
+    'chat': .5,
+  };
+  if (v is Map) {
+    for (final c in wasteCats) {
+      final n = v[c.$1];
+      final x = n is num ? n.toDouble() : double.tryParse('$n');
+      if (x != null && !x.isNaN) d[c.$1] = x.clamp(0, 8).toDouble();
+    }
+  }
+  return d;
+}
+
+String wasteH(double h) => h == 0
+    ? 'ولا دقيقة'
+    : h < 1
+    ? '${(h * 60).round()} دقيقة'
+    : '${(h * 10).round() / 10} ساعة'.replaceAll('.0 ', ' ');
+
+/// Days to the next exam (or the ministerial exams on 10 June).
+({int days, String label}) wasteHorizon(
+  DateTime now,
+  List<(String, DateTime)> exams,
+) {
+  final next = exams.where((e) => e.$2.isAfter(now)).toList()
+    ..sort((a, b) => a.$2.compareTo(b.$2));
+  int days(DateTime t) =>
+      math.max(1, (t.difference(now).inMilliseconds / 864e5).ceil());
+  if (next.isNotEmpty) {
+    return (
+      days: days(next.first.$2),
+      label: 'امتحان ${next.first.$1.isEmpty ? 'الجاي' : next.first.$1}',
+    );
+  }
+  var t = DateTime(now.year, 6, 10);
+  if (!t.isAfter(now)) t = DateTime(now.year + 1, 6, 10);
+  return (days: days(t), label: 'الامتحانات الوزارية');
+}
+
+({
+  double daily,
+  int month,
+  int yearDays,
+  double horizon,
+  int chapters,
+  int malazim,
+  int sessions,
+})
+wasteCalc(Map<String, double> w, int days) {
+  final daily = w.values.fold(0.0, (a, b) => a + b);
+  final horizon = daily * days;
+  return (
+    daily: daily,
+    month: (daily * 30).round(),
+    yearDays: (daily * 365 / 24).round(),
+    horizon: horizon,
+    chapters: (horizon / 3).floor(),
+    malazim: (horizon / 25).floor(),
+    sessions: (horizon * 60 / 25).floor(),
+  );
+}
+
+String _fmt(num n) {
+  final s = n.round().toString();
+  return s.replaceAllMapped(RegExp(r'\B(?=(\d{3})+(?!\d))'), (_) => ',');
+}
+
+class WastePage extends StatefulWidget {
+  const WastePage({super.key});
+  @override
+  State<WastePage> createState() => _WastePageState();
+}
+
+class _WastePageState extends State<WastePage> {
+  Map<String, double> w = wasteParse(null);
+  int cut = 50;
+
+  @override
+  void initState() {
+    super.initState();
+    SharedPreferences.getInstance().then((p) {
+      try {
+        final v = jsonDecode(p.getString(wasteKey) ?? 'null');
+        if (mounted) setState(() => w = wasteParse(v));
+      } catch (_) {}
+    });
+  }
+
+  void _set(String k, double v) {
+    setState(() => w[k] = v);
+    SharedPreferences.getInstance().then(
+      (p) => p.setString(wasteKey, jsonEncode(w)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final hz = wasteHorizon(DateTime.now(), [
+      for (final e in AppData.instance.exams) (e.subject, e.date),
+    ]);
+    final r = wasteCalc(w, hz.days);
+    final saved = r.horizon * cut / 100;
+    const sec = TextStyle(fontWeight: FontWeight.w800, fontSize: 15);
+    return Scaffold(
+      appBar: _bar('الوقت الضايع'),
+      body: ListView(
+        padding: const EdgeInsets.all(14),
+        children: [
+          Container(
+            padding: const EdgeInsets.all(18),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFFDC2626), Color(0xFF9F1239)],
+              ),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Column(
+              children: [
+                const Text(
+                  'الوقت اللي يروح على الهاتف',
+                  style: TextStyle(color: Colors.white70),
+                ),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(end: r.month.toDouble()),
+                  duration: const Duration(milliseconds: 600),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, _) => Text(
+                    _fmt(v),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 52,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                Text(
+                  'ساعة بالشهر، يعني ${_fmt(r.yearDays)} يوم كامل من سنتك',
+                  style: const TextStyle(color: Colors.white),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text('شكد تقضي باليوم على', style: sec),
+          const Text(
+            'حرّك الشريط',
+            style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+          ),
+          for (final c in wasteCats)
+            Container(
+              margin: const EdgeInsets.only(top: 8),
+              padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
+              decoration: cardDecoration(radius: 14),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      Icon(c.$3, color: c.$4, size: 20),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          c.$2,
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      Text(
+                        wasteH(w[c.$1]!),
+                        style: TextStyle(
+                          color: c.$4,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                  Slider(
+                    value: w[c.$1]!,
+                    max: 8,
+                    divisions: 32,
+                    activeColor: c.$4,
+                    label: wasteH(w[c.$1]!),
+                    onChanged: (v) => _set(c.$1, v),
+                  ),
+                ],
+              ),
+            ),
+          Container(
+            margin: const EdgeInsets.only(top: 10),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppColors.chip,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Row(
+              children: [
+                const Expanded(child: Text('المجموع باليوم')),
+                Text(
+                  wasteH(r.daily),
+                  style: const TextStyle(fontWeight: FontWeight.w900),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text('لحد ${hz.label}', style: sec),
+          Text(
+            'بعد ${hz.days} يوم · ${_fmt(r.horizon)} ساعة',
+            style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+          ),
+          const SizedBox(height: 8),
+          GridView.count(
+            crossAxisCount: 2,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            mainAxisSpacing: 8,
+            crossAxisSpacing: 8,
+            childAspectRatio: 1.6,
+            children: [
+              for (final (i, c, n, l) in [
+                (
+                  Icons.menu_book,
+                  const Color(0xFF0EA5E9),
+                  r.chapters,
+                  'فصل تكدر تخلصه بهالوقت',
+                ),
+                (
+                  Icons.local_library,
+                  const Color(0xFF8B5CF6),
+                  r.malazim,
+                  'ملزمة كاملة من البداية للنهاية',
+                ),
+                (
+                  Icons.timer_outlined,
+                  AppColors.green,
+                  r.sessions,
+                  'جلسة تركيز 25 دقيقة',
+                ),
+                (
+                  Icons.star,
+                  const Color(0xFFF59E0B),
+                  (r.horizon * 60).round(),
+                  'نقطة لو حولتها كلها لتركيز',
+                ),
+              ])
+                Container(
+                  padding: const EdgeInsets.all(10),
+                  decoration: cardDecoration(radius: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(i, color: c, size: 20),
+                          const SizedBox(width: 6),
+                          Text(
+                            _fmt(n),
+                            style: TextStyle(
+                              fontSize: 19,
+                              fontWeight: FontWeight.w900,
+                              color: c,
+                            ),
+                          ),
+                        ],
+                      ),
+                      Text(
+                        l,
+                        style: const TextStyle(
+                          fontSize: 11.5,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Text('لو قللتها', style: sec),
+          const SizedBox(height: 8),
+          SegmentedButton<int>(
+            segments: const [
+              ButtonSegment(value: 25, label: Text('25%')),
+              ButtonSegment(value: 50, label: Text('50%')),
+              ButtonSegment(value: 75, label: Text('75%')),
+            ],
+            selected: {cut},
+            onSelectionChanged: (s) => setState(() => cut = s.first),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            'لو قللت وقت الهاتف $cut% بس، توفر ${_fmt(saved)} ساعة لحد ${hz.label}.\n'
+            'هذا يكفي تخلص ${_fmt(saved / 3)} فصل زيادة وتكسب ${_fmt(saved * 60)} نقطة من جلسات التركيز.',
+            style: const TextStyle(height: 1.7),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              Expanded(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.green,
+                  ),
+                  onPressed: () => Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => const FocusPage(minutes: 60),
+                    ),
+                  ),
+                  icon: const Icon(Icons.timer_outlined),
+                  label: const Text('حوّل ساعة لتركيز'),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: () => showStorySheet(
+                    context,
+                    StoryOpts(
+                      badge: 'الوقت الضايع',
+                      badgeColor: const Color(0xFFDC2626),
+                      title: 'كنت أضيع ${r.month} ساعة بالشهر على الهاتف',
+                      sub: 'قررت أحول هالوقت للمذاكرة. احسب وقتك إنت هم',
+                      stats: [
+                        ('${r.month}', 'ساعة بالشهر'),
+                        ('${r.chapters}', 'فصل ممكن أخلصه'),
+                        ('${r.yearDays}', 'يوم بالسنة'),
+                      ],
+                    ),
+                  ),
+                  icon: const Icon(Icons.image_outlined),
+                  label: const Text('شارك كصورة'),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+// ============================ غرفة المذاكرة ============================
+
+typedef StudyMate = ({
+  String uid,
+  String name,
+  String avatar,
+  String activity,
+  int startedAt,
+});
+
+List<StudyMate> studyRoomParse(Object? v) {
+  final out = <StudyMate>[];
+  if (v is Map) {
+    v.forEach((k, e) {
+      if (e is! Map) return;
+      out.add((
+        uid: '$k',
+        name: '${e['name'] ?? 'طالب'}',
+        avatar: '${e['avatar'] ?? ''}',
+        activity: '${e['activity'] ?? 'timer'}',
+        startedAt: _n(e['startedAt']).toInt(),
+      ));
+    });
+  }
+  out.sort((a, b) => b.startedAt.compareTo(a.startedAt));
+  return out;
+}
+
+class StudyRoomPage extends StatefulWidget {
+  const StudyRoomPage({super.key});
+  @override
+  State<StudyRoomPage> createState() => _StudyRoomPageState();
+}
+
+class _StudyRoomPageState extends State<StudyRoomPage> {
+  List<StudyMate>? list;
+  Timer? _t;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+    _t = Timer.periodic(const Duration(seconds: 15), (_) => _load());
+  }
+
+  @override
+  void dispose() {
+    _t?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final v = await Rtdb.instance.getFresh('studyRoom');
+      if (mounted) setState(() => list = studyRoomParse(v));
+    } catch (_) {
+      if (mounted && list == null) setState(() => list = []);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = list;
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return Scaffold(
+      appBar: _bar('غرفة المذاكرة'),
+      body: l == null
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.all(14),
+                children: [
+                  Text(
+                    '${l.length} طالب يذاكرون الآن',
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 16,
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  if (l.isEmpty)
+                    const EmptyState(
+                      icon: Icons.groups_outlined,
+                      text: 'محد يذاكر هسه. ابدأ وضع التركيز وكون أول واحد!',
+                    )
+                  else
+                    GridView.count(
+                      crossAxisCount: 3,
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      mainAxisSpacing: 8,
+                      crossAxisSpacing: 8,
+                      children: [
+                        for (final s in l)
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: cardDecoration(radius: 16),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                Avatar(src: s.avatar, name: s.name, size: 46),
+                                const SizedBox(height: 4),
+                                Text(
+                                  s.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                                Text(
+                                  s.activity == 'youtube'
+                                      ? 'يوتيوب دراسة'
+                                      : s.activity == 'focus'
+                                      ? 'وضع التركيز'
+                                      : 'مؤقت المذاكرة',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                                Text(
+                                  'منذ ${s.startedAt > 0 ? math.max(0, ((now - s.startedAt) / 60000).round()) : 0} دقيقة',
+                                  style: const TextStyle(
+                                    fontSize: 10,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  const SizedBox(height: 14),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.green,
+                    ),
+                    onPressed: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const FocusPage()),
+                    ),
+                    icon: const Icon(Icons.phonelink_erase),
+                    label: const Text('ادخل وضع التركيز وانضم لهم'),
+                  ),
+                ],
+              ),
+            ),
+    );
+  }
+}
