@@ -224,7 +224,6 @@ class _ReqSheetState extends State<_ReqSheet> {
                         child: Text(
                           '${r['l'] ?? ''}',
                           textDirection: TextDirection.ltr,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontSize: 12.5),
                         ),
                       ),

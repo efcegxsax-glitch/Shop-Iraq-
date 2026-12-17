@@ -592,7 +592,6 @@ class _GovWarPageState extends State<GovWarPage>
           child: Text(
             s,
             style: const TextStyle(color: Colors.white54, fontSize: 12),
-            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],

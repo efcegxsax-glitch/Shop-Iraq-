@@ -806,20 +806,18 @@ class _TablePageState extends State<TablePage> {
             : Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text(
+                  FullText(
                     '${s['n']}',
                     maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 12,
                     ),
                   ),
                   if ('${c!['t'] ?? ''}'.isNotEmpty)
-                    Text(
+                    FullText(
                       '${c['t']}',
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 10,
                         color: AppColors.muted,

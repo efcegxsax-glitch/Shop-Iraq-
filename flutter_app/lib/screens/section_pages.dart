@@ -266,8 +266,6 @@ class _DayCard extends StatelessWidget {
             const SizedBox(height: 6),
             Text(
               s.reason,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 12.5, color: AppColors.text),
             ),
           ],
@@ -1207,8 +1205,6 @@ class _AccountCard extends StatelessWidget {
                         auth.signedIn
                             ? (auth.email ?? '')
                             : 'بنفس حسابك بالموقع، وشوف نقاطك وترتيبك',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           color: Colors.white70,
                           fontSize: 12.5,

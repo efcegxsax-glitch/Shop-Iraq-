@@ -200,3 +200,69 @@ BoxDecoration cardDecoration({double radius = 18}) => BoxDecoration(
   borderRadius: BorderRadius.circular(radius),
   border: Border.all(color: AppColors.border),
 );
+
+/// Text that is never cut off: when it doesn't fit its box in [maxLines]
+/// lines, the font shrinks step by step (down to about half) until all of
+/// it shows. With room to spare it is just a normal [Text].
+class FullText extends StatelessWidget {
+  final String data;
+  final TextStyle? style;
+  final TextAlign? textAlign;
+  final TextDirection? textDirection;
+  final int? maxLines;
+  const FullText(
+    this.data, {
+    super.key,
+    this.style,
+    this.textAlign,
+    this.textDirection,
+    this.maxLines = 1,
+  });
+
+  static const _steps = [1.0, .92, .85, .78, .7, .62, .55, .5];
+
+  @override
+  Widget build(BuildContext context) {
+    final base = DefaultTextStyle.of(context).style.merge(style);
+    final scaler = MediaQuery.textScalerOf(context);
+    final dir = textDirection ?? Directionality.of(context);
+    final size = base.fontSize ?? 14;
+    return LayoutBuilder(
+      builder: (context, box) {
+        var pick = _steps.last;
+        if (!box.hasBoundedWidth) {
+          pick = 1;
+        } else {
+          for (final k in _steps) {
+            final tp = TextPainter(
+              text: TextSpan(
+                text: data,
+                style: base.copyWith(fontSize: size * k),
+              ),
+              textDirection: dir,
+              textAlign: textAlign ?? TextAlign.start,
+              textScaler: scaler,
+              maxLines: maxLines,
+            )..layout(maxWidth: box.maxWidth);
+            final fits =
+                !tp.didExceedMaxLines &&
+                tp.width <= box.maxWidth + .5 &&
+                (!box.hasBoundedHeight || tp.height <= box.maxHeight + .5);
+            tp.dispose();
+            if (fits) {
+              pick = k;
+              break;
+            }
+          }
+        }
+        return Text(
+          data,
+          style: base.copyWith(fontSize: size * pick),
+          textAlign: textAlign,
+          textDirection: textDirection,
+          overflow: pick == _steps.last ? TextOverflow.ellipsis : null,
+        );
+      },
+    );
+  }
+}

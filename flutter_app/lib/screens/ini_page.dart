@@ -295,8 +295,6 @@ class _IniTabState extends State<IniTab> {
                   Expanded(
                     child: Text(
                       'طالب ${cur.g.isNotEmpty ? 'من ${cur.g} ' : ''}طلب ${cur.t}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 13),
                     ),
                   ),
@@ -549,8 +547,6 @@ class _IniTabState extends State<IniTab> {
                     if ('${x['d'] ?? ''}'.isNotEmpty)
                       Text(
                         '${x['d']}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 12,
                           color: AppColors.muted,

@@ -126,7 +126,6 @@ class ExamTimerBar extends StatelessWidget {
                 Expanded(
                   child: Text(
                     s.x!.t,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
                 ),
@@ -507,7 +506,7 @@ class _PaperViewPageState extends State<PaperViewPage> {
     final x = widget.paper;
     return Scaffold(
       backgroundColor: const Color(0xFFE5E1DA),
-      appBar: AppBar(title: Text(x.t, overflow: TextOverflow.ellipsis)),
+      appBar: AppBar(title: FullText(x.t)),
       bottomNavigationBar: const ExamTimerBar(),
       body: Column(
         children: [

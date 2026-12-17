@@ -383,12 +383,7 @@ class _FriendsPageState extends State<FriendsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
+                Text(name, style: const TextStyle(fontWeight: FontWeight.w800)),
                 if (num.isNotEmpty)
                   Text(
                     'رقم: $num',

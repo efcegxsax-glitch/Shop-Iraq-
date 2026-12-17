@@ -243,8 +243,6 @@ class _ChatListPageState extends State<ChatListPage> {
             Expanded(
               child: Text(
                 name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   fontWeight: unread ? FontWeight.w800 : FontWeight.w700,
                 ),
@@ -261,8 +259,6 @@ class _ChatListPageState extends State<ChatListPage> {
             Expanded(
               child: Text(
                 '${c['lastMessage'] ?? ''}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: TextStyle(
                   color: unread ? AppColors.text : AppColors.muted,
                   fontWeight: unread ? FontWeight.w700 : FontWeight.w400,
@@ -529,10 +525,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               Avatar(src: widget.otherAvatar, name: widget.otherName, size: 38),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
+                child: FullText(
                   widget.otherName,
                   maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 17,
@@ -702,8 +697,6 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                     ),
                     child: Text(
                       '${rep['x'] ?? ''}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         fontSize: 12,
                         color: mine ? Colors.white70 : AppColors.muted,

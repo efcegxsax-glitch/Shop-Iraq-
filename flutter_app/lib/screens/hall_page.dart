@@ -553,19 +553,17 @@ class _HallCard extends StatelessWidget {
               Text('🔥' * t, style: const TextStyle(fontSize: 9, height: 1.4))
             else
               const SizedBox(height: 12.6),
-            Text(
+            FullText(
               n,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 fontSize: 11.5,
                 fontWeight: FontWeight.w800,
               ),
             ),
-            Text(
+            FullText(
               '${row['g'] ?? ''}'.isEmpty ? 'العراق' : '${row['g']}',
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 10, color: AppColors.muted),
             ),
             const Spacer(),

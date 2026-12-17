@@ -444,9 +444,9 @@ class _ForumPageState extends State<ForumPage> {
             ),
             const SizedBox(height: 10),
             SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
+              width: double.infinity,
+              child: Wrap(
+                runSpacing: 4,
                 children: [
                   for (final (k, l) in _tabs)
                     Padding(
@@ -462,9 +462,9 @@ class _ForumPageState extends State<ForumPage> {
             ),
             const SizedBox(height: 6),
             SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
+              width: double.infinity,
+              child: Wrap(
+                runSpacing: 4,
                 children: [
                   for (final x in fmSubjects)
                     Padding(
@@ -575,8 +575,6 @@ class _Who extends StatelessWidget {
               children: [
                 Text(
                   '${o['authorName'] ?? 'طالب'}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 Text(

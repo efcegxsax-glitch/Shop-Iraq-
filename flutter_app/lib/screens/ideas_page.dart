@@ -533,9 +533,10 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
         ],
       ),
       const SizedBox(height: 10),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
+      SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          runSpacing: 4,
           children: [
             for (final t in _tabs)
               Padding(
@@ -552,9 +553,10 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
         ),
       ),
       const SizedBox(height: 6),
-      SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
+      SizedBox(
+        width: double.infinity,
+        child: Wrap(
+          runSpacing: 4,
           children: [
             Padding(
               padding: const EdgeInsets.only(left: 6),

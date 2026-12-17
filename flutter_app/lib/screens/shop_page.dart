@@ -421,20 +421,18 @@ class ShopCard extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      FullText(
                         '${x['n']}',
                         maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           fontSize: 13,
                         ),
                       ),
                       if ('${x['d'] ?? ''}'.isNotEmpty)
-                        Text(
+                        FullText(
                           '${x['d']}',
                           maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 11,
                             color: AppColors.muted,
@@ -946,7 +944,6 @@ class _CartPageState extends State<CartPage> {
                       children: [
                         Text(
                           '${l.x['n']}',
-                          maxLines: 2,
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
                         Text(

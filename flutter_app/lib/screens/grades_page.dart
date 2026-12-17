@@ -394,9 +394,8 @@ class _GradesPageState extends State<GradesPage> {
                   children: [
                     SizedBox(
                       width: 90,
-                      child: Text(
+                      child: FullText(
                         x.s,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontSize: 13),
                       ),
                     ),
@@ -499,9 +498,8 @@ class _GradesPageState extends State<GradesPage> {
                   Icon(ic, size: 14, color: c),
                   const SizedBox(width: 3),
                   Flexible(
-                    child: Text(
+                    child: FullText(
                       label,
-                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(color: c, fontSize: 11),
                     ),
                   ),
@@ -515,10 +513,9 @@ class _GradesPageState extends State<GradesPage> {
                   color: c,
                 ),
               ),
-              Text(
+              FullText(
                 small,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(color: AppColors.muted, fontSize: 11),
               ),
             ],

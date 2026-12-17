@@ -1148,10 +1148,9 @@ class _DreamsPageState extends State<DreamsPage>
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Text(
+        FullText(
           d.t,
           maxLines: 3,
-          overflow: TextOverflow.ellipsis,
           textAlign: TextAlign.center,
           style: const TextStyle(color: Colors.white, fontSize: 12),
         ),

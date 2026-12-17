@@ -780,10 +780,9 @@ class _FlightPageState extends State<FlightPage>
               color: dark ? Colors.white : _ink,
             ),
           ),
-          Text(
+          FullText(
             sub,
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: TextStyle(
               fontSize: 11,
               color: dark ? Colors.white70 : AppColors.muted,
@@ -1155,7 +1154,7 @@ class _FlightPageState extends State<FlightPage>
             color: b.ok ? const Color(0xFF16A34A) : const Color(0xFF94A3B8),
           ),
           const SizedBox(height: 4),
-          Text(
+          FullText(
             b.n,
             textAlign: TextAlign.center,
             maxLines: 2,
@@ -1890,7 +1889,7 @@ class _FlightPageState extends State<FlightPage>
             ),
             child: Column(
               children: [
-                Text(
+                FullText(
                   v,
                   maxLines: 1,
                   style: const TextStyle(
@@ -1920,10 +1919,9 @@ class _FlightPageState extends State<FlightPage>
       mainAxisAlignment: MainAxisAlignment.center,
       children: [
         Text(t, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
-        Text(
+        FullText(
           v,
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           textDirection: ltr ? TextDirection.ltr : null,
           style: const TextStyle(fontWeight: FontWeight.w800),
         ),
@@ -1952,9 +1950,8 @@ class _FlightPageState extends State<FlightPage>
   Widget _routeRow(String a, String b, double fs) => Row(
     children: [
       Flexible(
-        child: Text(
+        child: FullText(
           a,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: fs),
         ),
       ),
@@ -1963,9 +1960,8 @@ class _FlightPageState extends State<FlightPage>
         child: Icon(Icons.arrow_back_rounded, size: 18, color: _sky),
       ),
       Flexible(
-        child: Text(
+        child: FullText(
           b,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(fontWeight: FontWeight.w800, fontSize: fs),
         ),
       ),

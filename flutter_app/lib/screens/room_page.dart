@@ -758,8 +758,6 @@ class CharGrid extends StatelessWidget {
                   if (me.open(c))
                     Text(
                       '${c.g == 'f' ? 'بنت' : 'ولد'} · ${c.about}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontSize: 10,
                         color: AppColors.muted,
@@ -2768,8 +2766,6 @@ class _RoomSceneState extends State<RoomScene>
                                 Expanded(
                                   child: Text(
                                     '${meta?['title'] ?? '...'}',
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
                                     style: const TextStyle(
                                       color: Colors.white,
                                       fontWeight: FontWeight.w800,

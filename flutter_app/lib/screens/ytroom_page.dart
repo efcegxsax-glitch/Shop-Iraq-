@@ -2286,10 +2286,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
-              _s(meta?['title'], 'غرفة يوتيوب'),
-              overflow: TextOverflow.ellipsis,
-            ),
+            FullText(_s(meta?['title'], 'غرفة يوتيوب')),
             if (ready)
               Text(
                 '${mids.length} طلاب${keys.isNotEmpty ? ' . ${keys.length} فيديو' : ''}',
@@ -2648,8 +2645,6 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                   Expanded(
                     child: Text(
                       'فيديو الدرس: ${_s(pin['t'], 'فيديو يوتيوب')}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12.5),
                     ),
                   ),
@@ -2672,8 +2667,6 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                     children: [
                       Text(
                         _s(it['t']).isEmpty ? 'فيديو يوتيوب' : _s(it['t']),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                       Text(
@@ -2868,7 +2861,6 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                               Flexible(
                                 child: Text(
                                   '${m['n']}${u == uid ? ' (أنت)' : ''}',
-                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
                                   ),
@@ -2983,8 +2975,6 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
               children: [
                 Text(
                   title.isEmpty ? 'فيديو يوتيوب' : title,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
@@ -3220,8 +3210,6 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                                 _s(q['t']).isEmpty
                                     ? 'فيديو يوتيوب'
                                     : _s(q['t']),
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   fontWeight: FontWeight.w700,
                                   fontSize: 13,
@@ -3670,8 +3658,6 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                   Expanded(
                     child: Text(
                       _s(c['st'], 'فيديو يوتيوب'),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 12),
                     ),
                   ),

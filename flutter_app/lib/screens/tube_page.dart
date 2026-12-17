@@ -405,10 +405,9 @@ class _TubePlayerPageState extends State<TubePlayerPage>
         backgroundColor: Colors.black,
         foregroundColor: Colors.white,
         toolbarHeight: 44,
-        title: Text(
+        title: FullText(
           widget.title,
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: const TextStyle(fontSize: 15),
         ),
       ),
@@ -639,8 +638,6 @@ class _TubePlayerPageState extends State<TubePlayerPage>
                 ),
                 title: Text(
                   '${x['t'] ?? ''}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 13.5),
                 ),
                 onTap: () => Navigator.of(context).pushReplacement(

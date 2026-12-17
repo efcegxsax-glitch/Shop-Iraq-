@@ -725,10 +725,9 @@ class _WinnersTickerState extends State<WinnersTicker>
     if (w.isEmpty) {
       body = const Padding(
         padding: EdgeInsets.symmetric(horizontal: 10),
-        child: Text(
+        child: FullText(
           'أول فائز راح يطلع اسمه هنا... يمكن انت؟',
           maxLines: 1,
-          overflow: TextOverflow.ellipsis,
           style: TextStyle(fontSize: 13, color: AppColors.muted),
         ),
       );

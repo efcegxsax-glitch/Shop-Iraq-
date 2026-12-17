@@ -348,10 +348,9 @@ class _RewardsPageState extends State<RewardsPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Text(
+                  FullText(
                     '${x['n']}',
                     maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                   if ('${x['d'] ?? ''}'.isNotEmpty)

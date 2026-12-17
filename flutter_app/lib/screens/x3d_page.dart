@@ -92,17 +92,15 @@ class _X3dPageState extends State<X3dPage> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            FullText(
               title,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
             ),
             if (sub.isNotEmpty)
-              Text(
+              FullText(
                 sub,
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(fontSize: 12, color: AppColors.muted),
               ),
           ],

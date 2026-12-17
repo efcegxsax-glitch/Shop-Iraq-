@@ -722,7 +722,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
             children: [
               Icon(s.icon, color: on ? Colors.white : s.color, size: 26),
               const SizedBox(height: 4),
-              Text(
+              FullText(
                 s.name,
                 textAlign: TextAlign.center,
                 maxLines: 2,
@@ -788,15 +788,11 @@ class _ResourcesPageState extends State<ResourcesPage> {
                     children: [
                       Text(
                         '${r['title'] ?? ''}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(fontWeight: FontWeight.w800),
                       ),
                       if ('${r['description'] ?? ''}'.isNotEmpty)
                         Text(
                           '${r['description']}',
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.muted,

@@ -261,8 +261,6 @@ class _NotificationsPageState extends State<NotificationsPage> {
                           const SizedBox(height: 4),
                           Text(
                             n.description,
-                            maxLines: 3,
-                            overflow: TextOverflow.ellipsis,
                             style: const TextStyle(
                               color: AppColors.muted,
                               fontSize: 13,

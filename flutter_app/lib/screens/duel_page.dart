@@ -1716,7 +1716,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
           children: [
             _av(name, size: 44),
             const SizedBox(height: 4),
-            Text(label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            FullText(label, maxLines: 1),
             Text(
               '$score',
               style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900),

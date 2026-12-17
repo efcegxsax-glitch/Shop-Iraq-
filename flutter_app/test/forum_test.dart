@@ -90,6 +90,8 @@ void main() {
     expect(find.text('قوة'), findsNothing);
     await t.tap(find.text('الأحدث'));
     await t.pump();
+    await t.ensureVisible(find.text('قوة'));
+    await t.pump();
     await t.tap(find.text('قوة'));
     for (var i = 0; i < 10; i++) {
       await t.pump(const Duration(milliseconds: 100));

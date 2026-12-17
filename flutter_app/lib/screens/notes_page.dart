@@ -509,9 +509,9 @@ class _NotesPageState extends State<NotesPage> {
                 ),
                 const SizedBox(height: 8),
                 SizedBox(
-                  height: 40,
-                  child: ListView(
-                    scrollDirection: Axis.horizontal,
+                  width: double.infinity,
+                  child: Wrap(
+                    runSpacing: 4,
                     children: [
                       _chip(
                         'الكل',
@@ -617,8 +617,6 @@ class _NotesPageState extends State<NotesPage> {
                       children: [
                         Text(
                           title.isEmpty ? 'دفتر بدون اسم' : title,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(fontWeight: FontWeight.w800),
                         ),
                         Text(
@@ -3009,10 +3007,9 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                             ? const Color(0xFF7C3AED)
                             : const Color(0xFF374151),
                       ),
-                      Text(
+                      FullText(
                         t.$2,
                         maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           fontSize: 10.5,
                           fontWeight: NtSet.tool == t.$1

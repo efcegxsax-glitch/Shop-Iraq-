@@ -830,8 +830,6 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               children: [
                 Text(
                   e.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 Text(

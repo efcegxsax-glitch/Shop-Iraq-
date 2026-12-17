@@ -1885,10 +1885,9 @@ class _StudyRoomPageState extends State<StudyRoomPage> {
                               children: [
                                 Avatar(src: s.avatar, name: s.name, size: 46),
                                 const SizedBox(height: 4),
-                                Text(
+                                FullText(
                                   s.name,
                                   maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w700,
                                     fontSize: 12.5,

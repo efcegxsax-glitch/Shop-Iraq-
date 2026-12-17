@@ -749,10 +749,9 @@ class _ModRoomPageState extends State<ModRoomPage> {
         children: [
           circle,
           const SizedBox(height: 5),
-          Text(
+          FullText(
             label,
             maxLines: 1,
-            overflow: TextOverflow.ellipsis,
             style: const TextStyle(color: Colors.white70, fontSize: 11.5),
           ),
         ],

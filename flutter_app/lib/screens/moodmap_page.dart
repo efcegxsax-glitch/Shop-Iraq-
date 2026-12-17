@@ -757,9 +757,10 @@ class _MoodMapPageState extends State<MoodMapPage> {
                   ),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Wrap(
+                        runSpacing: 4,
                         children: [
                           for (final m in moods)
                             Padding(

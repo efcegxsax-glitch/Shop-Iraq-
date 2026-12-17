@@ -1156,8 +1156,6 @@ class _GatherRoomPageState extends State<GatherRoomPage>
               children: [
                 Text(
                   '${meta['n'] ?? 'تجمع'}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     color: Colors.white,
                     fontWeight: FontWeight.w900,
@@ -1406,10 +1404,9 @@ class _GtFlatRoomState extends State<GtFlatRoom>
               color: s.me ? AppColors.green : const Color(0x9E140E28),
               borderRadius: BorderRadius.circular(99),
             ),
-            child: Text(
+            child: FullText(
               s.name.split(' ').first,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
                 fontSize: 11.5,

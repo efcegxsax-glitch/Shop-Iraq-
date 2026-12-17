@@ -208,12 +208,7 @@ class _ReportBodyState extends State<_ReportBody> {
                 color: AppColors.chip,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(
-                widget.snippet,
-                maxLines: 4,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(fontSize: 13),
-              ),
+              child: Text(widget.snippet, style: const TextStyle(fontSize: 13)),
             ),
           const SizedBox(height: 12),
           const Text(

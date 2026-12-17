@@ -494,12 +494,7 @@ class _InvitePageState extends State<InvitePage> {
               child: Icon(icon, color: Colors.white, size: 20),
             ),
             const SizedBox(height: 4),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontSize: 11),
-            ),
+            FullText(label, maxLines: 1, style: const TextStyle(fontSize: 11)),
           ],
         ),
       );

@@ -361,10 +361,9 @@ class _CardsPageState extends State<CardsPage> {
               ],
             ),
             const Spacer(),
-            Text(
+            FullText(
               k.name,
               maxLines: 1,
-              overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w900,
@@ -582,12 +581,8 @@ class _DeckPageState extends State<_DeckPage> {
           '${c['id']}',
           null,
         ).then((_) => setState(() {})),
-        title: Text('${c['f']}', maxLines: 2, overflow: TextOverflow.ellipsis),
-        subtitle: Text(
-          '${c['b']}',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-        ),
+        title: Text('${c['f']}'),
+        subtitle: Text('${c['b']}'),
         trailing: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.end,
@@ -1604,10 +1599,9 @@ class _KdReviewPageState extends State<KdReviewPage>
             ),
           ),
           if (back)
-            Text(
+            FullText(
               '${c['f'] ?? ''}',
               maxLines: 2,
-              overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.center,
               style: const TextStyle(color: AppColors.muted, fontSize: 12),
             )

@@ -77,34 +77,34 @@ class _NewsPageState extends State<NewsPage> {
               ),
               SearchBox(controller: _search, onChanged: (_) => setState(() {})),
               const SizedBox(height: 10),
-              SizedBox(
-                height: 40,
-                child: ListView.separated(
-                  scrollDirection: Axis.horizontal,
-                  itemCount: newsCategories.length,
-                  separatorBuilder: (_, _) => const SizedBox(width: 6),
-                  itemBuilder: (_, i) {
-                    final c = newsCategories[i];
-                    final sel = c.$1 == _category;
-                    return ChoiceChip(
-                      label: Text(c.$2),
-                      selected: sel,
-                      showCheckmark: false,
-                      onSelected: (_) => setState(() => _category = c.$1),
-                      selectedColor: AppColors.green,
-                      backgroundColor: AppColors.card,
-                      side: BorderSide(
-                        color: sel ? AppColors.green : AppColors.border,
-                      ),
-                      shape: const StadiumBorder(),
-                      labelStyle: TextStyle(
-                        fontFamily: 'Tajawal',
-                        color: sel ? Colors.white : AppColors.text,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    );
-                  },
-                ),
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  for (final c in newsCategories)
+                    Builder(
+                      builder: (_) {
+                        final sel = c.$1 == _category;
+                        return ChoiceChip(
+                          label: Text(c.$2),
+                          selected: sel,
+                          showCheckmark: false,
+                          onSelected: (_) => setState(() => _category = c.$1),
+                          selectedColor: AppColors.green,
+                          backgroundColor: AppColors.card,
+                          side: BorderSide(
+                            color: sel ? AppColors.green : AppColors.border,
+                          ),
+                          shape: const StadiumBorder(),
+                          labelStyle: TextStyle(
+                            fontFamily: 'Tajawal',
+                            color: sel ? Colors.white : AppColors.text,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        );
+                      },
+                    ),
+                ],
               ),
               const SizedBox(height: 12),
               if (list.isEmpty)
@@ -262,8 +262,6 @@ class NewsTile extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text(
                         item.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontSize: 14,
                           height: 1.4,

@@ -264,44 +264,48 @@ class _CategoryChips extends StatelessWidget {
         ),
       ),
     ];
-    return SizedBox(
-      height: 44,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: items.length,
-        separatorBuilder: (_, _) => const SizedBox(width: 8),
-        itemBuilder: (context, i) {
-          final selected = i == 0;
-          final fg = selected ? Colors.white : AppColors.text;
-          return GestureDetector(
-            onTap: items[i].$3,
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 18),
-              decoration: BoxDecoration(
-                color: selected ? AppColors.green : AppColors.card,
-                borderRadius: BorderRadius.circular(22),
-                border: Border.all(
-                  color: selected ? AppColors.green : AppColors.border,
+    return Row(
+      children: [
+        for (var i = 0; i < items.length; i++) ...[
+          if (i > 0) const SizedBox(width: 6),
+          Expanded(
+            child: GestureDetector(
+              onTap: items[i].$3,
+              child: Container(
+                height: 58,
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                decoration: BoxDecoration(
+                  color: i == 0 ? AppColors.green : AppColors.card,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: i == 0 ? AppColors.green : AppColors.border,
+                  ),
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      items[i].$1,
+                      color: i == 0 ? Colors.white : AppColors.text,
+                      size: 20,
+                    ),
+                    const SizedBox(height: 3),
+                    FullText(
+                      items[i].$2,
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: i == 0 ? Colors.white : AppColors.text,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
                 ),
               ),
-              child: Row(
-                children: [
-                  Icon(items[i].$1, color: fg, size: 21),
-                  const SizedBox(width: 8),
-                  Text(
-                    items[i].$2,
-                    style: TextStyle(
-                      color: fg,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ],
-              ),
             ),
-          );
-        },
-      ),
+          ),
+        ],
+      ],
     );
   }
 }
@@ -490,31 +494,18 @@ class _HeroSlide extends StatelessWidget {
                         Expanded(
                           child: Padding(
                             padding: const EdgeInsets.symmetric(vertical: 4),
-                            child: LayoutBuilder(
-                              builder: (context, box) {
-                                // only as many lines as really fit, so the
-                                // title never slides under the button
-                                const style = TextStyle(
+                            child: Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: FullText(
+                                item.title,
+                                maxLines: 4,
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 14,
                                   fontWeight: FontWeight.w800,
                                   height: 1.3,
-                                );
-                                final line = MediaQuery.textScalerOf(context)
-                                    .scale(14 * 1.3);
-                                final lines = (box.maxHeight / line)
-                                    .floor()
-                                    .clamp(1, 3);
-                                return Align(
-                                  alignment: AlignmentDirectional.centerStart,
-                                  child: Text(
-                                    item.title,
-                                    maxLines: lines,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: style,
-                                  ),
-                                );
-                              },
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -635,8 +626,6 @@ class _UrgentAlert extends StatelessWidget {
             Expanded(
               child: Text(
                 line.text,
-                maxLines: 3,
-                overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
                   fontSize: 12.5,
                   color: AppColors.text,
@@ -720,22 +709,28 @@ class _ServicesGrid extends StatelessWidget {
         const NewsPage(initialCategory: 'admission', showBack: true),
       ),
     ];
-    return GridView.count(
-      crossAxisCount: 2,
-      shrinkWrap: true,
-      physics: const NeverScrollableScrollPhysics(),
-      mainAxisSpacing: 10,
-      crossAxisSpacing: 10,
-      childAspectRatio: 2.05,
+    Widget card(int i) => _ServiceCard(
+      title: items[i].$1,
+      subtitle: items[i].$2,
+      icon: items[i].$3,
+      image: items[i].$4,
+      onTap: () => _push(context, items[i].$5),
+    );
+    return Column(
       children: [
-        for (final it in items)
-          _ServiceCard(
-            title: it.$1,
-            subtitle: it.$2,
-            icon: it.$3,
-            image: it.$4,
-            onTap: () => _push(context, it.$5),
+        for (var r = 0; r < items.length; r += 2) ...[
+          if (r > 0) const SizedBox(height: 10),
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Expanded(child: card(r)),
+                const SizedBox(width: 10),
+                Expanded(child: card(r + 1)),
+              ],
+            ),
           ),
+        ],
       ],
     );
   }
@@ -790,46 +785,48 @@ class _ServiceCard extends StatelessWidget {
                 ),
               ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(60, 8, 10, 8),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 38,
-                      height: 38,
-                      decoration: BoxDecoration(
-                        color: AppColors.green,
-                        borderRadius: BorderRadius.circular(13),
-                      ),
-                      child: Icon(icon, color: Colors.white, size: 21),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.center,
+                padding: const EdgeInsets.fromLTRB(62, 10, 10, 10),
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 66),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Row(
                         children: [
-                          Text(
-                            title,
-                            style: const TextStyle(
-                              fontSize: 16,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.text,
+                          Container(
+                            width: 32,
+                            height: 32,
+                            decoration: BoxDecoration(
+                              color: AppColors.green,
+                              borderRadius: BorderRadius.circular(11),
                             ),
+                            child: Icon(icon, color: Colors.white, size: 18),
                           ),
-                          const SizedBox(height: 2),
-                          Text(
-                            subtitle,
-                            maxLines: 2,
-                            style: const TextStyle(
-                              fontSize: 9.5,
-                              height: 1.3,
-                              color: AppColors.muted,
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              title,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: AppColors.text,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          height: 1.3,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ],
@@ -1201,8 +1198,6 @@ class _NewsCard extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(6, 10, 6, 0),
                 child: Text(
                   item.title,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w800,

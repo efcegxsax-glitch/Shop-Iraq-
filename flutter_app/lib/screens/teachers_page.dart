@@ -381,11 +381,10 @@ class _TeachersPageState extends State<TeachersPage> {
                       child: _avatar(c, r: 26),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    FullText(
                       c.name,
                       maxLines: 2,
                       textAlign: TextAlign.center,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(fontSize: 11, height: 1.2),
                     ),
                   ],
@@ -399,11 +398,10 @@ class _TeachersPageState extends State<TeachersPage> {
   Widget _subjectChips(List<Channel> list) {
     final subs = _subjects(list);
     if (subs.length < 2) return const SizedBox.shrink();
-    return SizedBox(
-      height: 44,
-      child: ListView(
-        scrollDirection: Axis.horizontal,
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+      child: Wrap(
+        runSpacing: 4,
         children: [
           for (final s in ['all', ...subs])
             Padding(
@@ -858,10 +856,9 @@ class _TeachersPageState extends State<TeachersPage> {
                               ),
                             ),
                             const SizedBox(height: 4),
-                            Text(
+                            FullText(
                               '${h['t'] ?? ''}',
                               maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
                               style: const TextStyle(fontSize: 12, height: 1.3),
                             ),
                           ],
@@ -998,8 +995,6 @@ class _TeachersPageState extends State<TeachersPage> {
                     children: [
                       Text(
                         '${x['t'] ?? ''}',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
                           fontWeight: FontWeight.w800,
                           height: 1.4,
@@ -1577,11 +1572,7 @@ class _TeachersPageState extends State<TeachersPage> {
                   Icons.insert_drive_file_outlined,
                   color: AppColors.copper,
                 ),
-                title: Text(
-                  '${d['n'] ?? 'ملف'}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                title: Text('${d['n'] ?? 'ملف'}'),
                 subtitle: d['z'] == null
                     ? null
                     : Text('${d['z']}', textDirection: TextDirection.ltr),
