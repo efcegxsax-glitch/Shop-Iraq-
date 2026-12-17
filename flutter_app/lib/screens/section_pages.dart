@@ -22,6 +22,7 @@ import 'vent_page.dart';
 import 'weekly_page.dart';
 import 'wheel_page.dart';
 import 'invite_page.dart';
+import 'papers_page.dart';
 import 'plan_page.dart';
 import 'dreams_page.dart';
 import 'duel_page.dart';
@@ -402,6 +403,41 @@ class ExamsPage extends StatelessWidget {
                     child: const Text('استعد ›'),
                   ),
                 ),
+                Material(
+                  color: AppColors.green,
+                  borderRadius: BorderRadius.circular(18),
+                  clipBehavior: Clip.antiAlias,
+                  child: ListTile(
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 6,
+                    ),
+                    leading: const Icon(
+                      Icons.assignment_outlined,
+                      color: Colors.white,
+                      size: 30,
+                    ),
+                    title: const Text(
+                      'ورقة الأسئلة',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    subtitle: const Text(
+                      'امتحانات من الملازم بنمط الوزاري، وأسئلة وزارية سابقة، وامتحن نفسك بالوقت',
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                    trailing: const Icon(
+                      Icons.chevron_left,
+                      color: Colors.white,
+                    ),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const PapersPage()),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
                 const _SubTitle('جدول الامتحانات'),
                 if (exams.isEmpty)
                   Container(
@@ -796,6 +832,13 @@ class MorePage extends StatelessWidget {
             title: 'حاسبة القبول',
             subtitle: 'اكتب معدلك وشوف وين تنقبل، حكومي وأهلي',
             page: UniPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.workspace_premium_outlined,
+            title: 'الاشتراك المميز',
+            subtitle: 'نقاطك تتضاعف باشتراك شهري',
+            page: PremiumPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

@@ -686,8 +686,14 @@ class _GemsPageState extends State<GemsPage> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         subtitle: Text(sub),
-        trailing: const Icon(Icons.open_in_new, size: 18),
-        onTap: () => openLink(context, legacySiteUrl, title: 'Premium'),
+        trailing: const Icon(Icons.chevron_left),
+        onTap: () async {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const PremiumPage()),
+          );
+          if (mounted && !_sample) unawaited(_load());
+        },
       ),
     );
   }
@@ -1071,4 +1077,314 @@ class _TopupSheetState extends State<_TopupSheet> {
       ],
     ),
   );
+}
+
+// ---------------------------------------------------------------------------
+// Premium (website js/premium.js): bought with diamonds for the panel's days.
+// ONE write takes the diamonds and grants premium/{uid} = { at, name, until };
+// the database rules check the price and days against premCfg.
+// ---------------------------------------------------------------------------
+
+/// Is this premium record active now (no `until` = given for good by the panel).
+bool premActiveOf(Object? p, int now) =>
+    p is Map && (p['until'] is! num || (p['until'] as num) > now);
+
+class PremiumPage extends StatefulWidget {
+  const PremiumPage({super.key, this.sample});
+
+  /// For tests: (user, premium, premCfg) without database reads.
+  final (Map, Map?, Map)? sample;
+
+  @override
+  State<PremiumPage> createState() => _PremiumPageState();
+}
+
+class _PremiumPageState extends State<PremiumPage> {
+  Map user = {}, cfg = {};
+  Map? prem;
+  bool loading = true, failed = false, busy = false;
+
+  @override
+  void initState() {
+    super.initState();
+    final s = widget.sample;
+    if (s != null) {
+      user = s.$1;
+      prem = s.$2;
+      cfg = s.$3;
+      loading = false;
+    } else {
+      _load();
+    }
+  }
+
+  Future<void> _load() async {
+    final a = Auth.instance;
+    if (!a.signedIn) {
+      setState(() => loading = false);
+      return;
+    }
+    unawaited(Points.instance.syncClock());
+    try {
+      final r = await Future.wait([
+        a.getAs('users/${a.uid}'),
+        Rtdb.instance.getFresh('premium/${a.uid}'),
+        Rtdb.instance.get('premCfg').catchError((_) => null),
+      ]);
+      user = r[0] is Map ? r[0] as Map : {};
+      prem = r[1] is Map ? r[1] as Map : null;
+      cfg = r[2] is Map ? r[2] as Map : {};
+    } catch (_) {
+      failed = true;
+    }
+    if (mounted) setState(() => loading = false);
+  }
+
+  int get _now => widget.sample != null
+      ? DateTime.now().millisecondsSinceEpoch
+      : Points.instance.now();
+  int get price => _n(cfg['price']) > 0 ? _n(cfg['price']).round() : 0;
+  int get days => _n(cfg['days']) > 0 ? _n(cfg['days']).round() : 30;
+  bool featOn(String f) => !(cfg['f'] is Map && (cfg['f'] as Map)[f] == false);
+  bool get active => premActiveOf(prem, _now);
+  int get mult {
+    final n = _n(cfg['mult']).round();
+    return n >= 1 && n <= 3 ? n : 2;
+  }
+
+  void _toast(String t) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(t)));
+  }
+
+  Future<void> _buy() async {
+    final a = Auth.instance;
+    if (busy || !a.signedIn || price <= 0) return;
+    final cur = prem;
+    if (cur != null && cur['until'] is! num) {
+      return _toast('اشتراكك دائم من الإدارة');
+    }
+    final now = _now;
+    final renew = cur != null && _n(cur['until']) > now;
+    final base = renew ? _n(cur['until']).toInt() : now;
+    final ok =
+        await showDialog<bool>(
+          context: context,
+          builder: (c) => AlertDialog(
+            icon: const Icon(
+              Icons.workspace_premium,
+              color: Color(0xFFF59E0B),
+              size: 40,
+            ),
+            title: Text('${renew ? 'تجدد' : 'تشترك بـ'} Premium؟'),
+            content: Text(
+              'تدفع ${_ar(price)} ماس، والاشتراك $days يوم (لحد ${_date(base + days * _day)})',
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(c, false),
+                child: const Text('إلغاء'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(c, true),
+                child: const Text('تأكيد الدفع'),
+              ),
+            ],
+          ),
+        ) ??
+        false;
+    if (!ok) return;
+    setState(() => busy = true);
+    try {
+      final g = _n(await a.getAs('users/${a.uid}/gems'));
+      if (g < price) {
+        _toast('ماسك ما يكفي (${_ar(g)} من ${_ar(price)})');
+        setState(() {
+          user = {...user, 'gems': g};
+          busy = false;
+        });
+        if (mounted) {
+          await Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const GemsPage()),
+          );
+          if (mounted) unawaited(_load());
+        }
+        return;
+      }
+      final until = base + days * _day - 30000, t = _now;
+      var nm = '${user['fullName'] ?? ''}'.trim();
+      if (nm.isEmpty) nm = 'طالب';
+      if (nm.length > 80) nm = nm.substring(0, 80);
+      final p = {'at': t, 'name': nm, 'until': until};
+      final done = await a.patchAs('', {
+        'users/${a.uid}/gems': g - price,
+        'premium/${a.uid}': p,
+        'gemLog/${a.uid}/${newLogId()}': {'k': 'prem', 'g': price, 'at': t},
+      });
+      if (!done) {
+        _toast('ما تمت العملية. تأكد إن الاشتراك مفعّل وإن الماس يكفي');
+      } else {
+        setState(() {
+          user = {...user, 'gems': g - price};
+          prem = p;
+        });
+        _toast(cur != null ? 'تم تجديد Premium' : 'صرت مشترك Premium');
+      }
+    } catch (_) {
+      _toast('ما تمت العملية، حاول مرة ثانية');
+    }
+    if (mounted) setState(() => busy = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: const Text('الاشتراك المميز')),
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : !Auth.instance.signedIn && widget.sample == null
+          ? const EmptyState(icon: Icons.lock_outline, text: 'سجّل دخولك أول')
+          : failed
+          ? EmptyState(icon: Icons.wifi_off, text: 'ما انحملت، تأكد من النت')
+          : _body(),
+    );
+  }
+
+  Widget _body() {
+    final now = _now,
+        p = prem,
+        perm = active && p != null && p['until'] is! num;
+    final status = active
+        ? perm
+              ? 'مشترك دائماً (من الإدارة)'
+              : 'مشترك. باقي ${max(0, ((_n(p!['until']) - now) / _day).ceil())} يوم (لحد ${_date(_n(p['until']).toInt())})'
+        : p != null && p['until'] is num
+        ? 'انتهى اشتراكك. جدّد حتى ترجع المزايا'
+        : 'مو مشترك';
+    final ready = price > 0;
+    const gold = Color(0xFFF59E0B);
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Container(
+          padding: const EdgeInsets.all(20),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(22),
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: active
+                  ? const [Color(0xFF92400E), Color(0xFFF59E0B)]
+                  : const [Color(0xFF1F2937), Color(0xFF4B5563)],
+            ),
+          ),
+          child: Column(
+            children: [
+              const Icon(
+                Icons.workspace_premium,
+                color: Color(0xFFFDE68A),
+                size: 54,
+              ),
+              const Text(
+                'Premium',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                status,
+                textAlign: TextAlign.center,
+                style: const TextStyle(color: Colors.white),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'رصيدك 💎 ${_ar(_n(user['gems']))}',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 12),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: const Color(0xFF92400E),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 22,
+                    vertical: 14,
+                  ),
+                ),
+                onPressed: perm || !ready || busy ? null : _buy,
+                icon: const Text('💎'),
+                label: Text(
+                  perm
+                      ? 'اشتراكك دائم'
+                      : ready
+                      ? '${active ? 'جدّد' : 'اشترك'} ${_ar(price)} ماس / $days يوم'
+                      : 'الاشتراك غير متاح هسه',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'تدفع بالماس، وإذا خلصت المدة ترجع المزايا للوضع العادي وتكدر تجدد وقت ما تريد.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 18),
+        const Text(
+          'شنو يشمل الاشتراك',
+          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        ),
+        const SizedBox(height: 8),
+        Opacity(
+          opacity: featOn('mult') ? 1 : .5,
+          child: Material(
+            color: AppColors.card,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+              side: const BorderSide(color: AppColors.border),
+            ),
+            child: ListTile(
+              leading: const CircleAvatar(
+                backgroundColor: Color(0x22F59E0B),
+                child: Icon(Icons.bolt, color: gold),
+              ),
+              title: const Text(
+                'نقاط مضاعفة',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+              subtitle: Text('نقاطك تتضاعف ×$mult على كل شي تدرسه'),
+              trailing: !featOn('mult')
+                  ? const Text('مو متاح')
+                  : Icon(
+                      active ? Icons.check_circle : Icons.lock_outline,
+                      color: active ? AppColors.green : AppColors.muted,
+                    ),
+              onTap: !featOn('mult')
+                  ? null
+                  : () => _toast(
+                      active ? 'نقاطك مضاعفة هسه' : 'اشترك حتى تتضاعف نقاطك',
+                    ),
+            ),
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          'مزايا جديدة تنضاف للاشتراك قريباً. الماس عملة داخل التطبيق بس، تشحنه من متجر الماس.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.muted, fontSize: 12),
+        ),
+      ],
+    );
+  }
 }
