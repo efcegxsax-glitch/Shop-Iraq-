@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../data/models.dart';
 import '../widgets/common.dart';
+import '../widgets/mascot.dart';
 
 // The study timer, same rules as the website's js/timer.js:
 // focus rounds with short and long breaks (pomodoro and the other known
@@ -71,7 +72,10 @@ class TimerPage extends StatefulWidget {
   State<TimerPage> createState() => _TimerPageState();
 }
 
-class _TimerPageState extends State<TimerPage> {
+class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
+  @override
+  String get mcHold => 'timer';
+
   static const _key = 'isp:tm:flutter:v1';
 
   // settings

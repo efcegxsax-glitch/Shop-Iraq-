@@ -17,6 +17,7 @@ import '../widgets/anime.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show filterBadWords;
+import '../widgets/mascot.dart';
 
 /// غرفتنا (js/sroom.js + js/room3d.js): study together in a shared room. A
 /// student opens a room with a name and a short code, friends join by the
@@ -205,7 +206,10 @@ class RoomsPage extends StatefulWidget {
   State<RoomsPage> createState() => _RoomsPageState();
 }
 
-class _RoomsPageState extends State<RoomsPage> {
+class _RoomsPageState extends State<RoomsPage> with McHold<RoomsPage> {
+  @override
+  String get mcHold => 'busy';
+
   final me = RmMe.instance;
   final title = TextEditingController(), code = TextEditingController();
   List<Map> invites = [], recent = [];

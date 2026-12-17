@@ -10,6 +10,7 @@ import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
+import '../widgets/mascot.dart';
 
 // "My tree" (شجرتي), the website's js/gardenui.js: plant a seed and study. The
 // tree grows with the session and bears fruit at the end. Leaving the app for
@@ -117,7 +118,10 @@ class GardenPage extends StatefulWidget {
   State<GardenPage> createState() => _GardenPageState();
 }
 
-class _GardenPageState extends State<GardenPage> {
+class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
+  @override
+  String get mcHold => 'busy';
+
   final _rnd = Random();
   Map<String, dynamic> user = {};
   String species = 'pom';

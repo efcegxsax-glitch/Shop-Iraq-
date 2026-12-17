@@ -243,12 +243,16 @@ class Points {
   }
 
   /// Today's line in the study calendar (website: logDailyActivity).
+  /// Told of every study minute logged (أبو الهمّة counts the day's minutes).
+  static void Function(int minutes)? onMinutes;
+
   Future<void> logActivity({
     int points = 0,
     int studySessions = 0,
     int tasksDone = 0,
     int minutes = 0,
   }) async {
+    if (minutes > 0) onMinutes?.call(minutes);
     final a = Auth.instance;
     if (!a.signedIn) return;
     if (minutes > 0) await _leaderboardMinutes(minutes);

@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/report_sheet.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show MyProfile, filterBadWords;
+import '../widgets/mascot.dart';
 
 // سما الأحلام (website js/dreams.js DreamSky + the dreams part of app.js): an animated night
 // sky where students' dreams float by, in one of four scenes that take turns:
@@ -797,7 +798,10 @@ class DreamsPage extends StatefulWidget {
 }
 
 class _DreamsPageState extends State<DreamsPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, McHold<DreamsPage> {
+  @override
+  String get mcHold => 'fun';
+
   final store = DreamStore.instance;
   final _sky = _Sky(Random());
   final _tick = ValueNotifier<int>(0);

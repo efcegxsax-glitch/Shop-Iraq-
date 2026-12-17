@@ -14,6 +14,7 @@ import '../widgets/iraq_map.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show filterBadWords;
 import 'live_session.dart';
+import '../widgets/mascot.dart';
 
 /// غابة العراق (js/app.js goToForest, js/maps.js IraqForest3D): a study
 /// session on this page grows a tree on the student's governorate. Leaving
@@ -48,7 +49,10 @@ class ForestPage extends StatefulWidget {
 }
 
 class _ForestPageState extends State<ForestPage>
-    with WidgetsBindingObserver, LiveSession<ForestPage> {
+    with WidgetsBindingObserver, LiveSession<ForestPage>, McHold<ForestPage> {
+  @override
+  String get mcHold => 'busy';
+
   final layer = _ForestLayer();
   final map = IraqMapController();
   Object? govsRaw, liveRaw, bots, lastRaw;

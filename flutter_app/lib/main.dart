@@ -11,6 +11,8 @@ import 'screens/news_pages.dart';
 import 'screens/section_pages.dart';
 import 'screens/table_page.dart';
 import 'widgets/common.dart';
+import 'widgets/mascot.dart';
+import 'widgets/mascot_layer.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -19,6 +21,7 @@ void main() {
   StudyClock.instance.start();
   TimetableStore.instance.startReminders(_lectureNote);
   NutStore.instance.startReminders(_nutNote);
+  Mascot.instance.start();
   runApp(const AkadmyApp());
 }
 
@@ -80,8 +83,10 @@ class AkadmyApp extends StatelessWidget {
         colorScheme: ColorScheme.fromSeed(seedColor: AppColors.green),
         useMaterial3: true,
       ),
-      builder: (context, child) =>
-          Directionality(textDirection: TextDirection.rtl, child: child!),
+      builder: (context, child) => Directionality(
+        textDirection: TextDirection.rtl,
+        child: MascotLayer(child: child!),
+      ),
       home: const HomeShell(),
     );
   }

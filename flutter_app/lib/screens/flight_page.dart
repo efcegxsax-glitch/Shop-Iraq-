@@ -16,6 +16,7 @@ import '../widgets/common.dart';
 import '../widgets/flight_scene.dart';
 import '../widgets/tile_map.dart';
 import 'account_pages.dart';
+import '../widgets/mascot.dart';
 
 const _stat = {
   'prepare': ('تجهيز', Color(0xFF64748B)),
@@ -36,7 +37,10 @@ class FlightPage extends StatefulWidget {
 }
 
 class _FlightPageState extends State<FlightPage>
-    with SingleTickerProviderStateMixin {
+    with SingleTickerProviderStateMixin, McHold<FlightPage> {
+  @override
+  String get mcHold => 'busy';
+
   final map = TileMapController();
   late final scene = FlightScene(map);
   late final Ticker _ticker;

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
+import '../widgets/mascot.dart';
 import 'account_pages.dart';
 import 'ytroom_page.dart' show yrJoin;
 import 'friends_page.dart';
@@ -503,69 +504,72 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   @override
   Widget build(BuildContext context) {
     final list = _visible;
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.bg,
-        foregroundColor: AppColors.green,
-        titleSpacing: 0,
-        title: Row(
-          children: [
-            Avatar(src: widget.otherAvatar, name: widget.otherName, size: 38),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                widget.otherName,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w800,
-                  fontSize: 17,
+    return McChatGuard(
+      onLeave: () => Navigator.of(context).maybePop(),
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: AppColors.bg,
+          foregroundColor: AppColors.green,
+          titleSpacing: 0,
+          title: Row(
+            children: [
+              Avatar(src: widget.otherAvatar, name: widget.otherName, size: 38),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  widget.otherName,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 17,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: Column(
-            children: [
-              Expanded(
-                child: !_loaded
-                    ? const Center(
-                        child: CircularProgressIndicator(
-                          color: AppColors.green,
-                        ),
-                      )
-                    : list.isEmpty
-                    ? const EmptyState(
-                        icon: Icons.waving_hand_outlined,
-                        text: 'ابدأ المحادثة بسلام 👋',
-                      )
-                    : ListView.builder(
-                        controller: _scroll,
-                        padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
-                        itemCount: list.length,
-                        itemBuilder: (_, i) => _bubble(
-                          list[i],
-                          i == 0 || !_sameDay(list[i - 1].id, list[i].id),
-                        ),
-                      ),
-              ),
-              if (_blockedByOther)
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  color: AppColors.alertBg,
-                  child: const Text(
-                    'هذا المستخدم قيّد التواصل معك',
-                    textAlign: TextAlign.center,
-                  ),
-                )
-              else
-                _composer(),
             ],
+          ),
+        ),
+        body: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Column(
+              children: [
+                Expanded(
+                  child: !_loaded
+                      ? const Center(
+                          child: CircularProgressIndicator(
+                            color: AppColors.green,
+                          ),
+                        )
+                      : list.isEmpty
+                      ? const EmptyState(
+                          icon: Icons.waving_hand_outlined,
+                          text: 'ابدأ المحادثة بسلام 👋',
+                        )
+                      : ListView.builder(
+                          controller: _scroll,
+                          padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
+                          itemCount: list.length,
+                          itemBuilder: (_, i) => _bubble(
+                            list[i],
+                            i == 0 || !_sameDay(list[i - 1].id, list[i].id),
+                          ),
+                        ),
+                ),
+                if (_blockedByOther)
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(12),
+                    color: AppColors.alertBg,
+                    child: const Text(
+                      'هذا المستخدم قيّد التواصل معك',
+                      textAlign: TextAlign.center,
+                    ),
+                  )
+                else
+                  _composer(),
+              ],
+            ),
           ),
         ),
       ),

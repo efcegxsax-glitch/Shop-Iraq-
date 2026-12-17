@@ -14,6 +14,7 @@ import '../data/points.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show MyProfile;
+import '../widgets/mascot.dart';
 
 /// تحدي مباشر (js/duel.js): a live head-to-head quiz. Two students see the
 /// same 7 questions at the same moment (12 seconds each, the faster the
@@ -238,7 +239,10 @@ class DuelPage extends StatefulWidget {
   State<DuelPage> createState() => _DuelPageState();
 }
 
-class _DuelPageState extends State<DuelPage> {
+class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
+  @override
+  String get mcHold => 'busy';
+
   // stats on the phone
   Map st = {};
   String sel = 'mix', screen = 'lobby', notice = '', searchLabel = '';

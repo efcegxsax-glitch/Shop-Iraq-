@@ -13,6 +13,7 @@ import '../widgets/common.dart';
 import '../widgets/iraq_map.dart';
 import 'account_pages.dart';
 import 'live_session.dart';
+import '../widgets/mascot.dart';
 
 /// حرب المحافظات (js/app.js renderGovWar, js/maps.js GovWar3D): completed
 /// study minutes go to govWar/{week}/{gov}; the governorate that studies the
@@ -61,7 +62,10 @@ class GovWarPage extends StatefulWidget {
 }
 
 class _GovWarPageState extends State<GovWarPage>
-    with WidgetsBindingObserver, LiveSession<GovWarPage> {
+    with WidgetsBindingObserver, LiveSession<GovWarPage>, McHold<GovWarPage> {
+  @override
+  String get mcHold => 'busy';
+
   final layer = _WarLayer();
   final map = IraqMapController();
   String wk = '', lastKey = '';

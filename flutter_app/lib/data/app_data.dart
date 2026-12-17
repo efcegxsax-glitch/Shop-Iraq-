@@ -26,6 +26,9 @@ class AppData extends ChangeNotifier {
   Announcement announcement = const Announcement(false, '', 'info');
   bool maintenance = false;
 
+  /// siteConfig/features: a part the panel switched off is false.
+  Map features = {};
+
   bool loading = true;
   bool offline = false;
   String governorate = '';
@@ -222,6 +225,9 @@ class AppData extends ChangeNotifier {
           '${a['tone'] ?? 'info'}',
         );
       }
+      features = siteConfig['features'] is Map
+          ? siteConfig['features'] as Map
+          : {};
       final m = siteConfig['maintenance'];
       maintenance = m is Map && m['enabled'] == true;
     }

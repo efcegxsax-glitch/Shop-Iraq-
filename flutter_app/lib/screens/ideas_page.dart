@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/auth.dart';
 import '../data/vent_filter.dart';
 import '../widgets/common.dart';
+import '../widgets/mascot.dart';
 
 // صندوق الأفكار, the website's js/ideas.js: students suggest what the app
 // should add and vote; the admin moves each idea through its status and
@@ -153,7 +154,10 @@ class IdeasPage extends StatefulWidget {
   State<IdeasPage> createState() => _IdeasPageState();
 }
 
-class _IdeasPageState extends State<IdeasPage> {
+class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
+  @override
+  String get mcHold => 'fun';
+
   String sec = 'ideas', tab = 'top', cat = '';
   List<Map<String, dynamic>> list = [];
   Map mine = {};

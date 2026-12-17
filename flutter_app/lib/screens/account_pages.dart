@@ -6,6 +6,7 @@ import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
+import '../widgets/mascot.dart';
 
 String gradeLabel(String g) => g == 'literary' ? 'سادس أدبي' : 'سادس علمي';
 
@@ -67,7 +68,10 @@ class LoginPage extends StatefulWidget {
   State<LoginPage> createState() => _LoginPageState();
 }
 
-class _LoginPageState extends State<LoginPage> {
+class _LoginPageState extends State<LoginPage> with McHold<LoginPage> {
+  @override
+  String get mcHold => 'busy';
+
   final _id = TextEditingController();
   final _pass = TextEditingController();
   bool _busy = false;

@@ -13,6 +13,7 @@ import '../data/rtdb.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show MyProfile;
+import '../widgets/mascot.dart';
 
 /// قاعة الهمّة (js/hall.js): students from every governorate enter one hall
 /// and see each other (photo, name, governorate) in a grid of four columns,
@@ -96,7 +97,11 @@ class HallPage extends StatefulWidget {
   State<HallPage> createState() => _HallPageState();
 }
 
-class _HallPageState extends State<HallPage> with WidgetsBindingObserver {
+class _HallPageState extends State<HallPage>
+    with WidgetsBindingObserver, McHold<HallPage> {
+  @override
+  String get mcHold => 'fun';
+
   static const _pref = 'isp:hall:in';
   Map<String, Map> rows = {};
   bool joined = false, busy = false, off = false, loaded = false;

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/app_data.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
+import '../widgets/mascot.dart';
 import '../data/auth.dart';
 import 'account_pages.dart';
 import 'calm_page.dart';
@@ -825,6 +826,14 @@ class MorePage extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           const _NativeTile(
+            icon: Icons.emoji_nature_outlined,
+            title: 'أبو الهمّة',
+            subtitle: 'مرشد يحثك على الدراسة، يمزح ويزعل ويفاجئك بحركات',
+            page: SizedBox(),
+            open: showMascotSettings,
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
             icon: Icons.groups_outlined,
             title: 'تجمع دراسي',
             subtitle: 'غرفة ثلاثية الأبعاد ويّا أصدقائك برقم ورمز، مؤقت ودردشة',
@@ -1127,7 +1136,11 @@ class _NativeTile extends StatelessWidget {
 
   /// A tutor part (premai): opened through its gate (sign-in, panel switch).
   final String? part;
+
+  /// Opens something other than a page (the mascot's settings sheet).
+  final void Function(BuildContext)? open;
   const _NativeTile({
+    this.open,
     required this.icon,
     required this.title,
     required this.subtitle,
@@ -1146,7 +1159,9 @@ class _NativeTile extends StatelessWidget {
         side: const BorderSide(color: AppColors.border),
         borderRadius: BorderRadius.circular(16),
       ),
-      onTap: () => part != null
+      onTap: () => open != null
+          ? open!(context)
+          : part != null
           ? pmOpen(context, part!)
           : Navigator.of(context).push(
               MaterialPageRoute(

@@ -12,6 +12,7 @@ import '../data/models.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
 import 'timer_page.dart';
+import '../widgets/mascot.dart';
 
 /// قبل الامتحان (website: renderCalm): the next exam, the mood of the day,
 /// a dua carousel, a one-minute breathing exercise, a same-day checklist,
@@ -512,7 +513,10 @@ class CalmPage extends StatefulWidget {
   State<CalmPage> createState() => _CalmPageState();
 }
 
-class _CalmPageState extends State<CalmPage> {
+class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
+  @override
+  String get mcHold => 'fun';
+
   final rnd = math.Random();
   late int dua = rnd.nextInt(calmDuas.length);
   late final String quote = calmQuotes[rnd.nextInt(calmQuotes.length)];

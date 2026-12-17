@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/auth.dart';
 import '../data/vent_filter.dart';
 import '../widgets/common.dart';
+import '../widgets/mascot.dart';
 
 // فضفضة, the website's js/vent.js: students write what weighs on them with
 // no name and no governorate; others answer with a hug, strength or a prayer,
@@ -174,7 +175,10 @@ class VentPage extends StatefulWidget {
   State<VentPage> createState() => _VentPageState();
 }
 
-class _VentPageState extends State<VentPage> {
+class _VentPageState extends State<VentPage> with McHold<VentPage> {
+  @override
+  String get mcHold => 'fun';
+
   List<Map<String, dynamic>> posts = [];
   Map count = {};
   String tab = 'new', mood = '';
