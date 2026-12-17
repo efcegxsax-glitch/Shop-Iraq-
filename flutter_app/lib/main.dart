@@ -110,7 +110,9 @@ class AkadmyApp extends StatelessWidget {
       ),
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
-        child: CallLayer(child: MascotLayer(child: child!)),
+        child: FitText(
+          child: CallLayer(child: MascotLayer(child: child!)),
+        ),
       ),
       home: const HomeShell(),
     );
@@ -236,6 +238,33 @@ class _NavItem extends StatelessWidget {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Keeps text in proportion to the phone: a bit smaller on narrow screens
+/// (most iPhones) and never blown up past what the layouts can hold.
+class FitText extends StatelessWidget {
+  final Widget child;
+  const FitText({super.key, required this.child});
+
+  /// The factor for a screen this wide.
+  static double factorFor(double width) => width >= 412
+      ? 1
+      : width <= 340
+      ? 0.86
+      : 0.86 + (width - 340) / (412 - 340) * 0.14;
+
+  @override
+  Widget build(BuildContext context) {
+    final mq = MediaQuery.of(context);
+    final user = mq.textScaler.clamp(maxScaleFactor: 1.15);
+    final f = factorFor(mq.size.width);
+    return MediaQuery(
+      data: mq.copyWith(
+        textScaler: TextScaler.linear(user.scale(100) / 100 * f),
+      ),
+      child: child,
     );
   }
 }

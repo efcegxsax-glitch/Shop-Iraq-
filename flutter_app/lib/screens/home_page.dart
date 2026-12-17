@@ -366,23 +366,33 @@ class _HeroCarouselState extends State<_HeroCarousel> {
                     itemBuilder: (_, i) => _HeroSlide(item: stories[i]),
                   ),
                   Positioned(
-                    left: 24,
-                    bottom: 12,
-                    child: Row(
-                      children: List.generate(stories.length, (i) {
-                        final active = i == _page;
-                        return Container(
-                          width: 10,
-                          height: 10,
-                          margin: const EdgeInsets.symmetric(horizontal: 3),
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: active
-                                ? Colors.white
-                                : Colors.white.withValues(alpha: 0.55),
-                          ),
-                        );
-                      }),
+                    left: 12,
+                    top: 12,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 5,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: 0.35),
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Row(
+                        children: List.generate(stories.length, (i) {
+                          final active = i == _page;
+                          return Container(
+                            width: active ? 14 : 7,
+                            height: 7,
+                            margin: const EdgeInsets.symmetric(horizontal: 2),
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(4),
+                              color: active
+                                  ? Colors.white
+                                  : Colors.white.withValues(alpha: 0.55),
+                            ),
+                          );
+                        }),
+                      ),
                     ),
                   ),
                 ],
@@ -479,20 +489,32 @@ class _HeroSlide extends StatelessWidget {
                         ),
                         Expanded(
                           child: Padding(
-                            padding: const EdgeInsets.symmetric(vertical: 6),
-                            child: Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(
-                                item.title,
-                                maxLines: 3,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
+                            padding: const EdgeInsets.symmetric(vertical: 4),
+                            child: LayoutBuilder(
+                              builder: (context, box) {
+                                // only as many lines as really fit, so the
+                                // title never slides under the button
+                                const style = TextStyle(
                                   color: Colors.white,
-                                  fontSize: 15,
+                                  fontSize: 14,
                                   fontWeight: FontWeight.w800,
-                                  height: 1.35,
-                                ),
-                              ),
+                                  height: 1.3,
+                                );
+                                final line = MediaQuery.textScalerOf(context)
+                                    .scale(14 * 1.3);
+                                final lines = (box.maxHeight / line)
+                                    .floor()
+                                    .clamp(1, 3);
+                                return Align(
+                                  alignment: AlignmentDirectional.centerStart,
+                                  child: Text(
+                                    item.title,
+                                    maxLines: lines,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: style,
+                                  ),
+                                );
+                              },
                             ),
                           ),
                         ),
@@ -750,15 +772,21 @@ class _ServiceCard extends StatelessWidget {
                 top: 0,
                 bottom: 0,
                 width: 72,
-                child: ShaderMask(
-                  shaderCallback: (r) => const LinearGradient(
-                    begin: Alignment.centerLeft,
-                    end: Alignment.centerRight,
-                    colors: [Colors.white, Colors.white, Colors.transparent],
-                    stops: [0, 0.7, 1],
-                  ).createShader(r),
-                  blendMode: BlendMode.dstIn,
-                  child: Image.asset(image, fit: BoxFit.cover),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Image.asset(image, fit: BoxFit.cover, cacheWidth: 220),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                          colors: [Color(0x00FFFFFF), AppColors.card],
+                          stops: [0.55, 1],
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
               Padding(
