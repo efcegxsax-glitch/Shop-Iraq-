@@ -38,6 +38,18 @@ class Rtdb {
     return cached(path, query: query);
   }
 
+  /// GET without keeping a copy (big nodes such as PDF pieces); null on
+  /// failure.
+  Future<dynamic> getFresh(String path) async {
+    try {
+      final res = await _client
+          .get(Uri.parse('$baseUrl/$path.json'))
+          .timeout(const Duration(seconds: 60));
+      if (res.statusCode == 200) return jsonDecode(utf8.decode(res.bodyBytes));
+    } catch (_) {}
+    return null;
+  }
+
   /// The cached copy only (instant, for the first frame).
   Future<dynamic> cached(String path, {Map<String, String>? query}) async {
     final uri = Uri.parse('$baseUrl/$path.json')

@@ -25,6 +25,8 @@ import 'invite_page.dart';
 import 'plan_page.dart';
 import 'duel_page.dart';
 import 'flight_page.dart';
+import 'forum_page.dart';
+import 'resources_page.dart';
 import 'forest_page.dart';
 import 'govwar_page.dart';
 import 'hall_page.dart';
@@ -570,11 +572,7 @@ class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
   /// Still on the website (opened inside the app on phones)
-  static const _features = [
-    (Icons.menu_book_outlined, 'الملازم', '?go=res'),
-    (Icons.storefront_outlined, 'المتجر', ''),
-    (Icons.forum_outlined, 'المنتدى', ''),
-  ];
+  static const _features = [(Icons.storefront_outlined, 'المتجر', '')];
 
   @override
   Widget build(BuildContext context) {
@@ -750,6 +748,20 @@ class MorePage extends StatelessWidget {
             title: 'حرب المحافظات',
             subtitle: 'محافظتك ضد العراق كله: كل دقيقة دراسة تنحسب',
             page: GovWarPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.forum_outlined,
+            title: 'المنتدى',
+            subtitle: 'اسأل، جاوب، وشارك اللي يفيد زملاءك',
+            page: ForumPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.menu_book_outlined,
+            title: 'الملازم',
+            subtitle: 'ملازم كل المواد، واحفظها تقراها بدون نت',
+            page: ResourcesPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(
