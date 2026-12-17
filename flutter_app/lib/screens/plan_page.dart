@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
+import 'premai_page.dart';
 import 'tutor_page.dart';
 
 // خطة الأسبوع, the website's js/plan.js: the tutor writes a 7-day study plan
@@ -349,6 +350,25 @@ class _PlanPageState extends State<PlanPage> {
           child: Text(
             'فاتتك $missed مهمة من الأيام اللي راحت',
             style: const TextStyle(color: AppColors.copper),
+          ),
+        ),
+      if (widget.sample == null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: 10),
+          child: OutlinedButton.icon(
+            onPressed: busy
+                ? null
+                : () async {
+                    setState(() => busy = true);
+                    final ok = await pmReplan(context);
+                    if (!mounted) return;
+                    setState(() => busy = false);
+                    if (ok) _load();
+                  },
+            icon: const Icon(Icons.event_repeat),
+            label: Text(
+              'أعد ترتيب الخطة${missed > 0 ? ' (فاتتك $missed مهمة)' : ''}',
+            ),
           ),
         ),
       Container(

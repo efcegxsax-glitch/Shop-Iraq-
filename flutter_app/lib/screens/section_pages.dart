@@ -24,6 +24,7 @@ import 'wheel_page.dart';
 import 'invite_page.dart';
 import 'papers_page.dart';
 import 'plan_page.dart';
+import 'premai_page.dart';
 import 'dreams_page.dart';
 import 'duel_page.dart';
 import 'flight_page.dart';
@@ -807,6 +808,22 @@ class MorePage extends StatelessWidget {
           ),
           const SizedBox(height: 10),
           const _NativeTile(
+            icon: Icons.quiz_outlined,
+            title: 'امتحان من ملزمتي',
+            subtitle: 'ارفع ملزمتك ويطلعلك امتحان يصححه المعلم',
+            page: PmExamPage(),
+            part: 'exam',
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.auto_awesome,
+            title: 'ملخص ذكي',
+            subtitle: 'ملخص وأسئلة مراجعة لملزمة أو محاضرة',
+            page: PmSummaryPage(),
+            part: 'summary',
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
             icon: Icons.local_library_outlined,
             title: 'أماكن الدراسة',
             subtitle: 'مكتبات ومقاهي هادئة وقاعات دراسة بمحافظتك، على الخارطة',
@@ -1099,12 +1116,16 @@ class _NativeTile extends StatelessWidget {
   final String subtitle;
   final bool needsLogin;
   final Widget page;
+
+  /// A tutor part (premai): opened through its gate (sign-in, panel switch).
+  final String? part;
   const _NativeTile({
     required this.icon,
     required this.title,
     required this.subtitle,
     required this.page,
     this.needsLogin = false,
+    this.part,
   });
 
   @override
@@ -1117,12 +1138,15 @@ class _NativeTile extends StatelessWidget {
         side: const BorderSide(color: AppColors.border),
         borderRadius: BorderRadius.circular(16),
       ),
-      onTap: () => Navigator.of(context).push(
-        MaterialPageRoute(
-          builder: (_) =>
-              needsLogin && !Auth.instance.signedIn ? const LoginPage() : page,
-        ),
-      ),
+      onTap: () => part != null
+          ? pmOpen(context, part!)
+          : Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => needsLogin && !Auth.instance.signedIn
+                    ? const LoginPage()
+                    : page,
+              ),
+            ),
       leading: CircleAvatar(
         backgroundColor: AppColors.green,
         child: Icon(icon, color: Colors.white),

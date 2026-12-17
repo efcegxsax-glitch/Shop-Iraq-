@@ -11,6 +11,7 @@ import '../data/cards_store.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
+import 'premai_page.dart';
 
 /// بطاقات المراجعة (js/cards.js): decks per subject, cards with a question
 /// on the front and the answer on the back, and spaced repetition: a card
@@ -118,6 +119,50 @@ class _CardsPageState extends State<CardsPage> {
                 ),
                 const SizedBox(height: 10),
                 KdSnapButton(deck: null, onDone: () => setState(() {})),
+                const SizedBox(height: 8),
+                Material(
+                  color: const Color(0xFFF0FDF4),
+                  borderRadius: BorderRadius.circular(16),
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () async {
+                      await pmOpen(context, 'cards');
+                      if (mounted) setState(() {});
+                    },
+                    child: const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Row(
+                        children: [
+                          CircleAvatar(
+                            backgroundColor: AppColors.green,
+                            foregroundColor: Colors.white,
+                            child: Icon(Icons.edit_note),
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'حوّل ملاحظاتك لبطاقات',
+                                  style: TextStyle(fontWeight: FontWeight.w900),
+                                ),
+                                Text(
+                                  'من دفتر الملاحظات مباشرة',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Icon(Icons.auto_awesome, color: AppColors.green),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(2, 16, 0, 8),
                   child: Row(
@@ -946,7 +991,7 @@ class KdSnapButton extends StatelessWidget {
         await Navigator.push(
           context,
           MaterialPageRoute(
-            builder: (_) => _SnapPage(bytes: bytes, deck: deck),
+            builder: (_) => KdPickPage(bytes: bytes, deck: deck),
           ),
         );
         onDone();
@@ -984,15 +1029,26 @@ class KdSnapButton extends StatelessWidget {
   );
 }
 
-class _SnapPage extends StatefulWidget {
-  final Uint8List bytes;
+/// Picks which review cards to keep and into which deck (website _kdScr
+/// 'snap'): from a photo the tutor reads ([bytes]), or from cards already
+/// made ([cards]: a summary, a notebook).
+class KdPickPage extends StatefulWidget {
+  final Uint8List? bytes;
+  final List<Map>? cards;
+  final String title;
   final String? deck;
-  const _SnapPage({required this.bytes, this.deck});
+  const KdPickPage({
+    super.key,
+    this.bytes,
+    this.cards,
+    this.title = '',
+    this.deck,
+  });
   @override
-  State<_SnapPage> createState() => _SnapPageState();
+  State<KdPickPage> createState() => _KdPickPageState();
 }
 
-class _SnapPageState extends State<_SnapPage> {
+class _KdPickPageState extends State<KdPickPage> {
   bool busy = true;
   String err = '', title = '';
   List<Map> cards = [];
@@ -1010,10 +1066,21 @@ class _SnapPageState extends State<_SnapPage> {
     d = await KdStore.instance.load();
     deck = widget.deck ?? d!.deckList.first.id;
     if (d!.deck(deck) == null) deck = d!.deckList.first.id;
+    if (widget.bytes == null) {
+      cards = [
+        for (final c in widget.cards ?? const <Map>[])
+          if ('${c['q'] ?? ''}'.isNotEmpty && '${c['a'] ?? ''}'.isNotEmpty) c,
+      ];
+      title = widget.title;
+      pick = [for (final _ in cards) true];
+      if (cards.isEmpty) err = 'ما كو شي أسويه بطاقات';
+      if (mounted) setState(() => busy = false);
+      return;
+    }
     try {
       final r = await Auth.instance.workerCall({
         'mode': 'cards',
-        'image': {'type': 'image/jpeg', 'data': base64Encode(widget.bytes)},
+        'image': {'type': 'image/jpeg', 'data': base64Encode(widget.bytes!)},
         'subject': d!.deck(deck)?.name ?? '',
       });
       cards = [
@@ -1079,7 +1146,9 @@ class _SnapPageState extends State<_SnapPage> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('صوّر وحوّلها بطاقات'),
+            Text(
+              widget.bytes == null ? 'اختار البطاقات' : 'صوّر وحوّلها بطاقات',
+            ),
             Text(
               busy
                   ? 'المعلم دا يقرا الصفحة...'
@@ -1094,17 +1163,18 @@ class _SnapPageState extends State<_SnapPage> {
       body: ListView(
         padding: const EdgeInsets.all(14),
         children: [
-          ClipRRect(
-            borderRadius: BorderRadius.circular(14),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxHeight: 220),
-              child: Image.memory(
-                widget.bytes,
-                fit: BoxFit.cover,
-                width: double.infinity,
+          if (widget.bytes != null)
+            ClipRRect(
+              borderRadius: BorderRadius.circular(14),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 220),
+                child: Image.memory(
+                  widget.bytes!,
+                  fit: BoxFit.cover,
+                  width: double.infinity,
+                ),
               ),
             ),
-          ),
           const SizedBox(height: 14),
           if (busy)
             const Column(
