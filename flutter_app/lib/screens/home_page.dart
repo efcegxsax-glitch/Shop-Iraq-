@@ -8,6 +8,7 @@ import '../widgets/common.dart';
 import 'news_pages.dart';
 import 'notifications_page.dart';
 import 'section_pages.dart';
+import 'extra_pages.dart';
 
 void _push(BuildContext context, Widget page) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
@@ -61,6 +62,7 @@ class HomePage extends StatelessWidget {
               const _ServicesGrid(),
               const SizedBox(height: 12),
               const _WeekAgenda(),
+              const HomePollCard(),
               const SizedBox(height: 18),
               _SectionTitle(onMore: onShowAllNews),
               const SizedBox(height: 10),

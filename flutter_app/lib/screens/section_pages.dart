@@ -5,6 +5,7 @@ import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot.dart';
 import 'daily_pages.dart';
+import 'extra_pages.dart';
 import '../data/auth.dart';
 import 'account_pages.dart';
 import 'calm_page.dart';
@@ -861,6 +862,27 @@ class MorePage extends StatelessWidget {
             title: 'غرفة المذاكرة',
             subtitle: 'منو يذاكر هسه من طلاب العراق',
             page: StudyRoomPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.people_alt_outlined,
+            title: 'توأم المذاكرة',
+            subtitle: 'طالب بمرحلتك من محافظة ثانية، تتابعون وتشجعون بعض',
+            page: TwinPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.gavel,
+            title: 'مزاد النقاط',
+            subtitle: 'زايد بنقاطك على جائزة الأسبوع',
+            page: AuctionPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.how_to_vote_outlined,
+            title: 'الاستطلاعات',
+            subtitle: 'صوّت وشوف النتيجة',
+            page: PollsPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -257,6 +258,7 @@ class Points {
     if (!a.signedIn) return;
     if (minutes > 0) await _leaderboardMinutes(minutes);
     final d = dayKey(DateTime.now());
+    unawaited(_twinReport(d, points, studySessions));
     await a.transact('userActivity/${a.uid}/$d', (cur) {
       final c = cur is Map
           ? Map<String, dynamic>.from(cur)
@@ -269,6 +271,25 @@ class Points {
       if (minutes != 0) c['minutes'] = max<num>(0, n('minutes') + minutes);
       return c;
     });
+  }
+
+  /// Today's points and sessions, mirrored to my study twin (website
+  /// _twinReport): twins/{pair}/days/{day}/{uid}.
+  Future<void> _twinReport(String d, int points, int sessions) async {
+    if (points <= 0 && sessions <= 0) return;
+    final a = Auth.instance;
+    try {
+      final pid = await a.getAs('twinOf/${a.uid}');
+      if (pid is! String || pid.isEmpty) return;
+      await a.transact('twins/$pid/days/$d/${a.uid}', (cur) {
+        final c = cur is Map ? cur : const {};
+        num n(String k) => c[k] is num ? c[k] as num : 0;
+        return {
+          'points': n('points') + max(0, points),
+          'sessions': n('sessions') + max(0, sessions),
+        };
+      });
+    } catch (_) {}
   }
 
   /// Study minutes on the leaderboard: this week and this month (website: _lbStudy).
