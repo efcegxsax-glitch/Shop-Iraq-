@@ -1,6 +1,7 @@
 import 'package:academy_app/data/mods.dart';
 import 'package:academy_app/screens/chan_request.dart';
 import 'package:academy_app/screens/mod_room_page.dart';
+import 'package:academy_app/screens/x3d_page.dart';
 import 'package:academy_app/screens/yt_study_page.dart';
 import 'package:academy_app/widgets/phoenix.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -157,5 +158,17 @@ void main() {
     await t.pumpWidget(const MaterialApp(home: ModRoomPage()));
     await t.pump();
     expect(find.text('الغرفة مو متاحة لك هسه'), findsOneWidget);
+  });
+
+  testWidgets('the 3D pages: a title bar, and a way out where 3D cannot run', (
+    t,
+  ) async {
+    t.view.devicePixelRatio = 1;
+    addTearDown(t.view.reset);
+    expect(x3dPages.keys, ['bio', 'phys']);
+    await t.pumpWidget(const MaterialApp(home: X3dPage(kind: 'phys')));
+    await t.pump();
+    expect(find.text('الفيزياء التفاعلية 3D'), findsOneWidget);
+    expect(find.text('افتحها'), findsOneWidget);
   });
 }

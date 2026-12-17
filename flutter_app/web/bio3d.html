@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>رسومات الأحياء 3D</title>
+<!-- رسومات الأحياء 3D for the Flutter app: the website's own page (app.js _bioRender … and js/bio/*), shown in the app
+     (an iframe on the web, a WebView on phones). The app draws the title bar; see x3d_shell.js for the messages. -->
+<style>
+html,body{margin:0;min-height:100%;background:var(--bg,#F1F5F3);font-family:Tajawal,"Readex Pro","Segoe UI",system-ui,sans-serif}
+#hide{display:none}
+#x3dToast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;transition:.25s;background:#0E1F1B;color:#fff;padding:9px 16px;border-radius:12px;font-size:13px;z-index:99}
+#x3dToast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<script src="x3d_shell.js"></script>
+</head>
+<body>
+<div id="hide"><div id="bioTitle">رسومات الأحياء 3D</div><div id="bioSub">السادس العلمي</div></div>
+<div id="bioContent"></div>
+<script>
+// the website's code (js/app.js: BIO_CHAPTERS … _bioInfo), with document.baseURI → the site
+Object.assign(app, {
+    BIO_CHAPTERS: [
+        { f: 'cell', t: 'الخلية', c: '#10B981', icon: 'microscope' },
+        { f: 'transport', t: 'نقل المواد عبر الغشاء', c: '#0EA5E9', icon: 'arrow-left-right' },
+        { f: 'division', t: 'الانقسام الخيطي', c: '#8B5CF6', icon: 'git-fork' },
+        { f: 'tissues', t: 'الأنسجة', c: '#F43F5E', icon: 'layers' },
+        { f: 'repro', t: 'التكاثر', c: '#EC4899', icon: 'flower-2' }
+    ],
+    _bioImport(name) {
+        this._bioMods = this._bioMods || {};
+        if (!this._bioMods[name]) {
+            this._bioMods[name] = import(new URL('js/bio/' + name + '.js?v=' + (window.APP_VER || '1'), X3D_BASE).href).catch((e) => { delete this._bioMods[name]; throw e; });
+        }
+        return this._bioMods[name];
+    },
+    goToBio() { this.switchView('bioView'); this._bioScr = { s: 'list' }; this._bioRender(); },
+    bioBack() {
+        if (this._bioScr && this._bioScr.s === 'view') { this._bioClose(); this._bioScr = { s: 'list' }; this._bioRender(); return; }
+        this.goBack();
+    },
+    _bioClose() {
+        if (this._b3) { this._b3.dispose(); this._b3 = null; }
+        document.body.classList.remove('b3-on');
+    },
+    async _bioRender() {
+        const box = document.getElementById('bioContent');
+        if (!box) return;
+        const scr = this._bioScr || { s: 'list' };
+        const t = document.getElementById('bioTitle'), sub = document.getElementById('bioSub');
+        if (scr.s === 'list') {
+            if (t) t.textContent = 'رسومات الأحياء 3D';
+            if (sub) sub.textContent = 'السادس العلمي · اختار رسمة';
+            box.innerHTML = '<div class="b3-list"><div class="kd-loading"><span></span><span></span><span></span></div></div>';
+            let mods;
+            try { mods = await Promise.all(this.BIO_CHAPTERS.map((c) => this._bioImport(c.f))); }
+            catch (e) { box.innerHTML = '<p class="b3-err">ما انحملت الرسومات، تأكد من النت وحاول مرة ثانية</p>'; return; }
+            if (this.currentView !== 'bioView' || this._bioScr !== scr) return;
+            box.innerHTML = `<div class="b3-list">
+                <div class="b3-hero"><i data-lucide="rotate-3d"></i><div><b>كل رسمة مجسّمة</b><small>دوّرها بإصبعك، قرّب وبعّد، واضغط على أي جزء حتى تعرف اسمه ووظيفته. وبوضع "اختبر نفسك" تنخفي الأسماء وإنت تتذكرها.</small></div></div>
+                ${this.BIO_CHAPTERS.map((c, ci) => {
+                    const list = mods[ci].MODELS;
+                    return `<div class="b3-ch" style="--c:${c.c}"><b><i data-lucide="${c.icon}"></i>${escapeHtml(c.t)}</b><span>${list.length} رسمة</span></div>
+                    <div class="b3-grid">${list.map((m, i) => `<button class="b3-card" style="--c:${c.c};--i:${i}" onclick="app.bioOpen(${jsArg(c.f)}, ${jsArg(m.id)})"><span class="b3-card-ic"><i data-lucide="${m.icon || 'box'}"></i></span><b>${escapeHtml(m.title)}</b><em><i data-lucide="rotate-3d"></i>3D</em></button>`).join('')}</div>`;
+                }).join('')}
+            </div>`;
+            lucide.createIcons();
+            return;
+        }
+        const mod = await this._bioImport(scr.f).catch(() => null);
+        const model = mod && mod.MODELS.find((m) => m.id === scr.id);
+        if (!model) { this._bioScr = { s: 'list' }; this._bioRender(); return; }
+        if (t) t.textContent = model.title;
+        if (sub) sub.textContent = 'دوّرها بإصبعك واضغط على أي جزء';
+        document.body.classList.add('b3-on');
+        box.innerHTML = `<div class="b3-wrap">
+            <div class="b3" id="b3Root"><canvas></canvas><svg class="b3-lines"></svg><div class="b3-labels"></div><div class="b3-load"><div class="kd-loading"><span></span><span></span><span></span></div></div></div>
+            <div class="b3-bar">
+                <button id="b3Lb" class="on" onclick="app.bioTool('labels')"><i data-lucide="tag"></i>الأسماء</button>
+                <button id="b3Ex" onclick="app.bioTool('exam')"><i data-lucide="brain"></i>اختبر نفسك</button>
+                <button onclick="app.bioTool('reset')"><i data-lucide="rotate-ccw"></i>إعادة</button>
+            </div>
+            <div class="b3-info" id="b3Info"><i data-lucide="hand"></i><span>اضغط على أي جزء أو اسم حتى تعرف وظيفته</span></div>
+        </div>`;
+        lucide.createIcons();
+        let V;
+        try { V = await this._bioImport('viewer'); } catch (e) { box.innerHTML = '<p class="b3-err">ما انحمل العارض، تأكد من النت وحاول مرة ثانية</p>'; return; }
+        if (this.currentView !== 'bioView' || this._bioScr !== scr) return;
+        const host = document.getElementById('b3Root');
+        try {
+            this._b3 = new V.Bio3D(host, (l) => this._bioInfo(l));
+            this._b3.show(model);
+        } catch (e) {
+            console.warn('3D viewer failed:', e);
+            host.innerHTML = '<p class="b3-err">جهازك ما يدعم العرض ثلاثي الأبعاد</p>';
+            return;
+        }
+        host.querySelector('.b3-load')?.remove();
+        if (this._b3.steps) {
+            const bar = document.createElement('div');
+            bar.className = 'b3-steps';
+            bar.id = 'b3Steps';
+            host.parentNode.insertBefore(bar, host.nextSibling);
+            this.bioStep(0, true);
+        }
+    },
+    bioStep(d, abs) {
+        const v = this._b3, bar = document.getElementById('b3Steps');
+        if (!v || !v.steps || !bar) return;
+        v.setStep(abs ? d : v.step + d);
+        const i = v.step, st = v.steps[i];
+        bar.innerHTML = `<button onclick="app.bioStep(-1)" ${i ? '' : 'disabled'} aria-label="السابق"><i data-lucide="chevron-right"></i></button>
+            <div class="b3-steps-tx"><b>${escapeHtml(st[0])}</b><span>${v.steps.map((_, j) => `<i class="${j === i ? 'on' : j < i ? 'done' : ''}" onclick="app.bioStep(${j}, true)"></i>`).join('')}</span></div>
+            <button onclick="app.bioStep(1)" ${i < v.steps.length - 1 ? '' : 'disabled'} aria-label="التالي"><i data-lucide="chevron-left"></i></button>`;
+        lucide.createIcons();
+        const el = document.getElementById('b3Info');
+        if (el && v.sel < 0) { el.classList.remove('on'); el.innerHTML = `<i data-lucide="info"></i><span><b style="display:inline;color:var(--text)">${escapeHtml(st[0])}: </b>${escapeHtml(st[1])}</span>`; lucide.createIcons(); }
+    },
+    bioOpen(f, id) { this._bioClose(); this._bioScr = { s: 'view', f, id }; this._bioRender(); window.scrollTo({ top: 0 }); },
+    bioTool(k) {
+        const v = this._b3;
+        if (!v) return;
+        if (k === 'labels') { v.setLabels(!v.showLabels); document.getElementById('b3Lb')?.classList.toggle('on', v.showLabels); }
+        else if (k === 'exam') {
+            v.setExam(!v.examMode);
+            document.getElementById('b3Ex')?.classList.toggle('on', v.examMode);
+            if (v.examMode && !v.showLabels) { v.setLabels(true); document.getElementById('b3Lb')?.classList.add('on'); }
+            this._bioInfo(null, v.examMode ? 'الأسماء مخفية. اضغط على أي رقم وتذكر اسمه، بعدها يطلعلك الجواب' : null);
+        }
+        else if (k === 'reset') { v.reset(); if (v.sel >= 0) v.select(v.sel); }
+    },
+    _bioInfo(l, msg) {
+        const el = document.getElementById('b3Info');
+        if (!el) return;
+        el.classList.toggle('on', !!l);
+        el.innerHTML = l ? `<b>${escapeHtml(l.name)}</b><span>${escapeHtml(l.desc)}</span>` : `<i data-lucide="${msg ? 'brain' : 'hand'}"></i><span>${escapeHtml(msg || 'اضغط على أي جزء أو اسم حتى تعرف وظيفته')}</span>`;
+        if (!l) lucide.createIcons();
+    },
+});
+x3dWatchTitle('bioTitle', 'bioSub');
+x3dOnBack(() => app.bioBack());
+app.goToBio();
+x3dIcons.then(() => lucide.createIcons());
+</script>
+</body>
+</html>

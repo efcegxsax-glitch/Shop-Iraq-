@@ -7,6 +7,7 @@ import '../widgets/mascot.dart';
 import 'daily_pages.dart';
 import 'extra_pages.dart';
 import 'yt_study_page.dart';
+import 'x3d_page.dart';
 import 'mod_room_page.dart';
 import '../data/mods.dart';
 import '../data/auth.dart';
@@ -909,6 +910,20 @@ class MorePage extends StatelessWidget {
             title: 'يوتيوب دراسة',
             subtitle: 'ذاكر من فيديو وأكّد حضورك وخذ نقاط',
             page: YtStudyPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.biotech_outlined,
+            title: 'رسومات الأحياء 3D',
+            subtitle: 'رسومات السادس مجسّمة بأسمائها',
+            page: X3dPage(kind: 'bio'),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.science_outlined,
+            title: 'الفيزياء التفاعلية 3D',
+            subtitle: 'محاكاة وقوانين ونشاطات السادس',
+            page: X3dPage(kind: 'phys'),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

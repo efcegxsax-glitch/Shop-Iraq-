@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>الفيزياء التفاعلية 3D</title>
+<!-- الفيزياء التفاعلية 3D for the Flutter app: the website's own page (js/phys.js, each chapter js/phys/chN.js), shown
+     in the app (an iframe on the web, a WebView on phones). The app draws the title bar; see x3d_shell.js. -->
+<style>
+html,body{margin:0;min-height:100%;background:var(--bg,#F1F5F3);font-family:Tajawal,"Readex Pro","Segoe UI",system-ui,sans-serif}
+#hide{display:none}
+#x3dToast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;transition:.25s;background:#0E1F1B;color:#fff;padding:9px 16px;border-radius:12px;font-size:13px;z-index:99}
+#x3dToast.on{opacity:1;transform:translate(-50%,0)}
+</style>
+<script src="x3d_shell.js"></script>
+</head>
+<body>
+<div id="hide"><div id="physTitle">الفيزياء التفاعلية 3D</div><div id="physSub">السادس العلمي</div></div>
+<div id="physContent"><div class="ph"><div class="sh-load"><i></i><i></i><i></i></div></div></div>
+<script>
+x3dWatchTitle('physTitle', 'physSub');
+x3dOnBack(() => { if (app.physBack) app.physBack(); else app.goBack(); });
+app.switchView('physView');
+// js/phys.js imports each chapter against document.baseURI: point it at the site
+const b = document.createElement('base'); b.href = X3D_BASE; document.head.prepend(b);
+x3dScript('js/phys.js?v=' + APP_VER).then(() => app.physOpen(), () => {
+    document.getElementById('physContent').innerHTML = '<div class="ph"><p class="ph-err">ما انفتحت، تأكد من النت وارجع جرب.</p></div>';
+});
+x3dIcons.then(() => lucide.createIcons());
+</script>
+</body>
+</html>
