@@ -27,6 +27,7 @@ import 'duel_page.dart';
 import 'flight_page.dart';
 import 'forum_page.dart';
 import 'resources_page.dart';
+import 'shop_page.dart';
 import 'forest_page.dart';
 import 'govwar_page.dart';
 import 'hall_page.dart';
@@ -572,7 +573,7 @@ class MorePage extends StatelessWidget {
   const MorePage({super.key});
 
   /// Still on the website (opened inside the app on phones)
-  static const _features = [(Icons.storefront_outlined, 'المتجر', '')];
+  static const _features = <(IconData, String, String)>[];
 
   @override
   Widget build(BuildContext context) {
@@ -755,6 +756,13 @@ class MorePage extends StatelessWidget {
             title: 'المنتدى',
             subtitle: 'اسأل، جاوب، وشارك اللي يفيد زملاءك',
             page: ForumPage(),
+          ),
+          const SizedBox(height: 10),
+          const _NativeTile(
+            icon: Icons.storefront_outlined,
+            title: 'المتجر',
+            subtitle: 'منتجات، أشياء مجانية توصلك، تبرعات، والجوائز',
+            page: ShopPage(),
           ),
           const SizedBox(height: 10),
           const _NativeTile(

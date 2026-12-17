@@ -78,7 +78,10 @@ int rwWait(Map item, Object? lastAt, int now) {
 }
 
 class RewardsPage extends StatefulWidget {
-  const RewardsPage({super.key});
+  const RewardsPage({super.key, this.embedded = false});
+
+  /// Shown as a tab of the shop (no title bar of its own).
+  final bool embedded;
   @override
   State<RewardsPage> createState() => _RewardsPageState();
 }
@@ -157,7 +160,9 @@ class _RewardsPageState extends State<RewardsPage> {
     final guest = !Auth.instance.signedIn;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('متجر الجوائز')),
+      appBar: widget.embedded
+          ? null
+          : AppBar(title: const Text('متجر الجوائز')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
