@@ -8,6 +8,24 @@
                 .replace(/'/g, '&#39;');
         }
 
+        // School years, the same list as the Flutter app. Sixth preparatory keeps its old values
+        // ('scientific' / 'literary'); an empty or unknown value reads as سادس علمي, as before.
+        const GRADE_STAGES = [
+            ['g6p', 'سادس ابتدائي', 'الابتدائية'],
+            ['g1m', 'أول متوسط', 'المتوسطة'], ['g2m', 'ثاني متوسط', 'المتوسطة'], ['g3m', 'ثالث متوسط', 'المتوسطة'],
+            ['g4s', 'رابع علمي', 'الإعدادية'], ['g4l', 'رابع أدبي', 'الإعدادية'],
+            ['g5s', 'خامس علمي', 'الإعدادية'], ['g5l', 'خامس أدبي', 'الإعدادية'],
+            ['scientific', 'سادس علمي', 'الإعدادية'], ['literary', 'سادس أدبي', 'الإعدادية']
+        ];
+        function isGradeStage(g) { return GRADE_STAGES.some((s) => s[0] === g); }
+        function gradeName(g) { const x = GRADE_STAGES.find((s) => s[0] === g); return x ? x[1] : 'سادس علمي'; }
+        function gradeShortName(g) { return g === 'literary' ? 'أدبي' : (g === 'scientific' || !isGradeStage(g)) ? 'علمي' : gradeName(g); }
+        // <option>s for a <select>, grouped by school, with [cur] (or سادس علمي) selected
+        function gradeOptionsHtml(cur) {
+            const c = isGradeStage(cur) ? cur : 'scientific';
+            return ['الابتدائية', 'المتوسطة', 'الإعدادية'].map((grp) => '<optgroup label="المرحلة ' + grp + '">' + GRADE_STAGES.filter((s) => s[2] === grp).map((s) => '<option value="' + s[0] + '"' + (s[0] === c ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</optgroup>').join('');
+        }
+
         // FIX (XSS): database values used to be pasted raw into inline onclick="..."
         // handlers and element ids (message ids, product ids, user ids...). Anyone who can
         // write a chat message, forum post, friend request or store product could put a
@@ -1863,7 +1881,7 @@
                     const schoolEl = document.getElementById('profileSchool');
                     if (schoolEl) schoolEl.textContent = this.currentUser.school || 'طالب في المرحلة الإعدادية';
                     const gradeValueEl = document.getElementById('profileGradeValue');
-                    if (gradeValueEl) gradeValueEl.textContent = this.currentUser.grade === 'literary' ? 'سادس أدبي' : 'سادس علمي';
+                    if (gradeValueEl) gradeValueEl.textContent = gradeName(this.currentUser.grade);
                     const studentNumberEl = document.getElementById('profileStudentNumberValue');
                     if (studentNumberEl) studentNumberEl.textContent = this.currentUser.studentNumber || '—';
                     const setNum = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = fmtInt(v); };
@@ -7279,7 +7297,7 @@
             _twinStage() {
                 let s = '';
                 try { s = localStorage.getItem('isp_twin_stage') || ''; } catch (e) {}
-                if (!this.TWIN_STAGES.some((x) => x[0] === s)) s = (this.currentUser && this.currentUser.grade === 'literary') ? 'sixth-literary' : 'sixth-science';
+                if (!this.TWIN_STAGES.some((x) => x[0] === s)) s = ({ literary: 'sixth-literary', g5s: 'fifth-science', g5l: 'fifth-literary', g4s: 'fourth', g4l: 'fourth', g3m: 'third-mid' })[this.currentUser && this.currentUser.grade] || 'sixth-science';
                 return s;
             },
 
@@ -9324,8 +9342,7 @@
                         <div>
                             <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">المرحلة الدراسية</label>
                             <select id="editProfileGrade" class="w-full h-12 px-4 rounded-xl auth-input text-sm appearance-none cursor-pointer">
-                                <option value="scientific" ${(this.currentUser.grade || 'scientific') === 'scientific' ? 'selected' : ''}>سادس علمي</option>
-                                <option value="literary" ${this.currentUser.grade === 'literary' ? 'selected' : ''}>سادس أدبي</option>
+                                ${gradeOptionsHtml(this.currentUser.grade)}
                             </select>
                         </div>
                         <button id="editProfileSaveBtn" onclick="app.saveProfileEdits()" class="w-full h-12 bg-primary text-white rounded-xl font-bold text-sm btn-press mt-1">حفظ التعديلات</button>
@@ -10924,7 +10941,7 @@
                         <span class="lb-rank">${s.rank}</span>
                         ${this.phxWrap(s.id, `<img src="${personAvatarSrc(s.avatar, s.name)}" alt="${escapeHtml(s.name)}" loading="lazy">`, 'sm', 'lb-ph')}
                         <div class="lb-row-body">
-                            <div class="lb-row-name"><span>${this.gname(s.id, escapeHtml(s.name))}${s.isCurrentUser ? ' (أنت)' : ''}</span>${this.vb(s.id)}<span class="lb-grade">${s.grade === 'literary' ? 'أدبي' : 'علمي'}</span></div>
+                            <div class="lb-row-name"><span>${this.gname(s.id, escapeHtml(s.name))}${s.isCurrentUser ? ' (أنت)' : ''}</span>${this.vb(s.id)}<span class="lb-grade">${escapeHtml(gradeShortName(s.grade))}</span></div>
                             <div class="lb-row-bar"><i style="--w:${pct.toFixed(1)}%"></i></div>
                         </div>
                         <div class="lb-row-end">

@@ -2873,6 +2873,24 @@
                 .replace(/'/g, '&#39;');
         }
 
+        // School years, the same list as the Flutter app. Sixth preparatory keeps its old values
+        // ('scientific' / 'literary'); an empty or unknown value reads as سادس علمي, as before.
+        const GRADE_STAGES = [
+            ['g6p', 'سادس ابتدائي', 'الابتدائية'],
+            ['g1m', 'أول متوسط', 'المتوسطة'], ['g2m', 'ثاني متوسط', 'المتوسطة'], ['g3m', 'ثالث متوسط', 'المتوسطة'],
+            ['g4s', 'رابع علمي', 'الإعدادية'], ['g4l', 'رابع أدبي', 'الإعدادية'],
+            ['g5s', 'خامس علمي', 'الإعدادية'], ['g5l', 'خامس أدبي', 'الإعدادية'],
+            ['scientific', 'سادس علمي', 'الإعدادية'], ['literary', 'سادس أدبي', 'الإعدادية']
+        ];
+        function isGradeStage(g) { return GRADE_STAGES.some((s) => s[0] === g); }
+        function gradeName(g) { const x = GRADE_STAGES.find((s) => s[0] === g); return x ? x[1] : 'سادس علمي'; }
+        function gradeShortName(g) { return g === 'literary' ? 'أدبي' : (g === 'scientific' || !isGradeStage(g)) ? 'علمي' : gradeName(g); }
+        // <option>s for a <select>, grouped by school, with [cur] (or سادس علمي) selected
+        function gradeOptionsHtml(cur) {
+            const c = isGradeStage(cur) ? cur : 'scientific';
+            return ['الابتدائية', 'المتوسطة', 'الإعدادية'].map((grp) => '<optgroup label="المرحلة ' + grp + '">' + GRADE_STAGES.filter((s) => s[2] === grp).map((s) => '<option value="' + s[0] + '"' + (s[0] === c ? ' selected' : '') + '>' + s[1] + '</option>').join('') + '</optgroup>').join('');
+        }
+
         // FIX: toISOString() gives the UTC date — before 03:00 Baghdad time it's yesterday.
         function localDateStr(d = new Date()) {
             const pad = (n) => String(n).padStart(2, '0');
@@ -5581,7 +5599,7 @@
         // Every field a student has can be edited here except the e-mail and the password (those belong to the sign-in system). The copies of a name / number /
         // phone / governorate that other places keep (pub, leaderboard, numIndex, phoneIndex) are changed in the same write, so nothing is left behind.
         const ST_FIELDS = [
-            ['fullName', 'الاسم', 'text'], ['phone', 'الهاتف', 'phone'], ['governorate', 'المحافظة', 'gov'], ['grade', 'الفرع', 'grade'],
+            ['fullName', 'الاسم', 'text'], ['phone', 'الهاتف', 'phone'], ['governorate', 'المحافظة', 'gov'], ['grade', 'المرحلة', 'grade'],
             ['studentNumber', 'رقم الطالب (من رقم واحد إلى 12)', 'num'], ['points', 'النقاط', 'int', 0, 1000000000], ['balance', 'الرصيد', 'money', 0, 100000], ['gems', 'الماس', 'int', 0, 1000000], ['loginStreak', 'أيام الدخول المتتالية', 'int', 0, 100000],
             ['school', 'المدرسة', 'opt'], ['studySessions', 'جلسات المذاكرة', 'int', 0, 10000000], ['forestTrees', 'أشجار الغابة', 'int', 0, 10000000],
         ];
@@ -5712,7 +5730,7 @@
         const stWho = (r) => (r.by && r.by.t === 'mod' ? 'مشرف: ' + (r.by.n || r.by.u || '') : 'لوحة التحكم');
         function stLogText(r) {
             const who = (r.name || 'طالب') + (r.num ? ' (رقم ' + r.num + ')' : '');
-            const gv = (x) => x === 'scientific' ? 'علمي' : x === 'literary' ? 'أدبي' : (x == null ? '' : x);
+            const gv = (x) => isGradeStage(x) ? gradeName(x) : (x == null ? '' : x);
             if (r.k === 'userEdit') return 'عدّلت حساب ' + who + ': ' + Object.keys(r.ch || {}).map((f) => (ST_LABEL[f] || f) + ' من "' + gv((r.ch[f] || [])[0]) + '" إلى "' + gv((r.ch[f] || [])[1]) + '"').join('، ');
             const t = r.title ? ' "' + r.title + '"' : '';
             if (r.k === 'newsDel') return 'حذف الخبر' + t + ' من كل المستخدمين';
@@ -5782,7 +5800,7 @@
                 const cur = u[f] == null ? '' : u[f], id = 'stf_' + f;
                 let ctl;
                 if (type === 'gov') ctl = `<select id="${id}"><option value="">—</option>${[...new Set([...Object.keys(GOV_CODES), cur].filter(Boolean))].map((g) => `<option ${g === cur ? 'selected' : ''}>${escapeHtml(g)}</option>`).join('')}</select>`;
-                else if (type === 'grade') ctl = `<select id="${id}"><option value="scientific" ${cur !== 'literary' ? 'selected' : ''}>سادس علمي</option><option value="literary" ${cur === 'literary' ? 'selected' : ''}>سادس أدبي</option></select>`;
+                else if (type === 'grade') ctl = `<select id="${id}">${gradeOptionsHtml(cur)}</select>`;
                 else ctl = `<input id="${id}" value="${escapeHtml(String(cur))}" ${type === 'money' ? 'inputmode="decimal" dir="ltr"' : type === 'int' || type === 'num' || type === 'phone' ? 'inputmode="numeric" dir="ltr"' : 'maxlength="80"'} autocomplete="off">`;
                 return `<div class="field" style="margin:0"><label for="${id}">${lab}</label>${ctl}</div>`;
             };
@@ -5838,13 +5856,13 @@
                 else if (type === 'phone') { v = stDigits(v); if (v && !stPhoneKey(v)) return bad('الهاتف: من 7 إلى 20 رقم'); old = String(old); }
                 else if (type === 'text') { if (v.length < 2 || v.length > 80) return bad('الاسم: من حرفين إلى 80 حرف'); old = String(old); }
                 else if (type === 'opt') { if (v.length > 120) return bad(lab + ': أقصى شي 120 حرف'); old = String(old); }
-                else if (type === 'grade') { if (v !== 'scientific' && v !== 'literary') return bad('الفرع غير صحيح'); old = old || 'scientific'; }
+                else if (type === 'grade') { if (!isGradeStage(v)) return bad('المرحلة غير صحيحة'); old = isGradeStage(old) ? old : 'scientific'; }
                 else old = String(old);
                 if (v !== old) ch[f] = [old, v];
             }
             const keys = Object.keys(ch);
             if (!keys.length) { toast('ما تغيّر شي'); return; }
-            const fmt = (f, x) => (f === 'grade' ? (x === 'literary' ? 'أدبي' : 'علمي') : x === '' ? '(فارغ)' : x);
+            const fmt = (f, x) => (f === 'grade' ? gradeName(x) : x === '' ? '(فارغ)' : x);
             if (!(await ask({ icon: 'user-cog', tone: 'warn', title: 'تحفظ هذي التعديلات؟', text: (u.fullName || 'الطالب') + '\n' + keys.map((f) => '• ' + ST_LABEL[f] + ': ' + fmt(f, ch[f][0]) + '  ←  ' + fmt(f, ch[f][1])).join('\n') + '\nالتعديل ينسجل بسجل التعديلات.', ok: 'احفظ' }))) return;
             const btn = el('st_save'); btn.disabled = true;
             try {
@@ -7249,7 +7267,7 @@
                 <div style="margin-top:8px;padding:9px 11px;border-radius:12px;background:rgba(100,116,139,.12);font-size:12.5px;line-height:1.9;">
                     ${row('الطالب', escapeHtml(u.fullName || x.n || ''))}${row('رقم الطالب', escapeHtml(u.studentNumber || x.s || ''))}${row('هاتف حسابه', escapeHtml(u.phone || ''))}
                     ${ph ? `<div><span style="opacity:.6;">هاتف للتواصل:</span> <b dir="ltr">${escapeHtml(ph)}</b> <a href="tel:${escapeHtml(ph)}" style="margin-inline-start:8px;color:#60a5fa;">اتصال</a> <a href="${escapeHtml(wa)}" target="_blank" rel="noopener" style="margin-inline-start:8px;color:#4ade80;">واتساب</a></div>` : ''}
-                    ${row('الإيميل', escapeHtml(u.email || ''))}${row('المحافظة', escapeHtml(u.governorate || ''))}${row('الفرع', escapeHtml({ scientific: 'علمي', literary: 'أدبي' }[u.grade] || u.grade || ''))}${row('نقاطه', u.points != null ? escapeHtml(String(u.points)) : '')}
+                    ${row('الإيميل', escapeHtml(u.email || ''))}${row('المحافظة', escapeHtml(u.governorate || ''))}${row('المرحلة', escapeHtml((isGradeStage(u.grade) ? gradeName(u.grade) : '') || u.grade || ''))}${row('نقاطه', u.points != null ? escapeHtml(String(u.points)) : '')}
                     ${row('الجهاز', escapeHtml(x.dev || ''))}${row('نسخة التطبيق', escapeHtml(x.ver || ''))}${row('كان بصفحة', escapeHtml(x.view || ''))}${row('المعرّف', '<span dir="ltr">' + escapeHtml(x.uid) + '</span>')}
                 </div>
                 <div class="field" style="margin:10px 0 0;"><select id="cmst_${escapeHtml(key)}">${Object.keys(CM_ST).map((k) => `<option value="${k}" ${x.st === k ? 'selected' : ''}>${CM_ST[k]}</option>`).join('')}</select></div>
