@@ -12,6 +12,7 @@ import 'mod_room_page.dart';
 import '../data/mods.dart';
 import '../data/auth.dart';
 import 'account_pages.dart';
+import 'leaderboard_page.dart';
 import 'calm_page.dart';
 import 'cards_page.dart';
 import 'chal_page.dart';

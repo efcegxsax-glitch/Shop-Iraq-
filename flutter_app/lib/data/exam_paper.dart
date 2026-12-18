@@ -13,8 +13,8 @@ import 'package:material_ui/material_ui.dart';
 const paperW = 794.0, paperH = 1123.0, _padX = 56.0, _padT = 44.0, _foot = 46.0;
 const _fs = 19.0, _lh = 1.75;
 
-String arDigits(Object n) =>
-    '$n'.replaceAllMapped(RegExp(r'\d'), (m) => '٠١٢٣٤٥٦٧٨٩'[int.parse(m[0]!)]);
+/// English digits, like the rest of the app.
+String arDigits(Object n) => '$n';
 
 int _int(Object? v, int d) => v is num && v > 0 ? v.round() : d;
 

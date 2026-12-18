@@ -48,9 +48,10 @@ void main() {
     expect(dayStatusFor(DateTime(2026, 12, 14), '', ds, []).s, 'on');
   });
 
-  test('numbers in Arabic digits', () {
-    expect(arabicNumber(54794150), '٥٤٬٧٩٤٬١٥٠');
-    expect(arabicDigits(2026), '٢٠٢٦');
+  test('numbers in English digits', () {
+    expect(arabicNumber(54794150), '54,794,150');
+    expect(arabicDigits(2026), '2026');
+    expect(arabicDigits('2026'), '2026');
   });
 
   test('notification parsing', () {

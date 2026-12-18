@@ -1,0 +1,1270 @@
+import 'dart:math' as math;
+
+import 'package:material_ui/material_ui.dart';
+
+import '../data/auth.dart';
+import '../data/models.dart';
+import '../data/points.dart';
+import '../data/rtdb.dart';
+import '../widgets/common.dart';
+import '../widgets/phoenix.dart';
+import 'account_pages.dart';
+import 'forum_page.dart';
+
+// المتقدمون, laid out like the website (renderLeaderboard): the week's
+// prizes, the hero with the stage tabs and the podium, "where am I", the
+// season's champion, search + sort, then the rest of the ranking.
+
+num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
+
+/// 1 طالب واحد · 2 طالبين · 3-10 طلاب · 11+ طالب (website: arCount)
+String lbCount(int n) => n == 1
+    ? 'طالب واحد'
+    : n == 2
+    ? 'طالبين'
+    : n >= 3 && n <= 10
+    ? '$n طلاب'
+    : '$n طالب';
+
+String lbFmtMin(num m) {
+  final mm = math.max(0, m.round());
+  final h = mm ~/ 60, r = mm % 60;
+  return h > 0 ? '$h س${r > 0 ? ' $r د' : ''}' : '$r د';
+}
+
+String lbSeason(DateTime d) =>
+    '${d.year}-${d.month.toString().padLeft(2, '0')}';
+
+/// The three looks offered for this page.
+enum LbStyle { classic, night, gold }
+
+class LbEntry {
+  final String uid, name, avatar, grade;
+  final num points, change;
+  final Map wm, sm;
+  num v = 0;
+  int rank = 0;
+  LbEntry(
+    this.uid,
+    this.name,
+    this.avatar,
+    this.grade,
+    this.points,
+    this.change,
+    this.wm,
+    this.sm,
+  );
+}
+
+class LeaderboardPage extends StatefulWidget {
+  /// Test data instead of the live list.
+  final Map? sample;
+
+  /// The look; null = the chosen default (a `?lb=` link can preview others).
+  final LbStyle? look;
+  const LeaderboardPage({super.key, this.sample, this.look});
+
+  static LbStyle get defaultLook {
+    final q = Uri.base.queryParameters['lb'];
+    return LbStyle.values.firstWhere(
+      (s) => s.name == q,
+      orElse: () => LbStyle.classic,
+    );
+  }
+
+  @override
+  State<LeaderboardPage> createState() => _LeaderboardPageState();
+}
+
+class _Look {
+  final List<Color> hero;
+  final Color heroText, heroMuted, segBg, segOn, segOnText;
+  final List<Color> step;
+  final Color accent;
+  const _Look({
+    required this.hero,
+    required this.heroText,
+    required this.heroMuted,
+    required this.segBg,
+    required this.segOn,
+    required this.segOnText,
+    required this.step,
+    required this.accent,
+  });
+}
+
+const _looks = {
+  LbStyle.classic: _Look(
+    hero: [Color(0xFF2A7A50), Color(0xFF154A2F)],
+    heroText: Colors.white,
+    heroMuted: Color(0xCCFFFFFF),
+    segBg: Color(0x33000000),
+    segOn: Colors.white,
+    segOnText: AppColors.green,
+    step: [Color(0x33FFFFFF), Color(0x1FFFFFFF)],
+    accent: AppColors.green,
+  ),
+  LbStyle.night: _Look(
+    hero: [Color(0xFF24245E), Color(0xFF0E0F2B)],
+    heroText: Colors.white,
+    heroMuted: Color(0xB3FFFFFF),
+    segBg: Color(0x26FFFFFF),
+    segOn: Color(0xFFF5C451),
+    segOnText: Color(0xFF1A1A40),
+    step: [Color(0x40F5C451), Color(0x14F5C451)],
+    accent: Color(0xFF4F46E5),
+  ),
+  LbStyle.gold: _Look(
+    hero: [Color(0xFFFFF6E0), Color(0xFFFCE7B8)],
+    heroText: Color(0xFF3B2A12),
+    heroMuted: Color(0xFF8A6A3A),
+    segBg: Color(0x1A8A6A3A),
+    segOn: Color(0xFF3B2A12),
+    segOnText: Colors.white,
+    step: [Color(0xFFF2C96B), Color(0xFFE3A93A)],
+    accent: Color(0xFFC98A16),
+  ),
+};
+
+const _medals = [
+  [Color(0xFFFDE68A), Color(0xFFF59E0B)],
+  [Color(0xFFE2E8F0), Color(0xFF94A3B8)],
+  [Color(0xFFFDBA74), Color(0xFFB45309)],
+];
+
+class _LeaderboardPageState extends State<LeaderboardPage> {
+  List<LbEntry> _all = [];
+  Map _verified = {};
+  Map? _prizeLast;
+  Map _prizeMine = {};
+  bool _loading = true, _failed = false;
+  String _stage = 'all';
+  String _sort = 'points'; // points | improvement | hours
+  String _period = 'all'; // all | season | week (hours only)
+  String _q = '';
+  final _search = TextEditingController();
+
+  late final LbStyle _style = widget.look ?? LeaderboardPage.defaultLook;
+  _Look get _k => _looks[_style]!;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  Future<void> _load() async {
+    try {
+      final r = widget.sample != null
+          ? [widget.sample, null, null]
+          : await Future.wait([
+              Rtdb.instance.get('leaderboard'),
+              Rtdb.instance.get('verified').catchError((_) => null),
+              Rtdb.instance
+                  .get(
+                    'weeklyPrizes',
+                    query: {'orderBy': '"\$key"', 'limitToLast': '1'},
+                  )
+                  .catchError((_) => null),
+            ]);
+      final d = r[0];
+      final list = <LbEntry>[];
+      if (d is Map) {
+        d.forEach((k, v) {
+          if (v is! Map) return;
+          final nm = '${v['name'] ?? ''}';
+          list.add(
+            LbEntry(
+              '$k',
+              nm.isEmpty ? 'طالب' : nm,
+              '${v['avatar'] ?? ''}',
+              '${v['grade'] ?? 'scientific'}',
+              _n(v['points']),
+              _n(v['weeklyChange']),
+              v['wm'] is Map ? v['wm'] as Map : const {},
+              v['sm'] is Map ? v['sm'] as Map : const {},
+            ),
+          );
+        });
+      }
+      Map? last;
+      if (r[2] is Map && (r[2] as Map).isNotEmpty) {
+        final v = (r[2] as Map).values.first;
+        if (v is Map && v['winners'] is List) last = v;
+      }
+      Map mine = {};
+      final a = Auth.instance;
+      if (a.signedIn && widget.sample == null) {
+        try {
+          final m = await a.getAs('prizeClaims/${a.uid}');
+          if (m is Map) mine = m;
+        } catch (_) {}
+      }
+      if (!mounted) return;
+      setState(() {
+        _all = list;
+        _verified = r[1] is Map ? r[1] as Map : {};
+        _prizeLast = last;
+        _prizeMine = mine;
+        _loading = false;
+        _failed = false;
+      });
+    } catch (_) {
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _failed = _all.isEmpty;
+        });
+      }
+    }
+  }
+
+  bool _isVerified(String uid) {
+    final v = _verified[uid];
+    if (v == null || v == false) return false;
+    if (v is Map && v['until'] is num) {
+      return (v['until'] as num) > DateTime.now().millisecondsSinceEpoch;
+    }
+    return true;
+  }
+
+  String get _weekKey {
+    final n = DateTime.now();
+    final d = DateTime(n.year, n.month, n.day);
+    final back = (d.weekday % 7 + 1) % 7; // Sat=0 ... Fri=6
+    return dateKey(d.subtract(Duration(days: back)));
+  }
+
+  /// Ranked within the stage, by points or by study minutes.
+  List<LbEntry> get _ranked {
+    final list = _stage == 'all'
+        ? List.of(_all)
+        : _all.where((e) => e.grade == _stage).toList();
+    final wk = _weekKey, sn = lbSeason(DateTime.now());
+    for (final e in list) {
+      e.v = _sort != 'hours'
+          ? e.points
+          : _period == 'week'
+          ? _n(e.wm[wk])
+          : _period == 'season'
+          ? _n(e.sm[sn])
+          : e.sm.values.fold<num>(0, (a, x) => a + _n(x));
+    }
+    list.sort((a, b) {
+      final c = b.v.compareTo(a.v);
+      if (c != 0) return c;
+      final p = b.points.compareTo(a.points);
+      return p != 0 ? p : a.name.compareTo(b.name);
+    });
+    for (var i = 0; i < list.length; i++) {
+      list[i].rank = i + 1;
+    }
+    return list;
+  }
+
+  String _fmt(LbEntry e) =>
+      _sort == 'hours' ? lbFmtMin(e.v) : '${arabicNumber(e.points)} نقطة';
+
+  void _open(LbEntry e) => showAuthorSheet(context, {
+    'authorUid': e.uid,
+    'authorName': e.name,
+    'authorAvatar': e.avatar,
+  });
+
+  Future<void> _claim(String wk) async {
+    final a = Auth.instance;
+    final p = _prizeMine[wk];
+    if (!a.signedIn || p is! Map || p['c'] == true) return;
+    final path = 'prizeClaims/${a.uid}/$wk', pts = _n(p['pts']).round();
+    final np = await Points.instance.add(
+      pts,
+      claim: true,
+      extra: {'$path/c': true, 'users/${a.uid}/pc': path},
+    );
+    if (!mounted) return;
+    if (np == null) {
+      appMessengerKey.currentState?.showSnackBar(
+        const SnackBar(content: Text('تعذر استلام الجائزة، حاول مرة ثانية')),
+      );
+      return;
+    }
+    addWalletTx(
+      title: 'جائزة الأسبوع',
+      amount: '+$pts نقطة',
+      icon: 'trophy',
+      color: '#F59E0B',
+    );
+    appMessengerKey.currentState?.showSnackBar(
+      SnackBar(content: Text('مبروك! انضافت ${arabicNumber(pts)} نقطة لحسابك')),
+    );
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ranked = _ranked;
+    final myUid = Auth.instance.uid;
+    var shown = _q.isEmpty
+        ? List.of(ranked)
+        : ranked.where((e) => e.name.contains(_q)).toList();
+    if (_sort == 'improvement') {
+      shown.sort((a, b) {
+        final c = b.change.compareTo(a.change);
+        return c != 0 ? c : a.rank.compareTo(b.rank);
+      });
+    }
+    // the podium already shows the top 3 in the default view
+    if (_q.isEmpty && _sort != 'improvement') {
+      shown = shown.where((e) => e.rank > 3).toList();
+    }
+    final leader = ranked.isEmpty ? 1 : math.max(1, ranked.first.v);
+    final listTitle = _q.isNotEmpty
+        ? 'نتائج البحث'
+        : _sort == 'improvement'
+        ? 'الأكثر تحسناً هذا الأسبوع'
+        : _sort == 'hours'
+        ? (_period == 'all'
+              ? 'الأكثر دراسة من البداية'
+              : _period == 'season'
+              ? 'الأكثر دراسة هذا الموسم'
+              : 'الأكثر دراسة هذا الأسبوع')
+        : 'باقي الترتيب';
+
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('المتقدمون'),
+            Text(
+              'أوائل الطلاب بالنقاط وساعات الدراسة — نافس زملاءك',
+              style: TextStyle(
+                fontSize: 11.5,
+                color: AppColors.muted,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ],
+        ),
+      ),
+      body: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: RefreshIndicator(
+            color: _k.accent,
+            onRefresh: _load,
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
+              children: [
+                _prizeBox(),
+                _hero(ranked, myUid),
+                const SizedBox(height: 12),
+                _meCard(ranked, myUid),
+                _champion(),
+                const SizedBox(height: 12),
+                _tools(),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        listTitle,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      lbCount(ranked.length),
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.muted,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                if (_loading)
+                  for (var i = 0; i < 4; i++)
+                    Container(
+                      height: 64,
+                      margin: const EdgeInsets.only(bottom: 8),
+                      decoration: BoxDecoration(
+                        color: AppColors.chip,
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                    )
+                else if (_failed)
+                  _state(
+                    Icons.wifi_off_rounded,
+                    'تعذر تحميل الترتيب، تحقق من اتصالك',
+                    'إعادة المحاولة',
+                    () {
+                      setState(() => _loading = true);
+                      _load();
+                    },
+                  )
+                else if (_q.isNotEmpty && shown.isEmpty)
+                  _state(
+                    Icons.search_off_rounded,
+                    'ما لقينا طالب بهذا الاسم',
+                    'مسح البحث',
+                    () => setState(() {
+                      _search.clear();
+                      _q = '';
+                    }),
+                  )
+                else if (shown.isEmpty)
+                  _state(
+                    Icons.groups_rounded,
+                    ranked.isNotEmpty
+                        ? 'كل الطلاب ظاهرين بالمنصة فوق'
+                        : 'ما كو طلاب بعد',
+                    null,
+                    null,
+                  )
+                else
+                  for (final e in shown.take(100))
+                    _row(e, leader, e.uid == myUid),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _state(IconData ic, String t, String? btn, VoidCallback? on) =>
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: 24),
+        child: Column(
+          children: [
+            Icon(ic, size: 40, color: AppColors.muted),
+            const SizedBox(height: 8),
+            Text(t, style: const TextStyle(color: AppColors.muted)),
+            if (btn != null) TextButton(onPressed: on, child: Text(btn)),
+          ],
+        ),
+      );
+
+  // ----- جوائز الأسبوع -----
+  Widget _prizeBox() {
+    final open =
+        _prizeMine.keys
+            .where((wk) => _prizeMine[wk] is Map && _prizeMine[wk]['c'] != true)
+            .map((k) => '$k')
+            .toList()
+          ..sort((a, b) => b.compareTo(a));
+    final last = _prizeLast;
+    if (last == null && open.isEmpty) return const SizedBox.shrink();
+    const rank = ['الأول', 'الثاني', 'الثالث'];
+    final winners = last == null
+        ? const []
+        : (last['winners'] as List).whereType<Map>().take(3).toList();
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: cardDecoration(radius: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.emoji_events_rounded, color: Color(0xFFF59E0B)),
+              SizedBox(width: 6),
+              Text(
+                'جوائز الأسبوع',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          for (final wk in open)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: const Color(0xFFE08E0B),
+                ),
+                onPressed: () => _claim(wk),
+                child: Text(
+                  'فزت بالمركز ${rank[(_n(_prizeMine[wk]['rank']).toInt().clamp(1, 3)) - 1]} - استلم ${arabicNumber(_n(_prizeMine[wk]['pts']))} نقطة',
+                ),
+              ),
+            ),
+          if (last != null) ...[
+            Text(
+              'فائزو الأسبوع (يبدأ ${last['wk'] ?? ''})',
+              style: const TextStyle(
+                fontSize: 12,
+                color: AppColors.muted,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            for (final w in winners)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 58,
+                      child: Text(
+                        rank[(_n(w['rank']).toInt().clamp(1, 3)) - 1],
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    Expanded(child: Text('${w['n'] ?? ''}')),
+                    Text(
+                      '${arabicNumber(_n(w['pts']))} نقطة',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // ----- the hero: stage tabs + podium -----
+  Widget _hero(List<LbEntry> ranked, String? myUid) {
+    final k = _k;
+    int count(String g) =>
+        g == 'all' ? _all.length : _all.where((e) => e.grade == g).length;
+    final top = ranked.take(3).toList();
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: k.hero,
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: k.hero.last.withValues(alpha: .25),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          // stage tabs
+          Container(
+            padding: const EdgeInsets.all(4),
+            decoration: BoxDecoration(
+              color: k.segBg,
+              borderRadius: BorderRadius.circular(16),
+            ),
+            child: Row(
+              children: [
+                for (final (g, l) in [
+                  ('all', 'الكل'),
+                  ('scientific', 'علمي'),
+                  ('literary', 'أدبي'),
+                ])
+                  Expanded(
+                    child: GestureDetector(
+                      onTap: () => setState(() => _stage = g),
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 200),
+                        padding: const EdgeInsets.symmetric(vertical: 9),
+                        decoration: BoxDecoration(
+                          color: _stage == g ? k.segOn : Colors.transparent,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            Text(
+                              l,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: _stage == g ? k.segOnText : k.heroText,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 7,
+                                vertical: 1,
+                              ),
+                              decoration: BoxDecoration(
+                                color: (_stage == g ? k.segOnText : k.heroText)
+                                    .withValues(alpha: .14),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${count(g)}',
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w800,
+                                  color: _stage == g ? k.segOnText : k.heroText,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 14),
+          if (_loading)
+            const SizedBox(
+              height: 210,
+              child: Center(
+                child: CircularProgressIndicator(color: Colors.white),
+              ),
+            )
+          else if (top.isEmpty)
+            Padding(
+              padding: const EdgeInsets.fromLTRB(10, 30, 10, 40),
+              child: Text(
+                'ما كو طلاب بالترتيب بعد — اكسب نقاط وكن الأول!',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: k.heroText),
+              ),
+            )
+          else
+            // visual order: 2nd · 1st · 3rd (RTL: the first child is on the right)
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final i in [1, 0, 2])
+                  Expanded(
+                    child: i < top.length
+                        ? _podiumCol(top[i], top[i].uid == myUid)
+                        : const SizedBox(),
+                  ),
+              ],
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _podiumCol(LbEntry e, bool me) {
+    final k = _k;
+    final r = e.rank;
+    final avatar = r == 1 ? 76.0 : 62.0;
+    final stepH = r == 1 ? 82.0 : (r == 2 ? 62.0 : 48.0);
+    final m = _medals[r - 1];
+    return GestureDetector(
+      onTap: () => _open(e),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          SizedBox(
+            height: avatar + (r == 1 ? 26 : 8),
+            child: Stack(
+              clipBehavior: Clip.none,
+              alignment: Alignment.bottomCenter,
+              children: [
+                if (r == 1)
+                  const Positioned(
+                    top: 0,
+                    child: Icon(
+                      Icons.workspace_premium_rounded,
+                      color: Color(0xFFFBBF24),
+                      size: 28,
+                    ),
+                  ),
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(colors: m),
+                    boxShadow: [
+                      if (_style == LbStyle.night)
+                        BoxShadow(
+                          color: m.last.withValues(alpha: .55),
+                          blurRadius: 18,
+                        ),
+                    ],
+                  ),
+                  child: PhxAvatar(
+                    uid: e.uid,
+                    diameter: avatar - 6,
+                    size: 'pd',
+                    child: Avatar(
+                      src: e.avatar,
+                      name: e.name,
+                      size: avatar - 6,
+                    ),
+                  ),
+                ),
+                Positioned(
+                  bottom: -6,
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(colors: m),
+                      border: Border.all(color: Colors.white, width: 2),
+                    ),
+                    child: Text(
+                      '$r',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 2),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Flexible(
+                  child: Text(
+                    me ? '${e.name} (أنت)' : e.name,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: k.heroText,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13,
+                      height: 1.2,
+                    ),
+                  ),
+                ),
+                if (_isVerified(e.uid)) ...[
+                  const SizedBox(width: 3),
+                  const Icon(
+                    Icons.verified_rounded,
+                    color: Color(0xFF38BDF8),
+                    size: 15,
+                  ),
+                ],
+              ],
+            ),
+          ),
+          const SizedBox(height: 4),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: k.heroText.withValues(alpha: .12),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: FullText(
+              _fmt(e),
+              style: TextStyle(
+                color: k.heroText,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Container(
+            height: stepH,
+            margin: const EdgeInsets.symmetric(horizontal: 4),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: const BorderRadius.vertical(
+                top: Radius.circular(16),
+              ),
+              gradient: LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: _style == LbStyle.gold
+                    ? [m.first, m.last]
+                    : (r == 1 ? [k.step.first, k.step.first] : k.step),
+              ),
+            ),
+            child: Text(
+              '$r',
+              style: TextStyle(
+                color: _style == LbStyle.gold
+                    ? Colors.white
+                    : k.heroText.withValues(alpha: .9),
+                fontSize: r == 1 ? 34 : 26,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ----- ترتيبك -----
+  Widget _meCard(List<LbEntry> ranked, String? myUid) {
+    final k = _k;
+    Widget rankBox(String t) => Container(
+      width: 62,
+      padding: const EdgeInsets.symmetric(vertical: 10),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(16),
+        gradient: LinearGradient(colors: [k.hero.first, k.hero.last]),
+      ),
+      child: Column(
+        children: [
+          Text('ترتيبك', style: TextStyle(color: k.heroMuted, fontSize: 11)),
+          FullText(
+            t,
+            style: TextStyle(
+              color: k.heroText,
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+        ],
+      ),
+    );
+    if (!Auth.instance.signedIn) {
+      return Container(
+        padding: const EdgeInsets.all(10),
+        decoration: cardDecoration(radius: 20),
+        child: Row(
+          children: [
+            rankBox('؟'),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'سجّل دخولك وشوف ترتيبك',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                  Text(
+                    'اكسب نقاط من المذاكرة والتحديات اليومية',
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: k.accent,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 10,
+                ),
+              ),
+              onPressed: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const LoginPage())),
+              child: const Text('دخول'),
+            ),
+          ],
+        ),
+      );
+    }
+    final i = ranked.indexWhere((e) => e.uid == myUid);
+    if (i < 0) return const SizedBox.shrink();
+    final me = ranked[i];
+    final ahead = i > 0 ? ranked[i - 1] : null;
+    final String line;
+    final double pct;
+    if (ahead == null) {
+      line = 'أنت بالمركز الأول — حافظ على صدارتك';
+      pct = 1;
+    } else {
+      final gap = math.max<num>(1, ahead.v - me.v + 1);
+      line = _sort == 'hours'
+          ? 'باقي ${lbFmtMin(gap)} وتتجاوز ${ahead.name}'
+          : 'باقي ${arabicNumber(gap)} نقطة وتتجاوز ${ahead.name}';
+      pct = ahead.v > 0 ? (me.v / ahead.v).clamp(.04, 1).toDouble() : 1;
+    }
+    return Container(
+      padding: const EdgeInsets.all(10),
+      decoration: cardDecoration(radius: 20),
+      child: Row(
+        children: [
+          rankBox('#${me.rank}'),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${_fmt(me)} · من ${lbCount(ranked.length)}',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                Text(
+                  line,
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(4),
+                  child: LinearProgressIndicator(
+                    value: pct,
+                    minHeight: 6,
+                    color: k.accent,
+                    backgroundColor: AppColors.chip,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ----- بطل الموسم -----
+  Widget _champion() {
+    final now = DateTime.now();
+    final curKey = lbSeason(now);
+    final prevKey = lbSeason(DateTime(now.year, now.month - 1, 1));
+    (LbEntry, num)? best(String key) {
+      final xs =
+          [
+            for (final e in _all)
+              if (_n(e.sm[key]) > 0) (e, _n(e.sm[key])),
+          ]..sort((a, b) {
+            final c = b.$2.compareTo(a.$2);
+            return c != 0 ? c : a.$1.name.compareTo(b.$1.name);
+          });
+      return xs.isEmpty ? null : xs.first;
+    }
+
+    final prev = best(prevKey), cur = best(curKey);
+    if (prev == null && cur == null) return const SizedBox.shrink();
+    String season(String key) => iraqiMonths[int.parse(key.substring(5)) - 1];
+    Widget row((LbEntry, num) x, String label, String key) => InkWell(
+      borderRadius: BorderRadius.circular(14),
+      onTap: () => _open(x.$1),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 6),
+        child: Row(
+          children: [
+            Avatar(src: x.$1.avatar, name: x.$1.name, size: 40),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$label ${season(key)}',
+                    style: const TextStyle(
+                      fontSize: 11.5,
+                      color: Color(0xFF92400E),
+                    ),
+                  ),
+                  Text(
+                    x.$1.name,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            ),
+            Text(
+              lbFmtMin(x.$2),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: Color(0xFFB45309),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Container(
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(20),
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFFFFF7E6), Color(0xFFFFEBC7)],
+        ),
+        border: Border.all(color: const Color(0x55F59E0B)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.workspace_premium_rounded, color: Color(0xFFD97706)),
+              SizedBox(width: 6),
+              Text(
+                'بطل الموسم',
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+              ),
+              Spacer(),
+              Text(
+                'أكثر ساعات دراسة بالشهر',
+                style: TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (prev != null)
+            row(prev, 'بطل موسم', prevKey)
+          else
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                'أول بطل يتوج بنهاية هذا الشهر',
+                style: TextStyle(color: Color(0xFF92400E)),
+              ),
+            ),
+          if (cur != null) row(cur, 'المتصدر الآن بموسم', curKey),
+        ],
+      ),
+    );
+  }
+
+  // ----- search + sort -----
+  Widget _tools() {
+    final k = _k;
+    Widget chip(String label, bool on, VoidCallback tap) => Padding(
+      padding: const EdgeInsetsDirectional.only(end: 6, bottom: 6),
+      child: GestureDetector(
+        onTap: tap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+          decoration: BoxDecoration(
+            color: on ? k.accent : AppColors.card,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(color: on ? k.accent : AppColors.border),
+          ),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: on ? Colors.white : AppColors.text,
+              fontWeight: FontWeight.w700,
+              fontSize: 13,
+            ),
+          ),
+        ),
+      ),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          controller: _search,
+          onChanged: (v) => setState(() => _q = v.trim()),
+          decoration: InputDecoration(
+            hintText: 'ابحث عن اسم طالب...',
+            prefixIcon: const Icon(Icons.search_rounded),
+            filled: true,
+            fillColor: AppColors.card,
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(16),
+              borderSide: BorderSide(color: k.accent, width: 1.6),
+            ),
+          ),
+        ),
+        const SizedBox(height: 10),
+        Wrap(
+          children: [
+            chip(
+              'الأعلى نقاطاً',
+              _sort == 'points',
+              () => setState(() => _sort = 'points'),
+            ),
+            chip(
+              'الأكثر تحسناً هذا الأسبوع',
+              _sort == 'improvement',
+              () => setState(() => _sort = 'improvement'),
+            ),
+            chip(
+              'ساعات الدراسة',
+              _sort == 'hours',
+              () => setState(() => _sort = 'hours'),
+            ),
+          ],
+        ),
+        if (_sort == 'hours')
+          Wrap(
+            children: [
+              for (final (p, l) in [
+                ('all', 'الكل'),
+                ('season', 'هذا الموسم'),
+                ('week', 'هذا الأسبوع'),
+              ])
+                chip(l, _period == p, () => setState(() => _period = p)),
+            ],
+          ),
+      ],
+    );
+  }
+
+  // ----- a row of the ranking -----
+  Widget _row(LbEntry e, num leader, bool me) {
+    final k = _k;
+    final top = e.rank <= 3;
+    final pct = (e.v / leader).clamp(.03, 1).toDouble();
+    final hours = _sort == 'hours';
+    final chg = e.change;
+    final chgColor = chg > 0
+        ? const Color(0xFF16A34A)
+        : chg < 0
+        ? const Color(0xFFDC2626)
+        : AppColors.muted;
+    final chgTxt = hours
+        ? '${arabicNumber(e.points)} نقطة'
+        : chg > 0
+        ? '▲ ${arabicNumber(chg)}'
+        : chg < 0
+        ? '▼ ${arabicNumber(chg.abs())}'
+        : '—';
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Material(
+        color: me ? k.accent.withValues(alpha: .08) : AppColors.card,
+        borderRadius: BorderRadius.circular(18),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => _open(e),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(
+                color: me ? k.accent : const Color(0x0F2A2622),
+                width: me ? 1.4 : 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 30,
+                  height: 30,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: top ? null : AppColors.chip,
+                    gradient: top
+                        ? LinearGradient(colors: _medals[e.rank - 1])
+                        : null,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: FullText(
+                    '${e.rank}',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13,
+                      color: top ? Colors.white : AppColors.muted,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                PhxAvatar(
+                  uid: e.uid,
+                  diameter: 42,
+                  child: Avatar(src: e.avatar, name: e.name, size: 42),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 4,
+                        children: [
+                          Text(
+                            me ? '${e.name} (أنت)' : e.name,
+                            style: const TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          if (_isVerified(e.uid))
+                            const Icon(
+                              Icons.verified_rounded,
+                              color: Color(0xFF0095F6),
+                              size: 15,
+                            ),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 6,
+                              vertical: 1,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.chip,
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              e.grade == 'literary' ? 'أدبي' : 'علمي',
+                              style: const TextStyle(
+                                fontSize: 10.5,
+                                color: AppColors.muted,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 6),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(3),
+                        child: LinearProgressIndicator(
+                          value: pct,
+                          minHeight: 4,
+                          color: top ? _medals[e.rank - 1].last : k.accent,
+                          backgroundColor: AppColors.chip,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Text(
+                      hours ? lbFmtMin(e.v) : arabicNumber(e.points),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        color: k.accent == AppColors.green
+                            ? AppColors.text
+                            : k.accent,
+                      ),
+                    ),
+                    if (!hours)
+                      const Text(
+                        'نقطة',
+                        style: TextStyle(fontSize: 10, color: AppColors.muted),
+                      ),
+                    Text(
+                      chgTxt,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: hours ? AppColors.muted : chgColor,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

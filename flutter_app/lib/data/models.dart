@@ -231,20 +231,24 @@ const iraqiMonths = [
   'أيلول', 'تشرين الأول', 'تشرين الثاني', 'كانون الأول', //
 ];
 
-String arabicDigits(Object v) {
-  const d = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];
-  return '$v'.replaceAllMapped(RegExp(r'\d'), (m) => d[int.parse(m[0]!)]);
-}
+/// Numbers are shown in English digits everywhere (the name is kept so
+/// every caller stays the same); Arabic-Indic digits that come in from the
+/// data are turned into English ones too.
+String arabicDigits(Object v) =>
+    '$v'.replaceAllMapped(RegExp('[\u0660-\u0669\u06F0-\u06F9]'), (m) {
+      final c = m[0]!.codeUnitAt(0);
+      return '${c >= 0x6F0 ? c - 0x6F0 : c - 0x660}';
+    });
 
-/// 54794150 -> ٥٤٬٧٩٤٬١٥٠
+/// 54794150 -> 54,794,150
 String arabicNumber(num v) {
   final s = v.round().abs().toString();
   final b = StringBuffer();
   for (var i = 0; i < s.length; i++) {
-    if (i > 0 && (s.length - i) % 3 == 0) b.write('٬');
+    if (i > 0 && (s.length - i) % 3 == 0) b.write(',');
     b.write(s[i]);
   }
-  return arabicDigits('${v < 0 ? '-' : ''}$b');
+  return '${v < 0 ? '-' : ''}$b';
 }
 
 String timeAgo(DateTime t) {

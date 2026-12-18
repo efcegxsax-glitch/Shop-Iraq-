@@ -220,7 +220,7 @@ class _Header extends StatelessWidget {
                         border: Border.all(color: AppColors.bg, width: 1.5),
                       ),
                       child: Text(
-                        n > 99 ? '+٩٩' : arabicDigits(n),
+                        n > 99 ? '+99' : arabicDigits(n),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 10,

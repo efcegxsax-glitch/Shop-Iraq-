@@ -161,8 +161,8 @@ void main() {
     expect(sent.last['mode'], 'pgrade');
     expect((sent.last['answers'] as List).length, 1);
     expect(find.text('نتيجتي'), findsWidgets);
-    expect(find.text('٣٠/٥٠', findRichText: true), findsOneWidget);
-    expect(find.text('٦٠%'), findsOneWidget);
+    expect(find.text('30/50', findRichText: true), findsOneWidget);
+    expect(find.text('60%'), findsOneWidget);
     expect(find.text('راجع تعريف الخلية'), findsOneWidget);
     expect(find.text('جوابك: وحدة بناء الكائن'), findsOneWidget);
   });

@@ -67,7 +67,7 @@ void main() {
     final l = ExamPaper.parseAll(sample);
     expect(l.map((x) => x.id), ['a', 'b', 'p2', 'p1']);
     expect(PaperLayout(l[1]).count, greaterThan(PaperLayout(l[0]).count));
-    expect(arDigits(2024), '٢٠٢٤');
+    expect(arDigits(2024), '2024');
     expect(l[0].fileName, 'امتحان-المتسعات');
     expect(examClock(3725), '1:02:05');
     expect(examClock(65), '01:05');
