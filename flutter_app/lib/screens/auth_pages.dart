@@ -18,6 +18,9 @@ const _appleSvg =
 const _facebookSvg =
     '<svg viewBox="0 0 512 512"><circle cx="256" cy="256" r="240" fill="#FFFFFF"/><path fill="#1877F2" d="M512 256C512 114.6 397.4 0 256 0S0 114.6 0 256C0 376 82.7 476.8 194.2 504.5V334.2H141.4V256h52.8V222.3c0-87.1 39.4-127.5 125-127.5c16.2 0 44.2 3.2 55.7 6.4V172c-6-.6-16.5-1-29.6-1c-42 0-58.2 15.9-58.2 55.2V256h83.6l-14.4 81.8H287V510.1C413.8 494.8 512 386.9 512 256h0z"/></svg>';
 
+const _facebookWhite =
+    '<svg viewBox="0 0 512 512"><path fill="#FFFFFF" d="M512 256C512 114.6 397.4 0 256 0S0 114.6 0 256C0 376 82.7 476.8 194.2 504.5V334.2H141.4V256h52.8V222.3c0-87.1 39.4-127.5 125-127.5c16.2 0 44.2 3.2 55.7 6.4V172c-6-.6-16.5-1-29.6-1c-42 0-58.2 15.9-58.2 55.2V256h83.6l-14.4 81.8H287V510.1C413.8 494.8 512 386.9 512 256h0z"/></svg>';
+
 /// The fields' fill: the page's cream, inside a white card.
 const _field = AppColors.bg;
 
@@ -83,23 +86,35 @@ InputDecoration authDeco(String label, IconData icon, {Widget? suffix}) {
 class _Btn extends StatelessWidget {
   final String label;
   final VoidCallback? onTap;
-  final bool busy, light;
-  const _Btn(this.label, this.onTap, {this.busy = false, this.light = false});
+  final bool busy, light, trailingIcon;
+  final IconData? icon;
+  const _Btn(
+    this.label,
+    this.onTap, {
+    this.busy = false,
+    this.light = false,
+    this.icon,
+    this.trailingIcon = false,
+    this.height = 52,
+  });
+  final double height;
 
   @override
   Widget build(BuildContext context) => Material(
-    color: light ? AppColors.card : AppColors.green,
+    color: light ? Colors.transparent : AppColors.green,
+    elevation: light ? 0 : 3,
+    shadowColor: AppColors.green.withValues(alpha: .5),
     shape: RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(16),
       side: light
-          ? const BorderSide(color: AppColors.border, width: 1.2)
+          ? const BorderSide(color: AppColors.green, width: 1.3)
           : BorderSide.none,
     ),
     child: InkWell(
       borderRadius: BorderRadius.circular(16),
       onTap: busy ? null : onTap,
       child: SizedBox(
-        height: 52,
+        height: height,
         child: Center(
           child: busy
               ? const SizedBox.square(
@@ -109,13 +124,38 @@ class _Btn extends StatelessWidget {
                     color: Colors.white,
                   ),
                 )
-              : Text(
-                  label,
-                  style: TextStyle(
-                    color: light ? AppColors.green : Colors.white,
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                  ),
+              : Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    if (icon != null && !trailingIcon) ...[
+                      Icon(
+                        icon,
+                        size: 21,
+                        color: light ? AppColors.green : Colors.white,
+                      ),
+                      const SizedBox(width: 10),
+                    ],
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: light ? AppColors.green : Colors.white,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (icon != null && trailingIcon) ...[
+                      const SizedBox(width: 10),
+                      Icon(
+                        icon,
+                        size: 16,
+                        color: light ? AppColors.green : Colors.white,
+                      ),
+                    ],
+                  ],
                 ),
         ),
       ),
@@ -128,7 +168,18 @@ class _Btn extends StatelessWidget {
 /// once the student is in.
 class SocialButtons extends StatefulWidget {
   final VoidCallback? onDone;
-  const SocialButtons({super.key, this.onDone});
+
+  /// One wide button per line (Apple black, Google white, Facebook blue)
+  /// instead of three small ones side by side.
+  final bool full;
+  final double height, gap;
+  const SocialButtons({
+    super.key,
+    this.onDone,
+    this.full = false,
+    this.height = 50,
+    this.gap = 10,
+  });
 
   @override
   State<SocialButtons> createState() => _SocialButtonsState();
@@ -170,6 +221,7 @@ class _SocialButtonsState extends State<SocialButtons> {
       ('apple.com', 'Apple', _appleSvg),
       ('facebook.com', 'Facebook', _facebookSvg),
     ];
+    if (widget.full) return _full();
     return Row(
       children: [
         for (final (i, (id, name, svg)) in items.indexed) ...[
@@ -225,10 +277,79 @@ class _SocialButtonsState extends State<SocialButtons> {
       ],
     );
   }
+
+  Widget _full() {
+    const wa = '#FFFFFF';
+    final items = [
+      (
+        'apple.com',
+        'Apple',
+        _appleSvg.replaceFirst('#000000', wa),
+        Colors.black,
+        Colors.white,
+      ),
+      ('google.com', 'Google', _googleSvg, Colors.white, AppColors.text),
+      (
+        'facebook.com',
+        'Facebook',
+        _facebookWhite,
+        const Color(0xFF1877F2),
+        Colors.white,
+      ),
+    ];
+    return Column(
+      children: [
+        for (final (i, (id, name, svg, bg, fg)) in items.indexed) ...[
+          if (i > 0) SizedBox(height: widget.gap),
+          Material(
+            color: bg,
+            elevation: 2,
+            shadowColor: const Color(0x33000000),
+            borderRadius: BorderRadius.circular(16),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(16),
+              onTap: () => _go(id),
+              child: SizedBox(
+                height: widget.height,
+                child: Row(
+                  children: [
+                    const SizedBox(width: 16),
+                    SizedBox.square(
+                      dimension: 24,
+                      child: busy == id
+                          ? CircularProgressIndicator(
+                              strokeWidth: 2.2,
+                              color: fg == Colors.white
+                                  ? Colors.white
+                                  : AppColors.green,
+                            )
+                          : SvgPicture.string(svg),
+                    ),
+                    Expanded(
+                      child: Text(
+                        'المتابعة مع $name',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: fg,
+                          fontSize: 15.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 40),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
 }
 
-Widget orLine(String t) => Padding(
-  padding: const EdgeInsets.symmetric(vertical: 14),
+Widget orLine(String t, {double vertical = 14}) => Padding(
+  padding: EdgeInsets.symmetric(vertical: vertical),
   child: Row(
     children: [
       const Expanded(child: Divider(color: AppColors.border, height: 1)),
@@ -252,62 +373,185 @@ Widget orLine(String t) => Padding(
   ),
 );
 
-/// The app's logo: round, with the copper ring of the home page.
+/// The app's logo in a white rounded tile.
 Widget authLogo({double size = 92}) => Container(
   width: size,
   height: size,
+  padding: EdgeInsets.all(size * .08),
   decoration: BoxDecoration(
-    shape: BoxShape.circle,
-    border: Border.all(color: AppColors.copper, width: size > 70 ? 3 : 2),
-    image: const DecorationImage(
-      image: AssetImage('assets/images/logo.png'),
-      fit: BoxFit.cover,
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(size * .26),
+    boxShadow: const [
+      BoxShadow(color: Color(0x40000000), blurRadius: 22, offset: Offset(0, 8)),
+    ],
+  ),
+  child: Container(
+    decoration: const BoxDecoration(
+      shape: BoxShape.circle,
+      image: DecorationImage(
+        image: AssetImage('assets/images/logo.png'),
+        fit: BoxFit.cover,
+      ),
     ),
   ),
 );
 
-/// أكاديمي / AKADMY, as on the home page.
-Widget _brand({double size = 30}) => Column(
-  children: [
-    Text(
-      'أكاديمي',
-      style: TextStyle(
-        fontSize: size,
-        fontWeight: FontWeight.w800,
-        color: AppColors.green,
-        height: 1.15,
+const _heroDark = Color(0xFF0E3D25);
+const _heroMid = Color(0xFF1C6B40);
+const _gold = Color(0xFFD9B26A);
+
+/// The cream wave at the bottom of the green top, with a gold line on it.
+class _WavePainter extends CustomPainter {
+  final double depth;
+  const _WavePainter(this.depth);
+
+  Path _curve(Size s, double lift) {
+    final h = s.height;
+    return Path()
+      ..moveTo(0, h - depth * .12 - lift)
+      ..cubicTo(
+        s.width * .28,
+        h - depth * .95 - lift,
+        s.width * .62,
+        h - depth * .78 - lift,
+        s.width,
+        h - depth * 1.05 - lift,
+      );
+  }
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final gold = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3
+      ..shader = const LinearGradient(
+        colors: [Color(0x00D9B26A), _gold, Color(0xFFF3DDAE)],
+        stops: [0, .55, 1],
+      ).createShader(Offset.zero & s);
+    canvas.drawPath(_curve(s, 7), gold);
+    final fill = _curve(s, 0)
+      ..lineTo(s.width, s.height)
+      ..lineTo(0, s.height)
+      ..close();
+    canvas.drawPath(
+      fill,
+      Paint()
+        ..color = AppColors.bg
+        ..maskFilter = null,
+    );
+  }
+
+  @override
+  bool shouldRepaint(_WavePainter o) => o.depth != depth;
+}
+
+/// The green top: gradient, a few soft shapes, the wave at the bottom.
+class _GreenTop extends StatelessWidget {
+  final Widget child;
+  final double wave;
+  const _GreenTop({required this.child, this.wave = 96});
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    clipBehavior: Clip.hardEdge,
+    alignment: Alignment.center,
+    children: [
+      Positioned(
+        left: 0,
+        right: 0,
+        top: 0,
+        bottom: 2,
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [_heroMid, _heroDark],
+            ),
+          ),
+          child: Stack(
+            clipBehavior: Clip.hardEdge,
+            children: [
+              // a big soft arc on the left and books on the right
+              PositionedDirectional(
+                end: -120,
+                top: -60,
+                child: Container(
+                  width: 260,
+                  height: 260,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: .07),
+                      width: 26,
+                    ),
+                  ),
+                ),
+              ),
+              PositionedDirectional(
+                start: -18,
+                top: 30,
+                child: Icon(
+                  Icons.local_library_rounded,
+                  size: 150,
+                  color: Colors.white.withValues(alpha: .05),
+                ),
+              ),
+              PositionedDirectional(
+                start: 30,
+                bottom: wave + 10,
+                child: Icon(
+                  Icons.menu_book_rounded,
+                  size: 70,
+                  color: Colors.white.withValues(alpha: .05),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
-    ),
-    Text(
-      'AKADMY',
-      style: TextStyle(
-        fontSize: size * .4,
-        fontWeight: FontWeight.w700,
-        color: AppColors.copper,
-        letterSpacing: size * .22,
-        height: 1.3,
+      Positioned.fill(
+        child: IgnorePointer(child: CustomPaint(painter: _WavePainter(wave))),
       ),
-    ),
-  ],
-);
+      Padding(
+        padding: EdgeInsets.only(bottom: wave * 1.2),
+        child: child,
+      ),
+    ],
+  );
+}
 
 // ---------------------------------------------------------------------------
 // Welcome
 // ---------------------------------------------------------------------------
 
-class WelcomePage extends StatelessWidget {
+class WelcomePage extends StatefulWidget {
   final VoidCallback? onGuest;
   const WelcomePage({super.key, this.onGuest});
 
-  void _open(BuildContext context, bool register) => Navigator.of(context)
-      .push(MaterialPageRoute(builder: (_) => AuthPage(register: register)));
+  @override
+  State<WelcomePage> createState() => _WelcomePageState();
+}
+
+class _WelcomePageState extends State<WelcomePage> {
+  bool register = false;
+
+  void _open(bool reg) =>
+      Navigator.of(context)
+          .push(MaterialPageRoute(builder: (_) => AuthPage(register: reg)));
 
   @override
   Widget build(BuildContext context) {
     final pad = MediaQuery.paddingOf(context);
-    final short = MediaQuery.sizeOf(context).height < 700;
+    // every size follows the room there is, so it all fits with no scroll
+    final avail = MediaQuery.sizeOf(context).height - pad.top - pad.bottom;
+    final k = (avail / 860).clamp(.6, 1.0);
+    double z(double v) => v * k;
+    // a very small phone: the feature chips and one line of text step aside
+    final tiny = k < .78;
+    final white = Colors.white.withValues(alpha: .88);
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
+      value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
         systemNavigationBarColor: AppColors.bg,
         systemNavigationBarIconBrightness: Brightness.dark,
@@ -315,72 +559,305 @@ class WelcomePage extends StatelessWidget {
       child: Scaffold(
         backgroundColor: AppColors.bg,
         body: FitScreen(
-          child: Padding(
-            padding: EdgeInsets.fromLTRB(20, pad.top + 12, 20, pad.bottom + 12),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      authLogo(size: short ? 92 : 120),
-                      SizedBox(height: short ? 10 : 16),
-                      _brand(size: short ? 28 : 34),
-                      const SizedBox(height: 10),
-                      const Text(
-                        'منصتك الدراسية: محاضرات، امتحانات، وجوائز',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: _GreenTop(
+                  wave: z(78),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(14, pad.top + z(10), 14, 0),
+                    child: Column(
+                      children: [
+                        if (widget.onGuest != null)
+                          Align(
+                            alignment: AlignmentDirectional.centerEnd,
+                            child: _GuestPill(onTap: widget.onGuest!),
+                          ),
+                        Transform.translate(
+                          offset: Offset(
+                            0,
+                            widget.onGuest != null ? -z(14) : 0,
+                          ),
+                          child: authLogo(size: z(86)),
+                        ),
+                        Text(
+                          'أكاديمي',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: z(34),
+                            fontWeight: FontWeight.w900,
+                            height: 1.2,
+                          ),
+                        ),
+                        Text(
+                          'منصتك الدراسية، كل اللي تحتاجه بمكان واحد',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(color: white, fontSize: z(14)),
+                        ),
+                        if (!tiny) SizedBox(height: z(12)),
+                        if (!tiny)
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (final (i, (ic, t)) in const [
+                                (Icons.play_circle_rounded, 'محاضرات'),
+                                (Icons.menu_book_rounded, 'امتحانات'),
+                                (Icons.emoji_events_rounded, 'جوائز'),
+                                (Icons.auto_awesome_rounded, 'معلم ذكي'),
+                              ].indexed) ...[
+                                if (i > 0) const SizedBox(width: 6),
+                                Flexible(
+                                  child: Container(
+                                    height: z(32),
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(alpha: .1),
+                                      borderRadius: BorderRadius.circular(30),
+                                      border: Border.all(
+                                        color: Colors.white.withValues(
+                                          alpha: .35,
+                                        ),
+                                      ),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(ic, color: Colors.white, size: 14),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: FittedBox(
+                                            fit: BoxFit.scaleDown,
+                                            child: Text(
+                                              t,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontSize: 12,
+                                                fontWeight: FontWeight.w800,
+                                              ),
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(20, 0, 20, pad.bottom + 4),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      'ابدأ رحلتك الدراسية',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: z(23),
+                        fontWeight: FontWeight.w900,
+                        color: AppColors.text,
+                        height: 1.2,
+                      ),
+                    ),
+                    SizedBox(height: z(5)),
+                    Center(
+                      child: Container(
+                        width: 36,
+                        height: 3.5,
+                        decoration: BoxDecoration(
+                          color: AppColors.green,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                    ),
+                    SizedBox(height: z(5)),
+                    if (!tiny)
+                      Text(
+                        register
+                            ? 'سوّي حسابك بثواني وابدأ تدرس ويانا'
+                            : 'سوّي حسابك بثواني، أو ادخل بحسابك القديم',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                           color: AppColors.muted,
-                          fontSize: 14,
-                          height: 1.5,
+                          fontSize: z(13.5),
                         ),
                       ),
-                      const SizedBox(height: 12),
-                    ],
-                  ),
-                ),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: cardDecoration(radius: 24),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      _Btn('إنشاء حساب جديد', () => _open(context, true)),
-                      const SizedBox(height: 10),
-                      _Btn(
-                        'تسجيل الدخول',
-                        () => _open(context, false),
-                        light: true,
-                      ),
-                      orLine('أو تابع باستخدام'),
-                      const SocialButtons(),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 6),
-                if (onGuest != null)
-                  TextButton(
-                    onPressed: onGuest,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.muted,
+                    SizedBox(height: z(12)),
+                    _ModeSwitch(
+                      register: register,
+                      height: z(48),
+                      onPick: (r) => setState(() => register = r),
                     ),
-                    child: const Text(
-                      'تصفّح بدون حساب',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 14,
-                      ),
+                    SizedBox(height: z(12)),
+                    SocialButtons(full: true, height: z(48), gap: z(9)),
+                    Padding(
+                      padding: EdgeInsets.symmetric(vertical: z(8)),
+                      child: orLine('أو', vertical: 0),
                     ),
-                  )
-                else
-                  const SizedBox(height: 8),
-                const _Terms(),
+                    _Btn(
+                      register
+                          ? 'التسجيل بواسطة البريد الإلكتروني'
+                          : 'الدخول بواسطة البريد الإلكتروني',
+                      () => _open(register),
+                      light: true,
+                      height: z(48),
+                      icon: Icons.mail_outline_rounded,
+                    ),
+                    SizedBox(height: z(12)),
+                    _Btn(
+                      register ? 'إنشاء حساب جديد' : 'تسجيل الدخول',
+                      () => _open(register),
+                      height: z(50),
+                      icon: Icons.arrow_forward_ios_rounded,
+                      trailingIcon: true,
+                    ),
+                    SizedBox(height: z(10)),
+                    const _Terms(),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// "Look around first", a small glass pill on the green.
+class _GuestPill extends StatelessWidget {
+  final VoidCallback onTap;
+  const _GuestPill({required this.onTap});
+
+  @override
+  Widget build(BuildContext context) => Material(
+    color: Colors.white.withValues(alpha: .12),
+    shape: StadiumBorder(
+      side: BorderSide(color: Colors.white.withValues(alpha: .25)),
+    ),
+    child: InkWell(
+      customBorder: const StadiumBorder(),
+      onTap: onTap,
+      child: const Padding(
+        padding: EdgeInsets.fromLTRB(12, 7, 10, 7),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              'تصفّح بدون حساب',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            SizedBox(width: 3),
+            Icon(
+              Icons.arrow_forward_ios_rounded,
+              size: 11,
+              color: Colors.white,
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+/// تسجيل الدخول / تسجيل حساب جديد, with icons; the chosen side is green.
+class _ModeSwitch extends StatelessWidget {
+  final bool register;
+  final double height;
+  final void Function(bool) onPick;
+  const _ModeSwitch({
+    required this.register,
+    required this.onPick,
+    this.height = 50,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    Widget side(String t, IconData ic, bool r) {
+      final on = r == register;
+      return Expanded(
+        child: InkWell(
+          borderRadius: BorderRadius.circular(28),
+          onTap: () => onPick(r),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(ic, size: 19, color: on ? Colors.white : AppColors.green),
+              const SizedBox(width: 7),
+              Flexible(
+                child: AnimatedDefaultTextStyle(
+                  duration: const Duration(milliseconds: 200),
+                  style: TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontSize: 14,
+                    fontWeight: FontWeight.w800,
+                    color: on ? Colors.white : AppColors.text,
+                  ),
+                  child: Text(t, maxLines: 1, softWrap: false),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      height: height,
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: AppColors.border, width: 1.2),
+      ),
+      child: Stack(
+        children: [
+          AnimatedAlign(
+            duration: const Duration(milliseconds: 260),
+            curve: Curves.easeOutCubic,
+            alignment: register
+                ? AlignmentDirectional.centerEnd
+                : AlignmentDirectional.centerStart,
+            child: FractionallySizedBox(
+              widthFactor: .5,
+              heightFactor: 1,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [_heroMid, AppColors.green],
+                  ),
+                  borderRadius: BorderRadius.circular(28),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.green.withValues(alpha: .3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          Positioned.fill(
+            child: Row(
+              children: [
+                side('تسجيل الدخول', Icons.login_rounded, false),
+                side('تسجيل حساب جديد', Icons.person_add_alt_1_outlined, true),
               ],
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -418,7 +895,7 @@ class _Terms extends StatelessWidget {
 }
 
 // ---------------------------------------------------------------------------
-// The page frame: back button, logo and title, then the form in a white card
+// The page frame: the green top with the wave, then the form on cream
 // ---------------------------------------------------------------------------
 
 class _AuthFrame extends StatelessWidget {
@@ -438,7 +915,7 @@ class _AuthFrame extends StatelessWidget {
     final canPop = Navigator.of(context).canPop();
     final short = MediaQuery.sizeOf(context).height < 700;
     return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: SystemUiOverlayStyle.dark.copyWith(
+      value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
         systemNavigationBarColor: AppColors.bg,
         systemNavigationBarIconBrightness: Brightness.dark,
@@ -446,76 +923,94 @@ class _AuthFrame extends StatelessWidget {
       child: Scaffold(
         backgroundColor: AppColors.bg,
         body: SingleChildScrollView(
-          padding: EdgeInsets.fromLTRB(18, pad.top + 8, 18, pad.bottom + 16),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 460),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  SizedBox(
-                    height: short ? 50 : 64,
-                    child: Stack(
-                      alignment: Alignment.center,
-                      children: [
-                        badge ?? authLogo(size: short ? 50 : 64),
-                        if (canPop)
-                          Align(
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Material(
-                              color: AppColors.card,
-                              shape: const CircleBorder(
-                                side: BorderSide(color: AppColors.border),
-                              ),
-                              child: InkWell(
-                                customBorder: const CircleBorder(),
-                                onTap: () => Navigator.of(context).maybePop(),
-                                child: const SizedBox.square(
-                                  dimension: 44,
-                                  child: Icon(
-                                    Icons.arrow_back_rounded,
-                                    color: AppColors.text,
-                                    size: 22,
+          padding: EdgeInsets.only(bottom: pad.bottom + 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _GreenTop(
+                wave: short ? 30 : 60,
+                child: Padding(
+                  padding: EdgeInsets.fromLTRB(16, pad.top + 8, 16, 0),
+                  child: Column(
+                    children: [
+                      SizedBox(
+                        height: 44,
+                        child: Row(
+                          children: [
+                            if (canPop)
+                              Material(
+                                color: Colors.white.withValues(alpha: .14),
+                                shape: const CircleBorder(),
+                                child: InkWell(
+                                  customBorder: const CircleBorder(),
+                                  onTap: () => Navigator.of(context).maybePop(),
+                                  child: const SizedBox.square(
+                                    dimension: 42,
+                                    child: Icon(
+                                      Icons.arrow_back_rounded,
+                                      color: Colors.white,
+                                      size: 21,
+                                    ),
                                   ),
                                 ),
                               ),
+                          ],
+                        ),
+                      ),
+                      Transform.translate(
+                        offset: const Offset(0, -18),
+                        child: Column(
+                          children: [
+                            // a short phone: no logo, the title is enough
+                            if (!short) ...[
+                              badge ?? authLogo(size: 68),
+                              const SizedBox(height: 8),
+                            ],
+                            AnimatedSwitcher(
+                              duration: const Duration(milliseconds: 220),
+                              child: Column(
+                                key: ValueKey(title),
+                                children: [
+                                  Text(
+                                    title,
+                                    style: TextStyle(
+                                      fontSize: short ? 23 : 26,
+                                      fontWeight: FontWeight.w900,
+                                      color: Colors.white,
+                                      height: 1.2,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    sub,
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: Colors.white.withValues(
+                                        alpha: .85,
+                                      ),
+                                      fontSize: 13.5,
+                                    ),
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                  SizedBox(height: short ? 10 : 18),
-                  AnimatedSwitcher(
-                    duration: const Duration(milliseconds: 220),
-                    child: Column(
-                      key: ValueKey(title),
-                      children: [
-                        Text(
-                          title,
-                          style: TextStyle(
-                            fontSize: short ? 23 : 27,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.text,
-                            height: 1.2,
-                          ),
+                          ],
                         ),
-                        const SizedBox(height: 4),
-                        Text(
-                          sub,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 14,
-                          ),
-                        ),
-                      ],
-                    ),
+                      ),
+                    ],
                   ),
-                  SizedBox(height: short ? 12 : 18),
-                  child,
-                ],
+                ),
               ),
-            ),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 18),
+                    child: child,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),

@@ -34,11 +34,16 @@ void main() {
       await t.pump();
       await t.pumpAndSettle();
       for (final n in ['Apple', 'Google', 'Facebook']) {
-        expect(find.text(n), findsOneWidget);
+        expect(find.text('المتابعة مع $n'), findsOneWidget);
       }
+      if (h > 700) expect(find.text('معلم ذكي'), findsOneWidget);
       // everything is on the screen at once, nothing to scroll to
-      expect(t.getRect(find.text('تصفّح بدون حساب')).top, greaterThan(0));
       expect(t.getRect(find.text('شروط الاستخدام')).bottom, lessThan(h));
+      expect(find.text('الدخول بواسطة البريد الإلكتروني'), findsOneWidget);
+      // the switch turns the email button into "sign up"
+      await t.tap(find.text('تسجيل حساب جديد'));
+      await t.pumpAndSettle();
+      expect(find.text('التسجيل بواسطة البريد الإلكتروني'), findsOneWidget);
       await t.tap(find.text('إنشاء حساب جديد'));
       await t.pumpAndSettle();
       expect(find.text('الاسم الثلاثي'), findsOneWidget);
