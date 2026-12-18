@@ -35,9 +35,6 @@ String lbFmtMin(num m) {
 String lbSeason(DateTime d) =>
     '${d.year}-${d.month.toString().padLeft(2, '0')}';
 
-/// The three looks offered for this page.
-enum LbStyle { classic, night, gold }
-
 class LbEntry {
   final String uid, name, avatar, grade;
   final num points, change;
@@ -59,72 +56,11 @@ class LbEntry {
 class LeaderboardPage extends StatefulWidget {
   /// Test data instead of the live list.
   final Map? sample;
-
-  /// The look; null = the chosen default (a `?lb=` link can preview others).
-  final LbStyle? look;
-  const LeaderboardPage({super.key, this.sample, this.look});
-
-  static LbStyle get defaultLook {
-    final q = Uri.base.queryParameters['lb'];
-    return LbStyle.values.firstWhere(
-      (s) => s.name == q,
-      orElse: () => LbStyle.classic,
-    );
-  }
+  const LeaderboardPage({super.key, this.sample});
 
   @override
   State<LeaderboardPage> createState() => _LeaderboardPageState();
 }
-
-class _Look {
-  final List<Color> hero;
-  final Color heroText, heroMuted, segBg, segOn, segOnText;
-  final List<Color> step;
-  final Color accent;
-  const _Look({
-    required this.hero,
-    required this.heroText,
-    required this.heroMuted,
-    required this.segBg,
-    required this.segOn,
-    required this.segOnText,
-    required this.step,
-    required this.accent,
-  });
-}
-
-const _looks = {
-  LbStyle.classic: _Look(
-    hero: [Color(0xFF2A7A50), Color(0xFF154A2F)],
-    heroText: Colors.white,
-    heroMuted: Color(0xCCFFFFFF),
-    segBg: Color(0x33000000),
-    segOn: Colors.white,
-    segOnText: AppColors.green,
-    step: [Color(0x33FFFFFF), Color(0x1FFFFFFF)],
-    accent: AppColors.green,
-  ),
-  LbStyle.night: _Look(
-    hero: [Color(0xFF24245E), Color(0xFF0E0F2B)],
-    heroText: Colors.white,
-    heroMuted: Color(0xB3FFFFFF),
-    segBg: Color(0x26FFFFFF),
-    segOn: Color(0xFFF5C451),
-    segOnText: Color(0xFF1A1A40),
-    step: [Color(0x40F5C451), Color(0x14F5C451)],
-    accent: Color(0xFF4F46E5),
-  ),
-  LbStyle.gold: _Look(
-    hero: [Color(0xFFFFF6E0), Color(0xFFFCE7B8)],
-    heroText: Color(0xFF3B2A12),
-    heroMuted: Color(0xFF8A6A3A),
-    segBg: Color(0x1A8A6A3A),
-    segOn: Color(0xFF3B2A12),
-    segOnText: Colors.white,
-    step: [Color(0xFFF2C96B), Color(0xFFE3A93A)],
-    accent: Color(0xFFC98A16),
-  ),
-};
 
 const _medals = [
   [Color(0xFFFDE68A), Color(0xFFF59E0B)],
@@ -143,9 +79,6 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   String _period = 'all'; // all | season | week (hours only)
   String _q = '';
   final _search = TextEditingController();
-
-  late final LbStyle _style = widget.look ?? LeaderboardPage.defaultLook;
-  _Look get _k => _looks[_style]!;
 
   @override
   void initState() {
@@ -337,32 +270,30 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         : 'باقي الترتيب';
 
     return Scaffold(
-      appBar: AppBar(
-        titleSpacing: 0,
-        title: const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('المتقدمون'),
-            Text(
-              'أوائل الطلاب بالنقاط وساعات الدراسة — نافس زملاءك',
-              style: TextStyle(
-                fontSize: 11.5,
-                color: AppColors.muted,
-                fontWeight: FontWeight.w500,
-              ),
-            ),
-          ],
-        ),
-      ),
+      appBar: AppBar(),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 600),
           child: RefreshIndicator(
-            color: _k.accent,
+            color: AppColors.green,
             onRefresh: _load,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(14, 6, 14, 28),
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
               children: [
+                const Text(
+                  'المتقدمون',
+                  style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.w900,
+                    height: 1.1,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                const Text(
+                  'أوائل الطلاب بالنقاط وساعات الدراسة — نافس زملاءك',
+                  style: TextStyle(fontSize: 13, color: AppColors.muted),
+                ),
+                const SizedBox(height: 14),
                 _prizeBox(),
                 _hero(ranked, myUid),
                 const SizedBox(height: 12),
@@ -539,36 +470,22 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     );
   }
 
-  // ----- the hero: stage tabs + podium -----
+  // ----- stage tabs + podium, in one white card -----
   Widget _hero(List<LbEntry> ranked, String? myUid) {
-    final k = _k;
     int count(String g) =>
         g == 'all' ? _all.length : _all.where((e) => e.grade == g).length;
     final top = ranked.take(3).toList();
     return Container(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: k.hero,
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: k.hero.last.withValues(alpha: .25),
-            blurRadius: 22,
-            offset: const Offset(0, 10),
-          ),
-        ],
-      ),
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+      decoration: cardDecoration(radius: 26),
+      clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          // stage tabs
+          // a segmented control, like iOS
           Container(
             padding: const EdgeInsets.all(4),
             decoration: BoxDecoration(
-              color: k.segBg,
+              color: AppColors.chip,
               borderRadius: BorderRadius.circular(16),
             ),
             child: Row(
@@ -585,8 +502,19 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                         duration: const Duration(milliseconds: 200),
                         padding: const EdgeInsets.symmetric(vertical: 9),
                         decoration: BoxDecoration(
-                          color: _stage == g ? k.segOn : Colors.transparent,
+                          color: _stage == g
+                              ? AppColors.card
+                              : Colors.transparent,
                           borderRadius: BorderRadius.circular(12),
+                          boxShadow: _stage == g
+                              ? const [
+                                  BoxShadow(
+                                    color: Color(0x14000000),
+                                    blurRadius: 8,
+                                    offset: Offset(0, 2),
+                                  ),
+                                ]
+                              : null,
                         ),
                         child: Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -595,7 +523,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                               l,
                               style: TextStyle(
                                 fontWeight: FontWeight.w800,
-                                color: _stage == g ? k.segOnText : k.heroText,
+                                color: _stage == g
+                                    ? AppColors.green
+                                    : AppColors.muted,
                               ),
                             ),
                             const SizedBox(width: 6),
@@ -605,8 +535,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                                 vertical: 1,
                               ),
                               decoration: BoxDecoration(
-                                color: (_stage == g ? k.segOnText : k.heroText)
-                                    .withValues(alpha: .14),
+                                color: _stage == g
+                                    ? AppColors.greenLight
+                                    : AppColors.border,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
@@ -614,7 +545,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                                 style: TextStyle(
                                   fontSize: 11,
                                   fontWeight: FontWeight.w800,
-                                  color: _stage == g ? k.segOnText : k.heroText,
+                                  color: _stage == g
+                                      ? AppColors.green
+                                      : AppColors.muted,
                                 ),
                               ),
                             ),
@@ -626,21 +559,19 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               ],
             ),
           ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           if (_loading)
             const SizedBox(
-              height: 210,
-              child: Center(
-                child: CircularProgressIndicator(color: Colors.white),
-              ),
+              height: 220,
+              child: Center(child: CircularProgressIndicator()),
             )
           else if (top.isEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 30, 10, 40),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(10, 30, 10, 40),
               child: Text(
                 'ما كو طلاب بالترتيب بعد — اكسب نقاط وكن الأول!',
                 textAlign: TextAlign.center,
-                style: TextStyle(color: k.heroText),
+                style: TextStyle(color: AppColors.muted),
               ),
             )
           else
@@ -662,80 +593,89 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
   }
 
   Widget _podiumCol(LbEntry e, bool me) {
-    final k = _k;
     final r = e.rank;
-    final avatar = r == 1 ? 76.0 : 62.0;
-    final stepH = r == 1 ? 82.0 : (r == 2 ? 62.0 : 48.0);
+    final avatar = r == 1 ? 74.0 : 60.0;
+    final stepH = r == 1 ? 78.0 : (r == 2 ? 58.0 : 44.0);
     final m = _medals[r - 1];
+    final tint = m.last;
     return GestureDetector(
       onTap: () => _open(e),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          SizedBox(
-            height: avatar + (r == 1 ? 26 : 8),
-            child: Stack(
-              clipBehavior: Clip.none,
-              alignment: Alignment.bottomCenter,
-              children: [
-                if (r == 1)
-                  const Positioned(
-                    top: 0,
-                    child: Icon(
-                      Icons.workspace_premium_rounded,
-                      color: Color(0xFFFBBF24),
-                      size: 28,
+          if (r == 1)
+            Container(
+              margin: const EdgeInsets.only(bottom: 6),
+              padding: const EdgeInsets.all(5),
+              decoration: BoxDecoration(
+                color: tint.withValues(alpha: .14),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(
+                Icons.workspace_premium_rounded,
+                color: tint,
+                size: 20,
+              ),
+            ),
+          Stack(
+            clipBehavior: Clip.none,
+            alignment: Alignment.bottomCenter,
+            children: [
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(colors: m),
+                  boxShadow: [
+                    BoxShadow(
+                      color: tint.withValues(alpha: .3),
+                      blurRadius: 14,
+                      offset: const Offset(0, 5),
                     ),
-                  ),
-                Container(
-                  padding: const EdgeInsets.all(3),
-                  decoration: BoxDecoration(
+                  ],
+                ),
+                child: Container(
+                  padding: const EdgeInsets.all(2),
+                  decoration: const BoxDecoration(
+                    color: AppColors.card,
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(colors: m),
-                    boxShadow: [
-                      if (_style == LbStyle.night)
-                        BoxShadow(
-                          color: m.last.withValues(alpha: .55),
-                          blurRadius: 18,
-                        ),
-                    ],
                   ),
                   child: PhxAvatar(
                     uid: e.uid,
-                    diameter: avatar - 6,
+                    diameter: avatar - 10,
                     size: 'pd',
                     child: Avatar(
                       src: e.avatar,
                       name: e.name,
-                      size: avatar - 6,
+                      size: avatar - 10,
                     ),
                   ),
                 ),
-                Positioned(
-                  bottom: -6,
-                  child: Container(
-                    width: 22,
-                    height: 22,
-                    alignment: Alignment.center,
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      gradient: LinearGradient(colors: m),
-                      border: Border.all(color: Colors.white, width: 2),
-                    ),
-                    child: Text(
-                      '$r',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w900,
-                      ),
+              ),
+              Positioned(
+                bottom: -8,
+                child: Container(
+                  width: 22,
+                  height: 22,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    gradient: LinearGradient(colors: m),
+                    border: Border.all(color: AppColors.card, width: 2),
+                  ),
+                  child: Text(
+                    '$r',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 14),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
             child: Row(
@@ -745,8 +685,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                   child: Text(
                     me ? '${e.name} (أنت)' : e.name,
                     textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: k.heroText,
+                    style: const TextStyle(
                       fontWeight: FontWeight.w800,
                       fontSize: 13,
                       height: 1.2,
@@ -757,53 +696,45 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                   const SizedBox(width: 3),
                   const Icon(
                     Icons.verified_rounded,
-                    color: Color(0xFF38BDF8),
+                    color: Color(0xFF0095F6),
                     size: 15,
                   ),
                 ],
               ],
             ),
           ),
-          const SizedBox(height: 4),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-            decoration: BoxDecoration(
-              color: k.heroText.withValues(alpha: .12),
-              borderRadius: BorderRadius.circular(10),
-            ),
-            child: FullText(
-              _fmt(e),
-              style: TextStyle(
-                color: k.heroText,
-                fontSize: 11.5,
-                fontWeight: FontWeight.w800,
-              ),
+          const SizedBox(height: 3),
+          FullText(
+            _fmt(e),
+            style: const TextStyle(
+              color: AppColors.muted,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
           Container(
             height: stepH,
-            margin: const EdgeInsets.symmetric(horizontal: 4),
+            margin: const EdgeInsets.symmetric(horizontal: 3),
             alignment: Alignment.center,
             decoration: BoxDecoration(
               borderRadius: const BorderRadius.vertical(
-                top: Radius.circular(16),
+                top: Radius.circular(18),
               ),
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: _style == LbStyle.gold
-                    ? [m.first, m.last]
-                    : (r == 1 ? [k.step.first, k.step.first] : k.step),
+                colors: [
+                  tint.withValues(alpha: .22),
+                  tint.withValues(alpha: .06),
+                ],
               ),
             ),
             child: Text(
               '$r',
               style: TextStyle(
-                color: _style == LbStyle.gold
-                    ? Colors.white
-                    : k.heroText.withValues(alpha: .9),
-                fontSize: r == 1 ? 34 : 26,
+                color: tint,
+                fontSize: r == 1 ? 32 : 24,
                 fontWeight: FontWeight.w900,
               ),
             ),
@@ -813,66 +744,124 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     );
   }
 
-  // ----- ترتيبك -----
+  // ----- ترتيبك: the same green card as the account card on المزيد -----
   Widget _meCard(List<LbEntry> ranked, String? myUid) {
-    final k = _k;
-    Widget rankBox(String t) => Container(
-      width: 62,
-      padding: const EdgeInsets.symmetric(vertical: 10),
+    Widget card({
+      required String rank,
+      required String title,
+      required String line,
+      double? pct,
+      Widget? action,
+    }) => Container(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(16),
-        gradient: LinearGradient(colors: [k.hero.first, k.hero.last]),
+        borderRadius: BorderRadius.circular(24),
+        gradient: const LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF2A7A50), AppColors.greenDark],
+        ),
       ),
-      child: Column(
+      clipBehavior: Clip.antiAlias,
+      child: Stack(
         children: [
-          Text('ترتيبك', style: TextStyle(color: k.heroMuted, fontSize: 11)),
-          FullText(
-            t,
-            style: TextStyle(
-              color: k.heroText,
-              fontSize: 20,
-              fontWeight: FontWeight.w900,
+          PositionedDirectional(end: -30, top: -40, child: _bubble(120, .07)),
+          PositionedDirectional(end: 70, bottom: -50, child: _bubble(80, .05)),
+          Padding(
+            padding: const EdgeInsets.all(14),
+            child: Row(
+              children: [
+                Container(
+                  width: 58,
+                  padding: const EdgeInsets.symmetric(vertical: 8),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .16),
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: Colors.white.withValues(alpha: .3),
+                    ),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        'ترتيبك',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: .8),
+                          fontSize: 10.5,
+                        ),
+                      ),
+                      FullText(
+                        rank,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 15,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        line,
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: .8),
+                          fontSize: 12,
+                        ),
+                      ),
+                      if (pct != null) ...[
+                        const SizedBox(height: 8),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: pct,
+                            minHeight: 6,
+                            color: const Color(0xFFFBBF24),
+                            backgroundColor: Colors.white.withValues(
+                              alpha: .18,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                ?action,
+              ],
             ),
           ),
         ],
       ),
     );
     if (!Auth.instance.signedIn) {
-      return Container(
-        padding: const EdgeInsets.all(10),
-        decoration: cardDecoration(radius: 20),
-        child: Row(
-          children: [
-            rankBox('؟'),
-            const SizedBox(width: 12),
-            const Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'سجّل دخولك وشوف ترتيبك',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  Text(
-                    'اكسب نقاط من المذاكرة والتحديات اليومية',
-                    style: TextStyle(fontSize: 12, color: AppColors.muted),
-                  ),
-                ],
-              ),
-            ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: k.accent,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 18,
-                  vertical: 10,
-                ),
-              ),
-              onPressed: () => Navigator.of(context)
+      return card(
+        rank: '؟',
+        title: 'سجّل دخولك وشوف ترتيبك',
+        line: 'اكسب نقاط من المذاكرة والتحديات اليومية',
+        action: FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: Colors.white,
+            foregroundColor: AppColors.green,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+          ),
+          onPressed: () =>
+              Navigator.of(context)
                   .push(MaterialPageRoute(builder: (_) => const LoginPage())),
-              child: const Text('دخول'),
-            ),
-          ],
+          child: const Text('دخول'),
         ),
       );
     }
@@ -880,54 +869,33 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     if (i < 0) return const SizedBox.shrink();
     final me = ranked[i];
     final ahead = i > 0 ? ranked[i - 1] : null;
-    final String line;
-    final double pct;
     if (ahead == null) {
-      line = 'أنت بالمركز الأول — حافظ على صدارتك';
-      pct = 1;
-    } else {
-      final gap = math.max<num>(1, ahead.v - me.v + 1);
-      line = _sort == 'hours'
-          ? 'باقي ${lbFmtMin(gap)} وتتجاوز ${ahead.name}'
-          : 'باقي ${arabicNumber(gap)} نقطة وتتجاوز ${ahead.name}';
-      pct = ahead.v > 0 ? (me.v / ahead.v).clamp(.04, 1).toDouble() : 1;
+      return card(
+        rank: '#${me.rank}',
+        title: '${_fmt(me)} · من ${lbCount(ranked.length)}',
+        line: 'أنت بالمركز الأول — حافظ على صدارتك',
+        pct: 1,
+      );
     }
-    return Container(
-      padding: const EdgeInsets.all(10),
-      decoration: cardDecoration(radius: 20),
-      child: Row(
-        children: [
-          rankBox('#${me.rank}'),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  '${_fmt(me)} · من ${lbCount(ranked.length)}',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                Text(
-                  line,
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                ),
-                const SizedBox(height: 6),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
-                  child: LinearProgressIndicator(
-                    value: pct,
-                    minHeight: 6,
-                    color: k.accent,
-                    backgroundColor: AppColors.chip,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
+    final gap = math.max<num>(1, ahead.v - me.v + 1);
+    return card(
+      rank: '#${me.rank}',
+      title: '${_fmt(me)} · من ${lbCount(ranked.length)}',
+      line: _sort == 'hours'
+          ? 'باقي ${lbFmtMin(gap)} وتتجاوز ${ahead.name}'
+          : 'باقي ${arabicNumber(gap)} نقطة وتتجاوز ${ahead.name}',
+      pct: ahead.v > 0 ? (me.v / ahead.v).clamp(.04, 1).toDouble() : 1,
     );
   }
+
+  static Widget _bubble(double d, double a) => Container(
+    width: d,
+    height: d,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Colors.white.withValues(alpha: a),
+    ),
+  );
 
   // ----- بطل الموسم -----
   Widget _champion() {
@@ -966,7 +934,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                     '$label ${season(key)}',
                     style: const TextStyle(
                       fontSize: 11.5,
-                      color: Color(0xFF92400E),
+                      color: AppColors.muted,
                     ),
                   ),
                   Text(
@@ -990,30 +958,43 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     return Container(
       margin: const EdgeInsets.only(top: 12),
       padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(20),
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFFFFF7E6), Color(0xFFFFEBC7)],
-        ),
-        border: Border.all(color: const Color(0x55F59E0B)),
-      ),
+      decoration: cardDecoration(radius: 22),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Row(
+          Row(
             children: [
-              Icon(Icons.workspace_premium_rounded, color: Color(0xFFD97706)),
-              SizedBox(width: 6),
-              Text(
-                'بطل الموسم',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFF59E0B).withValues(alpha: .14),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.workspace_premium_rounded,
+                  color: Color(0xFFD97706),
+                  size: 21,
+                ),
               ),
-              Spacer(),
-              Text(
-                'أكثر ساعات دراسة بالشهر',
-                style: TextStyle(fontSize: 11.5, color: Color(0xFF92400E)),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'بطل الموسم',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                      ),
+                    ),
+                    Text(
+                      'أكثر ساعات دراسة بالشهر',
+                      style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                    ),
+                  ],
+                ),
               ),
             ],
           ),
@@ -1025,7 +1006,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
               padding: EdgeInsets.symmetric(vertical: 6),
               child: Text(
                 'أول بطل يتوج بنهاية هذا الشهر',
-                style: TextStyle(color: Color(0xFF92400E)),
+                style: TextStyle(color: AppColors.muted),
               ),
             ),
           if (cur != null) row(cur, 'المتصدر الآن بموسم', curKey),
@@ -1036,7 +1017,6 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
 
   // ----- search + sort -----
   Widget _tools() {
-    final k = _k;
     Widget chip(String label, bool on, VoidCallback tap) => Padding(
       padding: const EdgeInsetsDirectional.only(end: 6, bottom: 6),
       child: GestureDetector(
@@ -1045,9 +1025,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
           duration: const Duration(milliseconds: 180),
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
           decoration: BoxDecoration(
-            color: on ? k.accent : AppColors.card,
+            color: on ? AppColors.green : AppColors.card,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: on ? k.accent : AppColors.border),
+            border: Border.all(color: on ? AppColors.green : AppColors.border),
           ),
           child: Text(
             label,
@@ -1077,7 +1057,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
             ),
             focusedBorder: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
-              borderSide: BorderSide(color: k.accent, width: 1.6),
+              borderSide: BorderSide(color: AppColors.green, width: 1.6),
             ),
           ),
         ),
@@ -1118,7 +1098,6 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
 
   // ----- a row of the ranking -----
   Widget _row(LbEntry e, num leader, bool me) {
-    final k = _k;
     final top = e.rank <= 3;
     final pct = (e.v / leader).clamp(.03, 1).toDouble();
     final hours = _sort == 'hours';
@@ -1138,7 +1117,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: me ? k.accent.withValues(alpha: .08) : AppColors.card,
+        color: me ? AppColors.green.withValues(alpha: .08) : AppColors.card,
         borderRadius: BorderRadius.circular(18),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -1148,7 +1127,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
             decoration: BoxDecoration(
               borderRadius: BorderRadius.circular(18),
               border: Border.all(
-                color: me ? k.accent : const Color(0x0F2A2622),
+                color: me ? AppColors.green : const Color(0x0F2A2622),
                 width: me ? 1.4 : 1,
               ),
             ),
@@ -1159,10 +1138,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                   height: 30,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
-                    color: top ? null : AppColors.chip,
-                    gradient: top
-                        ? LinearGradient(colors: _medals[e.rank - 1])
-                        : null,
+                    color: top
+                        ? _medals[e.rank - 1].last.withValues(alpha: .15)
+                        : AppColors.chip,
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: FullText(
@@ -1170,7 +1148,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                     style: TextStyle(
                       fontWeight: FontWeight.w900,
                       fontSize: 13,
-                      color: top ? Colors.white : AppColors.muted,
+                      color: top ? _medals[e.rank - 1].last : AppColors.muted,
                     ),
                   ),
                 ),
@@ -1225,7 +1203,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                         child: LinearProgressIndicator(
                           value: pct,
                           minHeight: 4,
-                          color: top ? _medals[e.rank - 1].last : k.accent,
+                          color: top
+                              ? _medals[e.rank - 1].last
+                              : AppColors.green,
                           backgroundColor: AppColors.chip,
                         ),
                       ),
@@ -1240,9 +1220,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                       hours ? lbFmtMin(e.v) : arabicNumber(e.points),
                       style: TextStyle(
                         fontWeight: FontWeight.w900,
-                        color: k.accent == AppColors.green
-                            ? AppColors.text
-                            : k.accent,
+                        color: AppColors.text,
                       ),
                     ),
                     if (!hours)

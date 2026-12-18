@@ -24,10 +24,8 @@ void main() {
     expect(lbFmtMin(120), '2 س');
   });
 
-  for (final look in LbStyle.values) {
-    testWidgets('the ${look.name} look lays out, sorts and searches', (
-      t,
-    ) async {
+  {
+    testWidgets('lays out, sorts and searches', (t) async {
       t.view.physicalSize = const Size(390 * 3, 844 * 3);
       t.view.devicePixelRatio = 3;
       addTearDown(t.view.reset);
@@ -35,7 +33,7 @@ void main() {
         MaterialApp(
           home: Directionality(
             textDirection: TextDirection.rtl,
-            child: LeaderboardPage(sample: _sample(), look: look),
+            child: LeaderboardPage(sample: _sample()),
           ),
         ),
       );
@@ -44,14 +42,19 @@ void main() {
       expect(find.text('طالب رقم 1'), findsOneWidget);
       expect(find.text('8,000 نقطة'), findsOneWidget);
       expect(find.text('8'), findsWidgets);
-      // the list starts at 4 (the podium holds 1-3)
-      expect(find.text('باقي الترتيب'), findsOneWidget);
       // only the literary students
       await t.tap(find.text('أدبي').first);
       await t.pump();
       expect(find.text('طالب رقم 1'), findsNothing);
       await t.tap(find.text('الكل'));
       await t.pump();
+      // the list starts at 4 (the podium holds 1-3)
+      await t.dragUntilVisible(
+        find.text('باقي الترتيب'),
+        find.byType(ListView),
+        const Offset(0, -200),
+      );
+      expect(find.text('باقي الترتيب'), findsOneWidget);
       // most improved: number 7 jumps to the top of the list
       await t.ensureVisible(find.text('الأكثر تحسناً هذا الأسبوع'));
       await t.tap(find.text('الأكثر تحسناً هذا الأسبوع'));
