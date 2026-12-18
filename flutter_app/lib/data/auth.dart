@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rtdb.dart';
+import 'social/popup_stub.dart'
+    if (dart.library.js_interop) 'social/popup_web.dart';
 
 /// Signing in with the same Firebase accounts as the website, over
 /// Firebase's REST API. Keeps the website's rules:
@@ -33,16 +35,54 @@ class Auth extends ChangeNotifier {
 
   bool get signedIn => uid != null;
 
+  /// The saved session has been read (the start screen waits for this).
+  bool ready = false;
+
   Future<void> restore() async {
-    final p = await SharedPreferences.getInstance();
-    uid = p.getString('auth_uid');
-    email = p.getString('auth_email');
-    _refreshToken = p.getString('auth_refresh');
-    if (uid == null || _refreshToken == null) {
+    try {
+      final p = await SharedPreferences.getInstance();
+      uid = p.getString('auth_uid');
+      email = p.getString('auth_email');
+      _refreshToken = p.getString('auth_refresh');
+      if (uid == null || _refreshToken == null) uid = null;
+    } catch (_) {
       uid = null;
-      return;
     }
+    ready = true;
     notifyListeners();
+  }
+
+  /// Sends the "choose a new password" email (email or phone number).
+  Future<String?> resetPassword(String identifier) async {
+    identifier = identifier.trim();
+    if (identifier.isEmpty) return 'اكتب بريدك أو رقم هاتفك أول';
+    var mail = identifier;
+    if (!identifier.contains('@')) {
+      final pk = phoneKey(identifier);
+      final found = pk.isEmpty ? null : await _phoneToEmail(pk);
+      if (found == null) return 'ما لكيت حساب بهذا الرقم، اكتب بريدك';
+      mail = found;
+    }
+    try {
+      final r = await _client.post(
+        Uri.parse(
+          'https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=$apiKey',
+        ),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Firebase-Locale': 'ar',
+        },
+        body: jsonEncode({'requestType': 'PASSWORD_RESET', 'email': mail}),
+      );
+      if (r.statusCode != 200) {
+        final m = '${jsonDecode(r.body)['error']?['message'] ?? ''}';
+        if (m.contains('EMAIL_NOT_FOUND')) return 'ما لكيت حساب بهذا البريد';
+        return 'تعذر الإرسال، حاول بعد شوية';
+      }
+    } catch (_) {
+      return 'تعذر الاتصال بالخادم، تحقق من اتصالك بالإنترنت';
+    }
+    return null;
   }
 
   Future<void> _persist() async {
@@ -152,6 +192,388 @@ class Auth extends ChangeNotifier {
     _expires = DateTime.now().add(
       Duration(seconds: int.parse('${j['expiresIn']}') - 120),
     );
+    await _persist();
+    notifyListeners();
+    return null;
+  }
+
+  // ----- new accounts: email, Google, Apple, Facebook -----
+
+  static const governorates = [
+    'بغداد',
+    'البصرة',
+    'نينوى',
+    'أربيل',
+    'السليمانية',
+    'الأنبار',
+    'بابل',
+    'كربلاء',
+    'النجف',
+    'واسط',
+    'صلاح الدين',
+    'كركوك',
+    'ديالى',
+    'دهوك',
+    'حلبجة',
+    'ذي قار',
+    'ميسان',
+    'المثنى',
+    'القادسية',
+  ];
+
+  /// An Iraqi mobile number as 07XXXXXXXXX, '' when it is not one (the
+  /// website's _regPhone).
+  static String regPhone(String v) {
+    var d = _westernDigits(v).replaceAll(RegExp(r'\D'), '');
+    if (d.startsWith('00964')) {
+      d = d.substring(5);
+    } else if (d.startsWith('964')) {
+      d = d.substring(3);
+    }
+    if (d.length == 10 && d.startsWith('7')) d = '0$d';
+    return RegExp(r'^07[3-9]\d{8}$').hasMatch(d) ? d : '';
+  }
+
+  /// The email of the account that already holds this number ('' when free).
+  Future<String> phoneHolder(String p, {String? mine}) async {
+    if (p.isEmpty) return '';
+    final url = await _workerUrl();
+    for (final k in [p, '964${p.substring(1)}', p.substring(1)]) {
+      try {
+        final r = await _client.post(
+          Uri.parse('$url/'),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'mode': 'phonelogin', 'pk': k}),
+        );
+        if (r.statusCode != 200) return '';
+        final j = jsonDecode(r.body);
+        final e = j['e'] is String ? j['e'] as String : '';
+        if (e.isNotEmpty &&
+            j['free'] != true &&
+            e.toLowerCase() != (mine ?? '').toLowerCase()) {
+          return e;
+        }
+      } catch (_) {
+        return ''; // can't check now; the database still refuses a taken number
+      }
+    }
+    return '';
+  }
+
+  /// One account per phone: may this phone open a new one?
+  Future<String?> _deviceFreeForNew() async {
+    final id = await deviceId();
+    try {
+      Future<dynamic> pub(String p) async {
+        final r = await _client.get(Uri.parse('${Rtdb.baseUrl}/$p.json'));
+        return r.statusCode == 200 ? jsonDecode(r.body) : null;
+      }
+
+      final r = await Future.wait([
+        pub('bannedDevices/$id'),
+        pub('deviceOwners/$id'),
+        pub('deviceMulti/$id'),
+        Rtdb.instance.get('siteConfig'),
+      ]);
+      if (r[0] != null) return 'هذا الجهاز محظور من المنصة';
+      final f = r[3] is Map ? (r[3] as Map)['features'] : null;
+      final one = !(f is Map && f['oneAccount'] == false);
+      if (r[1] != null && r[2] == null && one) {
+        return 'هذا الجهاز بيه حساب مسجّل من قبل. كل جهاز يفتح حساب واحد بس، سجّل دخول بحسابك، وإذا تحتاج حساب ثاني تواصل ويا إدارة المنصة.';
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  Future<String> _studentNumber(String token) async {
+    final r = Random();
+    for (var i = 0; i < 10; i++) {
+      final n = '${10000 + r.nextInt(90000)}';
+      try {
+        if (await _read('numIndex/$n', token) == null) return n;
+      } catch (_) {
+        return n;
+      }
+    }
+    return '${DateTime.now().millisecondsSinceEpoch}'.substring(8);
+  }
+
+  /// The new student's record, the same fields as the website's
+  /// _completeRegistration. Returns false when the database refused it.
+  Future<bool> _writeProfile(
+    String uid,
+    String token, {
+    required String fullName,
+    required String governorate,
+    required String phone,
+    required String email,
+    String photo = '',
+  }) async {
+    final avatar = photo.startsWith('https://')
+        ? photo
+        : 'https://ui-avatars.com/api/?name=${Uri.encodeComponent(fullName)}&background=2563EB&color=fff&size=200';
+    final number = await _studentNumber(token);
+    Future<bool> send(String method, String path, Object body) async {
+      try {
+        final req =
+            http.Request(
+                method,
+                Uri.parse('${Rtdb.baseUrl}/$path.json?auth=$token'),
+              )
+              ..headers['Content-Type'] = 'application/json'
+              ..body = jsonEncode(body);
+        final r = await _client.send(req);
+        return r.statusCode == 200;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    final ok = await send('PATCH', 'users/$uid', {
+      'fullName': fullName,
+      'governorate': governorate,
+      'phone': phone,
+      'email': email,
+      'avatar': avatar,
+      'grade': 'scientific',
+      'weeklyChange': 0,
+      'studentNumber': number,
+      'studySessions': 0,
+      'youtubeStudyCooldownUntil': 0,
+      'loginStreak': 0,
+      'lastLoginDate': '',
+      'updatedAt': {'.sv': 'timestamp'},
+      'points': 0,
+      'balance': 0,
+    });
+    if (!ok) return false;
+    await Future.wait([
+      send('PATCH', 'leaderboard/$uid', {
+        'name': fullName,
+        'avatar': avatar,
+        'grade': 'scientific',
+        'weeklyChange': 0,
+        'points': 0,
+      }),
+      send('PATCH', 'pub/$uid', {
+        'n': fullName.length > 80 ? fullName.substring(0, 80) : fullName,
+        's': number,
+        'g': governorate,
+      }),
+      send('PUT', 'numIndex/$number', uid),
+      if (phoneKey(phone).isNotEmpty && email.isNotEmpty)
+        send('PATCH', 'phoneIndex/${phoneKey(phone)}', {'e': email, 'u': uid}),
+    ]);
+    return true;
+  }
+
+  void _adopt(
+    String newUid,
+    String mail,
+    String id,
+    String refresh,
+    DateTime exp,
+  ) {
+    uid = newUid;
+    email = mail;
+    _idToken = id;
+    _refreshToken = refresh;
+    _expires = exp;
+  }
+
+  /// A new account with an email and a password. The account works once the
+  /// email is confirmed (as on the website), so this does not sign in.
+  /// Returns null when made, otherwise the message to show.
+  Future<String?> register({
+    required String fullName,
+    required String governorate,
+    required String phone,
+    required String email,
+    required String password,
+  }) async {
+    final cfg = await Rtdb.instance.get('siteConfig');
+    final f = cfg is Map ? cfg['features'] : null;
+    if (f is Map && f['emailSignup'] == false) {
+      return 'التسجيل بالبريد متوقف حالياً، استخدم حساب Google';
+    }
+    email = email.trim();
+    if (fullName.trim().isEmpty) return 'اكتب اسمك الثلاثي';
+    if (governorate.isEmpty) return 'اختر محافظتك';
+    final p = regPhone(phone);
+    if (p.isEmpty) return 'اكتب رقم هاتفك الصحيح (11 رقم يبدي بـ 07)';
+    if (!email.contains('@')) return 'اكتب بريدك الإلكتروني';
+    if (password.length < 6) return 'كلمة المرور لازم 6 أحرف أو أكثر';
+    final holder = await phoneHolder(p);
+    if (holder.isNotEmpty) {
+      return holder.toLowerCase() == email.toLowerCase()
+          ? 'عندك حساب من قبل بهذا الرقم والبريد، سجّل دخول بكلمة المرور اللي حطيتها أول مرة'
+          : 'هذا الرقم مسجّل بحساب ثاني. إذا هو رقمك سجّل دخول بحسابك القديم';
+    }
+    final dev = await _deviceFreeForNew();
+    if (dev != null) return dev;
+    Map j;
+    try {
+      final r = await _client.post(
+        Uri.parse(
+          'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$apiKey',
+        ),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'email': email,
+          'password': password,
+          'returnSecureToken': true,
+        }),
+      );
+      j = jsonDecode(r.body);
+      if (r.statusCode != 200) {
+        final m = '${j['error']?['message'] ?? ''}';
+        if (m.contains('EMAIL_EXISTS')) {
+          return 'هذا البريد مستخدم من قبل، جرّب تسجيل الدخول';
+        }
+        if (m.contains('INVALID_EMAIL')) {
+          return 'صيغة البريد الإلكتروني غير صحيحة';
+        }
+        if (m.contains('WEAK_PASSWORD')) {
+          return 'كلمة المرور ضعيفة، لازم 6 أحرف أو أكثر';
+        }
+        if (m.contains('TOO_MANY_ATTEMPTS')) {
+          return 'محاولات كثيرة جداً، حاول بعد شوية';
+        }
+        return 'تعذر إنشاء الحساب، حاول مرة ثانية';
+      }
+    } catch (_) {
+      return 'تعذر الاتصال بالخادم، تحقق من اتصالك بالإنترنت';
+    }
+    final newUid = '${j['localId']}', token = '${j['idToken']}';
+    // the link that confirms the email (a made-up email never gets it)
+    try {
+      await _client.post(
+        Uri.parse(
+          'https://identitytoolkit.googleapis.com/v1/accounts:sendOobCode?key=$apiKey',
+        ),
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Firebase-Locale': 'ar',
+        },
+        body: jsonEncode({'requestType': 'VERIFY_EMAIL', 'idToken': token}),
+      );
+    } catch (_) {}
+    final saved = await _writeProfile(
+      newUid,
+      token,
+      fullName: fullName.trim(),
+      governorate: governorate,
+      phone: p,
+      email: email,
+    );
+    await _accountGuard(newUid, token);
+    if (!saved) return 'انعمل الحساب بس ما انحفظت بياناتك، سجّل دخول وكمّلها';
+    return null;
+  }
+
+  /// Google / Apple / Facebook. A known account is signed in at once; a new
+  /// one comes back as [SocialPending] for its name, governorate and phone.
+  Future<({String? error, SocialPending? pending})> socialSignIn(
+    String provider,
+  ) async {
+    final names = {
+      'google.com': 'Google',
+      'apple.com': 'Apple',
+      'facebook.com': 'Facebook',
+    };
+    final name = names[provider] ?? provider;
+    Map j;
+    try {
+      j = jsonDecode(await socialPopup(provider)) as Map;
+    } catch (_) {
+      return (error: 'تعذر الدخول بحساب $name', pending: null);
+    }
+    if (j['ok'] != true) {
+      final code = '${j['code'] ?? ''}';
+      if (code.contains('popup-closed') ||
+          code.contains('cancelled-popup') ||
+          code.contains('user-cancelled')) {
+        return (error: '', pending: null);
+      }
+      final msg = switch (code) {
+        'auth/popup-blocked' =>
+          'المتصفح منع نافذة $name، اسمح بالنوافذ المنبثقة وحاول مرة ثانية',
+        'auth/operation-not-allowed' =>
+          'الدخول بحساب $name ما انفعّل بعد، استخدم طريقة ثانية',
+        'auth/unauthorized-domain' =>
+          'هذا الموقع مو مضاف لقائمة المواقع المسموحة بإعدادات Firebase',
+        'auth/network-request-failed' =>
+          'تعذر الاتصال بالخادم، تحقق من اتصالك بالإنترنت',
+        'auth/account-exists-with-different-credential' =>
+          'هذا الإيميل مسجّل بطريقة ثانية، سجّل دخول بيها أول',
+        'ak/timeout' => 'نافذة $name ما ردّت، حاول مرة ثانية',
+        'ak/no-auth' => 'الدخول بحساب $name يشتغل من التطبيق على المتصفح بس',
+        _ => 'تعذر الدخول بحساب $name${code.isEmpty ? '' : ' ($code)'}',
+      };
+      return (error: msg, pending: null);
+    }
+    final s = SocialPending(
+      provider: provider,
+      uid: '${j['uid']}',
+      idToken: '${j['idToken']}',
+      refreshToken: '${j['refreshToken']}',
+      expires: DateTime.fromMillisecondsSinceEpoch(
+        (j['exp'] as num?)?.toInt() ?? 0,
+      ).subtract(const Duration(minutes: 2)),
+      email: '${j['email'] ?? ''}',
+      name: '${j['name'] ?? ''}',
+      photo: '${j['photo'] ?? ''}',
+    );
+    bool known;
+    try {
+      final r = await _client.get(
+        Uri.parse(
+          '${Rtdb.baseUrl}/users/${s.uid}.json?shallow=true&auth=${s.idToken}',
+        ),
+      );
+      if (r.statusCode != 200) throw Exception();
+      known = jsonDecode(r.body) != null;
+    } catch (_) {
+      return (error: 'تعذر قراءة الحساب، تأكد من النت وحاول', pending: null);
+    }
+    if (!known) return (error: null, pending: s);
+    final guard = await _accountGuard(s.uid, s.idToken);
+    if (guard != null) return (error: guard, pending: null);
+    _adopt(s.uid, s.email, s.idToken, s.refreshToken, s.expires);
+    await _persist();
+    notifyListeners();
+    return (error: null, pending: null);
+  }
+
+  /// A new Google / Apple / Facebook account: its record, then signed in.
+  Future<String?> finishSocial(
+    SocialPending s, {
+    required String fullName,
+    required String governorate,
+    required String phone,
+  }) async {
+    if (fullName.trim().isEmpty) return 'اكتب اسمك الثلاثي';
+    if (governorate.isEmpty) return 'اختر محافظتك';
+    final p = regPhone(phone);
+    if (p.isEmpty) return 'اكتب رقم هاتفك الصحيح (11 رقم يبدي بـ 07)';
+    if ((await phoneHolder(p, mine: s.email)).isNotEmpty) {
+      return 'هذا الرقم مسجّل بحساب ثاني. إذا هو رقمك سجّل دخول بحسابك القديم';
+    }
+    final dev = await _deviceFreeForNew();
+    if (dev != null) return dev;
+    final ok = await _writeProfile(
+      s.uid,
+      s.idToken,
+      fullName: fullName.trim(),
+      governorate: governorate,
+      phone: p,
+      email: s.email,
+      photo: s.photo,
+    );
+    if (!ok) return 'تعذر إنشاء الحساب، حاول مرة ثانية';
+    final guard = await _accountGuard(s.uid, s.idToken);
+    if (guard != null) return guard;
+    _adopt(s.uid, s.email, s.idToken, s.refreshToken, s.expires);
     await _persist();
     notifyListeners();
     return null;
@@ -500,4 +922,20 @@ class Auth extends ChangeNotifier {
       );
     } catch (_) {}
   }
+}
+
+/// A Google / Apple / Facebook sign-in whose student record is not made yet.
+class SocialPending {
+  final String provider, uid, idToken, refreshToken, email, name, photo;
+  final DateTime expires;
+  const SocialPending({
+    required this.provider,
+    required this.uid,
+    required this.idToken,
+    required this.refreshToken,
+    required this.expires,
+    required this.email,
+    required this.name,
+    required this.photo,
+  });
 }

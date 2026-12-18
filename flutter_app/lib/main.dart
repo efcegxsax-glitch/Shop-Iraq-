@@ -12,6 +12,7 @@ import 'data/timetable.dart';
 import 'screens/daily_pages.dart';
 import 'screens/food_page.dart';
 import 'screens/home_page.dart';
+import 'screens/auth_pages.dart';
 import 'screens/news_pages.dart';
 import 'screens/section_pages.dart';
 import 'screens/table_page.dart';
@@ -111,7 +112,7 @@ class AkadmyApp extends StatelessWidget {
           child: CallLayer(child: MascotLayer(child: child!)),
         ),
       ),
-      home: const HomeShell(),
+      home: const StartGate(child: HomeShell()),
     );
   }
 }

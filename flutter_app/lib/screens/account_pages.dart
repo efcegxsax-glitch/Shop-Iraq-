@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/phoenix.dart';
 import '../widgets/mascot.dart';
+import 'auth_pages.dart';
 
 String gradeLabel(String g) => g == 'literary' ? 'سادس أدبي' : 'سادس علمي';
 
@@ -85,6 +86,8 @@ class _LoginPageState extends State<LoginPage> with McHold<LoginPage> {
     super.dispose();
   }
 
+  void _toRoot() => Navigator.of(context).popUntil((r) => r.isFirst);
+
   Future<void> _submit() async {
     setState(() {
       _busy = true;
@@ -97,80 +100,78 @@ class _LoginPageState extends State<LoginPage> with McHold<LoginPage> {
       _error = err;
     });
     if (err == null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(const SnackBar(content: Text('تم تسجيل الدخول بنجاح')));
-      Navigator.of(context).pop();
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(const SnackBar(content: Text('أهلاً بعودتك، تم الدخول')));
+      _toRoot();
     }
   }
 
-  InputDecoration _deco(String label, IconData icon, {Widget? suffix}) =>
-      InputDecoration(
-        labelText: label,
-        prefixIcon: Icon(icon, color: AppColors.copper),
-        suffixIcon: suffix,
-        filled: true,
-        fillColor: AppColors.card,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
+  Future<void> _forgot() async {
+    final e = await Auth.instance.resetPassword(_id.text);
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          e ??
+              'دزّينا رابط تغيير كلمة المرور على بريدك، افتحه (وشوف مجلد Spam)',
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(14),
-          borderSide: const BorderSide(color: AppColors.border),
-        ),
-      );
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.bg,
-        foregroundColor: AppColors.green,
+        foregroundColor: AppColors.text,
+        toolbarHeight: 48,
       ),
       body: Center(
         child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 440),
+          constraints: const BoxConstraints(maxWidth: 460),
           child: ListView(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
             children: [
-              Center(
-                child: Container(
-                  width: 96,
-                  height: 96,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(color: AppColors.copper, width: 2),
-                    image: const DecorationImage(
-                      image: AssetImage('assets/images/logo.png'),
-                      fit: BoxFit.cover,
+              Row(
+                children: [
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'أهلاً بعودتك',
+                          style: TextStyle(
+                            fontSize: 28,
+                            fontWeight: FontWeight.w900,
+                            height: 1.2,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'سجّل دخول بنفس حسابك بالموقع',
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'تسجيل الدخول',
-                textAlign: TextAlign.center,
-                style: TextStyle(
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.green,
-                ),
-              ),
-              const SizedBox(height: 4),
-              const Text(
-                'بنفس حسابك بالموقع',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted),
+                  authLogo(size: 58),
+                ],
               ),
               const SizedBox(height: 24),
               TextField(
                 controller: _id,
                 keyboardType: TextInputType.emailAddress,
                 textDirection: TextDirection.ltr,
-                decoration: _deco(
+                textInputAction: TextInputAction.next,
+                decoration: authDeco(
                   'البريد الإلكتروني أو رقم الهاتف',
-                  Icons.person_outline,
+                  Icons.person_outline_rounded,
                 ),
               ),
               const SizedBox(height: 12),
@@ -179,80 +180,54 @@ class _LoginPageState extends State<LoginPage> with McHold<LoginPage> {
                 obscureText: _hide,
                 textDirection: TextDirection.ltr,
                 onSubmitted: (_) => _busy ? null : _submit(),
-                decoration: _deco(
+                decoration: authDeco(
                   'كلمة المرور',
-                  Icons.lock_outline,
+                  Icons.lock_outline_rounded,
                   suffix: IconButton(
                     onPressed: () => setState(() => _hide = !_hide),
-                    icon: Icon(_hide ? Icons.visibility : Icons.visibility_off),
-                  ),
-                ),
-              ),
-              if (_error != null) ...[
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.alertBg,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text(
-                    _error!,
-                    style: const TextStyle(
-                      color: AppColors.copper,
-                      height: 1.5,
+                    icon: Icon(
+                      _hide
+                          ? Icons.visibility_rounded
+                          : Icons.visibility_off_rounded,
                     ),
                   ),
                 ),
-              ],
-              const SizedBox(height: 18),
-              SizedBox(
-                height: 50,
-                child: FilledButton(
-                  onPressed: _busy ? null : _submit,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.green,
-                    textStyle: const TextStyle(
-                      fontFamily: 'Tajawal',
-                      fontSize: 16,
-                      fontWeight: FontWeight.w800,
-                    ),
+              ),
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton(
+                  onPressed: _forgot,
+                  child: const Text(
+                    'نسيت كلمة المرور؟',
+                    style: TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  child: _busy
-                      ? const SizedBox(
-                          width: 22,
-                          height: 22,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2.5,
-                            color: Colors.white,
-                          ),
-                        )
-                      : const Text('دخول'),
                 ),
               ),
-              const SizedBox(height: 24),
-              const Divider(),
-              const SizedBox(height: 8),
-              const Text(
-                'ما عندك حساب؟ أو تدخل بحساب Google؟\nهذني بعدها من الموقع لحد ما نحولها:',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted, height: 1.6),
-              ),
+              authError(_error),
               const SizedBox(height: 10),
-              OutlinedButton.icon(
-                onPressed: () =>
-                    openLink(context, legacySiteUrl, title: 'حساب جديد'),
-                icon: const Icon(Icons.person_add_alt_1_outlined),
-                label: const Text('سوّي حساب جديد أو ادخل بـ Google'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: AppColors.copper,
-                  side: const BorderSide(color: AppColors.copper),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  textStyle: const TextStyle(
-                    fontFamily: 'Tajawal',
-                    fontWeight: FontWeight.w700,
+              authSubmit('دخول', _busy, _submit),
+              const SizedBox(height: 6),
+              orLine('أو كمّل بـ'),
+              SocialButtons(compact: true, onDone: _toRoot),
+              const SizedBox(height: 18),
+              Wrap(
+                alignment: WrapAlignment.center,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  const Text(
+                    'ما عندك حساب؟',
+                    style: TextStyle(color: AppColors.muted),
                   ),
-                ),
+                  TextButton(
+                    onPressed: () => Navigator.of(context).pushReplacement(
+                      MaterialPageRoute(builder: (_) => const RegisterPage()),
+                    ),
+                    child: const Text(
+                      'أنشئ حساب',
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
