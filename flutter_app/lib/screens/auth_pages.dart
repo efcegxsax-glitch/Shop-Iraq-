@@ -348,6 +348,68 @@ class _SocialButtonsState extends State<SocialButtons> {
   }
 }
 
+/// A problem the student must see: a clear box in the middle of the
+/// screen, not a line that slips by. The one-account-per-device rule gets
+/// its own title and a way to sign in instead.
+Future<void> showAuthProblem(
+  BuildContext context,
+  String msg, {
+  VoidCallback? onSignIn,
+}) {
+  final device = Auth.isDeviceLimit(msg);
+  return showDialog<void>(
+    context: context,
+    builder: (c) => AlertDialog(
+      backgroundColor: AppColors.card,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      icon: Container(
+        width: 64,
+        height: 64,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: device ? AppColors.copperLight : AppColors.alertBg,
+        ),
+        child: Icon(
+          device ? Icons.phonelink_lock_rounded : Icons.error_outline_rounded,
+          color: device ? AppColors.copper : AppColors.red,
+          size: 32,
+        ),
+      ),
+      title: Text(
+        device ? 'ما يصير تسوي حساب ثاني' : 'ما كملت العملية',
+        textAlign: TextAlign.center,
+        style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+      ),
+      content: Text(
+        msg,
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: AppColors.muted, height: 1.6),
+      ),
+      actionsAlignment: MainAxisAlignment.center,
+      actions: [
+        if (device)
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.green),
+            onPressed: () {
+              Navigator.pop(c);
+              if (onSignIn != null) {
+                onSignIn();
+              } else {
+                Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const AuthPage()));
+              }
+            },
+            child: const Text('أدخل بحسابي'),
+          ),
+        TextButton(
+          onPressed: () => Navigator.pop(c),
+          child: const Text('تمام'),
+        ),
+      ],
+    ),
+  );
+}
+
 Widget orLine(String t, {double vertical = 14}) => Padding(
   padding: EdgeInsets.symmetric(vertical: vertical),
   child: Row(
@@ -536,9 +598,29 @@ class WelcomePage extends StatefulWidget {
 class _WelcomePageState extends State<WelcomePage> {
   bool register = false;
 
-  void _open(bool reg) =>
-      Navigator.of(context)
-          .push(MaterialPageRoute(builder: (_) => AuthPage(register: reg)));
+  bool checking = false;
+
+  Future<void> _open(bool reg) async {
+    if (reg) {
+      // one account per device: say so now, before any form
+      if (checking) return;
+      setState(() => checking = true);
+      final no = await Auth.instance.canOpenNewAccount();
+      if (!mounted) return;
+      setState(() => checking = false);
+      if (no != null) {
+        await showAuthProblem(
+          context,
+          no,
+          onSignIn: () => setState(() => register = false),
+        );
+        return;
+      }
+    }
+    if (!mounted) return;
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => AuthPage(register: reg)));
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -1255,6 +1337,9 @@ class _AuthPageState extends State<AuthPage> {
   void initState() {
     super.initState();
     _newPass.addListener(() => setState(() {}));
+    if (register) {
+      WidgetsBinding.instance.addPostFrameCallback((_) => _checkDevice());
+    }
   }
 
   @override
@@ -1274,6 +1359,14 @@ class _AuthPageState extends State<AuthPage> {
       register = r;
       error = null;
     });
+    if (r) _checkDevice();
+  }
+
+  /// One account per device: tell the student at once, not after the form.
+  Future<void> _checkDevice() async {
+    final no = await Auth.instance.canOpenNewAccount();
+    if (no == null || !mounted || !register) return;
+    await showAuthProblem(context, no, onSignIn: () => _pick(false));
   }
 
   Future<void> _signIn() async {
@@ -1337,11 +1430,13 @@ class _AuthPageState extends State<AuthPage> {
       password: _newPass.text,
     );
     if (!mounted) return;
+    final device = e != null && Auth.isDeviceLimit(e);
     setState(() {
       busy = false;
-      error = e;
+      error = device ? null : e;
       done = e == null;
     });
+    if (device) await showAuthProblem(context, e, onSignIn: () => _pick(false));
   }
 
   Widget _passEye() => IconButton(
@@ -1708,10 +1803,16 @@ class _SocialProfilePageState extends State<SocialProfilePage> {
       phone: _phone.text,
     );
     if (!mounted) return;
+    final device = e != null && Auth.isDeviceLimit(e);
     setState(() {
       busy = false;
-      error = e;
+      error = device ? null : e;
     });
+    if (device) {
+      await showAuthProblem(context, e);
+      if (mounted) Navigator.of(context).pop(false);
+      return;
+    }
     if (e == null) Navigator.of(context).pop(true);
   }
 

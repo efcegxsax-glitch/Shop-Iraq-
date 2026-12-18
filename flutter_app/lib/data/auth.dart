@@ -260,6 +260,13 @@ class Auth extends ChangeNotifier {
     return '';
   }
 
+  /// May this phone open a new account? null when yes, otherwise why not
+  /// (the "one account per device" rule, or a banned device).
+  Future<String?> canOpenNewAccount() => _deviceFreeForNew();
+
+  /// Is [msg] the "one account per device" answer (or a banned device)?
+  static bool isDeviceLimit(String msg) => msg.contains('الجهاز');
+
   /// One account per phone: may this phone open a new one?
   Future<String?> _deviceFreeForNew() async {
     final id = await deviceId();
@@ -541,7 +548,13 @@ class Auth extends ChangeNotifier {
     } catch (_) {
       return (error: 'تعذر قراءة الحساب، تأكد من النت وحاول', pending: null);
     }
-    if (!known) return (error: null, pending: s);
+    if (!known) {
+      // a new account: the one-account-per-device rule first, so the student
+      // isn't asked for their details for nothing
+      final dev = await _deviceFreeForNew();
+      if (dev != null) return (error: dev, pending: null);
+      return (error: null, pending: s);
+    }
     final guard = await _accountGuard(s.uid, s.idToken);
     if (guard != null) return (error: guard, pending: null);
     _adopt(s.uid, s.email, s.idToken, s.refreshToken, s.expires);

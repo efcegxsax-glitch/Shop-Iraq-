@@ -15,6 +15,20 @@ void main() {
     expect(Auth.regPhone('123'), '');
   });
 
+  testWidgets('one account per device: a clear box says so', (t) async {
+    const msg =
+        'هذا الجهاز بيه حساب مسجّل من قبل. كل جهاز يفتح حساب واحد بس، سجّل دخول بحسابك، وإذا تحتاج حساب ثاني تواصل ويا إدارة المنصة.';
+    expect(Auth.isDeviceLimit(msg), isTrue);
+    expect(Auth.isDeviceLimit('البريد أو كلمة المرور غير صحيحة'), isFalse);
+    await _showProblem(t, msg);
+    expect(find.text('ما يصير تسوي حساب ثاني'), findsOneWidget);
+    expect(find.text('أدخل بحسابي'), findsOneWidget);
+    await t.tap(find.text('تمام'));
+    await t.pumpAndSettle();
+    expect(find.text('ما يصير تسوي حساب ثاني'), findsNothing);
+    expect(t.takeException(), isNull);
+  });
+
   for (final (w, h) in [(320.0, 568.0), (390.0, 844.0)]) {
     testWidgets('welcome, sign in and new account fit a ${w.toInt()} phone', (
       t,
@@ -76,3 +90,25 @@ void main() {
 }
 
 void _noop() {}
+
+Future<void> _showProblem(WidgetTester t, String msg) async {
+  await t.pumpWidget(
+    MaterialApp(
+      home: Directionality(
+        textDirection: TextDirection.rtl,
+        child: Builder(
+          builder: (c) => Scaffold(
+            body: Center(
+              child: TextButton(
+                onPressed: () => showAuthProblem(c, msg),
+                child: const Text('go'),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
+  await t.tap(find.text('go'));
+  await t.pumpAndSettle();
+}
