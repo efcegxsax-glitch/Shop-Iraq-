@@ -617,547 +617,808 @@ class ResultsPage extends StatelessWidget {
 // (inside the app on phones) until each one is converted to Flutter.
 // ---------------------------------------------------------------------------
 
-class MorePage extends StatelessWidget {
+// ---------------------------------------------------------------------------
+// المزيد: every section of the app, grouped, with search
+// ---------------------------------------------------------------------------
+
+/// One entry on the More page.
+class MoreItem {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final Color color;
+  final Widget? page;
+  final bool needsLogin;
+
+  /// A tutor part (premai): opened through its gate (sign-in, panel switch).
+  final String? part;
+
+  /// Opens something other than a page (the mascot's settings sheet).
+  final void Function(BuildContext)? open;
+  const MoreItem(
+    this.icon,
+    this.title,
+    this.subtitle,
+    this.color, {
+    this.page,
+    this.needsLogin = false,
+    this.part,
+    this.open,
+  });
+
+  void go(BuildContext context) {
+    if (open != null) return open!(context);
+    if (part != null) {
+      pmOpen(context, part!);
+      return;
+    }
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            needsLogin && !Auth.instance.signedIn ? const LoginPage() : page!,
+      ),
+    );
+  }
+}
+
+// a calm palette: each section has its own colour family
+const _cGreen = Color(0xFF1C8A5A);
+const _cTeal = Color(0xFF0E8C8C);
+const _cBlue = Color(0xFF2F6FDE);
+const _cIndigo = Color(0xFF5B5BD6);
+const _cPurple = Color(0xFF8B4FD8);
+const _cPink = Color(0xFFD9477E);
+const _cRed = Color(0xFFE0533D);
+const _cOrange = Color(0xFFE9822B);
+const _cAmber = Color(0xFFC99212);
+const _cBrown = Color(0xFFA0603A);
+
+final List<(String, IconData, List<MoreItem>)> moreSections = [
+  (
+    'دراستي',
+    Icons.menu_book_rounded,
+    [
+      const MoreItem(
+        Icons.timer_rounded,
+        'المؤقت',
+        'بومودورو، عد تنازلي، ساعة توقيت وإحصائيات',
+        _cRed,
+        page: TimerPage(),
+      ),
+      const MoreItem(
+        Icons.calendar_view_week_rounded,
+        'جدولي',
+        'جدول محاضراتك بالأسبوع، ينبهك قبل المحاضرة',
+        _cBlue,
+        page: TablePage(),
+      ),
+      const MoreItem(
+        Icons.event_note_rounded,
+        'خطة الأسبوع',
+        'المعلم يكتبلك شنو تدرس كل يوم',
+        _cIndigo,
+        page: PlanPage(),
+      ),
+      const MoreItem(
+        Icons.checklist_rounded,
+        'مهامي اليومية',
+        'مهام اليوم ووقتها، ونذكّرك إذا تأخرت',
+        _cGreen,
+        page: TasksPage(),
+        needsLogin: true,
+      ),
+      const MoreItem(
+        Icons.phonelink_erase_rounded,
+        'وضع التركيز',
+        'لا تلمس الهاتف: كمّل الجلسة واكسب نقاطها',
+        _cPurple,
+        page: FocusPage(),
+      ),
+      const MoreItem(
+        Icons.library_books_rounded,
+        'الملازم',
+        'ملازم كل المواد، وتقراها بدون نت',
+        _cBrown,
+        page: ResourcesPage(),
+      ),
+      const MoreItem(
+        Icons.draw_rounded,
+        'دفتر الملاحظات',
+        'كتابة ورسم بالقلم، خرائط ذهنية وأوراق لاصقة',
+        _cAmber,
+        page: NotesPage(),
+      ),
+      const MoreItem(
+        Icons.rule_rounded,
+        'دفتر الغلطات',
+        'غلطاتك ترجعلك لحد ما تتقنها',
+        _cRed,
+        page: MistakesPage(),
+      ),
+      const MoreItem(
+        Icons.style_rounded,
+        'بطاقات المراجعة',
+        'سؤال بوجه وجواب بالثاني',
+        _cTeal,
+        page: CardsPage(),
+      ),
+      const MoreItem(
+        Icons.insights_rounded,
+        'تطور درجاتي',
+        'سجّل درجاتك وشوف تطورك',
+        _cBlue,
+        page: GradesPage(),
+      ),
+      const MoreItem(
+        Icons.calendar_month_rounded,
+        'التقويم الشهري',
+        'نشاطك ونقاطك بكل يوم من الشهر',
+        _cOrange,
+        page: CalendarPage(),
+        needsLogin: true,
+      ),
+      const MoreItem(
+        Icons.school_rounded,
+        'حاسبة القبول',
+        'اكتب معدلك وشوف وين تنقبل',
+        _cGreen,
+        page: UniPage(),
+      ),
+      const MoreItem(
+        Icons.self_improvement_rounded,
+        'قبل الامتحان',
+        'مزاجك اليوم، تنفّس ودعاء وتجهيز',
+        _cTeal,
+        page: CalmPage(),
+      ),
+    ],
+  ),
+  (
+    'الذكاء والفيديو',
+    Icons.auto_awesome_rounded,
+    [
+      const MoreItem(
+        Icons.auto_awesome_rounded,
+        'المعلم الذكي',
+        'اسأله بأي مادة، صوّر السؤال، واختبار مفاجئ',
+        _cPurple,
+        page: TutorPage(),
+      ),
+      const MoreItem(
+        Icons.quiz_rounded,
+        'امتحان من ملزمتي',
+        'ارفع ملزمتك ويطلعلك امتحان يصححه المعلم',
+        _cIndigo,
+        part: 'exam',
+      ),
+      const MoreItem(
+        Icons.summarize_rounded,
+        'ملخص ذكي',
+        'ملخص وأسئلة مراجعة لملزمة أو محاضرة',
+        _cBlue,
+        part: 'summary',
+      ),
+      const MoreItem(
+        Icons.smart_display_rounded,
+        'قنوات المدرسين',
+        'يوتيوب وتلكرام الأساتذة',
+        _cRed,
+        page: TeachersPage(),
+      ),
+      const MoreItem(
+        Icons.ondemand_video_rounded,
+        'يوتيوب دراسة',
+        'ذاكر من فيديو وأكّد حضورك وخذ نقاط',
+        _cRed,
+        page: YtStudyPage(),
+      ),
+      const MoreItem(
+        Icons.biotech_rounded,
+        'الأحياء 3D',
+        'رسومات السادس مجسّمة بأسمائها',
+        _cGreen,
+        page: X3dPage(kind: 'bio'),
+      ),
+      const MoreItem(
+        Icons.science_rounded,
+        'الفيزياء 3D',
+        'محاكاة وقوانين ونشاطات السادس',
+        _cTeal,
+        page: X3dPage(kind: 'phys'),
+      ),
+    ],
+  ),
+  (
+    'ادرس ويا غيرك',
+    Icons.groups_rounded,
+    [
+      const MoreItem(
+        Icons.groups_2_rounded,
+        'غرفة المذاكرة',
+        'منو يذاكر هسه من طلاب العراق',
+        _cBlue,
+        page: StudyRoomPage(),
+      ),
+      const MoreItem(
+        Icons.people_alt_rounded,
+        'توأم المذاكرة',
+        'طالب بمرحلتك من محافظة ثانية',
+        _cPink,
+        page: TwinPage(),
+      ),
+      const MoreItem(
+        Icons.view_in_ar_rounded,
+        'تجمع دراسي',
+        'غرفة 3D ويّا أصدقائك، مؤقت ودردشة',
+        _cIndigo,
+        page: GatherPage(),
+      ),
+      const MoreItem(
+        Icons.meeting_room_rounded,
+        'غرفتنا',
+        'ادرس ويا أصدقائك بغرفة وحدة',
+        _cPurple,
+        page: RoomsPage(),
+      ),
+      const MoreItem(
+        Icons.live_tv_rounded,
+        'يوتيوب جماعي',
+        'ادرسوا سوا من يوتيوب',
+        _cRed,
+        page: YtRoomsPage(),
+      ),
+      const MoreItem(
+        Icons.local_fire_department_rounded,
+        'قاعة الهمّة',
+        'ادخل وشوف طلاب العراق ويّاك',
+        _cOrange,
+        page: HallPage(),
+      ),
+      const MoreItem(
+        Icons.bolt_rounded,
+        'تحدي مباشر',
+        'سباق أسئلة لحظة بلحظة ويا صديقك',
+        _cAmber,
+        page: DuelPage(),
+      ),
+      const MoreItem(
+        Icons.local_library_rounded,
+        'أماكن الدراسة',
+        'مكتبات ومقاهي هادئة بمحافظتك',
+        _cBrown,
+        page: SpotsPage(),
+      ),
+    ],
+  ),
+  (
+    'المجتمع',
+    Icons.forum_rounded,
+    [
+      const MoreItem(
+        Icons.chat_rounded,
+        'الرسائل',
+        'محادثاتك ويا أصدقائك',
+        _cBlue,
+        page: ChatListPage(),
+        needsLogin: true,
+      ),
+      const MoreItem(
+        Icons.person_add_alt_1_rounded,
+        'الأصدقاء',
+        'الطلبات، الإضافة برقم الطالب، المحظورون',
+        _cTeal,
+        page: FriendsPage(),
+        needsLogin: true,
+      ),
+      const MoreItem(
+        Icons.forum_rounded,
+        'المنتدى',
+        'اسأل، جاوب، وشارك اللي يفيد زملاءك',
+        _cIndigo,
+        page: ForumPage(),
+      ),
+      const MoreItem(
+        Icons.favorite_rounded,
+        'فضفضة',
+        'اكتب اللي بقلبك بدون اسم',
+        _cPink,
+        page: VentPage(),
+        needsLogin: true,
+      ),
+      const MoreItem(
+        Icons.tips_and_updates_rounded,
+        'صندوق الأفكار',
+        'اقترح وصوّت، وبلّغ عن مشكلة',
+        _cAmber,
+        page: IdeasPage(),
+        needsLogin: true,
+      ),
+      const MoreItem(
+        Icons.how_to_vote_rounded,
+        'الاستطلاعات',
+        'صوّت وشوف النتيجة',
+        _cGreen,
+        page: PollsPage(),
+      ),
+      const MoreItem(
+        Icons.map_rounded,
+        'خارطة الطلاب',
+        'مزاج طلاب العراق وتفاعلاتهم هسه',
+        _cTeal,
+        page: MoodMapPage(),
+      ),
+      const MoreItem(
+        Icons.nights_stay_rounded,
+        'سما الأحلام',
+        'أطلق حلمك وكول آمين لغيرك',
+        _cIndigo,
+        page: DreamsPage(),
+      ),
+      const MoreItem(
+        Icons.campaign_rounded,
+        'ادعُ زملاءك',
+        'رابطك الخاص وصورة للستوري',
+        _cOrange,
+        page: InvitePage(),
+      ),
+    ],
+  ),
+  (
+    'تحفيز وجوائز',
+    Icons.emoji_events_rounded,
+    [
+      const MoreItem(
+        Icons.leaderboard_rounded,
+        'المتقدمون',
+        'ترتيب الطلاب بالنقاط وساعات الدراسة',
+        _cAmber,
+        page: LeaderboardPage(),
+      ),
+      const MoreItem(
+        Icons.emoji_events_rounded,
+        'التحديات',
+        'ادرس واربح جوائز حقيقية',
+        _cOrange,
+        page: ChalPage(),
+      ),
+      const MoreItem(
+        Icons.casino_rounded,
+        'عجلة الحظ',
+        'ادرس ساعة ولف العجلة',
+        _cPink,
+        page: WheelPage(),
+      ),
+      const MoreItem(
+        Icons.gavel_rounded,
+        'مزاد النقاط',
+        'زايد بنقاطك على جائزة الأسبوع',
+        _cBrown,
+        page: AuctionPage(),
+      ),
+      const MoreItem(
+        Icons.park_rounded,
+        'شجرتي',
+        'ازرع بذرة وادرس، تكبر شجرتك',
+        _cGreen,
+        page: GardenPage(),
+        needsLogin: true,
+      ),
+      const MoreItem(
+        Icons.forest_rounded,
+        'غابة العراق',
+        'ادرس وازرع شجرة بمحافظتك',
+        _cGreen,
+        page: ForestPage(),
+      ),
+      const MoreItem(
+        Icons.shield_rounded,
+        'حرب المحافظات',
+        'كل دقيقة دراسة تنحسب لمحافظتك',
+        _cRed,
+        page: GovWarPage(),
+      ),
+      const MoreItem(
+        Icons.flight_takeoff_rounded,
+        'الرحلة الجوية',
+        'طيارتك تطير وانت تدرس',
+        _cBlue,
+        page: FlightPage(),
+      ),
+      const MoreItem(
+        Icons.pets_rounded,
+        'أبو الهمّة',
+        'مرشد يحثك على الدراسة ويمزح',
+        _cOrange,
+        open: showMascotSettings,
+      ),
+    ],
+  ),
+  (
+    'نقاطي والمتجر',
+    Icons.account_balance_wallet_rounded,
+    [
+      const MoreItem(
+        Icons.account_balance_wallet_rounded,
+        'رصيدي',
+        'نقاطك وماسك وسجل المعاملات',
+        _cGreen,
+        page: WalletPage(),
+        needsLogin: true,
+      ),
+      const MoreItem(
+        Icons.diamond_rounded,
+        'متجر الماس',
+        'التوثيق، الايدي المميز، وشحن الماس',
+        _cBlue,
+        page: GemsPage(),
+        needsLogin: true,
+      ),
+      const MoreItem(
+        Icons.card_giftcard_rounded,
+        'متجر الجوائز',
+        'بدّل نقاطك بجوائز توصلك',
+        _cPink,
+        page: RewardsPage(),
+      ),
+      const MoreItem(
+        Icons.storefront_rounded,
+        'المتجر',
+        'منتجات، أشياء مجانية، تبرعات',
+        _cOrange,
+        page: ShopPage(),
+      ),
+      const MoreItem(
+        Icons.workspace_premium_rounded,
+        'الاشتراك المميز',
+        'نقاطك تتضاعف باشتراك شهري',
+        _cAmber,
+        page: PremiumPage(),
+      ),
+      const MoreItem(
+        Icons.savings_rounded,
+        'مصاريفي',
+        'محافظك وميزانيتك وأهدافك',
+        _cTeal,
+        page: MoneyPage(),
+      ),
+    ],
+  ),
+  (
+    'صحتي وأهلي',
+    Icons.spa_rounded,
+    [
+      const MoreItem(
+        Icons.brightness_3_rounded,
+        'روحانيات',
+        'المسبحة، الأدعية، ورمضان',
+        _cTeal,
+        page: DhikrPage(),
+      ),
+      const MoreItem(
+        Icons.restaurant_rounded,
+        'غذائي ومائي',
+        'أكل يقوي ذاكرتك وتذكير بالماي',
+        _cGreen,
+        page: FoodPage(),
+      ),
+      const MoreItem(
+        Icons.hourglass_bottom_rounded,
+        'الوقت الضايع',
+        'شكد يروح وقتك على الهاتف',
+        _cRed,
+        page: WastePage(),
+      ),
+      const MoreItem(
+        Icons.family_restroom_rounded,
+        'ملخص للأهل',
+        'دراستك بالأسبوع برسالة لأهلك',
+        _cPurple,
+        page: WeeklyPage(),
+        needsLogin: true,
+      ),
+    ],
+  ),
+];
+
+const _modItem = MoreItem(
+  Icons.verified_user_rounded,
+  'غرفة المشرفين',
+  'صوت ودردشة للمشرفين بس',
+  _cIndigo,
+  page: ModRoomPage(),
+);
+
+class MorePage extends StatefulWidget {
   const MorePage({super.key});
 
-  /// Still on the website (opened inside the app on phones)
-  static const _features = <(IconData, String, String)>[];
+  @override
+  State<MorePage> createState() => _MorePageState();
+}
+
+class _MorePageState extends State<MorePage> {
+  final _search = TextEditingController();
+  String _q = '';
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool _match(MoreItem it) =>
+      _q.isEmpty || it.title.contains(_q) || it.subtitle.contains(_q);
 
   @override
   Widget build(BuildContext context) {
-    return _page(
-      context,
-      false,
-      ListView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-        children: [
-          const PageHeader(title: 'المزيد', icon: Icons.apps_rounded),
-          const _AccountCard(),
-          const SizedBox(height: 10),
-          Material(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(16),
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-              shape: RoundedRectangleBorder(
-                side: const BorderSide(color: AppColors.border),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(builder: (_) => const LeaderboardPage()),
-              ),
-              leading: const CircleAvatar(
-                backgroundColor: AppColors.green,
-                child: Icon(Icons.emoji_events_outlined, color: Colors.white),
-              ),
-              title: const Text(
-                'المتقدمون',
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-              subtitle: const Text('ترتيب الطلاب بالنقاط وساعات الدراسة'),
-              trailing: const Icon(Icons.chevron_left),
+    return ListenableBuilder(
+      listenable: ModStore.instance,
+      builder: (context, _) {
+        final sections = [
+          for (final s in moreSections)
+            (
+              s.$1,
+              s.$2,
+              [
+                ...s.$3,
+                if (s.$1 == 'المجتمع' && ModStore.instance.roomOk) _modItem,
+              ],
             ),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.auto_awesome_outlined,
-            title: 'المعلم الذكي',
-            subtitle: 'اسأله بأي مادة، صوّر السؤال، واختبار مفاجئ',
-            page: TutorPage(),
-          ),
-          const SizedBox(height: 10),
-          _NativeTile(
-            icon: Icons.chat_bubble_outline,
-            title: 'الرسائل',
-            subtitle: 'محادثاتك ويا أصدقائك',
-            needsLogin: true,
-            page: const ChatListPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.people_outline,
-            title: 'الأصدقاء',
-            subtitle: 'الطلبات، الإضافة برقم الطالب، المحظورون',
-            needsLogin: true,
-            page: FriendsPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.timer_outlined,
-            title: 'المؤقت',
-            subtitle: 'بومودورو، عد تنازلي، ساعة توقيت وإحصائيات',
-            page: TimerPage(),
-          ),
-          const SizedBox(height: 10),
-          // غرفة المشرفين: only for a moderator who holds the room permission
-          // while the admin's switch is on
-          ListenableBuilder(
-            listenable: ModStore.instance,
-            builder: (_, _) => ModStore.instance.roomOk
-                ? const Padding(
-                    padding: EdgeInsets.only(bottom: 10),
-                    child: _NativeTile(
-                      icon: Icons.verified_user_outlined,
-                      title: 'غرفة المشرفين',
-                      subtitle: 'صوت ودردشة للمشرفين بس',
-                      page: ModRoomPage(),
+        ];
+        final found = [
+          for (final s in sections) (s.$1, s.$2, s.$3.where(_match).toList()),
+        ].where((s) => s.$3.isNotEmpty).toList();
+        return _page(
+          context,
+          false,
+          ListView(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
+            children: [
+              const Text(
+                'المزيد',
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.w900,
+                  color: AppColors.text,
+                  height: 1.1,
+                ),
+              ),
+              const SizedBox(height: 2),
+              const Text(
+                'كل أقسام أكاديمي بمكان واحد',
+                style: TextStyle(fontSize: 13, color: AppColors.muted),
+              ),
+              const SizedBox(height: 14),
+              const _AccountCard(),
+              const SizedBox(height: 14),
+              TextField(
+                controller: _search,
+                onChanged: (v) => setState(() => _q = v.trim()),
+                decoration: InputDecoration(
+                  filled: true,
+                  fillColor: AppColors.card,
+                  enabledBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(color: AppColors.border),
+                  ),
+                  focusedBorder: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    borderSide: const BorderSide(
+                      color: AppColors.green,
+                      width: 1.6,
                     ),
-                  )
-                : const SizedBox.shrink(),
+                  ),
+                  hintText: 'دوّر على قسم...',
+                  prefixIcon: const Icon(Icons.search_rounded),
+                  suffixIcon: _q.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'امسح',
+                          icon: const Icon(Icons.close_rounded),
+                          onPressed: () => setState(() {
+                            _search.clear();
+                            _q = '';
+                          }),
+                        ),
+                ),
+              ),
+              if (_q.isEmpty) ...[
+                const SizedBox(height: 16),
+                const _QuickRow(),
+              ],
+              for (final s in found) ...[
+                const SizedBox(height: 22),
+                Row(
+                  children: [
+                    Icon(s.$2, size: 18, color: AppColors.copper),
+                    const SizedBox(width: 6),
+                    Text(
+                      s.$1,
+                      style: const TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      '${s.$3.length}',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: AppColors.muted,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                _Grid(items: s.$3),
+              ],
+              if (found.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.only(top: 30),
+                  child: EmptyState(
+                    icon: Icons.search_off_rounded,
+                    text: 'ماكو قسم بهذا الاسم',
+                  ),
+                ),
+              const SizedBox(height: 26),
+              Center(
+                child: TextButton.icon(
+                  onPressed: () =>
+                      openLink(context, legacySiteUrl, title: 'أكاديمي'),
+                  icon: const Icon(Icons.public_rounded, size: 18),
+                  label: const Text('فتح الموقع الكامل'),
+                  style: TextButton.styleFrom(foregroundColor: AppColors.muted),
+                ),
+              ),
+            ],
           ),
-          const _NativeTile(
-            icon: Icons.smart_display_outlined,
-            title: 'قنوات المدرسين',
-            subtitle: 'فيديوهات يوتيوب ومنشورات تلكرام الأساتذة',
-            page: TeachersPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.account_balance_wallet_outlined,
-            title: 'رصيدي',
-            subtitle: 'رصيدك ونقاطك وماسك وسجل المعاملات',
-            needsLogin: true,
-            page: WalletPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.diamond_outlined,
-            title: 'متجر الماس',
-            subtitle: 'التوثيق الأزرق، الايدي المميز، وشحن الماس بالكود',
-            needsLogin: true,
-            page: GemsPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.savings_outlined,
-            title: 'مصاريفي',
-            subtitle: 'محافظك وميزانيتك وأهدافك، والمعلم يراقب',
-            page: MoneyPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.park_outlined,
-            title: 'شجرتي',
-            subtitle: 'ازرع بذرة وادرس، تكبر شجرتك وتكسب نقاط',
-            needsLogin: true,
-            page: GardenPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.brightness_3_outlined,
-            title: 'روحانيات',
-            subtitle: 'المسبحة، الأدعية، أعمال تريح النفس، ورمضان',
-            page: DhikrPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.edit_note,
-            title: 'دفتر الغلطات',
-            subtitle: 'غلطاتك ترجعلك بعد يوم و3 أيام وأسبوع لحد ما تتقنها',
-            page: MistakesPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.event_note_outlined,
-            title: 'خطة الأسبوع',
-            subtitle: 'المعلم يكتبلك شنو تدرس كل يوم من الأسبوع',
-            page: PlanPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.lightbulb_outline,
-            title: 'صندوق الأفكار',
-            subtitle: 'اقترح وصوّت، وبلّغ عن مشكلة أو شكوى',
-            needsLogin: true,
-            page: IdeasPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.edit_note_outlined,
-            title: 'فضفضة',
-            subtitle: 'اكتب اللي بقلبك بدون اسم، والطلاب يدعمونك',
-            needsLogin: true,
-            page: VentPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.edit_note_rounded,
-            title: 'دفتر الملاحظات',
-            subtitle: 'اكتب ورسم بالقلم، خرائط ذهنية وأوراق لاصقة',
-            page: NotesPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.bolt_rounded,
-            title: 'تحدي مباشر',
-            subtitle: 'سباق أسئلة لحظة بلحظة ويا صديقك',
-            page: DuelPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.style_outlined,
-            title: 'بطاقات المراجعة',
-            subtitle: 'سؤال بوجه وجواب بالثاني، ترجعلك بوقتها',
-            page: CardsPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.forest_outlined,
-            title: 'غابة العراق',
-            subtitle: 'ادرس وازرع شجرة بمحافظتك',
-            page: ForestPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.shield_outlined,
-            title: 'حرب المحافظات',
-            subtitle: 'محافظتك ضد العراق كله: كل دقيقة دراسة تنحسب',
-            page: GovWarPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.forum_outlined,
-            title: 'المنتدى',
-            subtitle: 'اسأل، جاوب، وشارك اللي يفيد زملاءك',
-            page: ForumPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.calendar_view_week_rounded,
-            title: 'جدولي',
-            subtitle: 'جدول محاضراتك بالأسبوع، يتوزع وحده وينبهك قبل المحاضرة',
-            page: TablePage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.quiz_outlined,
-            title: 'امتحان من ملزمتي',
-            subtitle: 'ارفع ملزمتك ويطلعلك امتحان يصححه المعلم',
-            page: PmExamPage(),
-            part: 'exam',
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.auto_awesome,
-            title: 'ملخص ذكي',
-            subtitle: 'ملخص وأسئلة مراجعة لملزمة أو محاضرة',
-            page: PmSummaryPage(),
-            part: 'summary',
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.phonelink_erase,
-            title: 'وضع التركيز',
-            subtitle: 'لا تلمس الهاتف: كمّل الجلسة واكسب نقاطها',
-            page: FocusPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.checklist,
-            title: 'مهامي اليومية',
-            subtitle: 'اكتب مهام اليوم ووقتها، ونذكّرك إذا تأخرت',
-            needsLogin: true,
-            page: TasksPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.calendar_month_outlined,
-            title: 'التقويم الشهري',
-            subtitle: 'نشاطك ونقاطك بكل يوم من الشهر',
-            needsLogin: true,
-            page: CalendarPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.hourglass_bottom,
-            title: 'الوقت الضايع',
-            subtitle: 'شكد يروح وقتك على الهاتف، وشكد تكدر تدرس بيه',
-            page: WastePage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.groups_2_outlined,
-            title: 'غرفة المذاكرة',
-            subtitle: 'منو يذاكر هسه من طلاب العراق',
-            page: StudyRoomPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.people_alt_outlined,
-            title: 'توأم المذاكرة',
-            subtitle: 'طالب بمرحلتك من محافظة ثانية، تتابعون وتشجعون بعض',
-            page: TwinPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.gavel,
-            title: 'مزاد النقاط',
-            subtitle: 'زايد بنقاطك على جائزة الأسبوع',
-            page: AuctionPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.how_to_vote_outlined,
-            title: 'الاستطلاعات',
-            subtitle: 'صوّت وشوف النتيجة',
-            page: PollsPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.smart_display_outlined,
-            title: 'يوتيوب دراسة',
-            subtitle: 'ذاكر من فيديو وأكّد حضورك وخذ نقاط',
-            page: YtStudyPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.biotech_outlined,
-            title: 'رسومات الأحياء 3D',
-            subtitle: 'رسومات السادس مجسّمة بأسمائها',
-            page: X3dPage(kind: 'bio'),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.science_outlined,
-            title: 'الفيزياء التفاعلية 3D',
-            subtitle: 'محاكاة وقوانين ونشاطات السادس',
-            page: X3dPage(kind: 'phys'),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.emoji_nature_outlined,
-            title: 'أبو الهمّة',
-            subtitle: 'مرشد يحثك على الدراسة، يمزح ويزعل ويفاجئك بحركات',
-            page: SizedBox(),
-            open: showMascotSettings,
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.groups_outlined,
-            title: 'تجمع دراسي',
-            subtitle: 'غرفة ثلاثية الأبعاد ويّا أصدقائك برقم ورمز، مؤقت ودردشة',
-            page: GatherPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.local_library_outlined,
-            title: 'أماكن الدراسة',
-            subtitle: 'مكتبات ومقاهي هادئة وقاعات دراسة بمحافظتك، على الخارطة',
-            page: SpotsPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.nights_stay_outlined,
-            title: 'سما الأحلام',
-            subtitle: 'أحلام طلاب العراق، أطلق حلمك وكول آمين لغيرك',
-            page: DreamsPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.apple,
-            title: 'غذائي ومائي',
-            subtitle: 'أكل يقوي ذاكرتك وتذكير بالماي',
-            page: FoodPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.school_outlined,
-            title: 'حاسبة القبول',
-            subtitle: 'اكتب معدلك وشوف وين تنقبل، حكومي وأهلي',
-            page: UniPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.workspace_premium_outlined,
-            title: 'الاشتراك المميز',
-            subtitle: 'نقاطك تتضاعف باشتراك شهري',
-            page: PremiumPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.storefront_outlined,
-            title: 'المتجر',
-            subtitle: 'منتجات، أشياء مجانية توصلك، تبرعات، والجوائز',
-            page: ShopPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.menu_book_outlined,
-            title: 'الملازم',
-            subtitle: 'ملازم كل المواد، واحفظها تقراها بدون نت',
-            page: ResourcesPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.flight_takeoff_rounded,
-            title: 'رحلة الطالب الجوية',
-            subtitle: 'اختار من وين لوين، وطيارتك تطير وانت تدرس',
-            page: FlightPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.map_outlined,
-            title: 'خارطة الطلاب',
-            subtitle: 'مزاج طلاب العراق وتفاعلاتهم هسه',
-            page: MoodMapPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.card_giftcard_rounded,
-            title: 'متجر الجوائز',
-            subtitle: 'بدّل نقاطك بجوائز حقيقية توصلك لبيتك',
-            page: RewardsPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.live_tv_rounded,
-            title: 'غرفة يوتيوب جماعية',
-            subtitle: 'ادرسوا سوا من يوتيوب وكل واحد بسرعته',
-            page: YtRoomsPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.local_fire_department_outlined,
-            title: 'قاعة الهمّة',
-            subtitle: 'ادخل وشوف طلاب العراق ويّاك',
-            page: HallPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.meeting_room_outlined,
-            title: 'غرفتنا',
-            subtitle: 'ادرس ويا أصدقائك بغرفة وحدة وشخصيات أنمي تدرس معاكم',
-            page: RoomsPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.emoji_events_outlined,
-            title: 'التحديات',
-            subtitle: 'ادرس بالتطبيق واربح جوائز حقيقية توصلك للبيت',
-            page: ChalPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.casino_outlined,
-            title: 'عجلة الحظ',
-            subtitle: 'ادرس ساعة باليوم ولف العجلة: نقاط أو كارت رصيد',
-            page: WheelPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.self_improvement,
-            title: 'قبل الامتحان',
-            subtitle: 'مزاجك اليوم، تنفّس ودعاء وتجهيز',
-            page: CalmPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.insights,
-            title: 'تطور درجاتي',
-            subtitle: 'سجّل درجاتك وشوف تطورك خلال السنة',
-            page: GradesPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.family_restroom,
-            title: 'ملخص الأسبوع للأهل',
-            subtitle: 'دراستك بالأسبوع برسالة أو صورة تدزها لأهلك',
-            needsLogin: true,
-            page: WeeklyPage(),
-          ),
-          const SizedBox(height: 10),
-          const _NativeTile(
-            icon: Icons.campaign_outlined,
-            title: 'ادعُ زملاءك',
-            subtitle: 'رابطك الخاص ورسائل جاهزة وصورة للستوري',
-            page: InvitePage(),
-          ),
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.copperLight,
-              borderRadius: BorderRadius.circular(14),
+        );
+      },
+    );
+  }
+}
+
+/// The four sections students open the most, big and up front.
+class _QuickRow extends StatelessWidget {
+  const _QuickRow();
+
+  static final _picks = [
+    for (final t in ['المعلم الذكي', 'المؤقت', 'الرسائل', 'المتقدمون'])
+      moreSections.expand((s) => s.$3).firstWhere((i) => i.title == t),
+  ];
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      for (var i = 0; i < _picks.length; i++) ...[
+        if (i > 0) const SizedBox(width: 10),
+        Expanded(child: _QuickCard(item: _picks[i])),
+      ],
+    ],
+  );
+}
+
+class _QuickCard extends StatelessWidget {
+  final MoreItem item;
+  const _QuickCard({required this.item});
+
+  @override
+  Widget build(BuildContext context) {
+    final c = item.color;
+    return Material(
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      color: c,
+      child: InkWell(
+        onTap: () => item.go(context),
+        child: Ink(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [Color.lerp(c, Colors.white, .12)!, c],
             ),
-            child: const Row(
+          ),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+            child: Column(
               children: [
-                Icon(Icons.info_outline, color: AppColors.copper),
-                SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    'هذني الأقسام تنفتح من الموقع، بنفس حسابك وبياناتك، لحد ما نحولها للتطبيق الجديد.',
-                    style: TextStyle(fontSize: 12.5, height: 1.5),
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: Icon(item.icon, color: Colors.white, size: 22),
+                ),
+                const SizedBox(height: 8),
+                FullText(
+                  item.title,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 12.5,
+                    fontWeight: FontWeight.w800,
                   ),
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 12),
-          GridView.count(
-            crossAxisCount: 3,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 10,
-            crossAxisSpacing: 10,
-            childAspectRatio: 1.05,
-            children: [
-              for (final f in _features)
-                Material(
-                  color: AppColors.card,
-                  borderRadius: BorderRadius.circular(16),
-                  clipBehavior: Clip.antiAlias,
-                  child: InkWell(
-                    onTap: () =>
-                        openLink(context, '$legacySiteUrl${f.$3}', title: f.$2),
-                    child: Container(
-                      decoration: cardDecoration(radius: 16),
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Container(
-                            width: 46,
-                            height: 46,
-                            decoration: BoxDecoration(
-                              color: AppColors.green,
-                              borderRadius: BorderRadius.circular(14),
-                            ),
-                            child: Icon(f.$1, color: Colors.white),
-                          ),
-                          const SizedBox(height: 8),
-                          Text(
-                            f.$2,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w700,
-                              fontSize: 13,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          OutlinedButton.icon(
-            onPressed: () => openLink(context, legacySiteUrl, title: 'أكاديمي'),
-            icon: const Icon(Icons.public),
-            label: const Text('فتح الموقع الكامل'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: AppColors.green,
-              side: const BorderSide(color: AppColors.green),
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              textStyle: const TextStyle(
-                fontFamily: 'Tajawal',
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
+}
+
+/// Four tiles to a row: a soft coloured square with the icon, name below.
+class _Grid extends StatelessWidget {
+  final List<MoreItem> items;
+  const _Grid({required this.items});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.fromLTRB(6, 12, 6, 4),
+    decoration: cardDecoration(radius: 22),
+    child: LayoutBuilder(
+      builder: (context, box) {
+        const cols = 4;
+        final w = box.maxWidth / cols;
+        return Wrap(
+          children: [
+            for (final it in items)
+              SizedBox(
+                width: w,
+                child: _Tile(item: it),
+              ),
+          ],
+        );
+      },
+    ),
+  );
+}
+
+class _Tile extends StatelessWidget {
+  final MoreItem item;
+  const _Tile({required this.item});
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: item.subtitle,
+    triggerMode: TooltipTriggerMode.longPress,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(16),
+      onTap: () => item.go(context),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(2, 4, 2, 10),
+        child: Column(
+          children: [
+            Container(
+              width: 52,
+              height: 52,
+              decoration: BoxDecoration(
+                color: item.color.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(17),
+              ),
+              child: Icon(item.icon, color: item.color, size: 26),
+            ),
+            const SizedBox(height: 7),
+            Text(
+              item.title,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                color: AppColors.text,
+                height: 1.25,
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 }
 
 class _AccountCard extends StatelessWidget {
@@ -1169,9 +1430,9 @@ class _AccountCard extends StatelessWidget {
     return ListenableBuilder(
       listenable: auth,
       builder: (context, _) => Material(
-        color: AppColors.green,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
+        color: AppColors.green,
         child: InkWell(
           onTap: () => Navigator.of(context).push(
             MaterialPageRoute(
@@ -1179,41 +1440,90 @@ class _AccountCard extends StatelessWidget {
                   auth.signedIn ? const ProfilePage() : const LoginPage(),
             ),
           ),
-          child: Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
+          child: Ink(
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [Color(0xFF2A7A50), AppColors.greenDark],
+              ),
+            ),
+            child: Stack(
               children: [
-                const CircleAvatar(
-                  radius: 24,
-                  backgroundColor: AppColors.copper,
-                  child: Icon(Icons.person, color: Colors.white),
+                // soft circles for depth
+                PositionedDirectional(
+                  end: -30,
+                  top: -40,
+                  child: _bubble(130, .07),
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+                PositionedDirectional(
+                  end: 60,
+                  bottom: -50,
+                  child: _bubble(90, .05),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Row(
                     children: [
-                      Text(
-                        auth.signedIn ? 'حسابي' : 'سجّل دخولك',
-                        style: const TextStyle(
+                      Container(
+                        width: 54,
+                        height: 54,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: Colors.white.withValues(alpha: .16),
+                          border: Border.all(
+                            color: Colors.white.withValues(alpha: .35),
+                            width: 2,
+                          ),
+                        ),
+                        child: const Icon(
+                          Icons.person_rounded,
                           color: Colors.white,
-                          fontSize: 18,
-                          fontWeight: FontWeight.w800,
+                          size: 30,
                         ),
                       ),
-                      Text(
-                        auth.signedIn
-                            ? (auth.email ?? '')
-                            : 'بنفس حسابك بالموقع، وشوف نقاطك وترتيبك',
-                        style: const TextStyle(
-                          color: Colors.white70,
-                          fontSize: 12.5,
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              auth.signedIn ? 'حسابي' : 'سجّل دخولك',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              auth.signedIn
+                                  ? (auth.email ?? '')
+                                  : 'بنفس حسابك بالموقع، وشوف نقاطك وترتيبك',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: .8),
+                                fontSize: 12.5,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Container(
+                        width: 34,
+                        height: 34,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withValues(alpha: .16),
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.arrow_forward_ios_rounded,
+                          color: Colors.white,
+                          size: 15,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(Icons.chevron_left, color: Colors.white),
               ],
             ),
           ),
@@ -1221,59 +1531,13 @@ class _AccountCard extends StatelessWidget {
       ),
     );
   }
-}
 
-/// A row for a section that is already converted to Flutter
-class _NativeTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final bool needsLogin;
-  final Widget page;
-
-  /// A tutor part (premai): opened through its gate (sign-in, panel switch).
-  final String? part;
-
-  /// Opens something other than a page (the mascot's settings sheet).
-  final void Function(BuildContext)? open;
-  const _NativeTile({
-    this.open,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.page,
-    this.needsLogin = false,
-    this.part,
-  });
-
-  @override
-  Widget build(BuildContext context) => Material(
-    color: AppColors.card,
-    borderRadius: BorderRadius.circular(16),
-    clipBehavior: Clip.antiAlias,
-    child: ListTile(
-      shape: RoundedRectangleBorder(
-        side: const BorderSide(color: AppColors.border),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      onTap: () => open != null
-          ? open!(context)
-          : part != null
-          ? pmOpen(context, part!)
-          : Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (_) => needsLogin && !Auth.instance.signedIn
-                    ? const LoginPage()
-                    : page,
-              ),
-            ),
-      leading: CircleAvatar(
-        backgroundColor: AppColors.green,
-        child: Icon(icon, color: Colors.white),
-      ),
-      title: Text(title, style: const TextStyle(fontWeight: FontWeight.w800)),
-      subtitle: Text(subtitle),
-      trailing: const Icon(Icons.chevron_left),
+  static Widget _bubble(double d, double a) => Container(
+    width: d,
+    height: d,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: Colors.white.withValues(alpha: a),
     ),
   );
 }

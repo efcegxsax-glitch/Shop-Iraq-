@@ -9,9 +9,9 @@ import '../screens/web_page.dart';
 
 /// App colours
 class AppColors {
-  static const bg = Color(0xFFF8F3EC);
-  static const card = Color(0xFFFBF7F1);
-  static const border = Color(0xFFEADFD1);
+  static const bg = Color(0xFFF7F5F1);
+  static const card = Color(0xFFFFFFFF);
+  static const border = Color(0xFFECE6DE);
   static const green = Color(0xFF1C5B3A);
   static const greenDark = Color(0xFF154A2F);
   static const greenLight = Color(0xFFE3EEE5);
@@ -21,7 +21,7 @@ class AppColors {
   static const muted = Color(0xFF7D7268);
   static const alertBg = Color(0xFFF5E1D8);
   static const red = Color(0xFFD9573B);
-  static const chip = Color(0xFFF3ECE2);
+  static const chip = Color(0xFFF2EEE8);
 }
 
 /// The old website: features that aren't converted yet open from here.
@@ -198,7 +198,10 @@ class EmptyState extends StatelessWidget {
 BoxDecoration cardDecoration({double radius = 18}) => BoxDecoration(
   color: AppColors.card,
   borderRadius: BorderRadius.circular(radius),
-  border: Border.all(color: AppColors.border),
+  border: Border.all(color: const Color(0x0F2A2622)),
+  boxShadow: const [
+    BoxShadow(color: Color(0x0A2A2622), blurRadius: 14, offset: Offset(0, 4)),
+  ],
 );
 
 /// Text that is never cut off: when it doesn't fit its box in [maxLines]

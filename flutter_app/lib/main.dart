@@ -1,3 +1,5 @@
+import 'package:cupertino_ui/cupertino_ui.dart'
+    show CupertinoPageTransitionsBuilder;
 import 'package:material_ui/material_ui.dart';
 
 import 'data/app_data.dart';
@@ -102,12 +104,7 @@ class AkadmyApp extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: appMessengerKey,
       navigatorKey: appNavigatorKey,
-      theme: ThemeData(
-        fontFamily: 'Tajawal',
-        scaffoldBackgroundColor: AppColors.bg,
-        colorScheme: ColorScheme.fromSeed(seedColor: AppColors.green),
-        useMaterial3: true,
-      ),
+      theme: appTheme(),
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: FitText(
@@ -132,10 +129,14 @@ class _HomeShellState extends State<HomeShell> {
 
   static const _tabs = [
     (Icons.home_rounded, Icons.home_outlined, 'الرئيسية'),
-    (Icons.newspaper, Icons.newspaper_outlined, 'الأخبار'),
-    (Icons.bar_chart_rounded, Icons.bar_chart_outlined, 'النتائج'),
-    (Icons.edit, Icons.edit_outlined, 'الامتحانات'),
-    (Icons.more_horiz, Icons.more_horiz, 'المزيد'),
+    (Icons.article_rounded, Icons.article_outlined, 'الأخبار'),
+    (
+      Icons.insert_chart_rounded,
+      Icons.insert_chart_outlined_rounded,
+      'النتائج',
+    ),
+    (Icons.edit_note_rounded, Icons.edit_note_rounded, 'الامتحانات'),
+    (Icons.grid_view_rounded, Icons.grid_view_rounded, 'المزيد'),
   ];
 
   @override
@@ -157,12 +158,12 @@ class _HomeShellState extends State<HomeShell> {
       bottomNavigationBar: Container(
         decoration: BoxDecoration(
           color: AppColors.card,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(24)),
+          border: const Border(top: BorderSide(color: Color(0x0F2A2622))),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.06),
-              blurRadius: 16,
-              offset: const Offset(0, -4),
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 18,
+              offset: const Offset(0, -6),
             ),
           ],
         ),
@@ -173,7 +174,7 @@ class _HomeShellState extends State<HomeShell> {
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 500),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+                padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
                 child: Row(
                   children: [
                     for (var i = 0; i < _tabs.length; i++)
@@ -214,29 +215,31 @@ class _NavItem extends StatelessWidget {
     return GestureDetector(
       onTap: onTap,
       behavior: HitTestBehavior.opaque,
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        margin: const EdgeInsets.symmetric(horizontal: 4),
-        padding: const EdgeInsets.symmetric(vertical: 8),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.greenLight : Colors.transparent,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: color, size: 26),
-            const SizedBox(height: 2),
-            Text(
-              label,
-              style: TextStyle(
-                color: color,
-                fontSize: 13,
-                fontWeight: selected ? FontWeight.w800 : FontWeight.w500,
-              ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          // the selected tab gets a soft pill behind its icon
+          AnimatedContainer(
+            duration: const Duration(milliseconds: 220),
+            curve: Curves.easeOutCubic,
+            width: selected ? 58 : 40,
+            height: 32,
+            decoration: BoxDecoration(
+              color: selected ? AppColors.greenLight : Colors.transparent,
+              borderRadius: BorderRadius.circular(16),
             ),
-          ],
-        ),
+            child: Icon(icon, color: color, size: 24),
+          ),
+          const SizedBox(height: 3),
+          Text(
+            label,
+            style: TextStyle(
+              color: selected ? AppColors.text : AppColors.muted,
+              fontSize: 11.5,
+              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -267,4 +270,143 @@ class FitText extends StatelessWidget {
       child: child,
     );
   }
+}
+
+/// The look of the whole app: soft white cards, round corners, quiet bars
+/// and iOS-style sliding pages.
+ThemeData appTheme() {
+  final scheme = ColorScheme.fromSeed(
+    seedColor: AppColors.green,
+    primary: AppColors.green,
+    secondary: AppColors.copper,
+    surface: AppColors.card,
+  );
+  final r14 = BorderRadius.circular(14);
+  const font = TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700);
+  return ThemeData(
+    useMaterial3: true,
+    fontFamily: 'Tajawal',
+    colorScheme: scheme,
+    scaffoldBackgroundColor: AppColors.bg,
+    splashFactory: InkSparkle.constantTurbulenceSeedSplashFactory,
+    pageTransitionsTheme: PageTransitionsTheme(
+      builders: {
+        for (final p in TargetPlatform.values)
+          p: const CupertinoPageTransitionsBuilder(),
+      },
+    ),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppColors.bg,
+      foregroundColor: AppColors.text,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      titleTextStyle: TextStyle(
+        fontFamily: 'Tajawal',
+        fontSize: 19,
+        fontWeight: FontWeight.w800,
+        color: AppColors.text,
+      ),
+    ),
+    cardTheme: CardThemeData(
+      color: AppColors.card,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: Color(0x0F2A2622)),
+      ),
+    ),
+    listTileTheme: ListTileThemeData(
+      shape: RoundedRectangleBorder(borderRadius: r14),
+      iconColor: AppColors.green,
+      titleTextStyle: const TextStyle(
+        fontFamily: 'Tajawal',
+        fontSize: 15,
+        fontWeight: FontWeight.w700,
+        color: AppColors.text,
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.green,
+        shape: RoundedRectangleBorder(borderRadius: r14),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        textStyle: font,
+      ),
+    ),
+    elevatedButtonTheme: ElevatedButtonThemeData(
+      style: ElevatedButton.styleFrom(
+        backgroundColor: AppColors.green,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        shape: RoundedRectangleBorder(borderRadius: r14),
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
+        textStyle: font,
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.green,
+        side: const BorderSide(color: AppColors.border, width: 1.4),
+        shape: RoundedRectangleBorder(borderRadius: r14),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 13),
+        textStyle: font,
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.green,
+        shape: RoundedRectangleBorder(borderRadius: r14),
+        textStyle: font,
+      ),
+    ),
+    // only a default frame: fields that draw their own box (border: none)
+    // keep it, and a focused frame turns green by itself
+    inputDecorationTheme: InputDecorationTheme(
+      hintStyle: const TextStyle(color: AppColors.muted),
+      border: OutlineInputBorder(
+        borderRadius: r14,
+        borderSide: const BorderSide(color: AppColors.border),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: AppColors.card,
+      selectedColor: AppColors.greenLight,
+      side: const BorderSide(color: AppColors.border),
+      shape: const StadiumBorder(),
+      labelStyle: const TextStyle(
+        fontFamily: 'Tajawal',
+        fontWeight: FontWeight.w700,
+        color: AppColors.text,
+      ),
+    ),
+    bottomSheetTheme: const BottomSheetThemeData(
+      backgroundColor: AppColors.card,
+      surfaceTintColor: Colors.transparent,
+      showDragHandle: true,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: AppColors.card,
+      surfaceTintColor: Colors.transparent,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(26)),
+    ),
+    snackBarTheme: SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: const Color(0xFF23201C),
+      shape: RoundedRectangleBorder(borderRadius: r14),
+      contentTextStyle: const TextStyle(
+        fontFamily: 'Tajawal',
+        color: Colors.white,
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    progressIndicatorTheme: const ProgressIndicatorThemeData(
+      color: AppColors.green,
+    ),
+    dividerTheme: const DividerThemeData(color: AppColors.border, space: 1),
+  );
 }
