@@ -66,7 +66,21 @@ class HomePage extends StatelessWidget {
               const SizedBox(height: 18),
               _SectionTitle(onMore: onShowAllNews),
               const SizedBox(height: 10),
-              _LatestNews(news: data.news.take(2).toList()),
+              _LatestNews(news: data.news.take(10).toList()),
+              if (data.news.length > 10)
+                Center(
+                  child: TextButton.icon(
+                    onPressed: onShowAllNews,
+                    icon: const Icon(Icons.arrow_back_rounded),
+                    label: const Text(
+                      'كل الأخبار',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: AppColors.copper,
+                    ),
+                  ),
+                ),
             ],
           ),
         ),
@@ -1147,112 +1161,7 @@ class _LatestNews extends StatelessWidget {
         text: 'جاري تحميل الأخبار...',
       );
     }
-    return IntrinsicHeight(
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          for (var i = 0; i < news.length; i++) ...[
-            if (i > 0) const SizedBox(width: 10),
-            Expanded(child: _NewsCard(item: news[i])),
-          ],
-          if (news.length == 1) const Expanded(child: SizedBox()),
-        ],
-      ),
-    );
-  }
-}
-
-class _NewsCard extends StatelessWidget {
-  final News item;
-  const _NewsCard({required this.item});
-
-  @override
-  Widget build(BuildContext context) {
-    final data = AppData.instance;
-    return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(18),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => openNews(context, item),
-        child: Container(
-          padding: const EdgeInsets.all(7),
-          decoration: cardDecoration(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(13),
-                    child: AspectRatio(
-                      aspectRatio: 2.6,
-                      child: SizedBox(
-                        width: double.infinity,
-                        child: NetImage(
-                          item.image,
-                          fallbackAsset: categoryAsset(item.category),
-                        ),
-                      ),
-                    ),
-                  ),
-                  Positioned(
-                    top: 6,
-                    right: 6,
-                    child: Tag(categoryLabel(item.category)),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(6, 10, 6, 0),
-                child: Text(
-                  item.title,
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.text,
-                    height: 1.45,
-                  ),
-                ),
-              ),
-              const Spacer(),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(4, 8, 4, 0),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.access_time,
-                      size: 16,
-                      color: AppColors.muted,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      timeAgo(item.date),
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                    const Spacer(),
-                    InkResponse(
-                      onTap: () => data.toggleBookmark(item.id),
-                      child: Icon(
-                        data.isBookmarked(item.id)
-                            ? Icons.bookmark
-                            : Icons.bookmark_border,
-                        size: 21,
-                        color: data.isBookmarked(item.id)
-                            ? AppColors.copper
-                            : AppColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
+    // the latest stories one under the other, each title in full
+    return Column(children: [for (final n in news) NewsTile(item: n)]);
   }
 }
