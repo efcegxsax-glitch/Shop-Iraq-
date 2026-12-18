@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/phoenix.dart';
 import 'auth_pages.dart';
+import 'edit_profile_page.dart';
 import 'friends_page.dart';
 import 'gems_page.dart';
 import 'news_pages.dart';
@@ -275,11 +276,16 @@ class _ProfilePageState extends State<ProfilePage> {
                                   phone.isEmpty
                                       ? 'الاسم والصورة والمحافظة'
                                       : 'رقمك: $phone',
-                                  () => openLink(
-                                    context,
-                                    legacySiteUrl,
-                                    title: 'تعديل الحساب',
-                                  ),
+                                  () async {
+                                    final saved = await Navigator.of(context)
+                                        .push<bool>(
+                                          MaterialPageRoute(
+                                            builder: (_) =>
+                                                EditProfilePage(user: u),
+                                          ),
+                                        );
+                                    if (saved == true) _load();
+                                  },
                                 ),
                               ]),
                               const SizedBox(height: 14),
