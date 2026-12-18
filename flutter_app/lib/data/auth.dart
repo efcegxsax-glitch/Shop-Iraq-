@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rtdb.dart';
+import 'stages.dart';
 import 'social/popup_io.dart'
     if (dart.library.js_interop) 'social/popup_web.dart';
 
@@ -316,8 +317,10 @@ class Auth extends ChangeNotifier {
     required String governorate,
     required String phone,
     required String email,
+    String grade = 'scientific',
     String photo = '',
   }) async {
+    if (!isStage(grade)) grade = 'scientific';
     final avatar = photo.startsWith('https://')
         ? photo
         : 'https://ui-avatars.com/api/?name=${Uri.encodeComponent(fullName)}&background=2563EB&color=fff&size=200';
@@ -344,7 +347,7 @@ class Auth extends ChangeNotifier {
       'phone': phone,
       'email': email,
       'avatar': avatar,
-      'grade': 'scientific',
+      'grade': grade,
       'weeklyChange': 0,
       'studentNumber': number,
       'studySessions': 0,
@@ -360,7 +363,7 @@ class Auth extends ChangeNotifier {
       send('PATCH', 'leaderboard/$uid', {
         'name': fullName,
         'avatar': avatar,
-        'grade': 'scientific',
+        'grade': grade,
         'weeklyChange': 0,
         'points': 0,
       }),
@@ -396,6 +399,7 @@ class Auth extends ChangeNotifier {
   Future<String?> register({
     required String fullName,
     required String governorate,
+    String grade = 'scientific',
     required String phone,
     required String email,
     required String password,
@@ -476,6 +480,7 @@ class Auth extends ChangeNotifier {
       governorate: governorate,
       phone: p,
       email: email,
+      grade: grade,
     );
     await _accountGuard(newUid, token);
     if (!saved) return 'انعمل الحساب بس ما انحفظت بياناتك، سجّل دخول وكمّلها';
@@ -572,6 +577,7 @@ class Auth extends ChangeNotifier {
     SocialPending s, {
     required String fullName,
     required String governorate,
+    String grade = 'scientific',
     required String phone,
   }) async {
     if (fullName.trim().isEmpty) return 'اكتب اسمك الثلاثي';
@@ -590,6 +596,7 @@ class Auth extends ChangeNotifier {
       governorate: governorate,
       phone: p,
       email: s.email,
+      grade: grade,
       photo: s.photo,
     );
     if (!ok) return 'تعذر إنشاء الحساب، حاول مرة ثانية';

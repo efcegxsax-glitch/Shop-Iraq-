@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'dart:convert';
 
+import '../data/stages.dart';
 import '../data/app_data.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
@@ -658,9 +659,7 @@ class _TwinPageState extends State<TwinPage> {
     final s = p.getString('isp_twin_stage') ?? '';
     stage = twinStages.any((x) => x.$1 == s)
         ? s
-        : user['grade'] == 'literary'
-        ? 'sixth-literary'
-        : 'sixth-science';
+        : twinStageFor('${user['grade'] ?? ''}');
     alias = p.getString('isp_twin_alias') ?? '';
     if (alias.isEmpty) {
       alias = twinNewAlias();

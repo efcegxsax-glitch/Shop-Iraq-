@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/stages.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/points.dart';
@@ -1187,7 +1188,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                               borderRadius: BorderRadius.circular(8),
                             ),
                             child: Text(
-                              e.grade == 'literary' ? 'أدبي' : 'علمي',
+                              gradeShort(e.grade),
                               style: const TextStyle(
                                 fontSize: 10.5,
                                 color: AppColors.muted,

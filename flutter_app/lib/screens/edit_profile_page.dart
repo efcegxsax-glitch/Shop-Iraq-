@@ -7,9 +7,10 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/auth.dart';
+import '../data/stages.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart' show Avatar;
-import 'auth_pages.dart' show GovField, authDeco, authSubmit;
+import 'auth_pages.dart' show GovField, GradeField, authDeco, authSubmit;
 import 'chat_pages.dart' show filterBadWords;
 
 /// A square JPEG of the middle of [bytes], [px] wide, as a data URL.
@@ -63,9 +64,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
     text: '${widget.user['fullName'] ?? ''}',
   );
   late String gov = '${widget.user['governorate'] ?? ''}';
-  late String grade = widget.user['grade'] == 'literary'
-      ? 'literary'
+  late final String _oldGrade = isStage('${widget.user['grade'] ?? ''}')
+      ? '${widget.user['grade']}'
       : 'scientific';
+  late String grade = _oldGrade;
   String? _photo, _thumb; // a new photo, not saved yet
   bool _busy = false, _preparing = false;
   String? _error;
@@ -76,7 +78,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
       _photo != null ||
       _name.text.trim() != '${widget.user['fullName'] ?? ''}'.trim() ||
       gov != '${widget.user['governorate'] ?? ''}' ||
-      grade != (widget.user['grade'] == 'literary' ? 'literary' : 'scientific');
+      grade != _oldGrade;
 
   @override
   void initState() {
@@ -275,39 +277,10 @@ class _EditProfilePageState extends State<EditProfilePage> {
                             value: gov,
                             onPick: (v) => setState(() => gov = v),
                           ),
-                          const SizedBox(height: 14),
-                          const Padding(
-                            padding: EdgeInsetsDirectional.only(
-                              start: 4,
-                              bottom: 8,
-                            ),
-                            child: Text(
-                              'الفرع',
-                              style: TextStyle(
-                                color: AppColors.muted,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: _gradeTile(
-                                  'scientific',
-                                  'علمي',
-                                  Icons.science_outlined,
-                                ),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: _gradeTile(
-                                  'literary',
-                                  'أدبي',
-                                  Icons.menu_book_outlined,
-                                ),
-                              ),
-                            ],
+                          const SizedBox(height: 12),
+                          GradeField(
+                            value: grade,
+                            onPick: (v) => setState(() => grade = v),
                           ),
                         ],
                       ),
@@ -553,54 +526,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ],
     ),
   );
-
-  Widget _gradeTile(String v, String label, IconData icon) {
-    final on = grade == v;
-    return AnimatedContainer(
-      duration: const Duration(milliseconds: 180),
-      decoration: BoxDecoration(
-        color: on ? AppColors.greenLight : AppColors.bg,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(
-          color: on ? AppColors.green : AppColors.border,
-          width: on ? 1.6 : 1,
-        ),
-      ),
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: () => setState(() => grade = v),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 13),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  on ? Icons.check_circle_rounded : icon,
-                  color: on ? AppColors.green : AppColors.muted,
-                  size: 20,
-                ),
-                const SizedBox(width: 6),
-                Flexible(
-                  child: FittedBox(
-                    fit: BoxFit.scaleDown,
-                    child: Text(
-                      'سادس $label',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        color: on ? AppColors.green : AppColors.text,
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
 
   Widget _fixed(IconData icon, String label, String value) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 6),

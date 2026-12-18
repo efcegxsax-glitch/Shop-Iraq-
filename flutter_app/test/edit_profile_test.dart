@@ -66,10 +66,17 @@ void main() {
       expect(sent, isNull);
       // new name and the other branch
       await t.enterText(find.byType(TextField), '  سجاد   مؤيد علي ');
-      await t.ensureVisible(find.text('سادس أدبي'));
+      FocusManager.instance.primaryFocus?.unfocus();
       await t.pumpAndSettle();
-      await t.tap(find.text('سادس أدبي'));
-      await t.pump();
+      await t.ensureVisible(find.text('سادس علمي'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('سادس علمي'));
+      await t.pumpAndSettle();
+      expect(find.text('اختر مرحلتك الدراسية'), findsOneWidget);
+      expect(find.text('سادس ابتدائي'), findsOneWidget);
+      await t.tap(find.text('ثالث متوسط'));
+      await t.pumpAndSettle();
+      expect(find.text('ثالث متوسط'), findsOneWidget);
       await _toEnd(t);
       await t.tap(find.text('حفظ التعديلات'));
       await t.pumpAndSettle();
@@ -80,10 +87,10 @@ void main() {
       );
       expect(
         sent!.entries.firstWhere((e) => e.key.endsWith('/grade')).value,
-        'literary',
+        'g3m',
       );
       expect(sent!.keys.any((k) => k.endsWith('/avatar')), isFalse);
-      expect(sentLb, {'name': 'سجاد مؤيد علي', 'grade': 'literary'});
+      expect(sentLb, {'name': 'سجاد مؤيد علي', 'grade': 'g3m'});
       expect(t.takeException(), isNull);
     });
   }

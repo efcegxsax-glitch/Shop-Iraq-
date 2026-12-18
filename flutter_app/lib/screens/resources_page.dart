@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/stages.dart';
 import '../data/auth.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
@@ -291,9 +292,7 @@ class ResourcesPage extends StatefulWidget {
 class _ResourcesPageState extends State<ResourcesPage> {
   List<Map> all = [], offline = [];
   bool got = false;
-  late String stage = widget.grade == 'literary'
-      ? 'sixth-literary'
-      : 'sixth-science';
+  late String stage = resStageFor(widget.grade ?? '') ?? 'sixth-science';
   String? subject;
   String sort = 'newest', q = '';
   Timer? _poll;
@@ -312,8 +311,9 @@ class _ResourcesPageState extends State<ResourcesPage> {
     if (widget.grade == null && Auth.instance.signedIn) {
       MyProfile.get()
           .then((u) {
-            if (mounted && u['grade'] == 'literary' && subject == null) {
-              setState(() => stage = 'sixth-literary');
+            final s = resStageFor('${u['grade'] ?? ''}');
+            if (mounted && s != null && s != stage && subject == null) {
+              setState(() => stage = s);
             }
           })
           .catchError((_) {});

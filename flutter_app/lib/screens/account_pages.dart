@@ -1,6 +1,9 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/stages.dart';
+
+export '../data/stages.dart' show gradeLabel;
 import '../data/app_data.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
@@ -14,8 +17,6 @@ import 'news_pages.dart';
 import 'shop_page.dart';
 import 'timer_page.dart';
 import 'wallet_page.dart';
-
-String gradeLabel(String g) => g == 'literary' ? 'سادس أدبي' : 'سادس علمي';
 
 num _num(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 

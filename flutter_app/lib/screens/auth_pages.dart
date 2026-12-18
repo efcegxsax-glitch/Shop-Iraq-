@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/auth.dart';
+import '../data/stages.dart';
 import '../widgets/common.dart';
 import 'chat_pages.dart' show filterBadWords;
 
@@ -1407,6 +1408,125 @@ class GovField extends StatelessWidget {
   );
 }
 
+/// The school year, from سادس ابتدائي to سادس إعدادي, picked from a sheet
+/// grouped by school (ابتدائية، متوسطة، إعدادية).
+class GradeField extends StatelessWidget {
+  final String value;
+  final void Function(String) onPick;
+  const GradeField({super.key, required this.value, required this.onPick});
+
+  @override
+  Widget build(BuildContext context) => InkWell(
+    borderRadius: BorderRadius.circular(16),
+    onTap: () async {
+      FocusScope.of(context).unfocus();
+      final v = await showModalBottomSheet<String>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        backgroundColor: AppColors.card,
+        builder: (c) => SafeArea(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(c).height * .8,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'اختر مرحلتك الدراسية',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
+                ),
+                Flexible(
+                  child: ListView(
+                    shrinkWrap: true,
+                    padding: const EdgeInsets.fromLTRB(16, 6, 16, 16),
+                    children: [
+                      for (final grp in stageGroups) ...[
+                        Padding(
+                          padding: const EdgeInsets.only(top: 12, bottom: 8),
+                          child: Row(
+                            children: [
+                              Container(
+                                width: 4,
+                                height: 16,
+                                decoration: BoxDecoration(
+                                  color: AppColors.copper,
+                                  borderRadius: BorderRadius.circular(2),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                'المرحلة $grp',
+                                style: const TextStyle(
+                                  color: AppColors.muted,
+                                  fontWeight: FontWeight.w800,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        GridView.count(
+                          crossAxisCount: 2,
+                          shrinkWrap: true,
+                          physics: const NeverScrollableScrollPhysics(),
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                          childAspectRatio: 3.4,
+                          children: [
+                            for (final st in stages.where(
+                              (x) => x.group == grp,
+                            ))
+                              Material(
+                                color: st.id == value
+                                    ? AppColors.green
+                                    : _field,
+                                borderRadius: BorderRadius.circular(14),
+                                child: InkWell(
+                                  borderRadius: BorderRadius.circular(14),
+                                  onTap: () => Navigator.pop(c, st.id),
+                                  child: Center(
+                                    child: FullText(
+                                      st.label,
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w800,
+                                        color: st.id == value
+                                            ? Colors.white
+                                            : AppColors.text,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ),
+                          ],
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      if (v != null) onPick(v);
+    },
+    child: InputDecorator(
+      decoration: authDeco(
+        'المرحلة الدراسية',
+        Icons.school_outlined,
+        suffix: const Icon(Icons.keyboard_arrow_down_rounded),
+      ),
+      isEmpty: value.isEmpty,
+      child: Text(
+        value.isEmpty ? '' : gradeLabel(value),
+        style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+      ),
+    ),
+  );
+}
+
 Widget _gap([double h = 12]) => SizedBox(height: h);
 
 // ---------------------------------------------------------------------------
@@ -1441,7 +1561,7 @@ class _AuthPageState extends State<AuthPage> {
   final _phone = TextEditingController();
   final _email = TextEditingController();
   final _newPass = TextEditingController();
-  String gov = '';
+  String gov = '', grade = '';
   int step = 0;
   bool done = false;
 
@@ -1527,6 +1647,8 @@ class _AuthPageState extends State<AuthPage> {
       e = 'اكتب اسمك الثلاثي';
     } else if (gov.isEmpty) {
       e = 'اختر محافظتك';
+    } else if (grade.isEmpty) {
+      e = 'اختر مرحلتك الدراسية';
     } else if (Auth.regPhone(_phone.text).isEmpty) {
       e = 'اكتب رقم هاتفك الصحيح (11 رقم يبدي بـ 07)';
     }
@@ -1545,6 +1667,7 @@ class _AuthPageState extends State<AuthPage> {
     final e = await Auth.instance.register(
       fullName: filterBadWords(_name.text.trim()).clean,
       governorate: gov,
+      grade: grade,
       phone: _phone.text,
       email: _email.text,
       password: _newPass.text,
@@ -1698,6 +1821,8 @@ class _AuthPageState extends State<AuthPage> {
         ),
         _gap(),
         GovField(value: gov, onPick: (v) => setState(() => gov = v)),
+        _gap(),
+        GradeField(value: grade, onPick: (v) => setState(() => grade = v)),
         _gap(),
         TextField(
           controller: _phone,
@@ -1900,7 +2025,7 @@ class SocialProfilePage extends StatefulWidget {
 class _SocialProfilePageState extends State<SocialProfilePage> {
   late final _name = TextEditingController(text: widget.pending.name);
   final _phone = TextEditingController();
-  String gov = '';
+  String gov = '', grade = '';
   bool busy = false;
   String? error;
 
@@ -1920,6 +2045,7 @@ class _SocialProfilePageState extends State<SocialProfilePage> {
       widget.pending,
       fullName: filterBadWords(_name.text.trim()).clean,
       governorate: gov,
+      grade: grade,
       phone: _phone.text,
     );
     if (!mounted) return;
@@ -2016,6 +2142,8 @@ class _SocialProfilePageState extends State<SocialProfilePage> {
             ),
             _gap(),
             GovField(value: gov, onPick: (v) => setState(() => gov = v)),
+            _gap(),
+            GradeField(value: grade, onPick: (v) => setState(() => grade = v)),
             _gap(),
             TextField(
               controller: _phone,
