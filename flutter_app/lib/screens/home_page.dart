@@ -872,7 +872,7 @@ class _WeekAgenda extends StatefulWidget {
 }
 
 class _WeekAgendaState extends State<_WeekAgenda> {
-  /// first day shown = today - 2 + _offset
+  /// weeks away from this week (0 = this week)
   int _offset = 0;
   late DateTime _selected = _today;
 
@@ -884,8 +884,10 @@ class _WeekAgendaState extends State<_WeekAgenda> {
   @override
   Widget build(BuildContext context) {
     final data = AppData.instance;
-    final first = _today.add(Duration(days: _offset - 2));
-    final days = [for (var i = 0; i < 5; i++) first.add(Duration(days: i))];
+    // the Iraqi school week: Saturday to Friday
+    final sat = _today.subtract(Duration(days: (_today.weekday + 1) % 7));
+    final first = sat.add(Duration(days: 7 * _offset));
+    final days = [for (var i = 0; i < 7; i++) first.add(Duration(days: i))];
     final status = data.statusOf(_selected);
     final exams = data.exams
         .where(
@@ -915,54 +917,55 @@ class _WeekAgendaState extends State<_WeekAgenda> {
         children: [
           Row(
             children: [
-              const SizedBox(
-                width: 112,
+              const Icon(
+                Icons.calendar_month_outlined,
+                color: AppColors.copper,
+                size: 22,
+              ),
+              const SizedBox(width: 6),
+              const Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.calendar_month_outlined,
-                          color: AppColors.copper,
-                          size: 20,
-                        ),
-                        SizedBox(width: 4),
-                        Flexible(
-                          child: Text(
-                            'أجندة الاسبوع',
-                            style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.w800,
-                              color: AppColors.green,
-                            ),
-                          ),
-                        ),
-                      ],
+                    Text(
+                      'أجندة الاسبوع',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.green,
+                      ),
                     ),
-                    SizedBox(height: 4),
                     Text(
                       'أهم المواعيد القادمة للطلبة',
-                      style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                      style: TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                   ],
                 ),
               ),
-              Container(
-                width: 1,
-                height: 70,
-                margin: const EdgeInsets.symmetric(horizontal: 6),
-                color: AppColors.copper.withValues(alpha: 0.5),
+              _arrow(
+                Icons.chevron_right,
+                'الاسبوع اللي فات',
+                () => setState(() => _offset -= 1),
               ),
-              _arrow(Icons.chevron_left, () => setState(() => _offset -= 5)),
-              Expanded(
-                child: Row(
-                  children: [
-                    for (final d in days) Expanded(child: _dayTile(d, data)),
-                  ],
+              if (_offset != 0)
+                TextButton(
+                  onPressed: () => setState(() {
+                    _offset = 0;
+                    _selected = _today;
+                  }),
+                  child: const Text('اليوم'),
                 ),
+              _arrow(
+                Icons.chevron_left,
+                'الاسبوع الجاي',
+                () => setState(() => _offset += 1),
               ),
-              _arrow(Icons.chevron_right, () => setState(() => _offset += 5)),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              for (final d in days) Expanded(child: _dayTile(d, data)),
             ],
           ),
           const SizedBox(height: 10),
@@ -1030,10 +1033,11 @@ class _WeekAgendaState extends State<_WeekAgenda> {
     );
   }
 
-  Widget _arrow(IconData icon, VoidCallback onTap) => InkResponse(
-    onTap: onTap,
-    radius: 18,
-    child: Icon(icon, color: AppColors.text, size: 22),
+  Widget _arrow(IconData icon, String tip, VoidCallback onTap) => IconButton(
+    tooltip: tip,
+    onPressed: onTap,
+    visualDensity: VisualDensity.compact,
+    icon: Icon(icon, color: AppColors.text, size: 24),
   );
 
   Widget _dayTile(DateTime d, AppData data) {
@@ -1050,51 +1054,51 @@ class _WeekAgendaState extends State<_WeekAgenda> {
       onTap: () => setState(() => _selected = d),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        margin: const EdgeInsets.symmetric(horizontal: 2),
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 3),
+        margin: const EdgeInsets.symmetric(horizontal: 1.5),
+        padding: const EdgeInsets.symmetric(vertical: 7, horizontal: 2),
         decoration: BoxDecoration(
           color: sel ? AppColors.green : AppColors.chip,
           borderRadius: BorderRadius.circular(12),
         ),
-        child: FittedBox(
-          fit: BoxFit.scaleDown,
-          child: Column(
-            children: [
-              Text(
-                arabicDays[d.weekday]!,
-                style: TextStyle(
-                  color: fg,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                ),
+        child: Column(
+          children: [
+            FullText(
+              arabicDays[d.weekday]!,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: fg,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
               ),
-              Text(
-                arabicDigits(d.day),
-                style: TextStyle(
-                  color: fg,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              arabicDigits(d.day),
+              style: TextStyle(
+                color: fg,
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+                height: 1.1,
               ),
-              Text(
-                iraqiMonths[d.month - 1],
-                softWrap: false,
-                style: TextStyle(
-                  color: sel ? Colors.white70 : AppColors.muted,
-                  fontSize: 10,
-                ),
+            ),
+            FullText(
+              iraqiMonths[d.month - 1],
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: sel ? Colors.white70 : AppColors.muted,
+                fontSize: 10,
               ),
-              const SizedBox(height: 3),
-              Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (off) _dot(sel ? Colors.white : AppColors.copper),
-                  if (hasExam) _dot(sel ? Colors.white : AppColors.green),
-                  if (!off && !hasExam) _dot(Colors.transparent),
-                ],
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 3),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (off) _dot(sel ? Colors.white : AppColors.copper),
+                if (hasExam) _dot(sel ? Colors.white : AppColors.green),
+                if (!off && !hasExam) _dot(Colors.transparent),
+              ],
+            ),
+          ],
         ),
       ),
     );
