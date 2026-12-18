@@ -145,18 +145,16 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
+  /// Which page shows (0 home, 1 news, 2 results, 3 exams, 4 more).
   int _tab = 0;
 
+  /// The bar, right to left: home sits in the middle.
   static const _tabs = [
-    (Icons.home_rounded, Icons.home_outlined, 'الرئيسية'),
-    (Icons.article_rounded, Icons.article_outlined, 'الأخبار'),
-    (
-      Icons.insert_chart_rounded,
-      Icons.insert_chart_outlined_rounded,
-      'النتائج',
-    ),
-    (Icons.edit_note_rounded, Icons.edit_note_rounded, 'الامتحانات'),
-    (Icons.grid_view_rounded, Icons.grid_view_rounded, 'المزيد'),
+    (1, Icons.feed_rounded, Icons.feed_outlined, 'الأخبار'),
+    (2, Icons.bar_chart_rounded, Icons.bar_chart_rounded, 'النتائج'),
+    (0, Icons.home_rounded, Icons.home_outlined, 'الرئيسية'),
+    (3, Icons.edit_rounded, Icons.edit_outlined, 'الامتحانات'),
+    (4, Icons.widgets_rounded, Icons.widgets_outlined, 'المزيد'),
   ];
 
   @override
@@ -168,6 +166,7 @@ class _HomeShellState extends State<HomeShell> {
       const ExamsPage(),
       const MorePage(),
     ];
+    final bottom = MediaQuery.paddingOf(context).bottom;
     return Scaffold(
       body: Center(
         child: ConstrainedBox(
@@ -175,39 +174,29 @@ class _HomeShellState extends State<HomeShell> {
           child: IndexedStack(index: _tab, children: pages),
         ),
       ),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          border: const Border(top: BorderSide(color: Color(0x0F2A2622))),
-          boxShadow: [
-            BoxShadow(
-              color: Colors.black.withValues(alpha: 0.04),
-              blurRadius: 18,
-              offset: const Offset(0, -6),
-            ),
-          ],
-        ),
-        child: SafeArea(
-          top: false,
-          child: Center(
-            heightFactor: 1,
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 500),
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(6, 8, 6, 6),
-                child: Row(
-                  children: [
-                    for (var i = 0; i < _tabs.length; i++)
-                      Expanded(
-                        child: _NavItem(
-                          icon: i == _tab ? _tabs[i].$1 : _tabs[i].$2,
-                          label: _tabs[i].$3,
-                          selected: i == _tab,
-                          onTap: () => setState(() => _tab = i),
-                        ),
-                      ),
-                  ],
-                ),
+      bottomNavigationBar: ColoredBox(
+        color: AppColors.bg,
+        child: Center(
+          heightFactor: 1,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 500),
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(12, 4, 12, bottom > 0 ? bottom : 10),
+              child: _NavBar(
+                children: [
+                  for (final (i, (page, on, off, label)) in _tabs.indexed)
+                    _NavItem(
+                      icon: page == _tab ? on : off,
+                      label: label,
+                      selected: page == _tab,
+                      // a thin line between two tabs that are not chosen
+                      line: i > 0 && page != _tab && _tabs[i - 1].$1 != _tab,
+                      onTap: () {
+                        if (page != _tab) HapticFeedback.selectionClick();
+                        setState(() => _tab = page);
+                      },
+                    ),
+                ],
               ),
             ),
           ),
@@ -217,49 +206,131 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
+/// The floating white pill with a soft green glow under it.
+class _NavBar extends StatelessWidget {
+  final List<Widget> children;
+  const _NavBar({required this.children});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    height: 66,
+    padding: const EdgeInsets.all(5),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(33),
+      border: Border.all(color: const Color(0xFFF0F1F1)),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x2E2E9E62),
+          blurRadius: 26,
+          offset: Offset(0, 10),
+        ),
+        BoxShadow(
+          color: Color(0x0F000000),
+          blurRadius: 10,
+          offset: Offset(0, 3),
+        ),
+      ],
+    ),
+    child: Row(children: [for (final c in children) Expanded(child: c)]),
+  );
+}
+
 class _NavItem extends StatelessWidget {
   final IconData icon;
   final String label;
-  final bool selected;
+  final bool selected, line;
   final VoidCallback onTap;
   const _NavItem({
     required this.icon,
     required this.label,
     required this.selected,
     required this.onTap,
+    this.line = false,
   });
+
+  static const _ink = Color(0xFF4A5058);
+  static const _deep = Color(0xFF145A3A);
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? AppColors.green : AppColors.muted;
-    return GestureDetector(
-      onTap: onTap,
-      behavior: HitTestBehavior.opaque,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          // the selected tab gets a soft pill behind its icon
-          AnimatedContainer(
-            duration: const Duration(milliseconds: 220),
-            curve: Curves.easeOutCubic,
-            width: selected ? 58 : 40,
-            height: 32,
-            decoration: BoxDecoration(
-              color: selected ? AppColors.greenLight : Colors.transparent,
-              borderRadius: BorderRadius.circular(16),
+    final color = selected ? _deep : _ink;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
+      excludeSemantics: true,
+      child: GestureDetector(
+        onTap: onTap,
+        behavior: HitTestBehavior.opaque,
+        child: Stack(
+          children: [
+            if (line)
+              PositionedDirectional(
+                start: 0,
+                top: 14,
+                bottom: 14,
+                child: Container(width: 1, color: const Color(0xFFE3E6E8)),
+              ),
+            Positioned.fill(
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 260),
+                curve: Curves.easeOutCubic,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(28),
+                  gradient: selected
+                      ? const LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [Color(0xFFEAF8F0), Color(0xFFCDEFDC)],
+                        )
+                      : null,
+                  border: Border.all(
+                    color: selected
+                        ? const Color(0xFFA9E2C3)
+                        : Colors.transparent,
+                    width: 1.3,
+                  ),
+                  boxShadow: selected
+                      ? const [
+                          BoxShadow(
+                            color: Color(0x3348C285),
+                            blurRadius: 12,
+                            offset: Offset(0, 4),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AnimatedScale(
+                      scale: selected ? 1.12 : 1,
+                      duration: const Duration(milliseconds: 260),
+                      curve: Curves.easeOutBack,
+                      child: Icon(icon, color: color, size: 24),
+                    ),
+                    const SizedBox(height: 3),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: color,
+                          fontSize: 12,
+                          fontWeight: selected
+                              ? FontWeight.w900
+                              : FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            child: Icon(icon, color: color, size: 24),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: TextStyle(
-              color: selected ? AppColors.text : AppColors.muted,
-              fontSize: 11.5,
-              fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
