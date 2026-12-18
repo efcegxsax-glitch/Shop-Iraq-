@@ -393,10 +393,18 @@ Future<void> showAuthProblem(
         textAlign: TextAlign.center,
         style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
       ),
-      content: Text(
-        msg,
-        textAlign: TextAlign.center,
-        style: const TextStyle(color: AppColors.muted, height: 1.6),
+      content: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(
+              msg,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: AppColors.muted, height: 1.6),
+            ),
+            if (device) const DeviceIdBox(),
+          ],
+        ),
       ),
       actionsAlignment: MainAxisAlignment.center,
       actions: [
@@ -421,6 +429,86 @@ Future<void> showAuthProblem(
       ],
     ),
   );
+}
+
+/// This phone's id with a copy button: the student sends it to the
+/// platform, and the admin panel ("فك ربط جهاز برقمه") frees the phone.
+class DeviceIdBox extends StatelessWidget {
+  const DeviceIdBox({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<String>(
+      future: Auth.instance.deviceId(),
+      builder: (context, snap) {
+        final id = snap.data ?? '';
+        return Container(
+          key: const ValueKey('device-id-box'),
+          margin: const EdgeInsets.only(top: 14),
+          padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+          decoration: BoxDecoration(
+            color: AppColors.bg,
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Column(
+            children: [
+              const Text(
+                'رقم جهازك',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 13),
+              ),
+              const SizedBox(height: 6),
+              SelectableText(
+                id.isEmpty ? '...' : id,
+                textAlign: TextAlign.center,
+                textDirection: TextDirection.ltr,
+                style: const TextStyle(
+                  fontFamily: 'monospace',
+                  fontSize: 14,
+                  letterSpacing: .5,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              SizedBox(
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.green,
+                    side: const BorderSide(color: AppColors.green),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                  ),
+                  onPressed: id.isEmpty
+                      ? null
+                      : () async {
+                          await Clipboard.setData(ClipboardData(text: id));
+                          if (!context.mounted) return;
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text(
+                                'انسخ رقم الجهاز، دزه لإدارة المنصة حتى يفكون الربط',
+                              ),
+                            ),
+                          );
+                        },
+                  icon: const Icon(Icons.copy_rounded, size: 18),
+                  label: const Text('نسخ رقم الجهاز'),
+                ),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'انسخه ودزه لإدارة المنصة، يفكون ربط جهازك وتكدر تسوي حساب جديد',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 }
 
 Widget orLine(String t, {double vertical = 14}) => Padding(
@@ -1403,10 +1491,15 @@ class _AuthPageState extends State<AuthPage> {
     });
     final err = await Auth.instance.signIn(_id.text, _pass.text);
     if (!mounted) return;
+    final device = err != null && Auth.isDeviceLimit(err);
     setState(() {
       busy = false;
-      error = err;
+      error = device ? null : err;
     });
+    if (device) {
+      await showAuthProblem(context, err);
+      return;
+    }
     if (err == null) {
       ScaffoldMessenger.of(
         context,

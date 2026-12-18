@@ -20,13 +20,22 @@ void main() {
         'هذا الجهاز بيه حساب مسجّل من قبل. كل جهاز يفتح حساب واحد بس، سجّل دخول بحسابك، وإذا تحتاج حساب ثاني تواصل ويا إدارة المنصة.';
     expect(Auth.isDeviceLimit(msg), isTrue);
     expect(Auth.isDeviceLimit('البريد أو كلمة المرور غير صحيحة'), isFalse);
+    SharedPreferences.setMockInitialValues({'isp_did': 'abcdefgh12345678xyz'});
     await _showProblem(t, msg);
     expect(find.text('ما يصير تسوي حساب ثاني'), findsOneWidget);
     expect(find.text('أدخل بحسابي'), findsOneWidget);
+    expect(find.text('abcdefgh12345678xyz'), findsOneWidget);
+    expect(find.text('نسخ رقم الجهاز'), findsOneWidget);
     await t.tap(find.text('تمام'));
     await t.pumpAndSettle();
     expect(find.text('ما يصير تسوي حساب ثاني'), findsNothing);
     expect(t.takeException(), isNull);
+  });
+
+  testWidgets('other problems do not show the phone id', (t) async {
+    await _showProblem(t, 'البريد أو كلمة المرور غير صحيحة');
+    expect(find.text('ما كملت العملية'), findsOneWidget);
+    expect(find.byKey(const ValueKey('device-id-box')), findsNothing);
   });
 
   for (final (w, h) in [(320.0, 568.0), (390.0, 844.0)]) {
