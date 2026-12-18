@@ -6,7 +6,6 @@ import '../data/auth.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/phoenix.dart';
-import '../widgets/mascot.dart';
 import 'auth_pages.dart';
 
 String gradeLabel(String g) => g == 'literary' ? 'سادس أدبي' : 'سادس علمي';
@@ -62,179 +61,12 @@ class Avatar extends StatelessWidget {
 // Sign in
 // ---------------------------------------------------------------------------
 
-class LoginPage extends StatefulWidget {
+/// Sign in (the page also makes new accounts: see auth_pages.dart).
+class LoginPage extends StatelessWidget {
   const LoginPage({super.key});
 
   @override
-  State<LoginPage> createState() => _LoginPageState();
-}
-
-class _LoginPageState extends State<LoginPage> with McHold<LoginPage> {
-  @override
-  String get mcHold => 'busy';
-
-  final _id = TextEditingController();
-  final _pass = TextEditingController();
-  bool _busy = false;
-  bool _hide = true;
-  String? _error;
-
-  @override
-  void dispose() {
-    _id.dispose();
-    _pass.dispose();
-    super.dispose();
-  }
-
-  void _toRoot() => Navigator.of(context).popUntil((r) => r.isFirst);
-
-  Future<void> _submit() async {
-    setState(() {
-      _busy = true;
-      _error = null;
-    });
-    final err = await Auth.instance.signIn(_id.text, _pass.text);
-    if (!mounted) return;
-    setState(() {
-      _busy = false;
-      _error = err;
-    });
-    if (err == null) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(const SnackBar(content: Text('أهلاً بعودتك، تم الدخول')));
-      _toRoot();
-    }
-  }
-
-  Future<void> _forgot() async {
-    final e = await Auth.instance.resetPassword(_id.text);
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(
-          e ??
-              'دزّينا رابط تغيير كلمة المرور على بريدك، افتحه (وشوف مجلد Spam)',
-        ),
-      ),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.bg,
-        foregroundColor: AppColors.text,
-        toolbarHeight: 48,
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 460),
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-            children: [
-              Row(
-                children: [
-                  const Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'أهلاً بعودتك',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w900,
-                            height: 1.2,
-                          ),
-                        ),
-                        SizedBox(height: 4),
-                        Text(
-                          'سجّل دخول بنفس حسابك بالموقع',
-                          style: TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 13.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  authLogo(size: 50),
-                ],
-              ),
-              const SizedBox(height: 16),
-              TextField(
-                controller: _id,
-                keyboardType: TextInputType.emailAddress,
-                textDirection: TextDirection.ltr,
-                textInputAction: TextInputAction.next,
-                decoration: authDeco(
-                  'البريد الإلكتروني أو رقم الهاتف',
-                  Icons.person_outline_rounded,
-                ),
-              ),
-              const SizedBox(height: 12),
-              TextField(
-                controller: _pass,
-                obscureText: _hide,
-                textDirection: TextDirection.ltr,
-                onSubmitted: (_) => _busy ? null : _submit(),
-                decoration: authDeco(
-                  'كلمة المرور',
-                  Icons.lock_outline_rounded,
-                  suffix: IconButton(
-                    onPressed: () => setState(() => _hide = !_hide),
-                    icon: Icon(
-                      _hide
-                          ? Icons.visibility_rounded
-                          : Icons.visibility_off_rounded,
-                    ),
-                  ),
-                ),
-              ),
-              Align(
-                alignment: AlignmentDirectional.centerEnd,
-                child: TextButton(
-                  onPressed: _forgot,
-                  child: const Text(
-                    'نسيت كلمة المرور؟',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-              authError(_error),
-              const SizedBox(height: 10),
-              authSubmit('دخول', _busy, _submit),
-              const SizedBox(height: 6),
-              orLine('أو كمّل بـ'),
-              SocialButtons(compact: true, onDone: _toRoot),
-              const SizedBox(height: 12),
-              Wrap(
-                alignment: WrapAlignment.center,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  const Text(
-                    'ما عندك حساب؟',
-                    style: TextStyle(color: AppColors.muted),
-                  ),
-                  TextButton(
-                    onPressed: () => Navigator.of(context).pushReplacement(
-                      MaterialPageRoute(builder: (_) => const RegisterPage()),
-                    ),
-                    child: const Text(
-                      'أنشئ حساب',
-                      style: TextStyle(fontWeight: FontWeight.w900),
-                    ),
-                  ),
-                ],
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => const AuthPage();
 }
 
 // ---------------------------------------------------------------------------

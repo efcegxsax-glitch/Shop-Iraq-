@@ -32,14 +32,25 @@ void main() {
         ),
       );
       await t.pump();
-      expect(find.text('المتابعة مع Apple'), findsOneWidget);
-      expect(find.text('المتابعة مع Google'), findsOneWidget);
-      expect(find.text('المتابعة مع Facebook'), findsOneWidget);
+      await t.pumpAndSettle();
+      for (final n in ['Apple', 'Google', 'Facebook']) {
+        expect(find.text(n), findsOneWidget);
+      }
       // everything is on the screen at once, nothing to scroll to
-      expect(t.getRect(find.text('تصفّح بدون حساب')).bottom, lessThan(h));
-      await t.tap(find.text('حساب جديد'));
+      expect(t.getRect(find.text('تصفّح بدون حساب')).top, greaterThan(0));
+      expect(t.getRect(find.text('شروط الاستخدام')).bottom, lessThan(h));
+      await t.tap(find.text('إنشاء حساب جديد'));
       await t.pumpAndSettle();
       expect(find.text('الاسم الثلاثي'), findsOneWidget);
+      expect(find.text('الخطوة 1 من 2'), findsOneWidget);
+      // step one is checked before step two opens
+      await t.tap(find.text('التالي'));
+      await t.pumpAndSettle();
+      expect(find.text('اكتب اسمك الثلاثي'), findsOneWidget);
+      // the switch goes to sign in on the same page
+      await t.tap(find.text('تسجيل الدخول'));
+      await t.pumpAndSettle();
+      expect(find.text('نسيت كلمة المرور؟'), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
       await t.pumpWidget(
@@ -50,8 +61,10 @@ void main() {
           ),
         ),
       );
-      await t.pump();
+      await t.pumpAndSettle();
       expect(find.text('نسيت كلمة المرور؟'), findsOneWidget);
+      // sign in fits without scrolling
+      expect(t.getRect(find.text('Facebook')).bottom, lessThan(h));
       expect(t.takeException(), isNull);
     });
   }
