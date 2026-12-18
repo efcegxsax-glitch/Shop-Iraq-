@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' show Platform;
 
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:http/http.dart' as http;
@@ -17,7 +18,10 @@ bool _ready = false;
 Future<String> socialPopup(String provider) async {
   String fail(String code, [String msg = '']) =>
       jsonEncode({'ok': false, 'code': code, 'msg': msg});
-  if (provider != 'google.com') return fail('ak/android-later');
+  // iPhone needs its own Google client (GoogleService-Info.plist) first.
+  if (provider != 'google.com' || Platform.isIOS) {
+    return fail('ak/android-later');
+  }
   String idToken;
   try {
     final g = GoogleSignIn.instance;

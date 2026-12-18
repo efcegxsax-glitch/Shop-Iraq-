@@ -1,0 +1,39 @@
+# Builds the Flutter app (flutter_app/) for iPhone, unsigned, for testing.
+# The .ipa it makes is signed and put on the phone with Sideloadly and a free Apple ID.
+# Runs on every push to claude/flutter-app that changes the app, or by hand from Actions.
+name: Flutter iPhone test build
+on:
+  workflow_dispatch:
+  push:
+    branches: [claude/flutter-app]
+    paths: [flutter_app/**, .github/workflows/flutter-iphone-test.yml]
+permissions:
+  contents: read
+jobs:
+  ipa:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter --version
+      - run: flutter pub get
+      - name: Build (no signing)
+        run: flutter build ios --release --no-codesign --build-number ${{ github.run_number }}
+      - name: Pack the .ipa
+        run: |
+          mkdir -p out/Payload
+          cp -R build/ios/iphoneos/Runner.app out/Payload/
+          cd out && zip -qry akadmy-iphone.ipa Payload && ls -lh akadmy-iphone.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: akadmy-iphone
+          path: flutter_app/out/akadmy-iphone.ipa
+          retention-days: 30
