@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:io' show Platform;
 
@@ -29,7 +30,9 @@ Future<String> socialPopup(String provider) async {
       await g.initialize(serverClientId: _webClientId);
       _ready = true;
     }
-    final acc = await g.authenticate(scopeHint: const ['email', 'profile']);
+    final acc = await g
+        .authenticate(scopeHint: const ['email', 'profile'])
+        .timeout(const Duration(seconds: 90));
     final t = acc.authentication.idToken;
     if (t == null || t.isEmpty) return fail('ak/no-token');
     idToken = t;
@@ -39,6 +42,8 @@ Future<String> socialPopup(String provider) async {
       return fail('auth/popup-closed-by-user');
     }
     return fail('ak/google-${e.code.name}', e.description ?? '');
+  } on TimeoutException {
+    return fail('ak/google-clientConfigurationError');
   } catch (e) {
     return fail('ak/google', '$e');
   }
