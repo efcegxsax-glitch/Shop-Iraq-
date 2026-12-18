@@ -30,6 +30,9 @@ class AppColors {
 final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
 final appNavigatorKey = GlobalKey<NavigatorState>();
 
+/// Shown on the welcome screen, so a report says which build it came from.
+const appVersion = '1.0.3';
+
 const legacySiteUrl = 'https://efcegxsax-glitch.github.io/Shop-Iraq-/';
 
 /// Opens a link inside the app on phones, in a new tab on the web.

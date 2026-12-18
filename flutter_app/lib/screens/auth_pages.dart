@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
@@ -117,11 +118,11 @@ class _Btn extends StatelessWidget {
         height: height,
         child: Center(
           child: busy
-              ? const SizedBox.square(
+              ? SizedBox.square(
                   dimension: 22,
                   child: CircularProgressIndicator(
                     strokeWidth: 2.5,
-                    color: Colors.white,
+                    color: light ? AppColors.green : Colors.white,
                   ),
                 )
               : Row(
@@ -194,9 +195,21 @@ class _SocialButtonsState extends State<SocialButtons> {
     final r = await Auth.instance.socialSignIn(provider);
     if (!mounted) return;
     setState(() => busy = '');
-    if (r.error != null && r.error!.isNotEmpty) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(r.error!)));
+    if (r.error != null) {
+      if (r.error!.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 6),
+            content: Text(
+              provider == 'google.com' && !kIsWeb
+                  ? 'ما كمل الدخول بـ Google. إذا ما طلعتلك نافذة اختيار الحساب، دخول Google بعده يحتاج تفعيل للتطبيق بإعدادات Firebase، استخدم البريد هسه'
+                  : 'انلغى الدخول، تكدر تحاول مرة ثانية',
+            ),
+          ),
+        );
+      } else {
+        await showAuthProblem(context, r.error!);
+      }
       return;
     }
     if (r.pending != null) {
@@ -605,7 +618,10 @@ class _WelcomePageState extends State<WelcomePage> {
       // one account per device: say so now, before any form
       if (checking) return;
       setState(() => checking = true);
-      final no = await Auth.instance.canOpenNewAccount();
+      String? no;
+      try {
+        no = await Auth.instance.canOpenNewAccount();
+      } catch (_) {}
       if (!mounted) return;
       setState(() => checking = false);
       if (no != null) {
@@ -790,6 +806,7 @@ class _WelcomePageState extends State<WelcomePage> {
                           : 'الدخول بواسطة البريد الإلكتروني',
                       () => _open(register),
                       light: true,
+                      busy: checking,
                       height: z(48),
                       icon: Icons.mail_outline_rounded,
                     ),
@@ -797,12 +814,22 @@ class _WelcomePageState extends State<WelcomePage> {
                     _Btn(
                       register ? 'إنشاء حساب جديد' : 'تسجيل الدخول',
                       () => _open(register),
+                      busy: checking,
                       height: z(50),
                       icon: Icons.arrow_forward_ios_rounded,
                       trailingIcon: true,
                     ),
                     SizedBox(height: z(10)),
                     const _Terms(),
+                    const SizedBox(height: 2),
+                    Text(
+                      'الإصدار $appVersion',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 10,
+                      ),
+                    ),
                   ],
                 ),
               ),

@@ -240,11 +240,13 @@ class Auth extends ChangeNotifier {
     final url = await _workerUrl();
     for (final k in [p, '964${p.substring(1)}', p.substring(1)]) {
       try {
-        final r = await _client.post(
-          Uri.parse('$url/'),
-          headers: {'Content-Type': 'application/json'},
-          body: jsonEncode({'mode': 'phonelogin', 'pk': k}),
-        );
+        final r = await _client
+            .post(
+              Uri.parse('$url/'),
+              headers: {'Content-Type': 'application/json'},
+              body: jsonEncode({'mode': 'phonelogin', 'pk': k}),
+            )
+            .timeout(const Duration(seconds: 8));
         if (r.statusCode != 200) return '';
         final j = jsonDecode(r.body);
         final e = j['e'] is String ? j['e'] as String : '';
@@ -281,7 +283,7 @@ class Auth extends ChangeNotifier {
         pub('deviceOwners/$id'),
         pub('deviceMulti/$id'),
         Rtdb.instance.get('siteConfig'),
-      ]);
+      ]).timeout(const Duration(seconds: 8));
       if (r[0] != null) return 'هذا الجهاز محظور من المنصة';
       final f = r[3] is Map ? (r[3] as Map)['features'] : null;
       final one = !(f is Map && f['oneAccount'] == false);
@@ -420,17 +422,19 @@ class Auth extends ChangeNotifier {
     if (dev != null) return dev;
     Map j;
     try {
-      final r = await _client.post(
-        Uri.parse(
-          'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$apiKey',
-        ),
-        headers: {'Content-Type': 'application/json'},
-        body: jsonEncode({
-          'email': email,
-          'password': password,
-          'returnSecureToken': true,
-        }),
-      );
+      final r = await _client
+          .post(
+            Uri.parse(
+              'https://identitytoolkit.googleapis.com/v1/accounts:signUp?key=$apiKey',
+            ),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode({
+              'email': email,
+              'password': password,
+              'returnSecureToken': true,
+            }),
+          )
+          .timeout(const Duration(seconds: 20));
       j = jsonDecode(r.body);
       if (r.statusCode != 200) {
         final m = '${j['error']?['message'] ?? ''}';
