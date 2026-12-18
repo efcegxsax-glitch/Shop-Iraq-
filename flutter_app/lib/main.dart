@@ -1,5 +1,7 @@
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageTransitionsBuilder;
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/app_data.dart';
@@ -21,8 +23,25 @@ import 'widgets/common.dart';
 import 'widgets/mascot.dart';
 import 'widgets/mascot_layer.dart';
 
+/// Status bar and navigation bar of the phone: see-through at the top with
+/// dark icons, white at the bottom like the app's own tab bar.
+const appSystemBars = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarIconBrightness: Brightness.dark,
+  statusBarBrightness: Brightness.light,
+  systemNavigationBarColor: Colors.white,
+  systemNavigationBarIconBrightness: Brightness.dark,
+  systemNavigationBarDividerColor: Colors.transparent,
+  systemNavigationBarContrastEnforced: false,
+);
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  if (!kIsWeb) {
+    SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    SystemChrome.setSystemUIOverlayStyle(appSystemBars);
+    SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
+  }
   Auth.instance.restore();
   AppData.instance.start();
   StudyClock.instance.start();
@@ -253,11 +272,13 @@ class FitText extends StatelessWidget {
   const FitText({super.key, required this.child});
 
   /// The factor for a screen this wide.
+  /// Phone apps read smaller than web pages: 0.92 on a big phone down to
+  /// 0.8 on a small one, so a whole screen fits without scrolling.
   static double factorFor(double width) => width >= 412
-      ? 1
+      ? 0.92
       : width <= 340
-      ? 0.86
-      : 0.86 + (width - 340) / (412 - 340) * 0.14;
+      ? 0.8
+      : 0.8 + (width - 340) / (412 - 340) * 0.12;
 
   @override
   Widget build(BuildContext context) {
@@ -289,6 +310,8 @@ ThemeData appTheme() {
     fontFamily: 'Tajawal',
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.bg,
+    visualDensity: VisualDensity.compact,
+    materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
     splashFactory: InkSparkle.constantTurbulenceSeedSplashFactory,
     pageTransitionsTheme: PageTransitionsTheme(
       builders: {

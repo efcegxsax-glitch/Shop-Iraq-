@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'rtdb.dart';
-import 'social/popup_stub.dart'
+import 'social/popup_io.dart'
     if (dart.library.js_interop) 'social/popup_web.dart';
 
 /// Signing in with the same Firebase accounts as the website, over
@@ -508,6 +508,11 @@ class Auth extends ChangeNotifier {
           'هذا الإيميل مسجّل بطريقة ثانية، سجّل دخول بيها أول',
         'ak/timeout' => 'نافذة $name ما ردّت، حاول مرة ثانية',
         'ak/no-auth' => 'الدخول بحساب $name يشتغل من التطبيق على المتصفح بس',
+        'ak/android-later' =>
+          'الدخول بحساب $name ما انفعّل بعد بتطبيق أندرويد، استخدم Google أو البريد',
+        'ak/google-clientConfigurationError' ||
+        'ak/google-providerConfigurationError' ||
+        'ak/google-unknownError' => 'دخول Google يحتاج تفعيل بإعدادات Firebase لهذا التطبيق، استخدم البريد هسه',
         _ => 'تعذر الدخول بحساب $name${code.isEmpty ? '' : ' ($code)'}',
       };
       return (error: msg, pending: null);

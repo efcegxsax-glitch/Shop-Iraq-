@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -55,7 +56,8 @@ InputDecoration authDeco(String label, IconData icon, {Widget? suffix}) =>
       suffixIcon: suffix,
       filled: true,
       fillColor: AppColors.card,
-      contentPadding: const EdgeInsets.symmetric(vertical: 16, horizontal: 14),
+      contentPadding: const EdgeInsets.symmetric(vertical: 13, horizontal: 12),
+      isDense: true,
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(16),
         borderSide: const BorderSide(color: AppColors.border),
@@ -94,8 +96,8 @@ class AuthButton extends StatelessWidget {
       borderRadius: BorderRadius.circular(16),
       onTap: busy ? null : onTap,
       child: Container(
-        height: 54,
-        padding: const EdgeInsets.symmetric(horizontal: 18),
+        height: 46,
+        padding: const EdgeInsets.symmetric(horizontal: 16),
         decoration: BoxDecoration(
           borderRadius: BorderRadius.circular(16),
           border: border == null ? null : Border.all(color: border!),
@@ -120,7 +122,7 @@ class AuthButton extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: TextStyle(
                   color: fg,
-                  fontSize: 15.5,
+                  fontSize: 14.5,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -221,7 +223,7 @@ class _SocialButtonsState extends State<SocialButtons> {
                     customBorder: const CircleBorder(),
                     onTap: () => _go(id),
                     child: SizedBox.square(
-                      dimension: 56,
+                      dimension: 50,
                       child: Center(
                         child: busy == id
                             ? SizedBox.square(
@@ -247,7 +249,7 @@ class _SocialButtonsState extends State<SocialButtons> {
       children: [
         for (final (id, label, logo, bg, fg, border) in items)
           Padding(
-            padding: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.only(bottom: 8),
             child: AuthButton(
               label: label,
               lead: logo,
@@ -264,7 +266,7 @@ class _SocialButtonsState extends State<SocialButtons> {
 }
 
 Widget orLine(String t) => Padding(
-  padding: const EdgeInsets.symmetric(vertical: 14),
+  padding: const EdgeInsets.symmetric(vertical: 10),
   child: Row(
     children: [
       const Expanded(child: Divider()),
@@ -329,201 +331,202 @@ class WelcomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final short = MediaQuery.sizeOf(context).height < 740;
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      body: ListView(
-        padding: EdgeInsets.zero,
-        children: [
-          // the green top with the logo
-          Container(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [Color(0xFF2A7A50), AppColors.greenDark],
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = MediaQuery.paddingOf(context).bottom;
+    ButtonStyle big(bool filled) =>
+        (filled
+                ? FilledButton.styleFrom(backgroundColor: AppColors.green)
+                : OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.green,
+                    side: const BorderSide(color: AppColors.green, width: 1.3),
+                  ))
+            .copyWith(
+              minimumSize: const WidgetStatePropertyAll(Size.fromHeight(48)),
+              shape: WidgetStatePropertyAll(
+                RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-              borderRadius: BorderRadius.vertical(bottom: Radius.circular(40)),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Stack(
-              children: [
-                PositionedDirectional(
-                  end: -60,
-                  top: -50,
-                  child: _bubble(200, .07),
+              textStyle: const WidgetStatePropertyAll(
+                TextStyle(
+                  fontFamily: 'Tajawal',
+                  fontSize: 14.5,
+                  fontWeight: FontWeight.w900,
                 ),
-                PositionedDirectional(
-                  start: -40,
-                  bottom: -70,
-                  child: _bubble(170, .06),
-                ),
-                PositionedDirectional(
-                  start: 60,
-                  top: 70,
-                  child: _bubble(26, .12),
-                ),
-                SafeArea(
-                  bottom: false,
-                  child: Padding(
-                    padding: EdgeInsets.fromLTRB(
-                      24,
-                      short ? 26 : 48,
-                      24,
-                      short ? 30 : 44,
+              ),
+            );
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: AppColors.bg,
+        body: FitScreen(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // the green top with the logo: takes the room that is left
+              Expanded(
+                child: Container(
+                  decoration: const BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [Color(0xFF2A7A50), AppColors.greenDark],
                     ),
-                    child: Column(
-                      children: [
-                        authLogo(size: short ? 84 : 100),
-                        const SizedBox(height: 18),
-                        const Text(
-                          'أكاديمي',
-                          style: TextStyle(
-                            color: Colors.white,
-                            fontSize: 32,
-                            fontWeight: FontWeight.w900,
-                            height: 1.1,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          'منصتك الدراسية، كل اللي تحتاجه بمكان واحد',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Colors.white.withValues(alpha: .85),
-                            fontSize: 14,
-                          ),
-                        ),
-                        const SizedBox(height: 18),
-                        Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 8,
-                          runSpacing: 8,
+                    borderRadius: BorderRadius.vertical(
+                      bottom: Radius.circular(34),
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Stack(
+                    children: [
+                      PositionedDirectional(
+                        end: -60,
+                        top: -50,
+                        child: _bubble(180, .07),
+                      ),
+                      PositionedDirectional(
+                        start: -40,
+                        bottom: -70,
+                        child: _bubble(150, .06),
+                      ),
+                      Padding(
+                        padding: EdgeInsets.fromLTRB(20, top + 18, 20, 22),
+                        child: Column(
+                          mainAxisAlignment: MainAxisAlignment.center,
                           children: [
-                            for (final (ic, t) in [
-                              (Icons.play_circle_rounded, 'محاضرات'),
-                              (Icons.quiz_rounded, 'امتحانات'),
-                              (Icons.emoji_events_rounded, 'جوائز'),
-                              (Icons.auto_awesome_rounded, 'معلم ذكي'),
-                            ])
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 11,
-                                  vertical: 6,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: Colors.white.withValues(alpha: .14),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(
-                                    color: Colors.white.withValues(alpha: .2),
-                                  ),
-                                ),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Icon(ic, color: Colors.white, size: 15),
-                                    const SizedBox(width: 5),
-                                    Text(
-                                      t,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 12,
-                                        fontWeight: FontWeight.w800,
-                                      ),
-                                    ),
-                                  ],
-                                ),
+                            authLogo(size: 76),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'أكاديمي',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 28,
+                                fontWeight: FontWeight.w900,
+                                height: 1.1,
                               ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              'منصتك الدراسية، كل اللي تحتاجه بمكان واحد',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: .85),
+                                fontSize: 13,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 6,
+                              runSpacing: 6,
+                              children: [
+                                for (final (ic, t) in [
+                                  (Icons.play_circle_rounded, 'محاضرات'),
+                                  (Icons.quiz_rounded, 'امتحانات'),
+                                  (Icons.emoji_events_rounded, 'جوائز'),
+                                  (Icons.auto_awesome_rounded, 'معلم ذكي'),
+                                ])
+                                  Container(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 9,
+                                      vertical: 5,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      color: Colors.white.withValues(
+                                        alpha: .14,
+                                      ),
+                                      borderRadius: BorderRadius.circular(20),
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(ic, color: Colors.white, size: 13),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          t,
+                                          style: const TextStyle(
+                                            color: Colors.white,
+                                            fontSize: 11,
+                                            fontWeight: FontWeight.w800,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
                           ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Padding(
+                padding: EdgeInsets.fromLTRB(18, 16, 18, bottom + 8),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'ابدأ رحلتك الدراسية',
+                      style: TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    const Text(
+                      'سوّي حسابك بثواني، أو ادخل بحسابك القديم',
+                      style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+                    ),
+                    const SizedBox(height: 10),
+                    const SocialButtons(),
+                    orLine('أو'),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const RegisterPage(),
+                              ),
+                            ),
+                            style: big(true),
+                            child: const Text('حساب جديد'),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.of(context).push(
+                              MaterialPageRoute(
+                                builder: (_) => const LoginPage(),
+                              ),
+                            ),
+                            style: big(false),
+                            child: const Text('تسجيل الدخول'),
+                          ),
                         ),
                       ],
                     ),
-                  ),
+                    if (onGuest != null)
+                      TextButton(
+                        onPressed: onGuest,
+                        style: TextButton.styleFrom(
+                          foregroundColor: AppColors.muted,
+                        ),
+                        child: const Text(
+                          'تصفّح بدون حساب',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      )
+                    else
+                      const SizedBox(height: 10),
+                    const _Terms(),
+                  ],
                 ),
-              ],
-            ),
+              ),
+            ],
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Text(
-                  'ابدأ رحلتك الدراسية',
-                  style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'سوّي حسابك بثواني، أو ادخل بحسابك القديم',
-                  style: TextStyle(color: AppColors.muted, fontSize: 13.5),
-                ),
-                const SizedBox(height: 18),
-                const SocialButtons(),
-                orLine('أو'),
-                SizedBox(
-                  height: 54,
-                  child: FilledButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const RegisterPage()),
-                    ),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.green,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      textStyle: const TextStyle(
-                        fontFamily: 'Tajawal',
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    child: const Text('إنشاء حساب بالبريد'),
-                  ),
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  height: 54,
-                  child: OutlinedButton(
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const LoginPage()),
-                    ),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppColors.green,
-                      side: const BorderSide(
-                        color: AppColors.green,
-                        width: 1.4,
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      textStyle: const TextStyle(
-                        fontFamily: 'Tajawal',
-                        fontSize: 15.5,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    child: const Text('عندي حساب، تسجيل الدخول'),
-                  ),
-                ),
-                if (onGuest != null) ...[
-                  const SizedBox(height: 8),
-                  TextButton(
-                    onPressed: onGuest,
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.muted,
-                    ),
-                    child: const Text(
-                      'تصفّح بدون حساب',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 6),
-                const _Terms(),
-              ],
-            ),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -580,7 +583,7 @@ class _FormHead extends StatelessWidget {
       Text(
         title,
         style: const TextStyle(
-          fontSize: 28,
+          fontSize: 24,
           fontWeight: FontWeight.w900,
           height: 1.2,
         ),
@@ -620,7 +623,7 @@ Widget authError(String? e) => e == null
       );
 
 Widget authSubmit(String label, bool busy, VoidCallback onTap) => SizedBox(
-  height: 54,
+  height: 48,
   child: FilledButton(
     onPressed: busy ? null : onTap,
     style: FilledButton.styleFrom(
@@ -796,7 +799,7 @@ class _RegisterPageState extends State<RegisterPage> {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
             children: [
               const _FormHead('إنشاء حساب', 'خطوة وحدة وتصير ويانا'),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               SocialButtons(compact: true, onDone: _toRoot),
               orLine('أو بالبريد الإلكتروني'),
               TextField(
@@ -807,9 +810,9 @@ class _RegisterPageState extends State<RegisterPage> {
                   Icons.person_outline_rounded,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               GovField(value: gov, onPick: (v) => setState(() => gov = v)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               TextField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
@@ -820,7 +823,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   Icons.phone_iphone_rounded,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               TextField(
                 controller: _email,
                 keyboardType: TextInputType.emailAddress,
@@ -831,7 +834,7 @@ class _RegisterPageState extends State<RegisterPage> {
                   Icons.alternate_email_rounded,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               TextField(
                 controller: _pass,
                 obscureText: hide,
@@ -851,7 +854,7 @@ class _RegisterPageState extends State<RegisterPage> {
                 ),
               ),
               authError(error),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               authSubmit('إنشاء الحساب', busy, _submit),
               const SizedBox(height: 14),
               Wrap(
@@ -1048,7 +1051,7 @@ class _SocialProfilePageState extends State<SocialProfilePage> {
                 'كمّل بياناتك',
                 'مرة وحدة بس، حتى نرتب حسابك ونطلعك بالمتقدمين',
               ),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               TextField(
                 controller: _name,
                 decoration: authDeco(
@@ -1056,9 +1059,9 @@ class _SocialProfilePageState extends State<SocialProfilePage> {
                   Icons.person_outline_rounded,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               GovField(value: gov, onPick: (v) => setState(() => gov = v)),
-              const SizedBox(height: 12),
+              const SizedBox(height: 10),
               TextField(
                 controller: _phone,
                 keyboardType: TextInputType.phone,
@@ -1070,7 +1073,7 @@ class _SocialProfilePageState extends State<SocialProfilePage> {
                 ),
               ),
               authError(error),
-              const SizedBox(height: 18),
+              const SizedBox(height: 14),
               authSubmit('إنشاء الحساب', busy, _submit),
               const SizedBox(height: 6),
               TextButton(

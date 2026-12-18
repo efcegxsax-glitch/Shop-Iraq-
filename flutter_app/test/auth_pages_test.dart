@@ -27,7 +27,7 @@ void main() {
         const MaterialApp(
           home: Directionality(
             textDirection: TextDirection.rtl,
-            child: WelcomePage(),
+            child: WelcomePage(onGuest: _noop),
           ),
         ),
       );
@@ -35,9 +35,9 @@ void main() {
       expect(find.text('المتابعة مع Apple'), findsOneWidget);
       expect(find.text('المتابعة مع Google'), findsOneWidget);
       expect(find.text('المتابعة مع Facebook'), findsOneWidget);
-      await t.ensureVisible(find.text('إنشاء حساب بالبريد'));
-      await t.pumpAndSettle();
-      await t.tap(find.text('إنشاء حساب بالبريد'));
+      // everything is on the screen at once, nothing to scroll to
+      expect(t.getRect(find.text('تصفّح بدون حساب')).bottom, lessThan(h));
+      await t.tap(find.text('حساب جديد'));
       await t.pumpAndSettle();
       expect(find.text('الاسم الثلاثي'), findsOneWidget);
       expect(t.takeException(), isNull);
@@ -56,3 +56,5 @@ void main() {
     });
   }
 }
+
+void _noop() {}

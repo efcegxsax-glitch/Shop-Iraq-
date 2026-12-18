@@ -144,7 +144,7 @@ class _LoginPageState extends State<LoginPage> with McHold<LoginPage> {
                         Text(
                           'أهلاً بعودتك',
                           style: TextStyle(
-                            fontSize: 28,
+                            fontSize: 24,
                             fontWeight: FontWeight.w900,
                             height: 1.2,
                           ),
@@ -160,10 +160,10 @@ class _LoginPageState extends State<LoginPage> with McHold<LoginPage> {
                       ],
                     ),
                   ),
-                  authLogo(size: 58),
+                  authLogo(size: 50),
                 ],
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: 16),
               TextField(
                 controller: _id,
                 keyboardType: TextInputType.emailAddress,
@@ -209,7 +209,7 @@ class _LoginPageState extends State<LoginPage> with McHold<LoginPage> {
               const SizedBox(height: 6),
               orLine('أو كمّل بـ'),
               SocialButtons(compact: true, onDone: _toRoot),
-              const SizedBox(height: 18),
+              const SizedBox(height: 12),
               Wrap(
                 alignment: WrapAlignment.center,
                 crossAxisAlignment: WrapCrossAlignment.center,

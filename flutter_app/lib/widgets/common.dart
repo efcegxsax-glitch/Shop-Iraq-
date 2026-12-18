@@ -269,3 +269,30 @@ class FullText extends StatelessWidget {
     );
   }
 }
+
+/// A screen that must show all of itself at once (no scrolling, nothing cut):
+/// laid out at the phone's width and, when taller than the screen, made a
+/// little smaller to fit. With [fill], a shorter screen stretches its
+/// [Spacer]s / [Expanded]s to the bottom of the screen.
+class FitScreen extends StatelessWidget {
+  final Widget child;
+  final bool fill;
+  const FitScreen({super.key, required this.child, this.fill = true});
+
+  @override
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, box) => FittedBox(
+      fit: BoxFit.scaleDown,
+      alignment: Alignment.topCenter,
+      child: SizedBox(
+        width: box.maxWidth,
+        child: fill
+            ? ConstrainedBox(
+                constraints: BoxConstraints(minHeight: box.maxHeight),
+                child: IntrinsicHeight(child: child),
+              )
+            : child,
+      ),
+    ),
+  );
+}
