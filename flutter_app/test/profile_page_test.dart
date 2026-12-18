@@ -34,6 +34,7 @@ void main() {
       await t.pump(const Duration(milliseconds: 300));
       expect(find.text('حسابي'), findsWidgets);
       expect(find.text('46451'), findsOneWidget);
+      expect(find.text('رقم الطالب'), findsNothing);
       expect(find.text('نقاطك'), findsOneWidget);
       expect(find.text('باقي 5 يوم وتكمل أسبوع كامل'), findsOneWidget);
       await t.ensureVisible(find.text('تسجيل خروج'));

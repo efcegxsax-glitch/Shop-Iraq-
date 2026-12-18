@@ -189,6 +189,7 @@ class _ProfilePageState extends State<ProfilePage> {
               gov,
               '${u['grade'] ?? ''}',
               '${u['avatar'] ?? ''}',
+              number,
             ),
             Center(
               child: ConstrainedBox(
@@ -209,8 +210,6 @@ class _ProfilePageState extends State<ProfilePage> {
                         : Column(
                             crossAxisAlignment: CrossAxisAlignment.stretch,
                             children: [
-                              _idCard(number, phone),
-                              const SizedBox(height: 14),
                               _pointsCard(
                                 _num(u['points']),
                                 _num(u['loginStreak']).toInt(),
@@ -273,7 +272,9 @@ class _ProfilePageState extends State<ProfilePage> {
                                   Icons.manage_accounts_outlined,
                                   const Color(0xFF1C8FC7),
                                   'تعديل معلوماتي',
-                                  'الاسم والصورة والمحافظة',
+                                  phone.isEmpty
+                                      ? 'الاسم والصورة والمحافظة'
+                                      : 'رقمك: $phone',
                                   () => openLink(
                                     context,
                                     legacySiteUrl,
@@ -321,7 +322,14 @@ class _ProfilePageState extends State<ProfilePage> {
   }
 
   // The green top: back, title, the student's picture, name and chips.
-  Widget _hero(double top, String name, String gov, String grade, String av) {
+  Widget _hero(
+    double top,
+    String name,
+    String gov,
+    String grade,
+    String av,
+    String number,
+  ) {
     return ClipPath(
       clipper: _HeroCurve(),
       child: Container(
@@ -418,6 +426,11 @@ class _ProfilePageState extends State<ProfilePage> {
                   children: [
                     if (gov.isNotEmpty) _chip(Icons.location_on_outlined, gov),
                     _chip(Icons.school_outlined, gradeLabel(grade)),
+                    if (number.isNotEmpty)
+                      GestureDetector(
+                        onTap: () => _copy(number, 'انسخ رقم الطالب'),
+                        child: _chip(Icons.tag_rounded, number, copy: true),
+                      ),
                   ],
                 ),
               ],
@@ -453,7 +466,7 @@ class _ProfilePageState extends State<ProfilePage> {
         ),
       );
 
-  Widget _chip(IconData icon, String text) => Container(
+  Widget _chip(IconData icon, String text, {bool copy = false}) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
     decoration: BoxDecoration(
       color: Colors.white.withValues(alpha: .13),
@@ -473,86 +486,17 @@ class _ProfilePageState extends State<ProfilePage> {
             fontWeight: FontWeight.w600,
           ),
         ),
+        if (copy) ...[
+          const SizedBox(width: 6),
+          Icon(
+            Icons.copy_rounded,
+            color: Colors.white.withValues(alpha: .7),
+            size: 14,
+          ),
+        ],
       ],
     ),
   );
-
-  // Student number and phone, like an ID card, each with a copy button.
-  Widget _idCard(String number, String phone) {
-    Widget line(IconData icon, String label, String value, String note) =>
-        InkWell(
-          borderRadius: BorderRadius.circular(14),
-          onTap: value.isEmpty ? null : () => _copy(value, note),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-            child: Row(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: AppColors.greenLight,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: AppColors.green, size: 21),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        label,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 12,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      Text(
-                        value.isEmpty ? '—' : value,
-                        textDirection: TextDirection.ltr,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                          letterSpacing: .8,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                if (value.isNotEmpty)
-                  const Icon(
-                    Icons.copy_rounded,
-                    color: AppColors.muted,
-                    size: 19,
-                  ),
-              ],
-            ),
-          ),
-        );
-    return Container(
-      padding: const EdgeInsets.all(8),
-      decoration: cardDecoration(radius: 22).copyWith(
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x1A1C5B3A),
-            blurRadius: 24,
-            offset: Offset(0, 10),
-          ),
-        ],
-      ),
-      child: Column(
-        children: [
-          line(Icons.badge_outlined, 'رقم الطالب', number, 'انسخ رقم الطالب'),
-          if (phone.isNotEmpty) ...[
-            const Divider(height: 1, indent: 58, color: AppColors.border),
-            line(Icons.phone_iphone_rounded, 'رقم الهاتف', phone, 'انسخ رقمك'),
-          ],
-        ],
-      ),
-    );
-  }
 
   // Points, big, and this week's streak as seven flames.
   Widget _pointsCard(num points, int streak) {
