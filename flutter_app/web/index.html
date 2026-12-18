@@ -55,6 +55,22 @@
     For more details:
     * https://docs.flutter.dev/platform-integration/web/initialization
   -->
+  <script>
+    // Phones with 3x screens (most iPhones) draw 2.25x more pixels every
+    // frame than 2x. Drawing at 2x looks the same to the eye and keeps
+    // scrolling smooth, so cap what the app sees.
+    (function () {
+      var real = window.devicePixelRatio || 1;
+      if (real > 2) {
+        try {
+          Object.defineProperty(window, 'devicePixelRatio', {
+            get: function () { return 2; },
+            configurable: true
+          });
+        } catch (e) {}
+      }
+    })();
+  </script>
   <script src="flutter_bootstrap.js" async></script>
 </body>
 </html>
