@@ -296,226 +296,103 @@ class _TeachersPageState extends State<TeachersPage> {
 
   // ----- shared bits -----
 
-  static Widget _bub(double d, double a) => Container(
-    width: d,
-    height: d,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      color: Colors.white.withValues(alpha: a),
-    ),
-  );
-
-  /// Big title, the green card and the YouTube / Telegram switch: the top
-  /// of both lists, so it scrolls away with them.
+  /// Big title with a round "add a channel" button, then the
+  /// YouTube / Telegram switch: the top of both lists.
   Widget _head() => Padding(
     padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'قنوات المدرسين',
-          style: TextStyle(
-            fontSize: 28,
-            fontWeight: FontWeight.w900,
-            height: 1.2,
-          ),
+        Row(
+          children: [
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'قنوات المدرسين',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      height: 1.2,
+                    ),
+                  ),
+                  SizedBox(height: 2),
+                  Text(
+                    'محاضرات وملفات أساتذتك بمكان واحد',
+                    style: TextStyle(color: AppColors.muted, fontSize: 13),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            Tooltip(
+              message: 'اطلب إضافة قناة أستاذك',
+              child: Container(
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Color(0x551C5B3A),
+                      blurRadius: 14,
+                      offset: Offset(0, 6),
+                    ),
+                  ],
+                ),
+                child: Material(
+                  color: AppColors.green,
+                  shape: const CircleBorder(),
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () =>
+                        showChanRequest(context, tab == 1 ? 'tg' : 'yt'),
+                    child: const SizedBox.square(
+                      dimension: 48,
+                      child: Icon(
+                        Icons.add_rounded,
+                        color: Colors.white,
+                        size: 28,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-        const SizedBox(height: 2),
-        const Text(
-          'محاضرات وملفات أساتذتك من يوتيوب وتلكرام بمكان واحد',
-          style: TextStyle(color: AppColors.muted, fontSize: 13),
-        ),
-        const SizedBox(height: 14),
-        _heroCard(),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         _segment(),
       ],
     ),
   );
 
-  Widget _heroCard() {
-    Widget stat(int n, String l) => Expanded(
-      child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 3),
-        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
-        decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .14),
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Column(
-          children: [
-            FullText(
-              '$n',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 19,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-            FullText(
-              l,
-              style: TextStyle(
-                color: Colors.white.withValues(alpha: .8),
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-    return Container(
-      decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(24),
-        gradient: const LinearGradient(
-          begin: Alignment.topRight,
-          end: Alignment.bottomLeft,
-          colors: [Color(0xFF2A7A50), AppColors.greenDark],
-        ),
-        boxShadow: const [
-          BoxShadow(
-            color: Color(0x331C5B3A),
-            blurRadius: 18,
-            offset: Offset(0, 8),
-          ),
-        ],
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: Stack(
-        children: [
-          PositionedDirectional(end: -30, top: -40, child: _bub(130, .07)),
-          PositionedDirectional(start: 40, bottom: -60, child: _bub(100, .05)),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Row(
-                  children: [
-                    Container(
-                      width: 48,
-                      height: 48,
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .16),
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(
-                          color: Colors.white.withValues(alpha: .25),
-                        ),
-                      ),
-                      child: const Icon(
-                        Icons.cast_for_education_rounded,
-                        color: Colors.white,
-                        size: 26,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'ادرس ويا أفضل الأساتذة',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 16,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          SizedBox(height: 2),
-                          Text(
-                            'كل محاضرة أو ملف ينزل بقنواتهم يوصلك هنا',
-                            style: TextStyle(
-                              color: Colors.white70,
-                              fontSize: 12,
-                              height: 1.4,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    stat(yt.length, 'قناة يوتيوب'),
-                    stat(tg.length, 'قناة تلكرام'),
-                    stat(hist.length, 'شاهدتها'),
-                  ],
-                ),
-                const SizedBox(height: 12),
-                Material(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(14),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(14),
-                    onTap: () =>
-                        showChanRequest(context, tab == 1 ? 'tg' : 'yt'),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
-                        vertical: 11,
-                        horizontal: 8,
-                      ),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(
-                            Icons.add_circle_rounded,
-                            color: AppColors.green,
-                            size: 20,
-                          ),
-                          SizedBox(width: 6),
-                          Flexible(
-                            child: Text(
-                              'اطلب إضافة قناة أستاذك',
-                              style: TextStyle(
-                                color: AppColors.green,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// YouTube / Telegram, a segmented control like iOS.
+  /// YouTube / Telegram with their own logos, a segmented control like iOS.
   Widget _segment() => Container(
     padding: const EdgeInsets.all(4),
     decoration: BoxDecoration(
       color: AppColors.chip,
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
     ),
     child: Row(
       children: [
-        for (final (i, l, ic, col, n) in [
-          (0, 'يوتيوب', Icons.smart_display_rounded, _ytRed, _ytShown.length),
-          (1, 'تلكرام', Icons.send_rounded, _tgBlue, _tgShown.length),
-        ])
+        for (final i in [0, 1])
           Expanded(
             child: GestureDetector(
               behavior: HitTestBehavior.opaque,
               onTap: () => setState(() => tab = i),
               child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.symmetric(vertical: 10),
+                duration: const Duration(milliseconds: 220),
+                curve: Curves.easeOutCubic,
+                padding: const EdgeInsets.symmetric(vertical: 11),
                 decoration: BoxDecoration(
                   color: tab == i ? AppColors.card : Colors.transparent,
-                  borderRadius: BorderRadius.circular(12),
+                  borderRadius: BorderRadius.circular(14),
                   boxShadow: tab == i
                       ? const [
                           BoxShadow(
                             color: Color(0x14000000),
-                            blurRadius: 8,
-                            offset: Offset(0, 2),
+                            blurRadius: 10,
+                            offset: Offset(0, 3),
                           ),
                         ]
                       : null,
@@ -523,34 +400,27 @@ class _TeachersPageState extends State<TeachersPage> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(ic, size: 20, color: tab == i ? col : AppColors.muted),
-                    const SizedBox(width: 6),
+                    i == 0
+                        ? _YtLogo(size: 19, on: tab == i)
+                        : _TgLogo(size: 22, on: tab == i),
+                    const SizedBox(width: 8),
                     Text(
-                      l,
+                      i == 0 ? 'يوتيوب' : 'تلكرام',
                       style: TextStyle(
-                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w900,
                         color: tab == i ? AppColors.text : AppColors.muted,
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 1,
-                      ),
-                      decoration: BoxDecoration(
+                    Text(
+                      '${i == 0 ? _ytShown.length : _tgShown.length}',
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w800,
                         color: tab == i
-                            ? col.withValues(alpha: .12)
-                            : AppColors.border,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        '$n',
-                        style: TextStyle(
-                          fontSize: 11,
-                          fontWeight: FontWeight.w800,
-                          color: tab == i ? col : AppColors.muted,
-                        ),
+                            ? (i == 0 ? _ytRed : _tgBlue)
+                            : AppColors.muted,
                       ),
                     ),
                   ],
@@ -600,41 +470,32 @@ class _TeachersPageState extends State<TeachersPage> {
     ),
   );
 
-  /// A section title: tinted icon square, title, count and an action.
-  Widget _title(
-    IconData icon,
-    Color color,
-    String text, {
-    String? count,
-    Widget? trailing,
-  }) => Padding(
-    padding: const EdgeInsets.fromLTRB(16, 18, 16, 10),
+  /// A section title: bold text, a count and an action.
+  Widget _title(String text, {String? count, Widget? trailing}) => Padding(
+    padding: const EdgeInsets.fromLTRB(16, 22, 16, 12),
     child: Row(
       children: [
-        Container(
-          width: 34,
-          height: 34,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: .12),
-            borderRadius: BorderRadius.circular(11),
-          ),
-          child: Icon(icon, color: color, size: 19),
-        ),
-        const SizedBox(width: 10),
         Flexible(
           child: Text(
             text,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
           ),
         ),
         if (count != null) ...[
-          const SizedBox(width: 6),
-          Text(
-            count,
-            style: const TextStyle(
-              color: AppColors.muted,
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
+          const SizedBox(width: 8),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+            decoration: BoxDecoration(
+              color: AppColors.chip,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Text(
+              count,
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
             ),
           ),
         ],
@@ -748,63 +609,144 @@ class _TeachersPageState extends State<TeachersPage> {
         ),
       );
 
+  /// One round "story": a ring, a picture and a name under it.
+  Widget _story({
+    required String label,
+    required Widget child,
+    required bool selected,
+    required Color accent,
+    required VoidCallback onTap,
+    bool plain = false,
+  }) => GestureDetector(
+    onTap: onTap,
+    behavior: HitTestBehavior.opaque,
+    child: SizedBox(
+      width: 78,
+      child: Column(
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                width: 68,
+                height: 68,
+                padding: EdgeInsets.all(selected ? 3 : 2),
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: plain
+                      ? null
+                      : LinearGradient(
+                          colors: selected
+                              ? [accent, AppColors.green]
+                              : [
+                                  accent.withValues(alpha: .85),
+                                  accent.withValues(alpha: .35),
+                                ],
+                          begin: Alignment.topRight,
+                          end: Alignment.bottomLeft,
+                        ),
+                  color: plain ? AppColors.border : null,
+                ),
+                child: Container(
+                  padding: const EdgeInsets.all(2.5),
+                  decoration: const BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: AppColors.bg,
+                  ),
+                  child: ClipOval(child: child),
+                ),
+              ),
+              if (selected)
+                PositionedDirectional(
+                  bottom: -2,
+                  end: -2,
+                  child: Container(
+                    width: 22,
+                    height: 22,
+                    decoration: BoxDecoration(
+                      color: AppColors.green,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: AppColors.bg, width: 2.5),
+                    ),
+                    child: const Icon(
+                      Icons.check_rounded,
+                      color: Colors.white,
+                      size: 13,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: FullText(
+              label,
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 11.5,
+                height: 1.2,
+                fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
+                color: selected ? AppColors.green : AppColors.text,
+              ),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   Widget _channelsRow(
     List<Channel> list,
     String sel,
     Color accent,
     void Function(String) onSel,
   ) => SizedBox(
-    height: 128,
+    height: 114,
     child: ListView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.fromLTRB(12, 2, 12, 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10),
       children: [
+        _story(
+          label: 'الكل',
+          selected: sel.isEmpty,
+          accent: AppColors.green,
+          plain: sel.isNotEmpty,
+          onTap: () => onSel(''),
+          child: Container(
+            color: AppColors.greenLight,
+            child: const Icon(
+              Icons.grid_view_rounded,
+              color: AppColors.green,
+              size: 26,
+            ),
+          ),
+        ),
         for (final c in list)
           if (subject == 'all' || c.subject == subject)
-            GestureDetector(
+            _story(
+              label: c.name,
+              selected: sel == c.id,
+              accent: accent,
               onTap: () => onSel(sel == c.id ? '' : c.id),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                width: 88,
-                margin: const EdgeInsets.symmetric(horizontal: 4),
-                padding: const EdgeInsets.fromLTRB(4, 10, 4, 8),
-                decoration: BoxDecoration(
-                  color: sel == c.id
-                      ? accent.withValues(alpha: .08)
-                      : AppColors.card,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(
-                    color: sel == c.id ? accent : const Color(0x0F2A2622),
-                    width: sel == c.id ? 1.6 : 1,
-                  ),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: Color(0x0A2A2622),
-                      blurRadius: 10,
-                      offset: Offset(0, 3),
-                    ),
-                  ],
-                ),
-                child: Column(
-                  children: [
-                    _ringed(c, accent, r: 24, on: sel == c.id),
-                    const SizedBox(height: 6),
-                    Expanded(
-                      child: FullText(
-                        c.name,
-                        maxLines: 2,
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          height: 1.2,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              child: _avatar(c, r: 30),
             ),
+        _story(
+          label: 'أضف أستاذك',
+          selected: false,
+          plain: true,
+          accent: AppColors.muted,
+          onTap: () => showChanRequest(context, tab == 1 ? 'tg' : 'yt'),
+          child: Container(
+            color: AppColors.card,
+            child: const Icon(
+              Icons.add_rounded,
+              color: AppColors.muted,
+              size: 28,
+            ),
+          ),
+        ),
       ],
     ),
   );
@@ -829,29 +771,20 @@ class _TeachersPageState extends State<TeachersPage> {
                 duration: const Duration(milliseconds: 180),
                 padding: const EdgeInsets.symmetric(
                   horizontal: 14,
-                  vertical: 8,
+                  vertical: 7,
                 ),
                 decoration: BoxDecoration(
-                  color: subject == s ? AppColors.green : AppColors.card,
+                  color: subject == s ? AppColors.text : AppColors.card,
                   borderRadius: BorderRadius.circular(20),
                   border: Border.all(
-                    color: subject == s ? AppColors.green : AppColors.border,
+                    color: subject == s ? AppColors.text : AppColors.border,
                   ),
-                  boxShadow: subject == s
-                      ? const [
-                          BoxShadow(
-                            color: Color(0x401C5B3A),
-                            blurRadius: 10,
-                            offset: Offset(0, 4),
-                          ),
-                        ]
-                      : null,
                 ),
                 child: Text(
-                  s == 'all' ? 'الكل' : s,
+                  s == 'all' ? 'كل المواد' : s,
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
-                    fontSize: 13,
+                    fontSize: 12.5,
                     color: subject == s ? Colors.white : AppColors.text,
                   ),
                 ),
@@ -865,7 +798,7 @@ class _TeachersPageState extends State<TeachersPage> {
   Widget _message(String text, VoidCallback retry) => Container(
     margin: const EdgeInsets.fromLTRB(16, 4, 16, 8),
     padding: const EdgeInsets.fromLTRB(18, 22, 18, 18),
-    decoration: cardDecoration(radius: 22),
+    decoration: cardDecoration(radius: 24),
     child: Column(
       children: [
         Container(
@@ -878,7 +811,7 @@ class _TeachersPageState extends State<TeachersPage> {
           child: Icon(
             Auth.instance.signedIn
                 ? Icons.wifi_off_rounded
-                : Icons.lock_outline_rounded,
+                : Icons.lock_rounded,
             color: AppColors.green,
             size: 30,
           ),
@@ -890,49 +823,53 @@ class _TeachersPageState extends State<TeachersPage> {
           style: const TextStyle(fontWeight: FontWeight.w700, height: 1.5),
         ),
         const SizedBox(height: 14),
-        FilledButton.icon(
+        FilledButton(
           style: FilledButton.styleFrom(
             backgroundColor: AppColors.green,
-            padding: const EdgeInsets.symmetric(horizontal: 26, vertical: 12),
+            padding: const EdgeInsets.symmetric(horizontal: 30, vertical: 13),
           ),
           onPressed: Auth.instance.signedIn
               ? retry
               : () => Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => const LoginPage()))
                     .then((_) => _load()),
-          icon: Icon(
-            Auth.instance.signedIn
-                ? Icons.refresh_rounded
-                : Icons.login_rounded,
-            size: 20,
-          ),
-          label: Text(Auth.instance.signedIn ? 'جرّب مرة ثانية' : 'سجّل دخولك'),
+          child: Text(Auth.instance.signedIn ? 'جرّب مرة ثانية' : 'سجّل دخولك'),
         ),
       ],
     ),
   );
 
-  /// The picked teacher: avatar, a line about what is loaded, and a button
-  /// to the channel itself.
+  /// The picked teacher, like a profile header: picture, name, what is
+  /// loaded, and a button in the channel's own colour.
   Widget _selCard(
     Channel c,
     Color accent,
+    Widget logo,
     String line,
     String openLabel,
     String url, {
     Widget? extra,
     required VoidCallback onClose,
   }) => Container(
-    margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
-    padding: const EdgeInsets.all(12),
-    decoration: cardDecoration(radius: 22),
+    margin: const EdgeInsets.fromLTRB(16, 10, 16, 0),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(24),
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [accent.withValues(alpha: .08), AppColors.card],
+      ),
+      border: Border.all(color: const Color(0x0F2A2622)),
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Row(
           children: [
-            _ringed(c, accent, r: 22),
-            const SizedBox(width: 10),
+            _ringed(c, accent, r: 27),
+            const SizedBox(width: 12),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -940,11 +877,11 @@ class _TeachersPageState extends State<TeachersPage> {
                   Text(
                     c.name,
                     style: const TextStyle(
-                      fontSize: 15.5,
+                      fontSize: 17,
                       fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 2),
+                  const SizedBox(height: 3),
                   Text(
                     [if (c.subject.isNotEmpty) c.subject, line].join(' · '),
                     style: const TextStyle(
@@ -964,24 +901,29 @@ class _TeachersPageState extends State<TeachersPage> {
             ),
           ],
         ),
-        const SizedBox(height: 10),
+        const SizedBox(height: 12),
         Row(
           children: [
             Expanded(
-              child: FilledButton.icon(
+              child: FilledButton(
                 onPressed: () => openLink(context, url, title: openLabel),
                 style: FilledButton.styleFrom(
-                  backgroundColor: accent.withValues(alpha: .1),
-                  foregroundColor: accent,
-                  elevation: 0,
+                  backgroundColor: accent,
+                  foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(vertical: 12),
                   textStyle: const TextStyle(
                     fontFamily: 'Tajawal',
-                    fontWeight: FontWeight.w800,
+                    fontWeight: FontWeight.w900,
                   ),
                 ),
-                icon: const Icon(Icons.open_in_new_rounded, size: 18),
-                label: Text(openLabel),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    logo,
+                    const SizedBox(width: 8),
+                    Flexible(child: Text(openLabel)),
+                  ],
+                ),
               ),
             ),
             if (extra != null) ...[const SizedBox(width: 8), extra],
@@ -1236,6 +1178,7 @@ class _TeachersPageState extends State<TeachersPage> {
               if ('${h['c'] ?? ''}'.isEmpty || !hid.contains(h['c'])) h,
           ].take(8).toList()
         : const <Map>[];
+    final page = list.take(shown).toList();
     return RefreshIndicator(
       onRefresh: _fetchVideos,
       child: ListView(
@@ -1260,8 +1203,6 @@ class _TeachersPageState extends State<TeachersPage> {
             )
           else ...[
             _title(
-              Icons.school_rounded,
-              AppColors.green,
               'الأساتذة',
               count:
                   '${shownCh.where((c) => subject == 'all' || c.subject == subject).length}',
@@ -1269,7 +1210,7 @@ class _TeachersPageState extends State<TeachersPage> {
                 hid.isEmpty
                     ? 'أساتذتي'
                     : 'أساتذتي (${shownCh.length} من ${yt.length})',
-                Icons.tune_rounded,
+                Icons.checklist_rounded,
                 _pickTeachers,
               ),
             ),
@@ -1281,19 +1222,48 @@ class _TeachersPageState extends State<TeachersPage> {
               if (id.isNotEmpty) _loadChan(id);
             }),
           ],
+          if (sel != null)
+            _selCard(
+              sel,
+              _ytRed,
+              const _YtLogo(size: 16, white: true),
+              a == null
+                  ? 'آخر فيديوهاته'
+                  : a.busy
+                  ? 'دا يحمّل كل فيديوهات القناة...'
+                  : a.fail.isNotEmpty
+                  ? a.fail
+                  : a.list.isNotEmpty
+                  ? '${a.list.length} فيديو محمّل${a.next.isNotEmpty ? ' ، والباقي بزر عرض المزيد' : ' ، هذا كل شي'}'
+                  : 'آخر فيديوهاته',
+              'قناته على يوتيوب',
+              'https://www.youtube.com/channel/${sel.id}',
+              onClose: () => setState(() {
+                ytCh = '';
+                shown = 20;
+              }),
+              extra: a != null && a.fail.isNotEmpty && !a.busy
+                  ? IconButton.filledTonal(
+                      tooltip: 'إعادة المحاولة',
+                      onPressed: () {
+                        a.fail = '';
+                        _loadChan(ytCh, more: a.pages > 0);
+                      },
+                      icon: const Icon(Icons.refresh_rounded),
+                    )
+                  : null,
+            ),
           if (recent.isNotEmpty) ...[
             _title(
-              Icons.history_rounded,
-              const Color(0xFFE58A1F),
-              'آخر ما شاهدته',
-              trailing: _pill('مسح', Icons.delete_outline_rounded, () async {
+              'تابع المشاهدة',
+              trailing: _pill('مسح', null, () async {
                 await TubeStore.histClear();
                 hist = [];
                 setState(() {});
               }, color: AppColors.muted),
             ),
             SizedBox(
-              height: 162,
+              height: 166,
               child: ListView(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.fromLTRB(12, 0, 12, 10),
@@ -1302,7 +1272,7 @@ class _TeachersPageState extends State<TeachersPage> {
                     GestureDetector(
                       onTap: () => _play(h),
                       child: Container(
-                        width: 168,
+                        width: 172,
                         margin: const EdgeInsets.symmetric(horizontal: 4),
                         decoration: cardDecoration(radius: 18),
                         clipBehavior: Clip.antiAlias,
@@ -1310,28 +1280,14 @@ class _TeachersPageState extends State<TeachersPage> {
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
                             SizedBox(
-                              height: 94,
+                              height: 96,
                               child: Stack(
                                 fit: StackFit.expand,
                                 children: [
                                   NetImage(
                                     'https://i.ytimg.com/vi/${h['v']}/mqdefault.jpg',
                                   ),
-                                  Center(
-                                    child: Container(
-                                      width: 34,
-                                      height: 34,
-                                      decoration: const BoxDecoration(
-                                        color: Color(0xE6FFFFFF),
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.play_arrow_rounded,
-                                        color: _ytRed,
-                                        size: 24,
-                                      ),
-                                    ),
-                                  ),
+                                  const Center(child: _PlayDot(size: 34)),
                                   Align(
                                     alignment: AlignmentDirectional.bottomStart,
                                     child: FractionallySizedBox(
@@ -1379,40 +1335,8 @@ class _TeachersPageState extends State<TeachersPage> {
               ),
             ),
           ],
-          if (sel != null)
-            _selCard(
-              sel,
-              _ytRed,
-              a == null
-                  ? 'آخر فيديوهاته'
-                  : a.busy
-                  ? 'دا يحمّل كل فيديوهات القناة...'
-                  : a.fail.isNotEmpty
-                  ? a.fail
-                  : a.list.isNotEmpty
-                  ? '${a.list.length} فيديو محمّل${a.next.isNotEmpty ? ' ، والباقي بزر عرض المزيد' : ' ، هذا كل شي'}'
-                  : 'آخر فيديوهاته',
-              'قناته على يوتيوب',
-              'https://www.youtube.com/channel/${sel.id}',
-              onClose: () => setState(() {
-                ytCh = '';
-                shown = 20;
-              }),
-              extra: a != null && a.fail.isNotEmpty && !a.busy
-                  ? IconButton.filledTonal(
-                      tooltip: 'إعادة المحاولة',
-                      onPressed: () {
-                        a.fail = '';
-                        _loadChan(ytCh, more: a.pages > 0);
-                      },
-                      icon: const Icon(Icons.refresh_rounded),
-                    )
-                  : null,
-            ),
           if (yt.isNotEmpty && shownCh.isNotEmpty)
             _title(
-              Icons.smart_display_rounded,
-              _ytRed,
               sel == null ? 'أحدث المحاضرات' : 'محاضرات ${sel.name}',
               count: list.isEmpty ? null : '${list.length}',
             ),
@@ -1432,7 +1356,10 @@ class _TeachersPageState extends State<TeachersPage> {
             _message(ytErr, _fetchVideos)
           else if (list.isEmpty && yt.isNotEmpty && !(a?.busy ?? false))
             const EmptyState(icon: Icons.search_off, text: 'ما لكيت فيديوهات'),
-          for (final x in list.take(shown)) _videoCard(x, _ytOf('${x['c']}')!),
+          for (final (i, x) in page.indexed)
+            i == 0
+                ? _heroVideo(x, _ytOf('${x['c']}')!)
+                : _videoRow(x, _ytOf('${x['c']}')!),
           if (list.length > shown ||
               (a != null && (a.next.isNotEmpty || a.busy)))
             _moreBtn(
@@ -1453,123 +1380,278 @@ class _TeachersPageState extends State<TeachersPage> {
     );
   }
 
-  Widget _videoCard(Map x, Channel c) {
-    final v = '${x['v']}';
+  String _ytMeta(Map x, {bool name = false, Channel? c}) {
     final p = (x['p'] as num?)?.toInt() ?? 0;
     final w = (x['w'] as num?) ?? 0;
     final wt = '${x['wt'] ?? ''}', at = '${x['at'] ?? ''}';
+    return [
+      if (name && c != null) c.name,
+      if (w > 0) _views(w) else if (wt.isNotEmpty) wt,
+      if (p > 0)
+        timeAgo(DateTime.fromMillisecondsSinceEpoch(p))
+      else if (at.isNotEmpty)
+        at,
+    ].join(' · ');
+  }
+
+  static Widget _glass(String t, {Widget? lead}) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .2),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: Colors.white.withValues(alpha: .3)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (lead != null) ...[lead, const SizedBox(width: 6)],
+        Text(
+          t,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  /// The newest lecture, big, with its picture behind the title.
+  Widget _heroVideo(Map x, Channel c) {
+    final v = '${x['v']}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      child: GestureDetector(
+        onTap: () => _play(x),
+        child: Container(
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(26),
+            boxShadow: const [
+              BoxShadow(
+                color: Color(0x33000000),
+                blurRadius: 22,
+                offset: Offset(0, 10),
+              ),
+            ],
+          ),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(26),
+            child: Stack(
+              children: [
+                Positioned.fill(
+                  child: Container(
+                    color: const Color(0xFF1F2A24),
+                    child: NetImage(
+                      'https://i.ytimg.com/vi/$v/hqdefault.jpg',
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [
+                          Color(0x33000000),
+                          Color(0x00000000),
+                          Color(0xE6000000),
+                        ],
+                        stops: [0, .3, 1],
+                      ),
+                    ),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          _glass(
+                            'أحدث محاضرة',
+                            lead: Container(
+                              width: 7,
+                              height: 7,
+                              decoration: const BoxDecoration(
+                                color: Color(0xFFFF4D4D),
+                                shape: BoxShape.circle,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          if (c.subject.isNotEmpty) _glass(c.subject),
+                        ],
+                      ),
+                      const SizedBox(height: 120),
+                      Text(
+                        '${x['t'] ?? ''}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w900,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(1.5),
+                            decoration: const BoxDecoration(
+                              color: Colors.white,
+                              shape: BoxShape.circle,
+                            ),
+                            child: _avatar(c, r: 15),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  c.name,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w800,
+                                    fontSize: 12.5,
+                                  ),
+                                ),
+                                Text(
+                                  _ytMeta(x),
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.fromLTRB(16, 9, 12, 9),
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(30),
+                            ),
+                            child: const Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  'شاهد',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    color: AppColors.text,
+                                  ),
+                                ),
+                                SizedBox(width: 2),
+                                Icon(
+                                  Icons.play_arrow_rounded,
+                                  color: _ytRed,
+                                  size: 24,
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  /// Every other lecture: picture beside the title, like an "up next" list.
+  Widget _videoRow(Map x, Channel c) {
+    final v = '${x['v']}';
+    final meta = _ytMeta(x);
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
-      decoration: cardDecoration(radius: 22),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 10),
+      decoration: cardDecoration(radius: 20),
       clipBehavior: Clip.antiAlias,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
           onTap: () => _play(x),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              AspectRatio(
-                aspectRatio: 16 / 9,
-                child: Stack(
-                  fit: StackFit.expand,
-                  children: [
-                    NetImage('https://i.ytimg.com/vi/$v/hqdefault.jpg'),
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                          colors: [Colors.transparent, Color(0x66000000)],
-                          stops: [.55, 1],
+          child: Padding(
+            padding: const EdgeInsets.all(8),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(14),
+                  child: SizedBox(
+                    width: 136,
+                    height: 78,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        Container(
+                          color: AppColors.chip,
+                          child: NetImage(
+                            'https://i.ytimg.com/vi/$v/mqdefault.jpg',
+                            fit: BoxFit.cover,
+                          ),
                         ),
-                      ),
+                        const Center(child: _PlayDot(size: 30)),
+                      ],
                     ),
-                    Center(
-                      child: Container(
-                        width: 56,
-                        height: 56,
-                        decoration: const BoxDecoration(
-                          color: Color(0xEEFFFFFF),
-                          shape: BoxShape.circle,
-                          boxShadow: [
-                            BoxShadow(color: Color(0x40000000), blurRadius: 14),
-                          ],
-                        ),
-                        child: const Icon(
-                          Icons.play_arrow_rounded,
-                          color: _ytRed,
-                          size: 38,
-                        ),
-                      ),
-                    ),
-                    if (c.subject.isNotEmpty)
-                      PositionedDirectional(
-                        top: 10,
-                        start: 10,
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: const Color(0xEBFFFFFF),
-                            borderRadius: BorderRadius.circular(20),
-                          ),
-                          child: Text(
-                            c.subject,
-                            style: const TextStyle(
-                              color: AppColors.green,
-                              fontSize: 11,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
+                  ),
                 ),
-              ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 12, 12, 14),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    _ringed(c, _ytRed, r: 17),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 2),
+                      Text(
+                        '${x['t'] ?? ''}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13.5,
+                          height: 1.4,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
                         children: [
-                          Text(
-                            '${x['t'] ?? ''}',
-                            style: const TextStyle(
-                              fontWeight: FontWeight.w800,
-                              fontSize: 14.5,
-                              height: 1.45,
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            [
+                          _avatar(c, r: 9),
+                          const SizedBox(width: 6),
+                          Flexible(
+                            child: Text(
                               c.name,
-                              if (w > 0) _views(w) else if (wt.isNotEmpty) wt,
-                              if (p > 0)
-                                timeAgo(DateTime.fromMillisecondsSinceEpoch(p))
-                              else if (at.isNotEmpty)
-                                at,
-                            ].join(' · '),
-                            style: const TextStyle(
-                              color: AppColors.muted,
-                              fontSize: 12,
+                              style: const TextStyle(
+                                color: AppColors.text,
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                              ),
                             ),
                           ),
                         ],
                       ),
-                    ),
-                  ],
+                      if (meta.isNotEmpty) ...[
+                        const SizedBox(height: 2),
+                        Text(
+                          meta,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 11,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -1780,8 +1862,6 @@ class _TeachersPageState extends State<TeachersPage> {
             )
           else ...[
             _title(
-              Icons.campaign_rounded,
-              _tgBlue,
               'القنوات',
               count:
                   '${shownCh.where((c) => subject == 'all' || c.subject == subject).length}',
@@ -1789,7 +1869,7 @@ class _TeachersPageState extends State<TeachersPage> {
                 tgHid.isEmpty
                     ? 'أساتذتي'
                     : 'أساتذتي (${shownCh.length} من ${tg.length})',
-                Icons.tune_rounded,
+                Icons.checklist_rounded,
                 _tgPick,
               ),
             ),
@@ -1805,6 +1885,7 @@ class _TeachersPageState extends State<TeachersPage> {
             _selCard(
               sel,
               _tgBlue,
+              const _TgLogo(size: 18, white: true),
               'منشوراته وملفاته',
               'افتحها بالتلكرام',
               'https://t.me/${sel.id}',
@@ -1845,8 +1926,6 @@ class _TeachersPageState extends State<TeachersPage> {
             ),
           if (tg.isNotEmpty && shownCh.isNotEmpty)
             _title(
-              Icons.forum_rounded,
-              _tgBlue,
               sel == null ? 'آخر المنشورات' : 'منشورات ${sel.name}',
               count: list.isEmpty ? null : '${list.length}',
             ),
@@ -1907,9 +1986,41 @@ class _TeachersPageState extends State<TeachersPage> {
     ),
   );
 
+  /// A file's kind in a coloured badge: PDF, DOC, PPT...
+  static Widget _extBadge(String name) {
+    final dot = name.lastIndexOf('.');
+    var ext = dot < 0 ? '' : name.substring(dot + 1).toUpperCase();
+    if (ext.isEmpty || ext.length > 4) ext = 'FILE';
+    final color = switch (ext) {
+      'PDF' => const Color(0xFFE5484D),
+      'DOC' || 'DOCX' => const Color(0xFF2F6FED),
+      'PPT' || 'PPTX' => const Color(0xFFE5732D),
+      'XLS' || 'XLSX' => const Color(0xFF1F9D55),
+      'ZIP' || 'RAR' => const Color(0xFFB7791F),
+      _ => AppColors.copper,
+    };
+    return Container(
+      width: 44,
+      height: 48,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: .13),
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Text(
+        ext,
+        textDirection: TextDirection.ltr,
+        style: TextStyle(
+          color: color,
+          fontWeight: FontWeight.w900,
+          fontSize: ext.length > 3 ? 10 : 12,
+        ),
+      ),
+    );
+  }
+
   Widget _fileTile(
-    IconData icon,
-    Color color,
+    Widget lead,
     String title,
     Widget? sub,
     IconData trailing,
@@ -1917,24 +2028,16 @@ class _TeachersPageState extends State<TeachersPage> {
   ) => Padding(
     padding: const EdgeInsets.only(top: 8),
     child: Material(
-      color: AppColors.chip,
+      color: AppColors.bg,
       borderRadius: BorderRadius.circular(16),
       child: InkWell(
         borderRadius: BorderRadius.circular(16),
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(8),
           child: Row(
             children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  color: color.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(icon, color: color, size: 22),
-              ),
+              lead,
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -1943,7 +2046,7 @@ class _TeachersPageState extends State<TeachersPage> {
                     Text(
                       title,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         fontSize: 13,
                       ),
                     ),
@@ -1959,7 +2062,15 @@ class _TeachersPageState extends State<TeachersPage> {
                 ),
               ),
               const SizedBox(width: 6),
-              Icon(trailing, size: 20, color: AppColors.muted),
+              Container(
+                width: 34,
+                height: 34,
+                decoration: const BoxDecoration(
+                  color: AppColors.card,
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(trailing, size: 18, color: AppColors.text),
+              ),
             ],
           ),
         ),
@@ -2002,12 +2113,20 @@ class _TeachersPageState extends State<TeachersPage> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      c.name,
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 14.5,
-                      ),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: Text(
+                            c.name,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 14.5,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        const _TgLogo(size: 14),
+                      ],
                     ),
                     Text(
                       [
@@ -2115,21 +2234,7 @@ class _TeachersPageState extends State<TeachersPage> {
                         ok(vd['th']).isNotEmpty
                             ? NetImage(ok(vd['th']), fit: BoxFit.cover)
                             : Container(color: Colors.black87),
-                        Center(
-                          child: Container(
-                            width: 54,
-                            height: 54,
-                            decoration: const BoxDecoration(
-                              color: Color(0xEEFFFFFF),
-                              shape: BoxShape.circle,
-                            ),
-                            child: const Icon(
-                              Icons.play_arrow_rounded,
-                              color: _tgBlue,
-                              size: 36,
-                            ),
-                          ),
-                        ),
+                        const Center(child: _PlayDot(size: 54, color: _tgBlue)),
                         if ('${vd['du'] ?? ''}'.isNotEmpty)
                           Positioned(
                             bottom: 8,
@@ -2162,13 +2267,23 @@ class _TeachersPageState extends State<TeachersPage> {
             ),
           if (vo != null)
             _fileTile(
-              Icons.mic_rounded,
-              const Color(0xFF8B5CF6),
+              Container(
+                width: 44,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: const Color(0x228B5CF6),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.graphic_eq_rounded,
+                  color: Color(0xFF8B5CF6),
+                ),
+              ),
               'رسالة صوتية${'${vo['du'] ?? ''}'.isNotEmpty ? ' ${vo['du']}' : ''}',
               Text(
                 ok(vo['u']).isNotEmpty ? 'اضغط حتى تسمعها' : 'تنفتح بتلكرام',
               ),
-              Icons.play_circle_rounded,
+              Icons.play_arrow_rounded,
               () => openLink(
                 context,
                 ok(vo['u']).isNotEmpty ? ok(vo['u']) : url,
@@ -2177,13 +2292,12 @@ class _TeachersPageState extends State<TeachersPage> {
             ),
           for (final d in files)
             _fileTile(
-              Icons.description_rounded,
-              AppColors.copper,
+              _extBadge('${d['n'] ?? ''}'),
               '${d['n'] ?? 'ملف'}',
               d['z'] == null
                   ? null
                   : Text('${d['z']}', textDirection: TextDirection.ltr),
-              Icons.open_in_new_rounded,
+              Icons.download_rounded,
               () => openLink(context, url, title: c.name),
             ),
           const SizedBox(height: 6),
@@ -2192,7 +2306,7 @@ class _TeachersPageState extends State<TeachersPage> {
             child: TextButton.icon(
               onPressed: () => openLink(context, url, title: c.name),
               style: TextButton.styleFrom(foregroundColor: _tgBlue),
-              icon: const Icon(Icons.send_rounded, size: 16),
+              icon: const _TgLogo(size: 18),
               label: const Text(
                 'افتح بتلكرام',
                 style: TextStyle(fontWeight: FontWeight.w800),
@@ -2203,6 +2317,92 @@ class _TeachersPageState extends State<TeachersPage> {
       ),
     );
   }
+}
+
+class _YtLogo extends StatelessWidget {
+  final double size;
+  final bool on, white;
+  const _YtLogo({this.size = 20, this.on = true, this.white = false});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size * 1.42,
+    height: size,
+    decoration: BoxDecoration(
+      color: white
+          ? Colors.white
+          : on
+          ? _ytRed
+          : const Color(0xFFB3A99F),
+      borderRadius: BorderRadius.circular(size * .3),
+    ),
+    child: Icon(
+      Icons.play_arrow_rounded,
+      color: white ? _ytRed : Colors.white,
+      size: size * .85,
+    ),
+  );
+}
+
+class _TgLogo extends StatelessWidget {
+  final double size;
+  final bool on, white;
+  const _TgLogo({this.size = 20, this.on = true, this.white = false});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      color: white
+          ? Colors.white
+          : on
+          ? null
+          : const Color(0xFFB3A99F),
+      gradient: on && !white
+          ? const LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [Color(0xFF3CC5FF), Color(0xFF1C93D4)],
+            )
+          : null,
+    ),
+    // the plane points up and to the right, as in Telegram's own logo
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: Transform.translate(
+        offset: Offset(-size * .04, size * .02),
+        child: Transform.rotate(
+          angle: -.45,
+          child: Icon(
+            Icons.send_rounded,
+            color: white ? _tgBlue : Colors.white,
+            size: size * .52,
+          ),
+        ),
+      ),
+    ),
+  );
+}
+
+/// A white round play button.
+class _PlayDot extends StatelessWidget {
+  final double size;
+  final Color color;
+  const _PlayDot({this.size = 40, this.color = _ytRed});
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: size,
+    height: size,
+    decoration: const BoxDecoration(
+      color: Color(0xEEFFFFFF),
+      shape: BoxShape.circle,
+      boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 12)],
+    ),
+    child: Icon(Icons.play_arrow_rounded, color: color, size: size * .68),
+  );
 }
 
 /// Older posts of one Telegram channel (website MORE[u]).
