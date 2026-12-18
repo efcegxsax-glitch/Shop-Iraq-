@@ -7,6 +7,12 @@ import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/phoenix.dart';
 import 'auth_pages.dart';
+import 'friends_page.dart';
+import 'gems_page.dart';
+import 'news_pages.dart';
+import 'shop_page.dart';
+import 'timer_page.dart';
+import 'wallet_page.dart';
 
 String gradeLabel(String g) => g == 'literary' ? 'سادس أدبي' : 'سادس علمي';
 
@@ -74,7 +80,10 @@ class LoginPage extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class ProfilePage extends StatefulWidget {
-  const ProfilePage({super.key});
+  /// For tests and screenshots: show this account instead of loading.
+  final Map? sampleUser;
+  final int sampleFriends;
+  const ProfilePage({super.key, this.sampleUser, this.sampleFriends = 0});
 
   @override
   State<ProfilePage> createState() => _ProfilePageState();
@@ -88,10 +97,17 @@ class _ProfilePageState extends State<ProfilePage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.sampleUser != null) {
+      _user = widget.sampleUser;
+      _friends = widget.sampleFriends;
+      _loading = false;
+    } else {
+      _load();
+    }
   }
 
   Future<void> _load() async {
+    if (widget.sampleUser != null) return;
     final auth = Auth.instance;
     final r = await Future.wait([
       auth.readMine('users/${auth.uid}'),
@@ -105,273 +121,779 @@ class _ProfilePageState extends State<ProfilePage> {
     });
   }
 
+  void _open(Widget page) =>
+      Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+
+  void _copy(String text, String note) {
+    Clipboard.setData(ClipboardData(text: text));
+    HapticFeedback.selectionClick();
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(note)));
+  }
+
+  Future<void> _signOut() async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        backgroundColor: AppColors.card,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        icon: const Icon(Icons.logout_rounded, color: AppColors.red, size: 34),
+        title: const Text(
+          'تطلع من حسابك؟',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
+        content: const Text(
+          'نقاطك ومعلوماتك تبقى محفوظة، وترجع تلكاها من تدخل مرة ثانية.',
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.muted, height: 1.6),
+        ),
+        actionsAlignment: MainAxisAlignment.center,
+        actions: [
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.red),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('تسجيل خروج'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('بقى'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    await Auth.instance.signOut();
+    if (mounted) Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     final u = _user ?? const {};
-    final name = '${u['fullName'] ?? Auth.instance.email ?? ''}';
+    final name = '${u['fullName'] ?? Auth.instance.email ?? ''}'.trim();
     final number = '${u['studentNumber'] ?? ''}';
     final phone = '${u['phone'] ?? ''}';
+    final gov = '${u['governorate'] ?? ''}';
+    final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: AppColors.bg,
-        foregroundColor: AppColors.green,
-        title: const Text(
-          'حسابي',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-      ),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: RefreshIndicator(
-            color: AppColors.green,
-            onRefresh: _load,
-            child: ListView(
-              padding: const EdgeInsets.all(16),
-              children: [
-                if (_loading)
-                  const Padding(
-                    padding: EdgeInsets.all(40),
-                    child: Center(
-                      child: CircularProgressIndicator(color: AppColors.green),
-                    ),
-                  )
-                else ...[
-                  Container(
-                    padding: const EdgeInsets.all(18),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppColors.green, AppColors.greenDark],
-                      ),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Column(
-                      children: [
-                        PhxAvatar(
-                          uid: Auth.instance.uid,
-                          diameter: 92,
-                          size: 'lg',
-                          room: true,
-                          child: Container(
-                            padding: const EdgeInsets.all(3),
-                            decoration: const BoxDecoration(
-                              color: AppColors.copper,
-                              shape: BoxShape.circle,
-                            ),
-                            child: Avatar(
-                              src: '${u['avatar'] ?? ''}',
-                              name: name,
-                              size: 86,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          name,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 21,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Wrap(
-                          spacing: 6,
-                          runSpacing: 6,
-                          alignment: WrapAlignment.center,
-                          children: [
-                            if ('${u['governorate'] ?? ''}'.isNotEmpty)
-                              _chip(
-                                Icons.location_on_outlined,
-                                '${u['governorate']}',
+      backgroundColor: AppColors.bg,
+      body: RefreshIndicator(
+        color: AppColors.green,
+        edgeOffset: top,
+        onRefresh: _load,
+        child: ListView(
+          padding: EdgeInsets.zero,
+          children: [
+            _hero(
+              top,
+              name,
+              gov,
+              '${u['grade'] ?? ''}',
+              '${u['avatar'] ?? ''}',
+            ),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 560),
+                child: Transform.translate(
+                  offset: const Offset(0, -34),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: _loading
+                        ? const Padding(
+                            padding: EdgeInsets.only(top: 70),
+                            child: Center(
+                              child: CircularProgressIndicator(
+                                color: AppColors.green,
                               ),
-                            _chip(
-                              Icons.school_outlined,
-                              gradeLabel('${u['grade'] ?? ''}'),
                             ),
-                            if (number.isNotEmpty)
-                              GestureDetector(
-                                onTap: () {
-                                  Clipboard.setData(
-                                    ClipboardData(text: number),
-                                  );
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: Text('انسخ رقم الطالب'),
+                          )
+                        : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              _idCard(number, phone),
+                              const SizedBox(height: 14),
+                              _pointsCard(
+                                _num(u['points']),
+                                _num(u['loginStreak']).toInt(),
+                              ),
+                              const SizedBox(height: 14),
+                              _grid([
+                                _Tile(
+                                  Icons.timer_outlined,
+                                  const Color(0xFF7C5CD6),
+                                  arabicNumber(_num(u['studySessions'])),
+                                  'جلسة مذاكرة',
+                                  () => _open(const TimerPage()),
+                                ),
+                                _Tile(
+                                  Icons.people_alt_outlined,
+                                  const Color(0xFFD9488F),
+                                  arabicNumber(_friends),
+                                  'صديق',
+                                  () => _open(const FriendsPage()),
+                                ),
+                                _Tile(
+                                  Icons.diamond_outlined,
+                                  const Color(0xFF1C8FC7),
+                                  arabicNumber(_num(u['gems'])),
+                                  'جوهرة',
+                                  () => _open(const GemsPage()),
+                                ),
+                                _Tile(
+                                  Icons.account_balance_wallet_outlined,
+                                  AppColors.green,
+                                  _iqd(_num(u['balance'])),
+                                  'الرصيد',
+                                  () => _open(const WalletPage()),
+                                ),
+                              ]),
+                              const SizedBox(height: 22),
+                              _sectionTitle('حسابي'),
+                              _menu([
+                                _menuRow(
+                                  Icons.bookmark_outline_rounded,
+                                  AppColors.copper,
+                                  'الأخبار المحفوظة',
+                                  'الأخبار اللي حفظتها ترجعلها بأي وقت',
+                                  () => _open(
+                                    const NewsPage(
+                                      showBack: true,
+                                      savedOnly: true,
                                     ),
-                                  );
-                                },
-                                child: _chip(Icons.tag, number),
+                                  ),
+                                  badge: AppData.instance.bookmarks.length,
+                                ),
+                                _menuRow(
+                                  Icons.storefront_outlined,
+                                  AppColors.green,
+                                  'المتجر والمكافآت',
+                                  'بدّل نقاطك بجوائز',
+                                  () => _open(const ShopPage()),
+                                ),
+                                _menuRow(
+                                  Icons.manage_accounts_outlined,
+                                  const Color(0xFF1C8FC7),
+                                  'تعديل معلوماتي',
+                                  'الاسم والصورة والمحافظة',
+                                  () => openLink(
+                                    context,
+                                    legacySiteUrl,
+                                    title: 'تعديل الحساب',
+                                  ),
+                                ),
+                              ]),
+                              const SizedBox(height: 14),
+                              _menu([
+                                _menuRow(
+                                  Icons.logout_rounded,
+                                  AppColors.red,
+                                  'تسجيل خروج',
+                                  '',
+                                  _signOut,
+                                  danger: true,
+                                ),
+                              ]),
+                              const SizedBox(height: 14),
+                              Text(
+                                'أكاديمي · الإصدار $appVersion',
+                                textAlign: TextAlign.center,
+                                style: const TextStyle(
+                                  color: AppColors.muted,
+                                  fontSize: 11.5,
+                                ),
                               ),
-                          ],
-                        ),
-                        if (phone.isNotEmpty) ...[
-                          const SizedBox(height: 8),
-                          Text(
-                            phone,
-                            textDirection: TextDirection.ltr,
-                            style: const TextStyle(color: Colors.white70),
+                            ],
                           ),
-                        ],
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _stat(
-                        Icons.star_rounded,
-                        const Color(0xFFF59E0B),
-                        _num(u['points']),
-                        'نقطة',
-                      ),
-                      _stat(
-                        Icons.local_fire_department_rounded,
-                        const Color(0xFFEF4444),
-                        _num(u['loginStreak']),
-                        'يوم متتالي',
-                      ),
-                      _stat(
-                        Icons.timer_outlined,
-                        const Color(0xFF8B5CF6),
-                        _num(u['studySessions']),
-                        'جلسة مذاكرة',
-                      ),
-                      _stat(
-                        Icons.people_outline,
-                        const Color(0xFFEC4899),
-                        _friends,
-                        'صديق',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      _stat(
-                        Icons.diamond_outlined,
-                        const Color(0xFF0EA5E9),
-                        _num(u['gems']),
-                        'جوهرة',
-                      ),
-                      _stat(
-                        Icons.account_balance_wallet_outlined,
-                        AppColors.green,
-                        _num(u['balance']),
-                        'الرصيد',
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    decoration: cardDecoration(),
-                    child: Column(
-                      children: [
-                        _row(
-                          Icons.bookmark_border,
-                          'الأخبار المحفوظة',
-                          '${AppData.instance.bookmarks.length}',
-                          () {},
-                        ),
-                        _row(
-                          Icons.edit_outlined,
-                          'تعديل الملف الشخصي',
-                          'من الموقع حالياً',
-                          () => openLink(
-                            context,
-                            legacySiteUrl,
-                            title: 'تعديل الحساب',
-                          ),
-                        ),
-                        _row(
-                          Icons.account_balance_wallet_outlined,
-                          'المحفظة والمتجر',
-                          'من الموقع حالياً',
-                          () => openLink(
-                            context,
-                            legacySiteUrl,
-                            title: 'المحفظة',
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 16),
-                OutlinedButton.icon(
-                  onPressed: () async {
-                    await Auth.instance.signOut();
-                    if (context.mounted) Navigator.of(context).pop();
-                  },
-                  icon: const Icon(Icons.logout),
-                  label: const Text('تسجيل خروج'),
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppColors.red,
-                    side: const BorderSide(color: AppColors.red),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    textStyle: const TextStyle(
-                      fontFamily: 'Tajawal',
-                      fontWeight: FontWeight.w700,
-                    ),
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _chip(IconData icon, String text) => Container(
-    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-    decoration: BoxDecoration(
-      color: Colors.white.withValues(alpha: .15),
-      borderRadius: BorderRadius.circular(14),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, color: Colors.white, size: 15),
-        const SizedBox(width: 4),
-        Text(text, style: const TextStyle(color: Colors.white, fontSize: 12.5)),
-      ],
-    ),
-  );
+  String _iqd(num dollars) {
+    final d = (dollars * 1325).round();
+    if (d >= 1000000) return '${arabicNumber((d / 100000).round() / 10)}م';
+    if (d >= 10000) return '${arabicNumber((d / 1000).round())} ألف';
+    return arabicNumber(d);
+  }
 
-  Widget _stat(IconData icon, Color c, num v, String label) => Expanded(
-    child: Container(
-      margin: const EdgeInsets.symmetric(horizontal: 4),
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: cardDecoration(radius: 16),
-      child: Column(
-        children: [
-          Icon(icon, color: c),
-          const SizedBox(height: 4),
-          FittedBox(
-            child: Text(
-              arabicNumber(v),
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+  // The green top: back, title, the student's picture, name and chips.
+  Widget _hero(double top, String name, String gov, String grade, String av) {
+    return ClipPath(
+      clipper: _HeroCurve(),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(16, top + 8, 16, 62),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF2A7A50), AppColors.green, AppColors.greenDark],
+          ),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            PositionedDirectional(top: -60, start: -70, child: _ring(200)),
+            PositionedDirectional(bottom: -30, end: -50, child: _ring(150)),
+            Column(
+              children: [
+                Row(
+                  children: [
+                    _glassButton(
+                      Icons.arrow_forward_rounded,
+                      'رجوع',
+                      () => Navigator.of(context).maybePop(),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'حسابي',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    _glassButton(Icons.refresh_rounded, 'تحديث', () {
+                      HapticFeedback.selectionClick();
+                      _load();
+                    }),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                PhxAvatar(
+                  uid: Auth.instance.uid,
+                  diameter: 104,
+                  size: 'lg',
+                  room: true,
+                  child: Container(
+                    padding: const EdgeInsets.all(3.5),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: const LinearGradient(
+                        colors: [Color(0xFFE9C987), AppColors.copper],
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: .25),
+                          blurRadius: 18,
+                          offset: const Offset(0, 8),
+                        ),
+                      ],
+                    ),
+                    child: Container(
+                      padding: const EdgeInsets.all(2.5),
+                      decoration: const BoxDecoration(
+                        color: AppColors.green,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Avatar(src: av, name: name, size: 92),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  name.isEmpty ? 'طالب' : name,
+                  textAlign: TextAlign.center,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  alignment: WrapAlignment.center,
+                  children: [
+                    if (gov.isNotEmpty) _chip(Icons.location_on_outlined, gov),
+                    _chip(Icons.school_outlined, gradeLabel(grade)),
+                  ],
+                ),
+              ],
             ),
-          ),
-          Text(
-            label,
-            style: const TextStyle(fontSize: 11, color: AppColors.muted),
-          ),
-        ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _ring(double d) => IgnorePointer(
+    child: Container(
+      width: d,
+      height: d,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: .08),
+          width: 22,
+        ),
       ),
     ),
   );
 
-  Widget _row(IconData icon, String title, String sub, VoidCallback onTap) =>
-      ListTile(
-        onTap: onTap,
-        leading: Icon(icon, color: AppColors.copper),
-        title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
-        subtitle: Text(sub),
-        trailing: const Icon(Icons.chevron_left),
+  Widget _glassButton(IconData icon, String tip, VoidCallback onTap) =>
+      Material(
+        color: Colors.white.withValues(alpha: .14),
+        shape: const CircleBorder(),
+        child: IconButton(
+          tooltip: tip,
+          onPressed: onTap,
+          icon: Icon(icon, color: Colors.white, size: 22),
+        ),
       );
+
+  Widget _chip(IconData icon, String text) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .13),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: Colors.white.withValues(alpha: .18)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, color: const Color(0xFFE9C987), size: 16),
+        const SizedBox(width: 5),
+        Text(
+          text,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  // Student number and phone, like an ID card, each with a copy button.
+  Widget _idCard(String number, String phone) {
+    Widget line(IconData icon, String label, String value, String note) =>
+        InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: value.isEmpty ? null : () => _copy(value, note),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 40,
+                  height: 40,
+                  decoration: BoxDecoration(
+                    color: AppColors.greenLight,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Icon(icon, color: AppColors.green, size: 21),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        value.isEmpty ? '—' : value,
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          letterSpacing: .8,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (value.isNotEmpty)
+                  const Icon(
+                    Icons.copy_rounded,
+                    color: AppColors.muted,
+                    size: 19,
+                  ),
+              ],
+            ),
+          ),
+        );
+    return Container(
+      padding: const EdgeInsets.all(8),
+      decoration: cardDecoration(radius: 22).copyWith(
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x1A1C5B3A),
+            blurRadius: 24,
+            offset: Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          line(Icons.badge_outlined, 'رقم الطالب', number, 'انسخ رقم الطالب'),
+          if (phone.isNotEmpty) ...[
+            const Divider(height: 1, indent: 58, color: AppColors.border),
+            line(Icons.phone_iphone_rounded, 'رقم الهاتف', phone, 'انسخ رقمك'),
+          ],
+        ],
+      ),
+    );
+  }
+
+  // Points, big, and this week's streak as seven flames.
+  Widget _pointsCard(num points, int streak) {
+    final lit = streak.clamp(0, 7);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(16, 16, 16, 14),
+      decoration: cardDecoration(radius: 22),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFF6C453), Color(0xFFE59A1F)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                  ),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x40E59A1F),
+                      blurRadius: 12,
+                      offset: Offset(0, 5),
+                    ),
+                  ],
+                ),
+                child: const Icon(
+                  Icons.star_rounded,
+                  color: Colors.white,
+                  size: 32,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'نقاطك',
+                      style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        arabicNumber(points),
+                        style: const TextStyle(
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                          height: 1.15,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 10,
+                  vertical: 6,
+                ),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFDECE7),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Icon(
+                      Icons.local_fire_department_rounded,
+                      color: Color(0xFFE0533A),
+                      size: 18,
+                    ),
+                    const SizedBox(width: 3),
+                    Text(
+                      '${arabicNumber(streak)} يوم',
+                      style: const TextStyle(
+                        color: Color(0xFFC2412B),
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.bg,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              children: [
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    for (var i = 0; i < 7; i++)
+                      Container(
+                        width: 30,
+                        height: 30,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: i < lit
+                              ? const Color(0xFFFDE3DC)
+                              : AppColors.card,
+                          border: Border.all(
+                            color: i < lit
+                                ? const Color(0xFFF2A08F)
+                                : AppColors.border,
+                          ),
+                        ),
+                        child: Icon(
+                          Icons.local_fire_department_rounded,
+                          size: 17,
+                          color: i < lit
+                              ? const Color(0xFFE0533A)
+                              : const Color(0xFFD5CEC5),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  streak <= 0
+                      ? 'ادخل كل يوم حتى تبدي سلسلتك'
+                      : streak >= 7
+                      ? 'أسبوع كامل بدون انقطاع، استمر 💪'
+                      : 'باقي ${arabicNumber(7 - streak)} يوم وتكمل أسبوع كامل',
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _grid(List<_Tile> tiles) => Column(
+    children: [
+      for (var i = 0; i < tiles.length; i += 2) ...[
+        if (i > 0) const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(child: _tile(tiles[i])),
+            const SizedBox(width: 12),
+            Expanded(
+              child: i + 1 < tiles.length
+                  ? _tile(tiles[i + 1])
+                  : const SizedBox(),
+            ),
+          ],
+        ),
+      ],
+    ],
+  );
+
+  Widget _tile(_Tile t) => DecoratedBox(
+    decoration: cardDecoration(radius: 20),
+    child: Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: t.onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: t.color.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(t.icon, color: t.color, size: 22),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Text(
+                        t.value,
+                        style: const TextStyle(
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      t.label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _sectionTitle(String t) => Padding(
+    padding: const EdgeInsetsDirectional.only(start: 6, bottom: 8),
+    child: Text(
+      t,
+      style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+    ),
+  );
+
+  Widget _menu(List<Widget> rows) => Container(
+    decoration: cardDecoration(radius: 22),
+    clipBehavior: Clip.antiAlias,
+    child: Column(
+      children: [
+        for (var i = 0; i < rows.length; i++) ...[
+          if (i > 0)
+            const Divider(height: 1, indent: 68, color: AppColors.border),
+          rows[i],
+        ],
+      ],
+    ),
+  );
+
+  Widget _menuRow(
+    IconData icon,
+    Color color,
+    String title,
+    String sub,
+    VoidCallback onTap, {
+    int badge = 0,
+    bool danger = false,
+  }) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        child: Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: color.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: color, size: 21),
+            ),
+            const SizedBox(width: 14),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14.5,
+                      color: danger ? AppColors.red : AppColors.text,
+                    ),
+                  ),
+                  if (sub.isNotEmpty)
+                    Text(
+                      sub,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            if (badge > 0)
+              Container(
+                margin: const EdgeInsetsDirectional.only(end: 6),
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                decoration: BoxDecoration(
+                  color: AppColors.copperLight,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  arabicNumber(badge),
+                  style: const TextStyle(
+                    color: AppColors.copper,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            if (!danger)
+              const Icon(
+                Icons.chevron_left_rounded,
+                color: AppColors.muted,
+                size: 22,
+              ),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Tile {
+  final IconData icon;
+  final Color color;
+  final String value;
+  final String label;
+  final VoidCallback onTap;
+  const _Tile(this.icon, this.color, this.value, this.label, this.onTap);
+}
+
+/// The green top ends in a soft curve.
+class _HeroCurve extends CustomClipper<Path> {
+  @override
+  Path getClip(Size s) => Path()
+    ..lineTo(0, s.height - 40)
+    ..quadraticBezierTo(s.width / 2, s.height + 10, s.width, s.height - 40)
+    ..lineTo(s.width, 0)
+    ..close();
+
+  @override
+  bool shouldReclip(_HeroCurve oldClipper) => false;
 }
 
 // ---------------------------------------------------------------------------

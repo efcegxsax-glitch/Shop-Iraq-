@@ -19,8 +19,12 @@ class NewsPage extends StatefulWidget {
   final String initialCategory;
   final String initialQuery;
   final bool showBack;
+
+  /// Opens on the saved news only (from "حسابي").
+  final bool savedOnly;
   const NewsPage({
     super.key,
+    this.savedOnly = false,
     this.initialCategory = 'all',
     this.initialQuery = '',
     this.showBack = false,
@@ -33,7 +37,7 @@ class NewsPage extends StatefulWidget {
 class _NewsPageState extends State<NewsPage> {
   late String _category = widget.initialCategory;
   late final _search = TextEditingController(text: widget.initialQuery);
-  bool _savedOnly = false;
+  late bool _savedOnly = widget.savedOnly;
 
   @override
   void dispose() {
