@@ -53,6 +53,7 @@ import 'rewards_page.dart';
 import 'room_page.dart';
 import 'ytroom_page.dart';
 import 'money_page.dart';
+import 'timer_page.dart';
 import 'timers_page.dart';
 import 'tutor_page.dart';
 import 'wallet_page.dart';
@@ -1078,13 +1079,6 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
     Icons.menu_book_rounded,
     [
       const MoreItem(
-        Icons.timer_rounded,
-        'المؤقتات',
-        'ساعة الحصاد، المؤقت، ووضع التركيز',
-        _cRed,
-        page: TimersPage(),
-      ),
-      const MoreItem(
         Icons.calendar_view_week_rounded,
         'جدولي',
         'جدول محاضراتك بالأسبوع، ينبهك قبل المحاضرة',
@@ -1162,6 +1156,33 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'مزاجك اليوم، تنفّس ودعاء وتجهيز',
         _cTeal,
         page: CalmPage(),
+      ),
+    ],
+  ),
+  (
+    'المؤقتات',
+    Icons.timer_rounded,
+    [
+      const MoreItem(
+        Icons.grass_rounded,
+        'ساعة الحصاد',
+        'اختار شكد تدرس، وكل 20 دقيقة تحصد نقطة',
+        _cAmber,
+        page: HarvestPage(),
+      ),
+      const MoreItem(
+        Icons.timer_rounded,
+        'المؤقت',
+        'بومودورو، عد تنازلي، ساعة توقيت وإحصائيات',
+        _cRed,
+        page: TimerPage(),
+      ),
+      const MoreItem(
+        Icons.phonelink_erase_rounded,
+        'وضع التركيز',
+        'لا تلمس الهاتف: كمّل الجلسة واكسب نقاطها',
+        _cPurple,
+        page: FocusPage(),
       ),
     ],
   ),
@@ -1676,7 +1697,7 @@ class _QuickRow extends StatelessWidget {
   const _QuickRow();
 
   static final _picks = [
-    for (final t in ['المعلم الذكي', 'المؤقتات', 'الرسائل', 'المتقدمون'])
+    for (final t in ['المعلم الذكي', 'المؤقت', 'الرسائل', 'المتقدمون'])
       moreSections.expand((s) => s.$3).firstWhere((i) => i.title == t),
   ];
 

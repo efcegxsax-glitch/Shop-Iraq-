@@ -69,23 +69,30 @@ void main() {
   });
 
   for (final w in [320.0, 390.0]) {
-    testWidgets('hub and harvest page fit at $w', (t) async {
+    testWidgets('harvest page fits at $w and keeps the session', (t) async {
       t.view.physicalSize = Size(w * 3, 700 * 3);
       t.view.devicePixelRatio = 3;
       addTearDown(t.view.reset);
       await t.pumpWidget(
-        const MaterialApp(
+        MaterialApp(
           home: Directionality(
             textDirection: TextDirection.rtl,
-            child: TimersPage(),
+            child: Builder(
+              builder: (c) => Scaffold(
+                body: Center(
+                  child: TextButton(
+                    onPressed: () => Navigator.of(c).push(
+                      MaterialPageRoute(builder: (_) => const HarvestPage()),
+                    ),
+                    child: const Text('افتح'),
+                  ),
+                ),
+              ),
+            ),
           ),
         ),
       );
-      expect(t.takeException(), isNull);
-      expect(find.text('ساعة الحصاد'), findsOneWidget);
-      expect(find.text('المؤقت'), findsOneWidget);
-      expect(find.text('وضع التركيز'), findsOneWidget);
-      await t.tap(find.text('ساعة الحصاد'));
+      await t.tap(find.text('افتح'));
       await t.pumpAndSettle();
       expect(t.takeException(), isNull);
       expect(find.text('ابدأ الحصاد'), findsOneWidget);
@@ -109,14 +116,14 @@ void main() {
       await t.pump();
       expect(find.text('كمّل'), findsOneWidget);
       expect(t.takeException(), isNull);
-      // back to the hub: the session is still there
+      // leave the page and come back: the session is still there
       await t.drag(find.byType(ListView).first, const Offset(0, 2000));
       await t.pump();
       await t.tap(find.byTooltip('رجوع'));
       await t.pumpAndSettle();
-      expect(find.textContaining('متوقفة'), findsOneWidget);
-      await t.tap(find.text('ساعة الحصاد'));
+      await t.tap(find.text('افتح'));
       await t.pumpAndSettle();
+      expect(find.text('حصدت 1 من 2'), findsOneWidget);
       await t.ensureVisible(find.text('كمّل'));
       await t.tap(find.text('كمّل'));
       clock += 30 * min;
