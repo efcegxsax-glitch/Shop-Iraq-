@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'dart:io';
 
 import 'package:academy_app/data/auth.dart';
+import 'package:academy_app/data/gather.dart';
+import 'package:academy_app/screens/gather_page.dart';
 import 'package:academy_app/screens/legal_page.dart';
 import 'package:academy_app/widgets/common.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -21,21 +23,47 @@ void main() {
     );
     expect(isOldSite(appSiteUrl), isFalse);
     expect(isOldSite('https://www.youtube.com/'), isFalse);
-    // no page shares or opens the old site any more (only the 3D room's
-    // pictures are still read from it)
+    // nothing in the app reads, shares or opens the old site any more
     for (final f in Directory('lib').listSync(recursive: true)) {
       if (f is! File || !f.path.endsWith('.dart')) continue;
-      final s = f.readAsStringSync();
-      final uses = RegExp(
-        r'oldSiteUrl|Shop-Iraq-',
-        caseSensitive: false,
-      ).allMatches(s).length;
       if (f.path.endsWith('common.dart')) continue;
-      if (f.path.endsWith('gather_page.dart')) {
-        expect(uses, 1, reason: f.path); // gtPic
-        continue;
-      }
-      expect(uses, 0, reason: f.path);
+      final s = f.readAsStringSync();
+      expect(
+        RegExp(r'oldSiteUrl|Shop-Iraq-', caseSensitive: false).hasMatch(s),
+        isFalse,
+        reason: f.path,
+      );
+    }
+    // nor do the 3D pages: their code and models are served with the app
+    for (final f in [
+      'g3d_room.html',
+      'x3d_shell.js',
+      'bio3d.html',
+      'phys3d.html',
+    ]) {
+      final s = File('web/$f').readAsStringSync();
+      expect(s.contains('Shop-Iraq-'), isFalse, reason: f);
+    }
+    for (final f in [
+      'js/gather3d.js',
+      'js/phys.js',
+      'js/bio/cell.js',
+      'js/phys/ch1.js',
+      'js/vendor/three.module.min.js',
+      'js/vendor/pp/postprocessing/EffectComposer.js',
+      'css/app.css',
+      'g3d/c/Vita.vrm',
+      'g3d/f/book_set.gltf',
+    ]) {
+      expect(File('web/$f').existsSync(), isTrue, reason: f);
+    }
+  });
+
+  test('every 3D character has its picture in the app', () {
+    for (final c in gtChars) {
+      expect(gtPic(c.$1), startsWith('assets/g3d/'));
+      expect(File(gtPic(c.$1)).existsSync(), isTrue, reason: c.$1);
+      expect(File('web/g3d/c/${c.$1}.vrm').existsSync(), isTrue, reason: c.$1);
     }
   });
 

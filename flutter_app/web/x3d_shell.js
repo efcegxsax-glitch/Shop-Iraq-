@@ -5,7 +5,7 @@
 // The 3D code itself is the website's own (js/bio/*, js/phys/*, js/phys.js), loaded from the site, so both stay one.
 (function () {
     const q = new URLSearchParams(location.search);
-    const base = q.get('b') || (location.hostname.endsWith('github.io') ? 'https://efcegxsax-glitch.github.io/Shop-Iraq-/' : '/Shop-Iraq-/');
+    const base = q.get('b') || './';
     const BASE = new URL(base, location.href).href;
     window.X3D_BASE = BASE;
     window.escapeHtml = (v) => String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');

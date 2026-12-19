@@ -30,7 +30,7 @@ final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
 final appNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Shown on the welcome screen, so a report says which build it came from.
-const appVersion = '1.0.36';
+const appVersion = '1.0.37';
 
 /// The app on the web: the link shared with friends (invites, rooms, duels).
 const appSiteUrl = 'https://efcegxsax-glitch.github.io/Asiacell-Iraq-/akadmy/';
@@ -105,6 +105,14 @@ class NetImage extends StatelessWidget {
         fit: fit,
         alignment: alignment,
         gaplessPlayback: true,
+        errorBuilder: (_, _, _) => fallback(),
+      );
+    }
+    if (src.startsWith('assets/')) {
+      return Image.asset(
+        src,
+        fit: fit,
+        alignment: alignment,
         errorBuilder: (_, _, _) => fallback(),
       );
     }

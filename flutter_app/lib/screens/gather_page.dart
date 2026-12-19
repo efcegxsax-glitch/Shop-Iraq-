@@ -22,7 +22,9 @@ import 'chat_pages.dart';
 
 const _roomUrl =
     'https://efcegxsax-glitch.github.io/Asiacell-Iraq-/akadmy/g3d_room.html';
-String gtPic(String id) => '${oldSiteUrl}g3d/p/$id.jpg';
+
+/// The face of a 3D character, kept in the app (assets/g3d/).
+String gtPic(String id) => 'assets/g3d/$id.jpg';
 
 Future<String> _myChar() async {
   final p = await SharedPreferences.getInstance();

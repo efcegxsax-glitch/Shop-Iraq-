@@ -24,7 +24,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#1a1430;font-family:Ta
 <div id="r"></div><div id="tg"></div>
 <script type="module">
 const q = new URLSearchParams(location.search);
-const base = q.get('b') || (location.hostname.endsWith('github.io') ? 'https://efcegxsax-glitch.github.io/Shop-Iraq-/' : '/Shop-Iraq-/');
+const base = q.get('b') || './';
 const RX = { heart: '❤️', fire: '🔥', clap: '👏', book: '📚', tea: '☕', star: '⭐' };
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const out = (m) => {
