@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'data/wallet_ops.dart';
 import 'data/app_data.dart';
 import 'data/auth.dart';
 import 'data/ban.dart';
@@ -48,7 +49,17 @@ void main() {
   // a friend's invite link opened on the web: remembered for the sign-up
   if (kIsWeb) Auth.rememberInviteRef(Uri.base);
   // a ban is checked once the saved session is back
-  Auth.instance.restore().then((_) => BanWatch.instance.start());
+  Auth.instance.restore().then((_) {
+    BanWatch.instance.start();
+    // money a friend sent is added to the balance (also every few minutes)
+    WalletOps.instance.onIncoming = (name, amount) =>
+        appMessengerKey.currentState?.showSnackBar(
+          SnackBar(
+            content: Text('وصلك تحويل \$${amount.toStringAsFixed(2)} من $name'),
+          ),
+        );
+    WalletOps.instance.start();
+  });
   AppData.instance.start();
   StudyClock.instance.start();
   TimetableStore.instance.startReminders(_lectureNote);

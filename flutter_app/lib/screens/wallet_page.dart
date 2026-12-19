@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/rtdb.dart';
+import '../data/wallet_ops.dart';
 import '../widgets/common.dart';
 import 'gems_page.dart';
 import 'rewards_page.dart';
@@ -12,9 +13,8 @@ import 'rewards_page.dart';
 // رصيدي: the student's wallet, same numbers as the website: the cash
 // balance (users/{uid}/balance, in dollars; ≈ ×1325 dinar), the points
 // (worth points ÷ shop/rate dinar, 10 by default), the diamonds, and the
-// history in walletTransactions/{uid}. This page only reads; moving money
-// (transfer, codes, swapping points) stays on the website for now, where
-// the database rules check every step.
+// history in walletTransactions/{uid}. Codes and transfers go through
+// data/wallet_ops.dart, the same writes the database rules check.
 
 const _dollarIqd = 1325;
 const _pointsOffers = [5000, 10000, 20000, 50000];
@@ -64,6 +64,8 @@ class _WalletPageState extends State<WalletPage> {
       failed = false;
     });
     final a = Auth.instance;
+    // money a friend sent is added before the balance is read
+    await WalletOps.instance.claimIncoming();
     try {
       final r = await Future.wait([
         a.getAs('users/${a.uid}'),
@@ -287,14 +289,24 @@ class _WalletPageState extends State<WalletPage> {
                           child: Row(
                             children: [
                               _action(
+                                Icons.confirmation_number_outlined,
+                                'إيداع بكود',
+                                onTap: _codeSheet,
+                              ),
+                              _action(
+                                Icons.send_rounded,
+                                'تحويل',
+                                onTap: _sendSheet,
+                              ),
+                              _action(
                                 Icons.currency_exchange_rounded,
                                 'استبدال النقاط',
-                                const RewardsPage(),
+                                page: const RewardsPage(),
                               ),
                               _action(
                                 Icons.diamond_outlined,
                                 'متجر الماس',
-                                const GemsPage(),
+                                page: const GemsPage(),
                               ),
                             ],
                           ),
@@ -368,11 +380,19 @@ class _WalletPageState extends State<WalletPage> {
     );
   }
 
-  Widget _action(IconData icon, String label, Widget page) => Expanded(
+  Widget _action(
+    IconData icon,
+    String label, {
+    Widget? page,
+    VoidCallback? onTap,
+  }) => Expanded(
     child: InkWell(
       borderRadius: BorderRadius.circular(16),
-      onTap: () =>
-          Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)),
+      onTap:
+          onTap ??
+          () =>
+              Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => page!)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Column(
@@ -388,14 +408,16 @@ class _WalletPageState extends State<WalletPage> {
               child: Icon(icon, color: _gold, size: 22),
             ),
             const SizedBox(height: 6),
-            Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 11.5,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
@@ -403,6 +425,44 @@ class _WalletPageState extends State<WalletPage> {
       ),
     ),
   );
+
+  void _toast(String t) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(t)));
+
+  Future<void> _codeSheet() async {
+    final r = await showModalBottomSheet<WalletResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.bg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => const CodeSheet(),
+    );
+    if (r == null || !mounted) return;
+    _toast(r.msg);
+    if (widget.sampleUser == null) _load();
+  }
+
+  Future<void> _sendSheet() async {
+    final r = await showModalBottomSheet<WalletResult>(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: AppColors.bg,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+      ),
+      builder: (_) => SendSheet(
+        balance: _n(user['balance']).toDouble(),
+        myName: '${user['fullName'] ?? ''}',
+        myNumber: '${user['studentNumber'] ?? ''}',
+      ),
+    );
+    if (r == null || !mounted) return;
+    _toast(r.msg);
+    if (widget.sampleUser == null) _load();
+  }
 
   // what the student owns, as one coloured bar
   Widget _mix(int balIqd, int ptsIqd, num pts, num gems) {
@@ -1058,4 +1118,467 @@ class _Vault extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _Vault old) => old.f != f;
+}
+
+// ============================ the two sheets ============================
+
+const _sInk = Color(0xFF0E3522), _sGold = Color(0xFFE9C987);
+
+Widget _sheetHead(IconData icon, String title, String sub) => Column(
+  crossAxisAlignment: CrossAxisAlignment.stretch,
+  children: [
+    Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: _sInk,
+            borderRadius: BorderRadius.circular(15),
+          ),
+          child: Icon(icon, color: _sGold, size: 24),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: _sInk,
+                ),
+              ),
+              Text(
+                sub,
+                style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+    const SizedBox(height: 16),
+  ],
+);
+
+InputDecoration _sField(String hint, {IconData? icon}) => InputDecoration(
+  hintText: hint,
+  counterText: '',
+  prefixIcon: icon == null ? null : Icon(icon),
+  filled: true,
+  fillColor: AppColors.card,
+  border: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(16),
+    borderSide: const BorderSide(color: AppColors.border),
+  ),
+  enabledBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(16),
+    borderSide: const BorderSide(color: AppColors.border),
+  ),
+  focusedBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(16),
+    borderSide: const BorderSide(color: _sInk, width: 1.6),
+  ),
+);
+
+ButtonStyle _sGo() => FilledButton.styleFrom(
+  backgroundColor: _sInk,
+  foregroundColor: _sGold,
+  disabledBackgroundColor: AppColors.border,
+  padding: const EdgeInsets.symmetric(vertical: 15),
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+  textStyle: const TextStyle(
+    fontFamily: 'Tajawal',
+    fontWeight: FontWeight.w900,
+  ),
+);
+
+Widget _sErr(String t) => t.isEmpty
+    ? const SizedBox.shrink()
+    : Padding(
+        padding: const EdgeInsets.only(top: 10),
+        child: Text(
+          t,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: AppColors.red,
+            fontWeight: FontWeight.w800,
+          ),
+        ),
+      );
+
+/// إيداع بكود: a top-up code (dinar), a PT-… points code or a GM-… diamonds code.
+class CodeSheet extends StatefulWidget {
+  const CodeSheet({super.key});
+  @override
+  State<CodeSheet> createState() => _CodeSheetState();
+}
+
+class _CodeSheetState extends State<CodeSheet> {
+  final ctl = TextEditingController();
+  bool busy = false;
+  String err = '';
+
+  @override
+  void dispose() {
+    ctl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _go() async {
+    if (ctl.text.trim().isEmpty) {
+      setState(() => err = 'اكتب الكود');
+      return;
+    }
+    setState(() {
+      busy = true;
+      err = '';
+    });
+    final r = await WalletOps.instance.redeem(ctl.text);
+    if (!mounted) return;
+    if (r.ok) {
+      Navigator.pop(context, r);
+      return;
+    }
+    setState(() {
+      busy = false;
+      err = r.msg;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: EdgeInsets.fromLTRB(
+      20,
+      12,
+      20,
+      20 + MediaQuery.viewInsetsOf(context).bottom,
+    ),
+    child: Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _sheetHead(
+          Icons.confirmation_number_outlined,
+          'إيداع بكود',
+          'اكتب الكود اللي حصلت عليه',
+        ),
+        Container(
+          padding: const EdgeInsets.all(12),
+          margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFFCF4),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: _sGold),
+          ),
+          child: const Text(
+            'كود التعبئة يضيف رصيد، وكود النقاط (يبدي بـ PT-) يضيف نقاط، وكود الماس (يبدي بـ GM-) يضيف ماس.',
+            style: TextStyle(height: 1.6, fontSize: 13),
+          ),
+        ),
+        TextField(
+          controller: ctl,
+          maxLength: 24,
+          textDirection: TextDirection.ltr,
+          textAlign: TextAlign.center,
+          textCapitalization: TextCapitalization.characters,
+          style: const TextStyle(
+            fontSize: 18,
+            fontWeight: FontWeight.w800,
+            letterSpacing: 1.5,
+          ),
+          decoration: _sField('ABCD-1234-EFGH'),
+          onSubmitted: (_) => busy ? null : _go(),
+        ),
+        const SizedBox(height: 12),
+        FilledButton.icon(
+          style: _sGo(),
+          onPressed: busy ? null : _go,
+          icon: busy
+              ? const SizedBox(
+                  width: 18,
+                  height: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.check_rounded),
+          label: Text(busy ? 'دا أتأكد من الكود...' : 'تأكيد الإيداع'),
+        ),
+        _sErr(err),
+      ],
+    ),
+  );
+}
+
+/// تحويل: find a student by number, then send them dollars from my balance.
+class SendSheet extends StatefulWidget {
+  final double balance;
+  final String myName, myNumber;
+  const SendSheet({
+    super.key,
+    required this.balance,
+    required this.myName,
+    required this.myNumber,
+  });
+  @override
+  State<SendSheet> createState() => _SendSheetState();
+}
+
+class _SendSheetState extends State<SendSheet> {
+  final num_ = TextEditingController(), amt = TextEditingController();
+  WalletPerson? to;
+  bool busy = false, sure = false;
+  String err = '';
+
+  @override
+  void dispose() {
+    num_.dispose();
+    amt.dispose();
+    super.dispose();
+  }
+
+  double get _amount =>
+      ((double.tryParse(westernDigits(amt.text).replaceAll(',', '.')) ?? 0) *
+              100)
+          .round() /
+      100;
+
+  Future<void> _find() async {
+    final n = westernDigits(num_.text).trim();
+    if (!RegExp(r'^[0-9]{3,12}$').hasMatch(n)) {
+      setState(() => err = 'اكتب رقم الطالب صح');
+      return;
+    }
+    if (n == widget.myNumber) {
+      setState(() => err = 'ما تكدر تحوّل لنفسك');
+      return;
+    }
+    setState(() {
+      busy = true;
+      err = '';
+      to = null;
+      sure = false;
+    });
+    WalletPerson? p;
+    var off = false;
+    try {
+      p = await WalletOps.instance.find(n);
+    } catch (_) {
+      off = true;
+    }
+    if (!mounted) return;
+    setState(() {
+      busy = false;
+      to = p;
+      if (p == null) {
+        err = off ? 'ما كدرت أدوّر، تأكد من النت' : 'ماكو طالب بهذا الرقم';
+      }
+    });
+  }
+
+  Future<void> _send() async {
+    final a = _amount;
+    if (to == null) return;
+    if (a < 0.01) {
+      setState(() => err = 'اكتب مبلغ أكبر من صفر');
+      return;
+    }
+    if (a > widget.balance + 0.0001) {
+      setState(() => err = 'رصيدك ما يكفي لهالتحويل');
+      return;
+    }
+    if (!sure) {
+      setState(() {
+        sure = true;
+        err = '';
+      });
+      return;
+    }
+    setState(() {
+      busy = true;
+      err = '';
+    });
+    final r = await WalletOps.instance.send(to!, a, widget.myName);
+    if (!mounted) return;
+    if (r.ok) {
+      Navigator.pop(context, r);
+      return;
+    }
+    setState(() {
+      busy = false;
+      sure = false;
+      err = r.msg;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final a = _amount;
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        12,
+        20,
+        20 + MediaQuery.viewInsetsOf(context).bottom,
+      ),
+      child: SingleChildScrollView(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            _sheetHead(
+              Icons.send_rounded,
+              'تحويل الرصيد',
+              'رصيدك \$${widget.balance.toStringAsFixed(2)} ≈ ${arabicNumber((widget.balance * dollarIqd).round())} د.ع',
+            ),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: num_,
+                    maxLength: 12,
+                    keyboardType: TextInputType.number,
+                    textDirection: TextDirection.ltr,
+                    decoration: _sField(
+                      'رقم الطالب، مثلاً 48321',
+                      icon: Icons.tag_rounded,
+                    ),
+                    onChanged: (_) {
+                      if (to != null) {
+                        setState(() {
+                          to = null;
+                          sure = false;
+                        });
+                      }
+                    },
+                    onSubmitted: (_) => busy ? null : _find(),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                FilledButton(
+                  style: _sGo().copyWith(
+                    padding: const WidgetStatePropertyAll(
+                      EdgeInsets.symmetric(vertical: 17, horizontal: 16),
+                    ),
+                  ),
+                  onPressed: busy ? null : _find,
+                  child: const Text('دوّر'),
+                ),
+              ],
+            ),
+            if (to != null) ...[
+              const SizedBox(height: 12),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.card,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  children: [
+                    CircleAvatar(
+                      radius: 22,
+                      backgroundColor: AppColors.greenLight,
+                      child: Text(
+                        to!.name.isEmpty ? '؟' : to!.name.characters.first,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.green,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            to!.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(fontWeight: FontWeight.w900),
+                          ),
+                          Text(
+                            '${to!.gov.isEmpty ? '—' : to!.gov} · رقم ${to!.number}',
+                            style: const TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: amt,
+                keyboardType: const TextInputType.numberWithOptions(
+                  decimal: true,
+                ),
+                textDirection: TextDirection.ltr,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                ),
+                decoration: _sField('المبلغ بالدولار \$'),
+                onChanged: (_) => setState(() => sure = false),
+              ),
+              if (a > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    '≈ ${arabicNumber((a * dollarIqd).round())} د.ع',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(color: AppColors.muted),
+                  ),
+                ),
+              const SizedBox(height: 12),
+              if (sure)
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  margin: const EdgeInsets.only(bottom: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.copperLight,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Text(
+                    'متأكد؟ راح ينخصم \$${a.toStringAsFixed(2)} من رصيدك ويروح لـ ${to!.name}. التحويل ما يرجع.',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.copper,
+                      height: 1.6,
+                    ),
+                  ),
+                ),
+              FilledButton.icon(
+                style: _sGo(),
+                onPressed: busy ? null : _send,
+                icon: busy
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.send_rounded),
+                label: Text(
+                  busy
+                      ? 'دا أحوّل...'
+                      : sure
+                      ? 'إي، حوّل'
+                      : 'تحويل',
+                ),
+              ),
+            ],
+            _sErr(err),
+          ],
+        ),
+      ),
+    );
+  }
 }
