@@ -5,10 +5,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/auth.dart';
 import '../data/models.dart';
+import '../data/mods.dart';
 import '../data/popularity.dart';
 import '../data/stages.dart';
 import '../widgets/common.dart';
 import '../widgets/phoenix.dart';
+import '../widgets/vip.dart';
 import 'account_pages.dart';
 import 'leaderboard_page.dart' show LbEntry;
 
@@ -482,11 +484,20 @@ class _PopularityBoardState extends State<PopularityBoard> {
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
-              Text(
-                e.name.split(' ').take(2).join(' '),
+              // the phoenix frame reaches under the photo: the name moves down
+              ListenableBuilder(
+                listenable: ModStore.instance,
+                builder: (context, _) => SizedBox(
+                  height: ModStore.instance.hasPhx(e.uid)
+                      ? (place == 1 ? 66 : 54) * .3 + 4
+                      : 6,
+                ),
+              ),
+              ModName(
+                uid: e.uid,
+                name: e.name.split(' ').take(2).join(' '),
                 maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+                center: true,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                   fontWeight: FontWeight.w800,
@@ -592,8 +603,9 @@ class _PopularityBoardState extends State<PopularityBoard> {
     child: Material(
       color: me ? _roseLight : AppColors.card,
       borderRadius: BorderRadius.circular(18),
-      clipBehavior: Clip.antiAlias,
+      // no clipping: a moderator's phoenix frame reaches out of the card
       child: InkWell(
+        borderRadius: BorderRadius.circular(18),
         onTap: () => widget.onOpen(e),
         child: Container(
           padding: const EdgeInsets.fromLTRB(10, 10, 10, 10),
@@ -634,10 +646,10 @@ class _PopularityBoardState extends State<PopularityBoard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      me ? '${e.name} (أنت)' : e.name,
+                    ModName(
+                      uid: e.uid,
+                      name: me ? '${e.name} (أنت)' : e.name,
                       maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         fontWeight: FontWeight.w800,
                         fontSize: 14,

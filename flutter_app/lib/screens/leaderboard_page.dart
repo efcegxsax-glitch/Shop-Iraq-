@@ -10,6 +10,7 @@ import '../data/points.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
 import '../widgets/phoenix.dart';
+import '../widgets/vip.dart';
 import 'account_pages.dart';
 import 'forum_page.dart';
 import 'popularity_board.dart';
@@ -770,28 +771,24 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
           const SizedBox(height: 14),
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 2),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Flexible(
-                  child: Text(
-                    me ? '${e.name} (أنت)' : e.name,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 13,
-                      height: 1.2,
-                    ),
-                  ),
-                ),
-                if (_isVerified(e.uid)) ...[
-                  const SizedBox(width: 3),
+            child: ModName(
+              uid: e.uid,
+              name: me ? '${e.name} (أنت)' : e.name,
+              textAlign: TextAlign.center,
+              center: true,
+              tag: true,
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                fontSize: 13,
+                height: 1.2,
+              ),
+              trailing: [
+                if (_isVerified(e.uid))
                   const Icon(
                     Icons.verified_rounded,
                     color: Color(0xFF0095F6),
                     size: 15,
                   ),
-                ],
               ],
             ),
           ),
@@ -1029,8 +1026,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                       color: AppColors.muted,
                     ),
                   ),
-                  Text(
-                    x.$1.name,
+                  ModName(
+                    uid: x.$1.uid,
+                    name: x.$1.name,
                     style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
                 ],
@@ -1211,8 +1209,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
       child: Material(
         color: me ? AppColors.green.withValues(alpha: .08) : AppColors.card,
         borderRadius: BorderRadius.circular(18),
-        clipBehavior: Clip.antiAlias,
+        // no clipping: a moderator's phoenix frame reaches out of the card
         child: InkWell(
+          borderRadius: BorderRadius.circular(18),
           onTap: () => _open(e),
           child: Container(
             padding: const EdgeInsets.fromLTRB(10, 10, 12, 10),
@@ -1255,20 +1254,23 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        spacing: 4,
-                        children: [
-                          Text(
-                            me ? '${e.name} (أنت)' : e.name,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
+                      ModName(
+                        uid: e.uid,
+                        name: me ? '${e.name} (أنت)' : e.name,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                        trailing: [
                           if (_isVerified(e.uid))
                             const Icon(
                               Icons.verified_rounded,
                               color: Color(0xFF0095F6),
                               size: 15,
                             ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Wrap(
+                        runSpacing: 4,
+                        children: [
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 6,
@@ -1287,6 +1289,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                               ),
                             ),
                           ),
+                          ModTagIf(uid: e.uid),
                         ],
                       ),
                       const SizedBox(height: 6),
