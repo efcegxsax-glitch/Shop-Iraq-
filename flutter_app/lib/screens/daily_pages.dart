@@ -224,159 +224,586 @@ class _TasksPageState extends State<TasksPage> {
     return '$h:${_p2(d.minute)} ${d.hour < 12 ? 'ص' : 'م'}';
   }
 
+  Future<void> _pickTime() async {
+    final t = await showTimePicker(
+      context: context,
+      initialTime: _time ?? TimeOfDay.now(),
+    );
+    if (t != null) setState(() => _time = t);
+  }
+
   @override
   Widget build(BuildContext context) {
     final now = DateTime.now().millisecondsSinceEpoch;
+    final top = MediaQuery.paddingOf(context).top;
+    final signed = Auth.instance.signedIn;
+    final open = s.tasks.where((t) => !t.done).toList();
+    final done = s.tasks.where((t) => t.done).toList();
+    final late = open.where((t) => t.late(now)).length;
     return Scaffold(
-      appBar: _bar('مهامي اليومية'),
-      body: !Auth.instance.signedIn
-          ? _signIn(context, 'سجّل دخولك حتى تكتب مهامك')
-          : ListView(
-              padding: const EdgeInsets.all(14),
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: cardDecoration(radius: 16),
-                  child: Column(
-                    children: [
-                      TextField(
-                        controller: _text,
-                        maxLength: 120,
-                        decoration: const InputDecoration(
-                          hintText: 'شنو لازم تخلص اليوم؟',
-                          counterText: '',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                        onSubmitted: (_) => _add(),
+      backgroundColor: AppColors.bg,
+      body: ListView(
+        padding: EdgeInsets.zero,
+        children: [
+          _hero(top, signed, done.length, late),
+          if (!signed)
+            SizedBox(
+              height: 300,
+              child: _signIn(context, 'سجّل دخولك حتى تكتب مهامك'),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 34),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _addCard(),
+                  if (!s.loaded)
+                    const Padding(
+                      padding: EdgeInsets.all(30),
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  else if (s.tasks.isEmpty)
+                    Container(
+                      margin: const EdgeInsets.only(top: 18),
+                      decoration: cardDecoration(radius: 22),
+                      child: const EmptyState(
+                        icon: Icons.checklist,
+                        text: 'ما عندك مهام. اكتب أول مهمة وحدد وقتها، ونذكّرك إذا تأخرت.',
                       ),
-                      const SizedBox(height: 8),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: OutlinedButton.icon(
-                              icon: const Icon(Icons.schedule),
-                              label: Text(
-                                _time == null
-                                    ? 'وقت الإنجاز'
-                                    : _time!.format(context),
-                              ),
-                              onPressed: () async {
-                                final t = await showTimePicker(
-                                  context: context,
-                                  initialTime: TimeOfDay.now(),
-                                );
-                                if (t != null) setState(() => _time = t);
-                              },
-                            ),
-                          ),
-                          const SizedBox(width: 8),
-                          FilledButton.icon(
-                            style: FilledButton.styleFrom(
-                              backgroundColor: AppColors.green,
-                            ),
-                            onPressed: _add,
-                            icon: const Icon(Icons.add),
-                            label: const Text('أضف'),
-                          ),
-                        ],
+                    )
+                  else ...[
+                    if (open.isNotEmpty) ...[
+                      _head(
+                        Icons.pending_actions_rounded,
+                        'الباقية',
+                        _count(open.length, AppColors.green),
                       ),
+                      for (final t in open) _taskCard(t, now),
                     ],
+                    if (done.isNotEmpty) ...[
+                      _head(
+                        Icons.task_alt_rounded,
+                        'خلصتها',
+                        _count(done.length, AppColors.copper),
+                      ),
+                      for (final t in done) _taskCard(t, now),
+                    ],
+                  ],
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  // ----- the green top: title, a progress ring and three numbers -----
+  Widget _hero(double top, bool signed, int done, int late) {
+    final total = s.tasks.length;
+    final pct = total == 0 ? 0.0 : done / total;
+    Widget ring(double d) => IgnorePointer(
+      child: Container(
+        width: d,
+        height: d,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: Colors.white.withValues(alpha: .08),
+            width: 22,
+          ),
+        ),
+      ),
+    );
+    Widget stat(IconData ic, Color ac, String v, String label) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .12),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withValues(alpha: .16)),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(ic, color: ac, size: 18),
+            const SizedBox(width: 6),
+            Flexible(
+              child: Column(
+                children: [
+                  FullText(
+                    v,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  FullText(
+                    label,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: .78),
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final msg = !signed
+        ? 'رتّب يومك، ونذكّرك بكل مهمة بوقتها'
+        : total == 0
+        ? 'اكتب شنو لازم تخلص اليوم'
+        : done == total
+        ? 'عاشت إيدك! خلصت كل مهامك'
+        : 'باقيلك ${total - done} من $total، كمّل';
+    return ClipPath(
+      clipper: _TaskCurve(),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(16, top + 8, 16, 50),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF2A7A50), AppColors.green, AppColors.greenDark],
+          ),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            PositionedDirectional(top: -60, start: -70, child: ring(200)),
+            PositionedDirectional(bottom: -40, end: -50, child: ring(150)),
+            Column(
+              children: [
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Material(
+                        color: Colors.white.withValues(alpha: .14),
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: 'رجوع',
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          icon: const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Text(
+                      'مهامي اليومية',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(end: pct),
+                  duration: const Duration(milliseconds: 700),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, _) => SizedBox(
+                    width: 128,
+                    height: 128,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        CircularProgressIndicator(
+                          value: v,
+                          strokeWidth: 11,
+                          strokeCap: StrokeCap.round,
+                          backgroundColor: Colors.white.withValues(alpha: .16),
+                          color: const Color(0xFFE9C987),
+                        ),
+                        Center(
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${(v * 100).round()}%',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 28,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              Text(
+                                'إنجازك اليوم',
+                                style: TextStyle(
+                                  color: Colors.white.withValues(alpha: .8),
+                                  fontSize: 11.5,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                if (!s.loaded)
-                  const Padding(
-                    padding: EdgeInsets.all(30),
-                    child: Center(child: CircularProgressIndicator()),
-                  )
-                else if (s.tasks.isEmpty)
-                  const EmptyState(
-                    icon: Icons.checklist,
-                    text: 'ما عندك مهام. اكتب أول مهمة وحدد وقتها، ونذكّرك إذا تأخرت.',
-                  )
-                else
-                  for (final t in s.tasks)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: AppColors.card,
-                        borderRadius: BorderRadius.circular(14),
-                        border: Border.all(
-                          color: t.late(now) ? AppColors.red : AppColors.border,
+                const SizedBox(height: 10),
+                Text(
+                  msg,
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .88),
+                    fontSize: 13.5,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    stat(
+                      Icons.list_alt_rounded,
+                      const Color(0xFF7DD3FC),
+                      '$total',
+                      'كل المهام',
+                    ),
+                    const SizedBox(width: 8),
+                    stat(
+                      Icons.check_circle_rounded,
+                      const Color(0xFF86EFAC),
+                      '$done',
+                      'خلصتها',
+                    ),
+                    const SizedBox(width: 8),
+                    stat(
+                      Icons.alarm_rounded,
+                      const Color(0xFFFCA5A5),
+                      '$late',
+                      'متأخرة',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _head(IconData ic, String t, Widget? end) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
+    child: Row(
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: AppColors.greenLight,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(ic, color: AppColors.green, size: 18),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            t,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5),
+          ),
+        ),
+        ?end,
+      ],
+    ),
+  );
+
+  Widget _count(int n, Color c) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+    decoration: BoxDecoration(
+      color: c.withValues(alpha: .12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      '$n',
+      style: TextStyle(color: c, fontWeight: FontWeight.w900, fontSize: 13),
+    ),
+  );
+
+  // ----- write a task and give it a time -----
+  Widget _addCard() => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: cardDecoration(radius: 22),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            Container(
+              width: 38,
+              height: 38,
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [AppColors.green, AppColors.greenDark],
+                ),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: const Icon(
+                Icons.edit_note_rounded,
+                color: Colors.white,
+                size: 22,
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'مهمة جديدة',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15.5,
+                    ),
+                  ),
+                  Text(
+                    'حدد وقتها ونذكّرك إذا تأخرت',
+                    style: TextStyle(fontSize: 12, color: AppColors.muted),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        TextField(
+          controller: _text,
+          maxLength: 120,
+          decoration: InputDecoration(
+            hintText: 'شنو لازم تخلص اليوم؟',
+            counterText: '',
+            filled: true,
+            fillColor: AppColors.bg,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 14,
+              vertical: 13,
+            ),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.border),
+            ),
+            focusedBorder: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: const BorderSide(color: AppColors.green, width: 1.6),
+            ),
+          ),
+          onSubmitted: (_) => _add(),
+        ),
+        const SizedBox(height: 10),
+        Row(
+          children: [
+            Expanded(
+              child: Material(
+                color: _time == null
+                    ? AppColors.copper.withValues(alpha: .1)
+                    : AppColors.greenLight,
+                borderRadius: BorderRadius.circular(14),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(14),
+                  onTap: _pickTime,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.schedule_rounded,
+                          size: 19,
+                          color: _time == null
+                              ? AppColors.copper
+                              : AppColors.green,
                         ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: FullText(
+                            _time == null
+                                ? 'وقت الإنجاز'
+                                : _time!.format(context),
+                            style: TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: _time == null
+                                  ? AppColors.copper
+                                  : AppColors.green,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: AppColors.green,
+                minimumSize: const Size(0, 44),
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+              onPressed: _add,
+              icon: const Icon(Icons.add_rounded),
+              label: const Text(
+                'أضف',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+
+  // ----- one task: tick it, see its time, delete it -----
+  Widget _taskCard(DayTask t, int now) {
+    final isLate = t.late(now);
+    final ac = t.done
+        ? AppColors.copper
+        : isLate
+        ? AppColors.red
+        : AppColors.green;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: cardDecoration(radius: 18),
+      clipBehavior: Clip.antiAlias,
+      child: IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Container(width: 5, color: ac),
+            const SizedBox(width: 10),
+            Center(
+              child: InkWell(
+                customBorder: const CircleBorder(),
+                onTap: () => s.toggle(t),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 250),
+                  curve: Curves.easeOut,
+                  width: 30,
+                  height: 30,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: t.done ? AppColors.green : Colors.transparent,
+                    border: Border.all(
+                      width: 2,
+                      color: t.done
+                          ? AppColors.green
+                          : isLate
+                          ? AppColors.red
+                          : AppColors.border,
+                    ),
+                  ),
+                  child: t.done
+                      ? const Icon(Icons.check, size: 18, color: Colors.white)
+                      : null,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      t.text,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14.5,
+                        color: t.done ? AppColors.muted : AppColors.text,
+                        decoration: t.done ? TextDecoration.lineThrough : null,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: ac.withValues(alpha: .1),
+                        borderRadius: BorderRadius.circular(20),
                       ),
                       child: Row(
+                        mainAxisSize: MainAxisSize.min,
                         children: [
-                          InkWell(
-                            onTap: () => s.toggle(t),
-                            child: Container(
-                              width: 28,
-                              height: 28,
-                              decoration: BoxDecoration(
-                                color: t.done ? AppColors.green : null,
-                                borderRadius: BorderRadius.circular(8),
-                                border: Border.all(
-                                  width: 2,
-                                  color: t.done
-                                      ? AppColors.green
-                                      : AppColors.border,
-                                ),
+                          Icon(
+                            isLate
+                                ? Icons.alarm_rounded
+                                : t.done
+                                ? Icons.task_alt_rounded
+                                : Icons.schedule_rounded,
+                            size: 13,
+                            color: ac,
+                          ),
+                          const SizedBox(width: 4),
+                          Flexible(
+                            child: Text(
+                              '${isLate ? 'متأخرة • ' : ''}الساعة ${_clock(t.dueAt)}',
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w700,
+                                color: ac,
                               ),
-                              child: t.done
-                                  ? const Icon(
-                                      Icons.check,
-                                      size: 17,
-                                      color: Colors.white,
-                                    )
-                                  : null,
-                            ),
-                          ),
-                          const SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  t.text,
-                                  style: TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    color: t.done
-                                        ? AppColors.muted
-                                        : AppColors.text,
-                                    decoration: t.done
-                                        ? TextDecoration.lineThrough
-                                        : null,
-                                  ),
-                                ),
-                                Text(
-                                  '${t.late(now) ? 'متأخرة • ' : ''}الساعة ${_clock(t.dueAt)}',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: t.late(now)
-                                        ? AppColors.red
-                                        : AppColors.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'حذف',
-                            onPressed: () => s.remove(t),
-                            icon: const Icon(
-                              Icons.delete_outline,
-                              color: AppColors.red,
                             ),
                           ),
                         ],
                       ),
                     ),
-              ],
+                  ],
+                ),
+              ),
             ),
+            Center(
+              child: IconButton(
+                tooltip: 'حذف',
+                onPressed: () => s.remove(t),
+                icon: const Icon(
+                  Icons.delete_outline_rounded,
+                  color: AppColors.red,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
     );
   }
+}
+
+class _TaskCurve extends CustomClipper<Path> {
+  @override
+  Path getClip(Size s) => Path()
+    ..lineTo(0, s.height - 34)
+    ..quadraticBezierTo(s.width / 2, s.height + 8, s.width, s.height - 34)
+    ..lineTo(s.width, 0)
+    ..close();
+
+  @override
+  bool shouldReclip(_TaskCurve oldClipper) => false;
 }
 
 // ============================ التقويم الشهري ============================

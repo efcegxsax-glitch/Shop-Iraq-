@@ -1,3 +1,4 @@
+import 'package:academy_app/data/auth.dart';
 import 'package:academy_app/screens/daily_pages.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -124,4 +125,47 @@ void main() {
     await t.pumpAndSettle();
     expect(find.textContaining('لو قللت وقت الهاتف 75%'), findsOneWidget);
   });
+
+  for (final (w, h) in [(320.0, 568.0), (390.0, 844.0)]) {
+    testWidgets('tasks: the new look fits a ${w.toInt()} phone', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = Size(w * 3, h * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(_app(const TasksPage()));
+      await t.pumpAndSettle();
+      expect(find.text('مهامي اليومية'), findsOneWidget);
+      expect(find.text('سجّل دخول'), findsOneWidget);
+      expect(t.takeException(), isNull);
+
+      final now = DateTime.now().millisecondsSinceEpoch;
+      final s = TaskStore.instance
+        ..loaded = true
+        ..tasks = TaskStore.parse({
+          '1': {
+            'id': 1,
+            'text': 'أخلص الفصل الثالث من الكيمياء وأحل كل أسئلة الوزاري',
+            'dueAt': now - 60000,
+            'done': false,
+          },
+          '2': {'id': 2, 'text': 'فيزياء', 'dueAt': now + 3600000},
+          '3': {'id': 3, 'text': 'عربي', 'dueAt': now - 9000, 'done': true},
+        });
+      Auth.instance.uid = 'test-uid';
+      addTearDown(() => Auth.instance.uid = null);
+      await t.pumpWidget(_app(const TasksPage(key: ValueKey(2))));
+      await t.pumpAndSettle();
+      expect(find.text('الباقية'), findsOneWidget);
+      expect(find.text('خلصتها'), findsNWidgets(2));
+      expect(find.byTooltip('حذف'), findsNWidgets(3));
+      expect(find.textContaining('متأخرة • '), findsOneWidget);
+      expect(find.text('33%'), findsOneWidget);
+      for (var i = 0; i < 4; i++) {
+        await t.drag(find.byType(ListView).first, const Offset(0, -300));
+        await t.pumpAndSettle();
+      }
+      expect(t.takeException(), isNull);
+      s.tasks = [];
+    });
+  }
 }
