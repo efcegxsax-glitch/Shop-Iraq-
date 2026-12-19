@@ -67,4 +67,41 @@ void main() {
     expect(o['runs']['focus']['round'], 2);
     await t.pumpWidget(const SizedBox());
   });
+
+  for (final (w, h) in [(320.0, 568.0), (390.0, 844.0)]) {
+    testWidgets('the new look fits a ${w.toInt()} phone, every mode', (
+      t,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = Size(w * 3, h * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: TimerPage(),
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('نوع المؤقت'), findsOneWidget);
+      // start and watch the ring move
+      await t.tap(find.byIcon(Icons.play_arrow_rounded));
+      for (var i = 0; i < 8; i++) {
+        await t.pump(const Duration(milliseconds: 250));
+      }
+      expect(find.byIcon(Icons.pause_rounded), findsOneWidget);
+      for (final m in ['عد تنازلي', 'ساعة توقيت', 'تركيز']) {
+        await t.tap(find.text(m));
+        await t.pump(const Duration(milliseconds: 300));
+        await t.drag(find.byType(ListView).first, const Offset(0, -400));
+        await t.pump(const Duration(milliseconds: 300));
+        await t.drag(find.byType(ListView).first, const Offset(0, 400));
+        await t.pump(const Duration(milliseconds: 300));
+        expect(t.takeException(), isNull);
+      }
+      await t.pumpWidget(const SizedBox());
+    });
+  }
 }

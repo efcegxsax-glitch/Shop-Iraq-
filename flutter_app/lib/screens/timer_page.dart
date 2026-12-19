@@ -42,6 +42,7 @@ const _phaseName = {
 
 /// Backgrounds (gradients), by the website's categories
 const _themes = <(String, String, List<Color>)>[
+  ('ap', 'أكاديمي', [Color(0xFF2A7A50), AppColors.green, AppColors.greenDark]),
   (
     'nt',
     'ليلة نجوم',
@@ -84,7 +85,7 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
   int f = 25, s = 5, l = 15, r = 4;
   bool auto = true, sound = true, vib = true;
   int cdSeconds = 600;
-  String theme = 'nt';
+  String theme = 'ap';
 
   // runs: focus / cd / sw
   final Map<String, Map<String, dynamic>> runs = {};
@@ -355,189 +356,324 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
     final colors = _themes
         .firstWhere((t) => t.$1 == theme, orElse: () => _themes.first)
         .$3;
-    final R = _ready ? _run : null;
-    final remain = R == null ? 0 : _remain(R);
-    final total = R == null ? 1 : (R['total'] as int? ?? 1);
-    final progress = R == null || R['ph'] == 'sw'
-        ? null
-        : 1 - remain / max(1, total);
-    final running = R?['running'] == true;
-
-    return Scaffold(
-      extendBodyBehindAppBar: true,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        foregroundColor: Colors.white,
-        title: const Text(
-          'المؤقت',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-        actions: [
-          IconButton(
-            tooltip: 'الخلفية',
-            onPressed: _pickTheme,
-            icon: const Icon(Icons.palette_outlined),
-          ),
-          IconButton(
-            tooltip: 'الإعدادات',
-            onPressed: _settings,
-            icon: const Icon(Icons.tune),
-          ),
-        ],
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle.light.copyWith(
+        statusBarColor: Colors.transparent,
       ),
-      body: AnimatedContainer(
+      child: Scaffold(
+        backgroundColor: AppColors.bg,
+        body: !_ready
+            ? const Center(child: CircularProgressIndicator())
+            : Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 520),
+                  child: ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      _hero(colors),
+                      Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 4, 16, 34),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (mode == 'focus') ...[
+                              _head(Icons.timer_outlined, 'نوع المؤقت'),
+                              _presetGrid(),
+                            ],
+                            if (mode == 'cd') ...[
+                              _head(Icons.hourglass_bottom_rounded, 'المدة'),
+                              _cdRow(),
+                            ],
+                            if (mode == 'sw') _swNote(),
+                            _head(Icons.insights_rounded, 'إحصائياتك'),
+                            _stats(),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+      ),
+    );
+  }
+
+  // ----- the top: modes, the ring and the buttons, on the chosen background -----
+  Widget _hero(List<Color> colors) {
+    final R = _run;
+    final running = R['running'] == true;
+    final remain = _remain(R);
+    final top = MediaQuery.paddingOf(context).top;
+    Widget glassBtn(IconData ic, String tip, VoidCallback on) => Material(
+      color: Colors.white.withValues(alpha: .14),
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: tip,
+        onPressed: on,
+        icon: Icon(ic, color: Colors.white, size: 22),
+      ),
+    );
+    Widget ring(double d) => IgnorePointer(
+      child: Container(
+        width: d,
+        height: d,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: Colors.white.withValues(alpha: .07),
+            width: 22,
+          ),
+        ),
+      ),
+    );
+    return ClipPath(
+      clipper: _Curve(),
+      child: AnimatedContainer(
         duration: const Duration(milliseconds: 500),
+        padding: EdgeInsets.fromLTRB(16, top + 8, 16, 58),
         decoration: BoxDecoration(
           gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
             colors: colors,
           ),
         ),
-        child: SafeArea(
-          child: !_ready
-              ? const Center(
-                  child: CircularProgressIndicator(color: Colors.white),
-                )
-              : Center(
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 520),
-                    child: ListView(
-                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            PositionedDirectional(top: -60, start: -70, child: ring(200)),
+            PositionedDirectional(bottom: -40, end: -50, child: ring(160)),
+            Column(
+              children: [
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Text(
+                      'المؤقت',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    Row(
                       children: [
-                        _modes(),
-                        const SizedBox(height: 14),
-                        if (mode == 'focus') _presetRow(),
-                        if (mode == 'cd') _cdRow(),
-                        const SizedBox(height: 24),
-                        Center(
-                          child: SizedBox(
-                            width: 260,
-                            height: 260,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                SizedBox.expand(
-                                  child: CircularProgressIndicator(
-                                    value: progress ?? (running ? null : 0),
-                                    strokeWidth: 10,
-                                    color: AppColors.copper,
-                                    backgroundColor: Colors.white24,
-                                    strokeCap: StrokeCap.round,
-                                  ),
-                                ),
-                                Column(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Text(
-                                      _phaseName[R!['ph']] ?? '',
-                                      style: const TextStyle(
-                                        color: Colors.white70,
-                                        fontSize: 16,
-                                      ),
-                                    ),
-                                    Text(
-                                      _fmt(remain, sw: R['ph'] == 'sw'),
-                                      textDirection: TextDirection.ltr,
-                                      style: const TextStyle(
-                                        color: Colors.white,
-                                        fontSize: 56,
-                                        fontWeight: FontWeight.w800,
-                                        fontFeatures: [
-                                          FontFeature.tabularFigures(),
-                                        ],
-                                      ),
-                                    ),
-                                    if (mode == 'focus')
-                                      Text(
-                                        'الجولة ${arabicDigits(R['round'])} من ${arabicDigits(r)}',
-                                        style: const TextStyle(
-                                          color: Colors.white70,
-                                        ),
-                                      ),
-                                  ],
-                                ),
-                              ],
+                        glassBtn(
+                          Icons.arrow_forward_rounded,
+                          'رجوع',
+                          () => Navigator.of(context).maybePop(),
+                        ),
+                        const Spacer(),
+                        glassBtn(Icons.palette_outlined, 'الخلفية', _pickTheme),
+                        const SizedBox(width: 6),
+                        glassBtn(Icons.tune_rounded, 'الإعدادات', _settings),
+                      ],
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                _modes(),
+                const SizedBox(height: 22),
+                SizedBox(
+                  width: 250,
+                  height: 250,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      Positioned.fill(
+                        child: _TimeRing(
+                          progress: () {
+                            final x = _run;
+                            if (x['ph'] == 'sw') return null;
+                            final total = x['total'] as int? ?? 1;
+                            return 1 - _remain(x) / max(1, total);
+                          },
+                          running: running,
+                        ),
+                      ),
+                      Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .14),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              _phaseName[R['ph']] ?? '',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 13.5,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          FittedBox(
+                            child: Text(
+                              _fmt(remain, sw: R['ph'] == 'sw'),
+                              textDirection: TextDirection.ltr,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 56,
+                                fontWeight: FontWeight.w900,
+                                height: 1.1,
+                                fontFeatures: [FontFeature.tabularFigures()],
+                              ),
+                            ),
+                          ),
+                          if (mode == 'focus') ...[
+                            const SizedBox(height: 8),
+                            _roundDots(R['round'] as int? ?? 1),
+                            const SizedBox(height: 4),
+                            Text(
+                              'الجولة ${arabicDigits(R['round'])} من ${arabicDigits(r)}',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: .75),
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 22),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    _roundBtn(Icons.restart_alt_rounded, 'إعادة', _reset),
+                    const SizedBox(width: 22),
+                    Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: .25),
+                            blurRadius: 20,
+                            offset: const Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: SizedBox(
+                        width: 82,
+                        height: 82,
+                        child: FilledButton(
+                          onPressed: _toggle,
+                          style: FilledButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: colors[colors.length > 2 ? 1 : 0],
+                            shape: const CircleBorder(),
+                            padding: EdgeInsets.zero,
+                          ),
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 200),
+                            transitionBuilder: (c, a) =>
+                                ScaleTransition(scale: a, child: c),
+                            child: Icon(
+                              running
+                                  ? Icons.pause_rounded
+                                  : Icons.play_arrow_rounded,
+                              key: ValueKey(running),
+                              size: 44,
                             ),
                           ),
                         ),
-                        const SizedBox(height: 24),
-                        Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            _roundBtn(Icons.restart_alt, 'إعادة', _reset),
-                            const SizedBox(width: 18),
-                            SizedBox(
-                              width: 84,
-                              height: 84,
-                              child: FilledButton(
-                                onPressed: _toggle,
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: Colors.white,
-                                  foregroundColor: AppColors.green,
-                                  shape: const CircleBorder(),
-                                ),
-                                child: Icon(
-                                  running ? Icons.pause : Icons.play_arrow,
-                                  size: 44,
-                                ),
-                              ),
-                            ),
-                            const SizedBox(width: 18),
-                            _roundBtn(
-                              Icons.skip_next,
-                              'تخطي',
-                              mode == 'focus' ? _skip : null,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 28),
-                        _stats(),
-                      ],
+                      ),
                     ),
-                  ),
+                    const SizedBox(width: 22),
+                    _roundBtn(
+                      Icons.skip_next_rounded,
+                      'تخطي',
+                      mode == 'focus' ? _skip : null,
+                    ),
+                  ],
                 ),
+              ],
+            ),
+          ],
         ),
       ),
     );
   }
 
+  Widget _roundDots(int round) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      for (var i = 1; i <= r; i++)
+        AnimatedContainer(
+          duration: const Duration(milliseconds: 300),
+          margin: const EdgeInsets.symmetric(horizontal: 3),
+          width: i == round ? 18 : 7,
+          height: 7,
+          decoration: BoxDecoration(
+            color: i <= round
+                ? const Color(0xFFE9C987)
+                : Colors.white.withValues(alpha: .3),
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+    ],
+  );
+
   Widget _roundBtn(IconData icon, String tip, VoidCallback? onTap) =>
       IconButton.filled(
         tooltip: tip,
         onPressed: onTap,
-        iconSize: 28,
+        iconSize: 26,
         style: IconButton.styleFrom(
-          backgroundColor: Colors.white24,
+          backgroundColor: Colors.white.withValues(alpha: .16),
           foregroundColor: Colors.white,
-          disabledBackgroundColor: Colors.white10,
+          disabledBackgroundColor: Colors.white.withValues(alpha: .06),
+          disabledForegroundColor: Colors.white38,
           padding: const EdgeInsets.all(14),
         ),
         icon: Icon(icon),
       );
 
   Widget _modes() {
-    Widget b(String id, String label) {
+    Widget b(String id, String label, IconData ic) {
       final sel = mode == id;
       return Expanded(
         child: GestureDetector(
           onTap: () {
+            HapticFeedback.selectionClick();
             setState(() => mode = id);
             _save();
           },
           child: AnimatedContainer(
-            duration: const Duration(milliseconds: 200),
-            padding: const EdgeInsets.symmetric(vertical: 10),
+            duration: const Duration(milliseconds: 220),
+            padding: const EdgeInsets.symmetric(vertical: 9),
             decoration: BoxDecoration(
               color: sel ? Colors.white : Colors.transparent,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(16),
             ),
-            child: Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: sel ? AppColors.green : Colors.white,
-                fontWeight: FontWeight.w800,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    ic,
+                    size: 16,
+                    color: sel ? AppColors.green : Colors.white70,
+                  ),
+                  const SizedBox(width: 5),
+                  Text(
+                    label,
+                    style: TextStyle(
+                      color: sel ? AppColors.green : Colors.white,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 13.5,
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
@@ -548,108 +684,232 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
     return Container(
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white12,
-        borderRadius: BorderRadius.circular(24),
+        color: Colors.white.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white.withValues(alpha: .14)),
       ),
       child: Row(
         children: [
-          b('focus', 'تركيز'),
-          b('cd', 'عد تنازلي'),
-          b('sw', 'ساعة توقيت'),
+          b('focus', 'تركيز', Icons.center_focus_strong_rounded),
+          b('cd', 'عد تنازلي', Icons.hourglass_bottom_rounded),
+          b('sw', 'ساعة توقيت', Icons.timer_outlined),
         ],
       ),
     );
   }
 
-  Widget _presetRow() => SizedBox(
-    height: 58,
-    child: ListView.separated(
-      scrollDirection: Axis.horizontal,
-      itemCount: _presets.length,
-      separatorBuilder: (_, _) => const SizedBox(width: 8),
-      itemBuilder: (_, i) {
-        final p = _presets[i];
-        final sel = p.id == preset;
-        return GestureDetector(
-          onTap: () => _setPreset(p),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-            decoration: BoxDecoration(
-              color: sel ? AppColors.copper : Colors.white12,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Text(
-                  p.name,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                Text(
-                  p.id == 'cus' ? '$f · $s · $l' : p.desc,
-                  style: const TextStyle(color: Colors.white70, fontSize: 11),
-                ),
-              ],
-            ),
+  Widget _head(IconData ic, String t) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
+    child: Row(
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: AppColors.greenLight,
+            borderRadius: BorderRadius.circular(10),
           ),
-        );
-      },
+          child: Icon(ic, color: AppColors.green, size: 18),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          t,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5),
+        ),
+      ],
     ),
   );
 
-  Widget _cdRow() => Wrap(
-    alignment: WrapAlignment.center,
-    spacing: 8,
-    runSpacing: 8,
-    children: [
-      for (final m in [5, 10, 15, 20, 30, 45, 60, 90])
-        ChoiceChip(
-          label: Text('${arabicDigits(m)} د'),
-          selected: cdSeconds == m * 60,
-          onSelected: (_) {
-            cdSeconds = m * 60;
-            runs['cd'] = _newRun('cd');
-            _save();
-            setState(() {});
-          },
-          selectedColor: AppColors.copper,
-          backgroundColor: Colors.white12,
-          showCheckmark: false,
-          side: BorderSide.none,
-          labelStyle: const TextStyle(
-            color: Colors.white,
-            fontFamily: 'Tajawal',
-            fontWeight: FontWeight.w700,
+  // ----- the timer kinds, two by two -----
+  Widget _presetGrid() => LayoutBuilder(
+    builder: (context, c) {
+      final w = (c.maxWidth - 10) / 2;
+      return Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final p in _presets) SizedBox(width: w, child: _presetCard(p)),
+        ],
+      );
+    },
+  );
+
+  Widget _presetCard(_Preset p) {
+    final sel = p.id == preset;
+    return Material(
+      color: sel ? AppColors.green : AppColors.card,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () {
+          HapticFeedback.selectionClick();
+          _setPreset(p);
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(
+              color: sel ? AppColors.green : const Color(0x0F2A2622),
+            ),
+          ),
+          child: Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: sel
+                      ? Colors.white.withValues(alpha: .16)
+                      : AppColors.copperLight,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  p.id == 'cus' ? Icons.tune_rounded : Icons.timer_outlined,
+                  size: 19,
+                  color: sel ? Colors.white : AppColors.copper,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FullText(
+                      p.name,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 13.5,
+                        color: sel ? Colors.white : AppColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    FullText(
+                      p.id == 'cus' ? '$f · $s · $l' : p.desc,
+                      style: TextStyle(
+                        fontSize: 11,
+                        color: sel ? Colors.white70 : AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ),
-    ],
+      ),
+    );
+  }
+
+  Widget _cdRow() => LayoutBuilder(
+    builder: (context, c) {
+      final w = (c.maxWidth - 30) / 4;
+      return Wrap(
+        spacing: 10,
+        runSpacing: 10,
+        children: [
+          for (final m in [5, 10, 15, 20, 30, 45, 60, 90])
+            SizedBox(
+              width: w,
+              child: Builder(
+                builder: (_) {
+                  final sel = cdSeconds == m * 60;
+                  return Material(
+                    color: sel ? AppColors.green : AppColors.card,
+                    borderRadius: BorderRadius.circular(16),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () {
+                        HapticFeedback.selectionClick();
+                        cdSeconds = m * 60;
+                        runs['cd'] = _newRun('cd');
+                        _save();
+                        setState(() {});
+                      },
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: sel
+                                ? AppColors.green
+                                : const Color(0x0F2A2622),
+                          ),
+                        ),
+                        child: Column(
+                          children: [
+                            Text(
+                              arabicDigits(m),
+                              style: TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w900,
+                                color: sel ? Colors.white : AppColors.text,
+                              ),
+                            ),
+                            Text(
+                              'دقيقة',
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: sel ? Colors.white70 : AppColors.muted,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
+        ],
+      );
+    },
+  );
+
+  Widget _swNote() => Container(
+    margin: const EdgeInsets.only(top: 20),
+    padding: const EdgeInsets.all(14),
+    decoration: cardDecoration(radius: 20),
+    child: const Row(
+      children: [
+        Icon(Icons.info_outline_rounded, color: AppColors.copper),
+        SizedBox(width: 10),
+        Expanded(
+          child: Text(
+            'ساعة التوقيت تحسب الوقت من تبدي لحد ما توقفها، تنفعك تعرف شكد قريت.',
+            style: TextStyle(fontSize: 13, height: 1.6),
+          ),
+        ),
+      ],
+    ),
   );
 
   Widget _stats() {
-    Widget box(String v, String label) => Expanded(
+    Widget box(IconData ic, Color c, String v, String label) => Expanded(
       child: Container(
-        margin: const EdgeInsets.symmetric(horizontal: 4),
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: BoxDecoration(
-          color: Colors.white12,
-          borderRadius: BorderRadius.circular(16),
-        ),
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
+        decoration: cardDecoration(radius: 20),
         child: Column(
           children: [
-            Text(
-              v,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: c.withValues(alpha: .12),
+                shape: BoxShape.circle,
               ),
+              child: Icon(ic, color: c, size: 19),
             ),
-            Text(
+            const SizedBox(height: 8),
+            FullText(
+              v,
+              style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 2),
+            FullText(
               label,
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
+              style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
             ),
           ],
         ),
@@ -660,9 +920,21 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
         : '${arabicDigits(m)} د';
     return Row(
       children: [
-        box(arabicDigits(todayN), 'جولات اليوم'),
-        box(mins(todayM), 'تركيز اليوم'),
-        box(mins(totalM), 'المجموع'),
+        box(
+          Icons.local_fire_department_rounded,
+          AppColors.copper,
+          arabicDigits(todayN),
+          'جولات اليوم',
+        ),
+        const SizedBox(width: 10),
+        box(Icons.bolt_rounded, AppColors.green, mins(todayM), 'تركيز اليوم'),
+        const SizedBox(width: 10),
+        box(
+          Icons.emoji_events_rounded,
+          const Color(0xFFB45309),
+          mins(totalM),
+          'المجموع',
+        ),
       ],
     );
   }
@@ -833,4 +1105,126 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
       ),
     );
   }
+}
+
+class _Curve extends CustomClipper<Path> {
+  @override
+  Path getClip(Size s) => Path()
+    ..lineTo(0, s.height - 34)
+    ..quadraticBezierTo(s.width / 2, s.height + 8, s.width, s.height - 34)
+    ..lineTo(s.width, 0)
+    ..close();
+
+  @override
+  bool shouldReclip(_Curve oldClipper) => false;
+}
+
+/// The ring round the time. It reads the progress every frame while the
+/// timer runs, so it moves smoothly (the page itself only updates a few
+/// times a second); [progress] null = the stopwatch, a light that circles.
+class _TimeRing extends StatefulWidget {
+  final double? Function() progress;
+  final bool running;
+  const _TimeRing({required this.progress, required this.running});
+
+  @override
+  State<_TimeRing> createState() => _TimeRingState();
+}
+
+class _TimeRingState extends State<_TimeRing>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 4),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.running) _c.repeat();
+  }
+
+  @override
+  void didUpdateWidget(_TimeRing old) {
+    super.didUpdateWidget(old);
+    if (widget.running && !_c.isAnimating) _c.repeat();
+    if (!widget.running && _c.isAnimating) _c.stop();
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => RepaintBoundary(
+    child: CustomPaint(painter: _RingPainter(widget.progress, _c)),
+  );
+}
+
+class _RingPainter extends CustomPainter {
+  final double? Function() progress;
+  final Animation<double> spin;
+  _RingPainter(this.progress, this.spin) : super(repaint: spin);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    const w = 12.0;
+    final c = s.center(Offset.zero), r = s.width / 2 - w;
+    final rect = Rect.fromCircle(center: c, radius: r);
+    // the soft disc and the track
+    canvas.drawCircle(
+      c,
+      r - w,
+      Paint()..color = Colors.white.withValues(alpha: .06),
+    );
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = w
+        ..color = Colors.white.withValues(alpha: .14),
+    );
+    // little marks round the dial
+    final tick = Paint()
+      ..color = Colors.white.withValues(alpha: .22)
+      ..strokeWidth = 2
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 60; i += 5) {
+      final a = i / 60 * 2 * pi - pi / 2;
+      final o = Offset(cos(a), sin(a));
+      canvas.drawLine(c + o * (r - w - 6), c + o * (r - w - 12), tick);
+    }
+    final p = progress();
+    final double start, sweep;
+    if (p == null) {
+      start = spin.value * 2 * pi - pi / 2;
+      sweep = pi / 2;
+    } else {
+      start = -pi / 2;
+      sweep = 2 * pi * p.clamp(0.0, 1.0);
+    }
+    if (sweep <= 0.001) return;
+    final arc = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = w
+      ..strokeCap = StrokeCap.round
+      ..shader = SweepGradient(
+        startAngle: 0,
+        endAngle: 2 * pi,
+        colors: const [Color(0xFFE9C987), AppColors.copper, Color(0xFFE9C987)],
+        transform: GradientRotation(start),
+      ).createShader(rect);
+    canvas.drawArc(rect, start, sweep, false, arc);
+    // the bright head of the arc
+    final e = start + sweep;
+    final head = c + Offset(cos(e), sin(e)) * r;
+    canvas.drawCircle(head, w * .95, Paint()..color = const Color(0x40FFF1D6));
+    canvas.drawCircle(head, w * .42, Paint()..color = Colors.white);
+  }
+
+  @override
+  bool shouldRepaint(_RingPainter old) => true;
 }
