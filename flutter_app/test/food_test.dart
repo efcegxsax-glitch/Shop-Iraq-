@@ -80,4 +80,42 @@ void main() {
     expect(find.text('بيضتين وخبز، شاي'), findsOneWidget);
     expect(find.text('معدل أكلك 7/10'), findsOneWidget);
   });
+
+  for (final (w, h) in [(320.0, 568.0), (390.0, 844.0)]) {
+    testWidgets('the new look fits a ${w.toInt()} phone', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = Size(w * 3, h * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await NutStore.instance.drink(1);
+      await NutStore.instance.addMeal({
+        'id': 'x1',
+        'meal': 'breakfast',
+        'text': 'بيض مسلوق وخبز أسمر وشاي بدون سكر',
+        'r': {
+          'score': 8,
+          'brain': 'البيض يقوي الذاكرة',
+          'items': [
+            {'name': 'بيض', 'v': 'good'},
+            {'name': 'شاي', 'v': 'ok'},
+          ],
+        },
+      });
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: FoodPage(),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('غذائي ومائي'), findsOneWidget);
+      for (var i = 0; i < 6; i++) {
+        await t.drag(find.byType(ListView).first, const Offset(0, -300));
+        await t.pumpAndSettle();
+      }
+      expect(t.takeException(), isNull);
+    });
+  }
 }
