@@ -434,19 +434,22 @@ class _GemsPageState extends State<GemsPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: AppBar(
-      backgroundColor: AppColors.bg,
-      foregroundColor: AppColors.green,
-      title: const Text(
-        'متجر الماس',
-        style: TextStyle(fontWeight: FontWeight.w800),
-      ),
-    ),
     body: loading
         ? const Center(child: CircularProgressIndicator())
         : failed
         ? Column(
             children: [
+              SafeArea(
+                bottom: false,
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: IconButton(
+                    tooltip: 'رجوع',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                  ),
+                ),
+              ),
               const EmptyState(
                 icon: Icons.wifi_off,
                 text: 'ما انفتح المتجر، تأكد من النت',
@@ -457,81 +460,120 @@ class _GemsPageState extends State<GemsPage> {
         : RefreshIndicator(
             onRefresh: _sample ? () async {} : _load,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+              padding: const EdgeInsets.only(bottom: 30),
               children: [
                 _hero(),
-                const SizedBox(height: 12),
-                _premium(),
-                const SizedBox(height: 16),
-                _h('المتجر'),
-                _verifyCard(),
-                if (walletPrice > 0) ...[
-                  const SizedBox(height: 12),
-                  _walletCard(),
-                ],
-                const SizedBox(height: 12),
-                _idCard(),
-                if (log.isNotEmpty) ...[
-                  const SizedBox(height: 16),
-                  _h('آخر مشترياتك'),
-                  _card([
-                    for (final l in log)
-                      Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 6),
-                        child: Row(
-                          children: [
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    l['k'] == 'verify'
-                                        ? 'توثيق الحساب'
-                                        : l['k'] == 'wallet'
-                                        ? 'تفعيل المحفظة'
-                                        : l['k'] == 'prem'
-                                        ? 'Premium'
-                                        : 'ايدي مميز ${l['x'] ?? ''}',
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  Text(
-                                    _date(_n(l['at']).toInt()),
-                                    style: const TextStyle(
-                                      fontSize: 12,
-                                      color: AppColors.muted,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            GemPrice(_n(l['g'])),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 14),
+                          _premium(),
+                          const SizedBox(height: 16),
+                          _h('المتجر'),
+                          _verifyCard(),
+                          if (walletPrice > 0) ...[
+                            const SizedBox(height: 12),
+                            _walletCard(),
                           ],
-                        ),
+                          const SizedBox(height: 12),
+                          _idCard(),
+                          if (log.isNotEmpty) ...[
+                            const SizedBox(height: 16),
+                            _h('آخر مشترياتك'),
+                            _card([
+                              for (final l in log)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 6,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Expanded(
+                                        child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                            Text(
+                                              l['k'] == 'verify'
+                                                  ? 'توثيق الحساب'
+                                                  : l['k'] == 'wallet'
+                                                  ? 'تفعيل المحفظة'
+                                                  : l['k'] == 'prem'
+                                                  ? 'Premium'
+                                                  : 'ايدي مميز ${l['x'] ?? ''}',
+                                              style: const TextStyle(
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                            Text(
+                                              _date(_n(l['at']).toInt()),
+                                              style: const TextStyle(
+                                                fontSize: 12,
+                                                color: AppColors.muted,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                      GemPrice(_n(l['g'])),
+                                    ],
+                                  ),
+                                ),
+                            ]),
+                          ],
+                          const SizedBox(height: 16),
+                          const Text(
+                            'الماس عملة داخل التطبيق بس، وما ينسحب نقداً.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
                       ),
-                  ]),
-                ],
-                const SizedBox(height: 16),
-                const Text(
-                  'الماس عملة داخل التطبيق بس، وما ينسحب نقداً.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(fontSize: 12, color: AppColors.muted),
+                    ),
+                  ),
                 ),
               ],
             ),
           ),
   );
 
+  static const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);
+
   Widget _h(String t) => Padding(
-    padding: const EdgeInsets.only(bottom: 8, right: 4),
-    child: Text(
-      t,
-      style: const TextStyle(
-        fontSize: 17,
-        fontWeight: FontWeight.w800,
-        color: AppColors.green,
-      ),
+    padding: const EdgeInsets.only(bottom: 10, right: 4),
+    child: Row(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: AppColors.greenLight,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Icon(
+            Icons.storefront_rounded,
+            size: 18,
+            color: AppColors.green,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          t,
+          style: const TextStyle(
+            fontSize: 16.5,
+            fontWeight: FontWeight.w900,
+            color: _ink,
+          ),
+        ),
+      ],
     ),
   );
 
@@ -539,8 +581,15 @@ class _GemsPageState extends State<GemsPage> {
     padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(18),
+      borderRadius: BorderRadius.circular(24),
       border: Border.all(color: AppColors.border),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x100E3522),
+          blurRadius: 14,
+          offset: Offset(0, 6),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -551,11 +600,19 @@ class _GemsPageState extends State<GemsPage> {
   Widget _row(Color c, Widget icon, String title, String sub, Widget? right) =>
       Row(
         children: [
-          CircleAvatar(
-            radius: 20,
-            backgroundColor: c.withValues(alpha: 0.14),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [c, c.withValues(alpha: .7)],
+              ),
+              borderRadius: BorderRadius.circular(14),
+            ),
             child: IconTheme(
-              data: IconThemeData(color: c),
+              data: const IconThemeData(color: Colors.white),
               child: icon,
             ),
           ),
@@ -589,8 +646,10 @@ class _GemsPageState extends State<GemsPage> {
     padding: const EdgeInsets.only(top: 12),
     child: FilledButton.icon(
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.green,
-        padding: const EdgeInsets.symmetric(vertical: 12),
+        backgroundColor: _ink,
+        foregroundColor: Colors.white,
+        iconColor: _gold,
+        padding: const EdgeInsets.symmetric(vertical: 13),
       ),
       onPressed: busy ? null : onTap,
       icon: gem ? const Icon(Icons.diamond, size: 18) : const SizedBox.shrink(),
@@ -606,57 +665,115 @@ class _GemsPageState extends State<GemsPage> {
     ),
   );
 
-  Widget _hero() => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFF0E7490), Color(0xFF6D28D9)],
+  Widget _hero() {
+    final pad = MediaQuery.paddingOf(context).top;
+    return Container(
+      padding: EdgeInsets.fromLTRB(8, pad + 6, 16, 22),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [_ink, AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
       ),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          child: Column(
+      child: Stack(
+        children: [
+          const PositionedDirectional(
+            end: 0,
+            top: 46,
+            child: SizedBox(
+              width: 104,
+              height: 104,
+              child: CustomPaint(painter: _Jewel()),
+            ),
+          ),
+          Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
-                'رصيدك من الماس',
-                style: TextStyle(color: Colors.white70),
-              ),
-              const SizedBox(height: 4),
               Row(
                 children: [
-                  const Icon(Icons.diamond, color: Color(0xFF7DD3FC), size: 30),
-                  const SizedBox(width: 8),
-                  Text(
-                    _ar(gems),
-                    style: const TextStyle(
+                  IconButton(
+                    tooltip: 'رجوع',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
                       color: Colors.white,
-                      fontSize: 30,
-                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'متجر الماس',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
                     ),
                   ),
                 ],
               ),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 10, end: 110),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const SizedBox(height: 8),
+                    const Text(
+                      'رصيدك من الماس',
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                    const SizedBox(height: 2),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.diamond,
+                          color: Color(0xFF8FE3D0),
+                          size: 30,
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              _ar(gems),
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 38,
+                                height: 1.1,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 14),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _gold,
+                        foregroundColor: _ink,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 22,
+                          vertical: 12,
+                        ),
+                      ),
+                      onPressed: _topup,
+                      icon: const Icon(Icons.add),
+                      label: const Text(
+                        'اشحن',
+                        style: TextStyle(fontWeight: FontWeight.w900),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ],
           ),
-        ),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: const Color(0xFF6D28D9),
-          ),
-          onPressed: _topup,
-          icon: const Icon(Icons.add),
-          label: const Text(
-            'اشحن',
-            style: TextStyle(fontWeight: FontWeight.w800),
-          ),
-        ),
-      ],
-    ),
-  );
+        ],
+      ),
+    );
+  }
 
   Widget _premium() {
     final p = prem;
@@ -670,23 +787,29 @@ class _GemsPageState extends State<GemsPage> {
               : 'مشترك دائماً'
         : 'نقاطك تتضاعف ×2';
     return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(18),
+      color: const Color(0xFFFFF4DD),
+      borderRadius: BorderRadius.circular(22),
       child: ListTile(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 4),
         shape: RoundedRectangleBorder(
-          side: const BorderSide(color: AppColors.border),
-          borderRadius: BorderRadius.circular(18),
+          side: const BorderSide(color: _gold, width: 1.5),
+          borderRadius: BorderRadius.circular(22),
         ),
-        leading: const CircleAvatar(
-          backgroundColor: Color(0x22F59E0B),
-          child: Icon(Icons.workspace_premium, color: Color(0xFFF59E0B)),
+        leading: Container(
+          width: 44,
+          height: 44,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: LinearGradient(colors: [_gold, AppColors.copper]),
+          ),
+          child: const Icon(Icons.workspace_premium, color: Colors.white),
         ),
         title: const Text(
           'Premium',
-          style: TextStyle(fontWeight: FontWeight.w800),
+          style: TextStyle(fontWeight: FontWeight.w900, color: _ink),
         ),
-        subtitle: Text(sub),
-        trailing: const Icon(Icons.chevron_left),
+        subtitle: Text(sub, style: const TextStyle(color: AppColors.copper)),
+        trailing: const Icon(Icons.chevron_left, color: AppColors.copper),
         onTap: () async {
           await Navigator.push(
             context,
@@ -774,7 +897,7 @@ class _GemsPageState extends State<GemsPage> {
     final good = idState == 'free' || idState == 'wait';
     return _card([
       _row(
-        const Color(0xFF7C3AED),
+        AppColors.copper,
         const Icon(Icons.tag),
         'ايدي مميز',
         'رقم قصير يصير رقمك بالتطبيق',
@@ -862,8 +985,8 @@ class _GemsPageState extends State<GemsPage> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 8),
         decoration: BoxDecoration(
-          color: on ? const Color(0xFF7C3AED) : AppColors.chip,
-          borderRadius: BorderRadius.circular(12),
+          color: on ? _ink : AppColors.chip,
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
           children: [
@@ -881,7 +1004,7 @@ class _GemsPageState extends State<GemsPage> {
               p == null ? 'غير متاح' : _ar(p),
               style: TextStyle(
                 fontSize: 10.5,
-                color: on ? Colors.white70 : AppColors.muted,
+                color: on ? _gold : AppColors.muted,
               ),
             ),
           ],
@@ -1242,13 +1365,23 @@ class _PremiumPageState extends State<PremiumPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('الاشتراك المميز')),
+      backgroundColor: AppColors.bg,
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : !Auth.instance.signedIn && widget.sample == null
-          ? const EmptyState(icon: Icons.lock_outline, text: 'سجّل دخولك أول')
+          ? _plain(
+              const EmptyState(
+                icon: Icons.lock_outline,
+                text: 'سجّل دخولك أول',
+              ),
+            )
           : failed
-          ? EmptyState(icon: Icons.wifi_off, text: 'ما انحملت، تأكد من النت')
+          ? _plain(
+              const EmptyState(
+                icon: Icons.wifi_off,
+                text: 'ما انحملت، تأكد من النت',
+              ),
+            )
           : _body(),
     );
   }
@@ -1265,126 +1398,317 @@ class _PremiumPageState extends State<PremiumPage> {
         ? 'انتهى اشتراكك. جدّد حتى ترجع المزايا'
         : 'مو مشترك';
     final ready = price > 0;
-    const gold = Color(0xFFF59E0B);
+    const gold = AppColors.copper;
+    const ink = Color(0xFF0E3522), g2 = Color(0xFFE9C987);
+    final pad = MediaQuery.paddingOf(context).top;
     return ListView(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
         Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(22),
+          padding: EdgeInsets.fromLTRB(8, pad + 6, 16, 22),
+          decoration: const BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topRight,
               end: Alignment.bottomLeft,
-              colors: active
-                  ? const [Color(0xFF92400E), Color(0xFFF59E0B)]
-                  : const [Color(0xFF1F2937), Color(0xFF4B5563)],
+              colors: [ink, AppColors.greenDark, AppColors.green],
             ),
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
           ),
           child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Icon(
-                Icons.workspace_premium,
-                color: Color(0xFFFDE68A),
-                size: 54,
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'رجوع',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'الاشتراك المميز',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-              const Text(
-                'Premium',
-                style: TextStyle(
-                  color: Colors.white,
-                  fontSize: 26,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                status,
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: Colors.white),
-              ),
-              const SizedBox(height: 12),
-              Text(
-                'رصيدك 💎 ${_ar(_n(user['gems']))}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              const SizedBox(height: 12),
-              FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: Colors.white,
-                  foregroundColor: const Color(0xFF92400E),
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 22,
-                    vertical: 14,
+              const SizedBox(height: 10),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 420),
+                  child: AspectRatio(
+                    aspectRatio: 1.6,
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 8),
+                      padding: const EdgeInsets.all(18),
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        gradient: LinearGradient(
+                          begin: Alignment.topLeft,
+                          end: Alignment.bottomRight,
+                          colors: active
+                              ? const [Color(0xFFF5E2B8), g2, Color(0xFFC9A257)]
+                              : const [Color(0xFF2B2B2B), Color(0xFF4A4A4A)],
+                        ),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x55000000),
+                            blurRadius: 20,
+                            offset: Offset(0, 10),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.workspace_premium,
+                                color: active ? ink : g2,
+                                size: 34,
+                              ),
+                              const Spacer(),
+                              Text(
+                                'AKADMY',
+                                style: TextStyle(
+                                  color: active ? ink : Colors.white54,
+                                  letterSpacing: 3,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const Spacer(),
+                          Text(
+                            'Premium',
+                            style: TextStyle(
+                              color: active ? ink : Colors.white,
+                              fontSize: 28,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          Text(
+                            status,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: active ? ink : Colors.white70,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
-                onPressed: perm || !ready || busy ? null : _buy,
-                icon: const Text('💎'),
-                label: Text(
-                  perm
-                      ? 'اشتراكك دائم'
-                      : ready
-                      ? '${active ? 'جدّد' : 'اشترك'} ${_ar(price)} ماس / $days يوم'
-                      : 'الاشتراك غير متاح هسه',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 14),
+              Center(
+                child: Text(
+                  'رصيدك 💎 ${_ar(_n(user['gems']))}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+              Center(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: g2,
+                    foregroundColor: ink,
+                    disabledBackgroundColor: Colors.white24,
+                    disabledForegroundColor: Colors.white70,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 22,
+                      vertical: 14,
+                    ),
+                  ),
+                  onPressed: perm || !ready || busy ? null : _buy,
+                  icon: const Text('💎'),
+                  label: Text(
+                    perm
+                        ? 'اشتراكك دائم'
+                        : ready
+                        ? '${active ? 'جدّد' : 'اشترك'} ${_ar(price)} ماس / $days يوم'
+                        : 'الاشتراك غير متاح هسه',
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
-                'تدفع بالماس، وإذا خلصت المدة ترجع المزايا للوضع العادي وتكدر تجدد وقت ما تريد.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: Colors.white70, fontSize: 12),
+              const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 12),
+                child: Text(
+                  'تدفع بالماس، وإذا خلصت المدة ترجع المزايا للوضع العادي وتكدر تجدد وقت ما تريد.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(color: Colors.white70, fontSize: 12),
+                ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 18),
-        const Text(
-          'شنو يشمل الاشتراك',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-        ),
-        const SizedBox(height: 8),
-        Opacity(
-          opacity: featOn('mult') ? 1 : .5,
-          child: Material(
-            color: AppColors.card,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-              side: const BorderSide(color: AppColors.border),
-            ),
-            child: ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0x22F59E0B),
-                child: Icon(Icons.bolt, color: gold),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SizedBox(height: 18),
+              const Padding(
+                padding: EdgeInsets.only(top: 4),
+                child: Text(
+                  'شنو يشمل الاشتراك',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 16,
+                    color: Color(0xFF0E3522),
+                  ),
+                ),
               ),
-              title: const Text(
-                'نقاط مضاعفة',
-                style: TextStyle(fontWeight: FontWeight.w800),
+              const SizedBox(height: 8),
+              Opacity(
+                opacity: featOn('mult') ? 1 : .5,
+                child: Material(
+                  color: AppColors.card,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: const BorderSide(color: AppColors.border),
+                  ),
+                  child: ListTile(
+                    leading: const CircleAvatar(
+                      backgroundColor: AppColors.copperLight,
+                      child: Icon(Icons.bolt, color: gold),
+                    ),
+                    title: const Text(
+                      'نقاط مضاعفة',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                    subtitle: Text('نقاطك تتضاعف ×$mult على كل شي تدرسه'),
+                    trailing: !featOn('mult')
+                        ? const Text('مو متاح')
+                        : Icon(
+                            active ? Icons.check_circle : Icons.lock_outline,
+                            color: active ? AppColors.green : AppColors.muted,
+                          ),
+                    onTap: !featOn('mult')
+                        ? null
+                        : () => _toast(
+                            active
+                                ? 'نقاطك مضاعفة هسه'
+                                : 'اشترك حتى تتضاعف نقاطك',
+                          ),
+                  ),
+                ),
               ),
-              subtitle: Text('نقاطك تتضاعف ×$mult على كل شي تدرسه'),
-              trailing: !featOn('mult')
-                  ? const Text('مو متاح')
-                  : Icon(
-                      active ? Icons.check_circle : Icons.lock_outline,
-                      color: active ? AppColors.green : AppColors.muted,
-                    ),
-              onTap: !featOn('mult')
-                  ? null
-                  : () => _toast(
-                      active ? 'نقاطك مضاعفة هسه' : 'اشترك حتى تتضاعف نقاطك',
-                    ),
-            ),
+              const SizedBox(height: 14),
+              const Text(
+                'مزايا جديدة تنضاف للاشتراك قريباً. الماس عملة داخل التطبيق بس، تشحنه من متجر الماس.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+            ],
           ),
-        ),
-        const SizedBox(height: 14),
-        const Text(
-          'مزايا جديدة تنضاف للاشتراك قريباً. الماس عملة داخل التطبيق بس، تشحنه من متجر الماس.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted, fontSize: 12),
         ),
       ],
     );
   }
+
+  Widget _plain(Widget child) => Column(
+    children: [
+      SafeArea(
+        bottom: false,
+        child: Row(
+          children: [
+            IconButton(
+              tooltip: 'رجوع',
+              onPressed: () => Navigator.maybePop(context),
+              icon: const Icon(Icons.arrow_back_rounded),
+            ),
+            const Text(
+              'الاشتراك المميز',
+              style: TextStyle(fontWeight: FontWeight.w900, fontSize: 18),
+            ),
+          ],
+        ),
+      ),
+      Expanded(child: child),
+    ],
+  );
+}
+
+class _Jewel extends CustomPainter {
+  const _Jewel();
+
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width, h = s.height;
+    c.drawCircle(
+      Offset(w / 2, h / 2),
+      w * .5,
+      Paint()
+        ..shader = const RadialGradient(
+          colors: [Color(0x558FE3D0), Color(0x008FE3D0)],
+        ).createShader(Offset.zero & s),
+    );
+    final top = h * .28, mid = h * .44, bot = h * .86;
+    final l = w * .14, r = w * .86, il = w * .32, ir = w * .68;
+    void face(List<Offset> pts, Color col) =>
+        c.drawPath(Path()..addPolygon(pts, true), Paint()..color = col);
+    face([
+      Offset(il, top),
+      Offset(ir, top),
+      Offset(r, mid),
+      Offset(l, mid),
+    ], const Color(0xFFBFF3E6));
+    face([
+      Offset(l, mid),
+      Offset(w / 2, mid),
+      Offset(w / 2, bot),
+    ], const Color(0xFF5CC7AE));
+    face([
+      Offset(w / 2, mid),
+      Offset(r, mid),
+      Offset(w / 2, bot),
+    ], const Color(0xFF2E9C83));
+    face([
+      Offset(il, top),
+      Offset(w / 2, mid),
+      Offset(l, mid),
+    ], const Color(0xFF8FE3D0));
+    face([
+      Offset(ir, top),
+      Offset(r, mid),
+      Offset(w / 2, mid),
+    ], const Color(0xFF6FD3BC));
+    final st = Paint()
+      ..color = Colors.white.withValues(alpha: .7)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    c.drawPath(
+      Path()..addPolygon([
+        Offset(il, top),
+        Offset(ir, top),
+        Offset(r, mid),
+        Offset(w / 2, bot),
+        Offset(l, mid),
+      ], true),
+      st,
+    );
+    final sp = Paint()..color = Colors.white;
+    c.drawCircle(Offset(w * .74, h * .2), 2.6, sp);
+    c.drawCircle(Offset(w * .2, h * .74), 1.8, sp);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }

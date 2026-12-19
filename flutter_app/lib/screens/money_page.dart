@@ -14,6 +14,53 @@ Color _hex(String? s) {
   return v == null ? AppColors.green : Color(0xFF000000 | v);
 }
 
+const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);
+
+class _Coins extends CustomPainter {
+  const _Coins();
+  @override
+  void paint(Canvas c, Size s) {
+    final f = Paint()..color = _gold.withValues(alpha: .16);
+    final st = Paint()
+      ..color = _gold.withValues(alpha: .3)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.4;
+    // coin stack on the left
+    final x = s.width * .1, base = s.height * .62;
+    for (var i = 0; i < 4; i++) {
+      final r = Rect.fromCenter(
+        center: Offset(x, base - i * 9),
+        width: 46,
+        height: 15,
+      );
+      c.drawOval(r, f);
+      c.drawOval(r, st);
+    }
+    // rising line
+    final p = Path()..moveTo(s.width * .02, s.height * .95);
+    final pts = [.12, .78, .22, .86, .34, .66, .46, .74, .6, .5, .72, .58];
+    for (var i = 0; i < pts.length; i += 2) {
+      p.lineTo(s.width * pts[i] + s.width * .2, s.height * pts[i + 1]);
+    }
+    c.drawPath(
+      p,
+      Paint()
+        ..color = _gold.withValues(alpha: .22)
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 2.2
+        ..strokeCap = StrokeCap.round,
+    );
+    c.drawCircle(
+      Offset(s.width * .92, s.height * .2),
+      30,
+      Paint()..color = Colors.white.withValues(alpha: .05),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
+}
+
 num _n(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 
 const _dayNames = [
@@ -104,67 +151,121 @@ class _MoneyPageState extends State<MoneyPage> {
     ];
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.bg,
-        foregroundColor: AppColors.green,
-        title: const Text(
-          'مصاريفي',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-        actions: [
-          if (d != null)
-            IconButton(
-              tooltip: 'إخفاء الأرقام',
-              onPressed: () => setState(() => hide = !hide),
-              icon: Icon(
-                hide
-                    ? Icons.visibility_off_outlined
-                    : Icons.visibility_outlined,
-              ),
-            ),
-          if (d != null)
-            IconButton(
-              tooltip: 'مسح كل بياناتي',
-              onPressed: _reset,
-              icon: const Icon(Icons.delete_outline),
-            ),
-        ],
-      ),
       floatingActionButton: d == null
           ? null
           : FloatingActionButton(
               tooltip: 'إضافة حركة',
-              backgroundColor: AppColors.green,
-              foregroundColor: Colors.white,
+              backgroundColor: _gold,
+              foregroundColor: _ink,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
               onPressed: () => _txSheet(type: 'e'),
-              child: const Icon(Icons.add),
+              child: const Icon(Icons.add_rounded, size: 30),
             ),
       bottomNavigationBar: d == null
           ? null
-          : NavigationBar(
-              selectedIndex: tab,
-              backgroundColor: AppColors.card,
-              indicatorColor: AppColors.greenLight,
-              onDestinationSelected: (i) => setState(() {
-                tab = i;
-                ym = ymOf(DateTime.now());
-              }),
-              destinations: [
-                for (final t in tabs)
-                  NavigationDestination(icon: Icon(t.$1), label: t.$2),
-              ],
+          : SafeArea(
+              top: false,
+              child: Center(
+                heightFactor: 1,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 600),
+                  child: Container(
+                    margin: const EdgeInsets.fromLTRB(12, 0, 12, 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 4,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _ink,
+                      borderRadius: BorderRadius.circular(24),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x330E3522),
+                          blurRadius: 18,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      children: [
+                        for (var i = 0; i < tabs.length; i++)
+                          Expanded(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => setState(() {
+                                tab = i;
+                                ym = ymOf(DateTime.now());
+                              }),
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 4,
+                                ),
+                                child: Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    AnimatedContainer(
+                                      duration: const Duration(
+                                        milliseconds: 200,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 4,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: tab == i
+                                            ? _gold
+                                            : Colors.transparent,
+                                        borderRadius: BorderRadius.circular(12),
+                                      ),
+                                      child: Icon(
+                                        tabs[i].$1,
+                                        size: 21,
+                                        color: tab == i ? _ink : Colors.white60,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 3),
+                                    Text(
+                                      tabs[i].$2,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 10.5,
+                                        fontWeight: FontWeight.w800,
+                                        color: tab == i
+                                            ? _gold
+                                            : Colors.white60,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
             ),
       body: !ready
           ? const Center(
               child: CircularProgressIndicator(color: AppColors.green),
             )
-          : Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 600),
-                child: d == null
-                    ? _setup()
-                    : ListView(
-                        padding: const EdgeInsets.fromLTRB(14, 6, 14, 90),
+          : d == null
+          ? _setup()
+          : ListView(
+              padding: const EdgeInsets.only(bottom: 90),
+              children: [
+                _top(),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 600),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 8, 14, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: switch (tab) {
                           1 => _txTab(),
                           2 => _budTab(),
@@ -173,8 +274,166 @@ class _MoneyPageState extends State<MoneyPage> {
                           _ => _home(),
                         },
                       ),
-              ),
+                    ),
+                  ),
+                ),
+              ],
             ),
+    );
+  }
+
+  // ---------------------------------------------------------------- header
+  Widget _topBar({bool actions = true}) => Row(
+    children: [
+      IconButton(
+        tooltip: 'رجوع',
+        onPressed: () => Navigator.maybePop(context),
+        icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+      ),
+      const Expanded(
+        child: Text(
+          'مصاريفي',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 19,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ),
+      if (actions) ...[
+        IconButton(
+          tooltip: 'إخفاء الأرقام',
+          onPressed: () => setState(() => hide = !hide),
+          icon: Icon(
+            hide ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+            color: Colors.white,
+          ),
+        ),
+        IconButton(
+          tooltip: 'مسح كل بياناتي',
+          onPressed: _reset,
+          icon: const Icon(Icons.delete_outline, color: Colors.white70),
+        ),
+      ],
+    ],
+  );
+
+  Widget _topBox(Widget child) => Container(
+    padding: EdgeInsets.fromLTRB(
+      6,
+      MediaQuery.paddingOf(context).top + 6,
+      6,
+      20,
+    ),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [_ink, AppColors.greenDark, AppColors.green],
+      ),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+    ),
+    child: Stack(
+      children: [
+        const Positioned.fill(child: CustomPaint(painter: _Coins())),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: child,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _top() {
+    final p = d!.plan();
+    final s = d!.monthStats(ymOf(DateTime.now()));
+    const titles = ['الرئيسية', 'الحركات', 'الميزانية', 'الأهداف', 'تقارير'];
+    return _topBox(
+      Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _topBar(),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+            child: tab != 0
+                ? Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _gold,
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: Text(
+                          titles[tab],
+                          style: const TextStyle(
+                            color: _ink,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      const Spacer(),
+                      Flexible(
+                        child: Text(
+                          'رصيدك ${_h(fmtMoney(p.bal))}',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'رصيدك الكلي',
+                        style: TextStyle(color: Colors.white70),
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: Text(
+                          '${_h(fmtMoney(p.bal))} د.ع',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 32,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _heroStat(
+                              Icons.south_west,
+                              'دخل الشهر',
+                              _h(fmtMoney(s.inc)),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: _heroStat(
+                              Icons.north_east,
+                              'مصروف الشهر',
+                              _h(fmtMoney(s.exp)),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -185,49 +444,63 @@ class _MoneyPageState extends State<MoneyPage> {
   DateTime? _sNext;
 
   Widget _setup() => ListView(
-    padding: const EdgeInsets.all(16),
+    padding: const EdgeInsets.only(bottom: 24),
     children: [
-      _hero(
-        'أهلاً بيك بمصاريفي',
-        'دخّل شكد فلوسك هسه، وبعدها سجّل كل دخل ومصروف. أحسبلك شكد تصرف باليوم وشكد تكفيك، والمعلم يراقب ويكلك إذا زاد صرفك.',
+      _topBox(_topBar(actions: false)),
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _setupBody(),
+            ),
+          ),
+        ),
       ),
-      const SizedBox(height: 14),
-      _label('شكد فلوسك هسه؟ (بالدينار)'),
-      _moneyField(_s1, big: true),
-      _chips([
-        for (final v in [10000, 25000, 50000, 100000, 250000])
-          (fmtMoney(v), false, () => setState(() => _s1.text = fmtMoney(v))),
-      ]),
-      _label('اسم المحفظة'),
-      TextField(controller: _s2, maxLength: 20, decoration: _dec()),
-      _label('متى يجيك المصروف الجاي؟ (اختياري)'),
-      OutlinedButton.icon(
-        onPressed: () async {
-          final v = await _pickDate(_sNext, future: true);
-          if (v != null) setState(() => _sNext = v);
-        },
-        icon: const Icon(Icons.event),
-        label: Text(_sNext == null ? 'اختار تاريخ' : ymd(_sNext!)),
-      ),
-      _label('ميزانيتك الشهرية (اختياري)'),
-      _moneyField(_s4, hint: 'مثلاً 150,000'),
-      const SizedBox(height: 16),
-      _go('ابدأ', Icons.rocket_launch_outlined, () async {
-        final x = MoneyData.blank();
-        x.wallets.first['n'] = _s2.text.trim().isEmpty
-            ? 'كاش'
-            : _s2.text.trim();
-        x.wallets.first['b'] = max<num>(0, parseMoney(_s1.text)).floor();
-        if (_sNext != null && dayDiff(DateTime.now(), _sNext!) >= 1) {
-          x.nextIncome = ymd(_sNext!);
-        }
-        x.budget['t'] = max<num>(0, parseMoney(_s4.text)).floor();
-        d = x;
-        await _save();
-        _toast('تم، ابدأ سجّل مصاريفك');
-      }),
     ],
   );
+
+  List<Widget> _setupBody() => [
+    _hero(
+      'أهلاً بيك بمصاريفي',
+      'دخّل شكد فلوسك هسه، وبعدها سجّل كل دخل ومصروف. أحسبلك شكد تصرف باليوم وشكد تكفيك، والمعلم يراقب ويكلك إذا زاد صرفك.',
+    ),
+    const SizedBox(height: 14),
+    _label('شكد فلوسك هسه؟ (بالدينار)'),
+    _moneyField(_s1, big: true),
+    _chips([
+      for (final v in [10000, 25000, 50000, 100000, 250000])
+        (fmtMoney(v), false, () => setState(() => _s1.text = fmtMoney(v))),
+    ]),
+    _label('اسم المحفظة'),
+    TextField(controller: _s2, maxLength: 20, decoration: _dec()),
+    _label('متى يجيك المصروف الجاي؟ (اختياري)'),
+    OutlinedButton.icon(
+      onPressed: () async {
+        final v = await _pickDate(_sNext, future: true);
+        if (v != null) setState(() => _sNext = v);
+      },
+      icon: const Icon(Icons.event),
+      label: Text(_sNext == null ? 'اختار تاريخ' : ymd(_sNext!)),
+    ),
+    _label('ميزانيتك الشهرية (اختياري)'),
+    _moneyField(_s4, hint: 'مثلاً 150,000'),
+    const SizedBox(height: 16),
+    _go('ابدأ', Icons.rocket_launch_outlined, () async {
+      final x = MoneyData.blank();
+      x.wallets.first['n'] = _s2.text.trim().isEmpty ? 'كاش' : _s2.text.trim();
+      x.wallets.first['b'] = max<num>(0, parseMoney(_s1.text)).floor();
+      if (_sNext != null && dayDiff(DateTime.now(), _sNext!) >= 1) {
+        x.nextIncome = ymd(_sNext!);
+      }
+      x.budget['t'] = max<num>(0, parseMoney(_s4.text)).floor();
+      d = x;
+      await _save();
+      _toast('تم، ابدأ سجّل مصاريفك');
+    }),
+  ];
 
   // ---------------------------------------------------------------- home
   List<Widget> _home() {
@@ -238,53 +511,9 @@ class _MoneyPageState extends State<MoneyPage> {
     final pct = p.base > 0 ? p.sp / p.base : (p.sp > 0 ? 1 : 0);
     final recent = [...d!.tx]..sort((a, b) => _n(b['d']).compareTo(_n(a['d'])));
     return [
-      // balance
-      Container(
-        padding: const EdgeInsets.all(18),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(22),
-          gradient: const LinearGradient(
-            colors: [Color(0xFF0F766E), AppColors.greenDark],
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('رصيدك الكلي', style: TextStyle(color: Colors.white70)),
-            Text(
-              '${_h(fmtMoney(p.bal))} د.ع',
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: _heroStat(
-                    Icons.south_west,
-                    'دخل الشهر',
-                    _h(fmtMoney(s.inc)),
-                  ),
-                ),
-                Expanded(
-                  child: _heroStat(
-                    Icons.north_east,
-                    'مصروف الشهر',
-                    _h(fmtMoney(s.exp)),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-      ),
-      const SizedBox(height: 10),
       // wallets
       SizedBox(
-        height: 64,
+        height: 70,
         child: ListView(
           scrollDirection: Axis.horizontal,
           children: [
@@ -309,12 +538,12 @@ class _MoneyPageState extends State<MoneyPage> {
       Container(
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
+          borderRadius: BorderRadius.circular(24),
           color: risky
               ? const Color(0xFFB91C1C)
               : over
-              ? const Color(0xFFB45309)
-              : AppColors.green,
+              ? AppColors.copper
+              : _ink,
         ),
         child: Row(
           children: [
@@ -328,8 +557,9 @@ class _MoneyPageState extends State<MoneyPage> {
                     child: CircularProgressIndicator(
                       value: pct.clamp(0, 1).toDouble(),
                       strokeWidth: 8,
-                      color: over ? const Color(0xFFFCA5A5) : Colors.white,
+                      color: over ? const Color(0xFFFCA5A5) : _gold,
                       backgroundColor: Colors.white24,
+                      strokeCap: StrokeCap.round,
                     ),
                   ),
                   Column(
@@ -436,49 +666,102 @@ class _MoneyPageState extends State<MoneyPage> {
     ];
   }
 
-  Widget _heroStat(IconData i, String l, String v) => Row(
-    children: [
-      Icon(i, color: Colors.white70, size: 18),
-      const SizedBox(width: 4),
-      Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(l, style: const TextStyle(color: Colors.white70, fontSize: 12)),
-          Text(
-            v,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w800,
-            ),
+  Widget _heroStat(IconData i, String l, String v) => Container(
+    padding: const EdgeInsets.all(10),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .1),
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: Colors.white24),
+    ),
+    child: Row(
+      children: [
+        Container(
+          padding: const EdgeInsets.all(5),
+          decoration: const BoxDecoration(color: _gold, shape: BoxShape.circle),
+          child: Icon(i, color: _ink, size: 15),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+              ),
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: AlignmentDirectional.centerStart,
+                child: Text(
+                  v,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+            ],
           ),
-        ],
-      ),
-    ],
+        ),
+      ],
+    ),
   );
 
   Widget _walletChip(String? name, String bal, Color c, VoidCallback onTap) =>
       Padding(
         padding: const EdgeInsetsDirectional.only(end: 8),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(14),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-            decoration: BoxDecoration(
-              color: AppColors.card,
-              borderRadius: BorderRadius.circular(14),
-              border: Border(right: BorderSide(color: c, width: 4)),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  name ?? '',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
-                Text(bal, style: const TextStyle(fontWeight: FontWeight.w800)),
-              ],
+        child: Material(
+          color: AppColors.card,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(18),
+            child: Container(
+              padding: const EdgeInsets.fromLTRB(12, 8, 14, 8),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: AppColors.border),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    width: 34,
+                    height: 34,
+                    decoration: BoxDecoration(
+                      color: c.withValues(alpha: .14),
+                      borderRadius: BorderRadius.circular(11),
+                    ),
+                    child: Icon(
+                      bal == '+'
+                          ? Icons.add_rounded
+                          : Icons.account_balance_wallet_outlined,
+                      color: c,
+                      size: 18,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        name ?? '',
+                        style: const TextStyle(
+                          color: AppColors.muted,
+                          fontSize: 12,
+                        ),
+                      ),
+                      if (bal != '+')
+                        Text(
+                          bal,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           ),
         ),
@@ -628,9 +911,14 @@ class _MoneyPageState extends State<MoneyPage> {
           onPressed: () => setState(() => ym = shiftYm(ym, -1)),
           icon: const Icon(Icons.chevron_right),
         ),
-        Text(
-          monthName(ym),
-          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              monthName(ym),
+              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+            ),
+          ),
         ),
         IconButton(
           tooltip: 'الشهر التالي',
@@ -1571,11 +1859,15 @@ class _MoneyPageState extends State<MoneyPage> {
                         ),
                       ),
                       const SizedBox(height: 4),
-                      Text(
-                        '${days[i].day}',
-                        style: const TextStyle(
-                          fontSize: 10,
-                          color: AppColors.muted,
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          '${days[i].day}',
+                          maxLines: 1,
+                          style: const TextStyle(
+                            fontSize: 10,
+                            color: AppColors.muted,
+                          ),
                         ),
                       ),
                     ],
@@ -1673,10 +1965,9 @@ class _MoneyPageState extends State<MoneyPage> {
   Widget _hero(String t, String p) => Container(
     padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(20),
-      gradient: const LinearGradient(
-        colors: [Color(0xFF0F766E), AppColors.greenDark],
-      ),
+      borderRadius: BorderRadius.circular(22),
+      color: AppColors.copperLight,
+      border: Border.all(color: _gold, width: 1.5),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1684,13 +1975,13 @@ class _MoneyPageState extends State<MoneyPage> {
         Text(
           t,
           style: const TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
+            color: _ink,
+            fontSize: 19,
+            fontWeight: FontWeight.w900,
           ),
         ),
         const SizedBox(height: 6),
-        Text(p, style: const TextStyle(color: Colors.white70, height: 1.6)),
+        Text(p, style: const TextStyle(color: AppColors.text, height: 1.6)),
       ],
     ),
   );
@@ -1701,9 +1992,20 @@ class _MoneyPageState extends State<MoneyPage> {
     IconData? icon,
     (String, VoidCallback?)? action,
   }) => Container(
-    margin: const EdgeInsets.only(top: 10),
+    margin: const EdgeInsets.only(top: 12),
     padding: const EdgeInsets.all(14),
-    decoration: cardDecoration(),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(22),
+      border: Border.all(color: AppColors.border),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0F0E3522),
+          blurRadius: 14,
+          offset: Offset(0, 5),
+        ),
+      ],
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -1713,8 +2015,15 @@ class _MoneyPageState extends State<MoneyPage> {
             child: Row(
               children: [
                 if (icon != null) ...[
-                  Icon(icon, color: AppColors.green, size: 20),
-                  const SizedBox(width: 6),
+                  Container(
+                    padding: const EdgeInsets.all(6),
+                    decoration: BoxDecoration(
+                      color: _ink,
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Icon(icon, color: _gold, size: 17),
+                  ),
+                  const SizedBox(width: 8),
                 ],
                 Expanded(
                   child: Text(
@@ -1773,9 +2082,13 @@ class _MoneyPageState extends State<MoneyPage> {
         icon: Icon(i, size: 18),
         label: Text(l),
         style: FilledButton.styleFrom(
-          backgroundColor: c.withValues(alpha: .12),
+          backgroundColor: AppColors.card,
           foregroundColor: c,
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          side: BorderSide(color: c.withValues(alpha: .35)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
+          padding: const EdgeInsets.symmetric(vertical: 13),
           textStyle: const TextStyle(
             fontFamily: 'Tajawal',
             fontWeight: FontWeight.w800,
@@ -1831,7 +2144,16 @@ class _MoneyPageState extends State<MoneyPage> {
             label: Text(i.$1),
             selected: i.$2,
             onSelected: (_) => i.$3(),
-            selectedColor: AppColors.greenLight,
+            selectedColor: _ink,
+            backgroundColor: AppColors.card,
+            labelStyle: TextStyle(
+              color: i.$2 ? _gold : AppColors.text,
+              fontWeight: FontWeight.w700,
+            ),
+            side: BorderSide(color: i.$2 ? _ink : AppColors.border),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
             showCheckmark: false,
           ),
       ],
@@ -1845,7 +2167,9 @@ class _MoneyPageState extends State<MoneyPage> {
       icon: Icon(i),
       label: Text(l),
       style: FilledButton.styleFrom(
-        backgroundColor: AppColors.green,
+        backgroundColor: _ink,
+        foregroundColor: _gold,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         padding: const EdgeInsets.symmetric(vertical: 14),
         textStyle: const TextStyle(
           fontFamily: 'Tajawal',

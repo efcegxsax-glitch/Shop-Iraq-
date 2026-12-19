@@ -299,6 +299,63 @@ class DhikrData {
   }
 }
 
+const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);
+
+/// A dome with a crescent, two minarets and a few stars.
+class _Dome extends CustomPainter {
+  const _Dome();
+  @override
+  void paint(Canvas c, Size s) {
+    final f = Paint()..color = Colors.white.withValues(alpha: .07);
+    final cx = s.width / 2;
+    // dome
+    final top = 40.0;
+    final dome = Path()
+      ..moveTo(cx - 60, top + 62)
+      ..quadraticBezierTo(cx - 62, top + 8, cx, top)
+      ..quadraticBezierTo(cx + 62, top + 8, cx + 60, top + 62)
+      ..close();
+    c.drawPath(dome, f);
+    c.drawRect(Rect.fromLTWH(cx - 72, top + 60, 144, 8), f);
+    // minarets
+    for (final x in [cx - 100, cx + 100]) {
+      c.drawRect(Rect.fromLTWH(x - 6, top + 10, 12, 58), f);
+      c.drawPath(
+        Path()
+          ..moveTo(x - 8, top + 12)
+          ..lineTo(x, top - 6)
+          ..lineTo(x + 8, top + 12)
+          ..close(),
+        f,
+      );
+    }
+    // crescent on the dome
+    final g = Paint()..color = _gold.withValues(alpha: .75);
+    c.drawCircle(Offset(cx, top - 10), 7, g);
+    c.drawCircle(
+      Offset(cx + 3.5, top - 12),
+      6,
+      Paint()..color = const Color(0xFF123E28),
+    );
+    // stars
+    final st = Paint()..color = _gold.withValues(alpha: .5);
+    for (final p in const [
+      (.08, .2),
+      (.2, .45),
+      (.86, .14),
+      (.93, .5),
+      (.72, .3),
+      (.3, .12),
+      (.6, .08),
+    ]) {
+      c.drawCircle(Offset(s.width * p.$1, s.height * p.$2), 1.6, st);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
+}
+
 class DhikrPage extends StatefulWidget {
   final DateTime? today; // for tests
   const DhikrPage({super.key, this.today});
@@ -460,44 +517,111 @@ class _DhikrPageState extends State<DhikrPage> {
     final v = _verses[int.parse(_today.replaceAll('-', '')) % _verses.length];
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.bg,
-        foregroundColor: AppColors.green,
-        title: const Text(
-          'روحانيات',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-      ),
       body: !ready
           ? const Center(child: CircularProgressIndicator())
           : off
-          ? const EmptyState(
-              icon: Icons.lock_outline,
-              text: 'هذا القسم مقفول هسه من الإدارة',
+          ? Column(
+              children: [
+                _top(v, tabs: false),
+                const Expanded(
+                  child: EmptyState(
+                    icon: Icons.lock_outline,
+                    text: 'هذا القسم مقفول هسه من الإدارة',
+                  ),
+                ),
+              ],
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+              padding: const EdgeInsets.only(bottom: 30),
               children: [
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Color(0xFF1C5B3A), Color(0xFF2F7A52)],
+                _top(v),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 620),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          const SizedBox(height: 14),
+                          ...switch (tab) {
+                            'duas' => _duasTab(),
+                            'calm' => _calmTab(),
+                            'ramadan' => _ramadanTab(),
+                            _ => _beadsTab(),
+                          },
+                        ],
+                      ),
                     ),
-                    borderRadius: BorderRadius.circular(18),
                   ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _top((String, String) v, {bool tabs = true}) => Container(
+    padding: EdgeInsets.fromLTRB(
+      8,
+      MediaQuery.paddingOf(context).top + 6,
+      8,
+      tabs ? 14 : 22,
+    ),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [_ink, AppColors.greenDark, AppColors.green],
+      ),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
+    ),
+    child: Stack(
+      children: [
+        const Positioned.fill(child: CustomPaint(painter: _Dome())),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'رجوع',
+                      onPressed: () => Navigator.maybePop(context),
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'روحانيات',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 50),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   child: Column(
                     children: [
                       Text(
                         v.$1,
                         textAlign: TextAlign.center,
                         style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 18,
+                          color: _gold,
+                          fontSize: 19,
                           fontWeight: FontWeight.w800,
-                          height: 1.6,
+                          height: 1.7,
                         ),
                       ),
+                      const SizedBox(height: 4),
                       Text(
                         v.$2,
                         style: const TextStyle(
@@ -508,68 +632,76 @@ class _DhikrPageState extends State<DhikrPage> {
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                Row(
-                  children: [
-                    for (final t in const [
-                      ('beads', 'المسبحة', Icons.radio_button_checked),
-                      ('duas', 'أدعية', Icons.back_hand_outlined),
-                      ('calm', 'تريح النفس', Icons.spa_outlined),
-                      ('ramadan', 'رمضان', Icons.nightlight_outlined),
-                    ])
-                      Expanded(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 3),
-                          child: InkWell(
-                            borderRadius: BorderRadius.circular(14),
-                            onTap: () => _tab(t.$1),
-                            child: Container(
-                              padding: const EdgeInsets.symmetric(vertical: 8),
-                              decoration: BoxDecoration(
-                                color: tab == t.$1
-                                    ? AppColors.green
-                                    : AppColors.card,
-                                borderRadius: BorderRadius.circular(14),
-                                border: Border.all(color: AppColors.border),
-                              ),
-                              child: Column(
-                                children: [
-                                  Icon(
-                                    t.$3,
-                                    size: 20,
-                                    color: tab == t.$1
-                                        ? Colors.white
-                                        : AppColors.green,
-                                  ),
-                                  Text(
-                                    t.$2,
-                                    style: TextStyle(
-                                      fontSize: 12.5,
-                                      fontWeight: FontWeight.w700,
+                if (tabs) ...[
+                  const SizedBox(height: 16),
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 6),
+                    padding: const EdgeInsets.all(4),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: .22),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      children: [
+                        for (final t in const [
+                          ('beads', 'المسبحة', Icons.radio_button_checked),
+                          ('duas', 'أدعية', Icons.back_hand_outlined),
+                          ('calm', 'تريح النفس', Icons.spa_outlined),
+                          ('ramadan', 'رمضان', Icons.nightlight_outlined),
+                        ])
+                          Expanded(
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(16),
+                              onTap: () => _tab(t.$1),
+                              child: AnimatedContainer(
+                                duration: const Duration(milliseconds: 200),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: tab == t.$1
+                                      ? _gold
+                                      : Colors.transparent,
+                                  borderRadius: BorderRadius.circular(16),
+                                ),
+                                child: Column(
+                                  children: [
+                                    Icon(
+                                      t.$3,
+                                      size: 20,
                                       color: tab == t.$1
-                                          ? Colors.white
-                                          : AppColors.text,
+                                          ? _ink
+                                          : Colors.white70,
                                     ),
-                                  ),
-                                ],
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      t.$2,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        fontSize: 12,
+                                        fontWeight: FontWeight.w800,
+                                        color: tab == t.$1
+                                            ? _ink
+                                            : Colors.white70,
+                                      ),
+                                    ),
+                                  ],
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                  ],
-                ),
-                const SizedBox(height: 14),
-                ...switch (tab) {
-                  'duas' => _duasTab(),
-                  'calm' => _calmTab(),
-                  'ramadan' => _ramadanTab(),
-                  _ => _beadsTab(),
-                },
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
-    );
-  }
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _chip(String label, bool on, VoidCallback tap, {IconData? icon}) =>
       Padding(
@@ -577,44 +709,61 @@ class _DhikrPageState extends State<DhikrPage> {
         child: ChoiceChip(
           selected: on,
           showCheckmark: false,
-          avatar: icon == null ? null : Icon(icon, size: 17),
+          avatar: icon == null
+              ? null
+              : Icon(icon, size: 17, color: on ? _gold : AppColors.green),
           label: Text(label),
+          selectedColor: _ink,
+          backgroundColor: AppColors.card,
+          labelStyle: TextStyle(
+            color: on ? _gold : AppColors.text,
+            fontWeight: FontWeight.w700,
+          ),
+          side: BorderSide(color: on ? _ink : AppColors.border),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
           onSelected: (_) => tap(),
         ),
       );
 
   Widget _bar(String title, String sub, double frac) => Container(
-    padding: const EdgeInsets.all(14),
+    padding: const EdgeInsets.all(16),
     decoration: BoxDecoration(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.border),
+      color: _ink,
+      borderRadius: BorderRadius.circular(22),
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
+            const Icon(Icons.auto_awesome, color: _gold, size: 18),
+            const SizedBox(width: 6),
             Expanded(
               child: Text(
                 title,
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w800,
+                  color: Colors.white,
+                ),
               ),
-            ),
-            Text(
-              sub,
-              style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
             ),
           ],
         ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 4),
+        Text(
+          sub,
+          style: const TextStyle(fontSize: 12.5, color: Colors.white70),
+        ),
+        const SizedBox(height: 10),
         ClipRRect(
           borderRadius: BorderRadius.circular(6),
           child: LinearProgressIndicator(
             value: frac.clamp(0, 1),
-            minHeight: 8,
-            color: AppColors.green,
-            backgroundColor: AppColors.greenLight,
+            minHeight: 9,
+            color: _gold,
+            backgroundColor: Colors.white12,
           ),
         ),
       ],
@@ -625,13 +774,22 @@ class _DhikrPageState extends State<DhikrPage> {
     padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
     child: Row(
       children: [
+        Container(
+          width: 5,
+          height: 20,
+          decoration: BoxDecoration(
+            color: AppColors.copper,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 8),
         Expanded(
           child: Text(
             t,
             style: const TextStyle(
               fontSize: 16,
-              fontWeight: FontWeight.w800,
-              color: AppColors.green,
+              fontWeight: FontWeight.w900,
+              color: _ink,
             ),
           ),
         ),
@@ -752,18 +910,35 @@ class _DhikrPageState extends State<DhikrPage> {
   }
 
   Widget _stat(String v, String l) => Expanded(
-    child: Column(
-      children: [
-        Text(
-          v,
-          style: const TextStyle(
-            fontSize: 20,
-            fontWeight: FontWeight.w800,
-            color: AppColors.green,
+    child: Container(
+      margin: const EdgeInsets.symmetric(horizontal: 4),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Column(
+        children: [
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              v,
+              style: const TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.w900,
+                color: AppColors.copper,
+              ),
+            ),
           ),
-        ),
-        Text(l, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-      ],
+          Text(
+            l,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontSize: 12, color: AppColors.muted),
+          ),
+        ],
+      ),
     ),
   );
 
@@ -772,8 +947,17 @@ class _DhikrPageState extends State<DhikrPage> {
     padding: const EdgeInsets.fromLTRB(14, 12, 6, 6),
     decoration: BoxDecoration(
       color: AppColors.card,
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.border),
+      borderRadius: BorderRadius.circular(20),
+      border: const BorderDirectional(
+        start: BorderSide(color: _gold, width: 4),
+      ),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0F0E3522),
+          blurRadius: 12,
+          offset: Offset(0, 4),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

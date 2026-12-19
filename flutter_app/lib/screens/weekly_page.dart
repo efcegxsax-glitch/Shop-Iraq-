@@ -264,8 +264,57 @@ String _hours(num min, {bool card = false}) {
   return s.endsWith('.0') ? s.substring(0, s.length - 2) : s;
 }
 
+const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);
+
+/// An open envelope with a letter sticking out, drawn faintly.
+class _Envelope extends CustomPainter {
+  const _Envelope();
+  @override
+  void paint(Canvas c, Size s) {
+    final f = Paint()..color = Colors.white.withValues(alpha: .07);
+    final st = Paint()
+      ..color = _gold.withValues(alpha: .28)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.6;
+    final x = s.width * .06, y = 14.0, w = 70.0, h = 44.0;
+    // letter
+    final paper = Rect.fromLTWH(x + 9, y - 12, w - 18, h);
+    c.drawRect(paper, Paint()..color = _gold.withValues(alpha: .12));
+    for (var i = 0; i < 3; i++) {
+      c.drawLine(
+        Offset(paper.left + 8, paper.top + 10 + i * 9),
+        Offset(paper.right - 8 - i * 8, paper.top + 10 + i * 9),
+        st,
+      );
+    }
+    // envelope
+    final r = Rect.fromLTWH(x, y + 10, w, h);
+    c.drawRect(r, f);
+    c.drawRect(r, st);
+    c.drawPath(
+      Path()
+        ..moveTo(r.left, r.top)
+        ..lineTo(r.center.dx, r.center.dy + 6)
+        ..lineTo(r.right, r.top),
+      st,
+    );
+    // a soft circle
+    c.drawCircle(
+      Offset(s.width * .93, s.height * .2),
+      26,
+      Paint()..color = Colors.white.withValues(alpha: .05),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
+}
+
 class WeeklyPage extends StatefulWidget {
-  const WeeklyPage({super.key});
+  /// For tests: show this summary without loading anything.
+  @visibleForTesting
+  final WkData? seed;
+  const WeeklyPage({super.key, this.seed});
   @override
   State<WeeklyPage> createState() => _WeeklyPageState();
 }
@@ -291,6 +340,10 @@ class _WeeklyPageState extends State<WeeklyPage> {
   }
 
   Future<void> _load() async {
+    if (widget.seed != null) {
+      r = widget.seed;
+      return;
+    }
     final sp = await SharedPreferences.getInstance();
     try {
       p = WkPrefs.from(jsonDecode(sp.getString(_key) ?? 'null'));
@@ -333,6 +386,7 @@ class _WeeklyPageState extends State<WeeklyPage> {
   }
 
   Future<void> _save() async {
+    if (widget.seed != null) return;
     final sp = await SharedPreferences.getInstance();
     await sp.setString(_key, jsonEncode(p.toJson()));
   }
@@ -347,25 +401,144 @@ class _WeeklyPageState extends State<WeeklyPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: AppBar(
-      backgroundColor: AppColors.bg,
-      foregroundColor: AppColors.green,
-      title: const Text(
-        'ملخص الأسبوع للأهل',
-        style: TextStyle(fontWeight: FontWeight.w800),
-      ),
-    ),
-    body: !Auth.instance.signedIn
-        ? const EmptyState(
-            icon: Icons.lock_outline,
-            text: 'سجّل دخول حتى يطلعلك ملخصك.',
-          )
-        : error != null
-        ? EmptyState(icon: Icons.wifi_off, text: error!)
-        : r == null
-        ? const Center(child: CircularProgressIndicator())
-        : _body(r!),
+    body: r != null
+        ? _body(r!)
+        : Column(
+            children: [
+              _top(null),
+              Expanded(
+                child: !Auth.instance.signedIn
+                    ? const EmptyState(
+                        icon: Icons.lock_outline,
+                        text: 'سجّل دخول حتى يطلعلك ملخصك.',
+                      )
+                    : error != null
+                    ? EmptyState(icon: Icons.wifi_off, text: error!)
+                    : const Center(child: CircularProgressIndicator()),
+              ),
+            ],
+          ),
   );
+
+  Widget _top(WkData? r) {
+    final t = r?.t;
+    final hasMin = (t?.min ?? 0) > 0;
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        8,
+        MediaQuery.paddingOf(context).top + 6,
+        8,
+        20,
+      ),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [_ink, AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: CustomPaint(painter: _Envelope())),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 640),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'رجوع',
+                        onPressed: () => Navigator.maybePop(context),
+                        icon: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const Expanded(
+                        child: Text(
+                          'ملخص الأسبوع للأهل',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (r != null && t != null) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+                      child: Row(
+                        children: [
+                          const Flexible(
+                            child: Text(
+                              'ملخص أسبوعي',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w800,
+                                color: _gold,
+                                fontSize: 16,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          Flexible(
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white.withValues(alpha: .12),
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Text(
+                                '${wkDate(r.from)} إلى ${wkDate(r.to)}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 14),
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: Row(
+                        children: [
+                          _tile('${t.days}', '/7', 'يوم دراسة'),
+                          const SizedBox(width: 8),
+                          _tile(
+                            hasMin ? _hours(t.min) : '${t.ses}',
+                            '',
+                            hasMin ? 'ساعة' : 'جلسة',
+                          ),
+                          const SizedBox(width: 8),
+                          _tile('${t.tasks}', '', 'مهمة'),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 
   Widget _body(WkData r) {
     final t = r.t, hasMin = t.min > 0;
@@ -375,254 +548,328 @@ class _WeeklyPageState extends State<WeeklyPage> {
     );
     final delta = hasMin && r.pt.min > 0 ? t.min - r.pt.min : null;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+      padding: const EdgeInsets.only(bottom: 30),
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: cardDecoration(),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+        _top(r),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Text(
-                    'ملخص أسبوعي',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.green,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    '${wkDate(r.from)} إلى ${wkDate(r.to)}',
-                    style: const TextStyle(
-                      color: AppColors.muted,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  _tile('${t.days}', '/7', 'يوم دراسة'),
-                  const SizedBox(width: 8),
-                  _tile(
-                    hasMin ? _hours(t.min) : '${t.ses}',
-                    '',
-                    hasMin ? 'ساعة' : 'جلسة',
-                  ),
-                  const SizedBox(width: 8),
-                  _tile('${t.tasks}', '', 'مهمة'),
-                ],
-              ),
-              const SizedBox(height: 14),
-              SizedBox(
-                height: 110,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    for (final x in r.days)
-                      Expanded(
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Container(
-                              height:
-                                  80 *
-                                  math.max(.06, (hasMin ? x.min : x.ses) / mx),
-                              margin: const EdgeInsets.symmetric(horizontal: 5),
-                              decoration: BoxDecoration(
-                                color: (hasMin ? x.min : x.ses) > 0
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: _cardDec(),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        _hd(Icons.bar_chart_rounded, 'أيام الأسبوع'),
+                        const SizedBox(height: 14),
+                        SizedBox(
+                          height: 110,
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              for (final x in r.days)
+                                Expanded(
+                                  child: Column(
+                                    mainAxisAlignment: MainAxisAlignment.end,
+                                    children: [
+                                      Container(
+                                        height:
+                                            80 *
+                                            math.max(
+                                              .06,
+                                              (hasMin ? x.min : x.ses) / mx,
+                                            ),
+                                        margin: const EdgeInsets.symmetric(
+                                          horizontal: 5,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          gradient: (hasMin ? x.min : x.ses) > 0
+                                              ? const LinearGradient(
+                                                  begin: Alignment.bottomCenter,
+                                                  end: Alignment.topCenter,
+                                                  colors: [
+                                                    _ink,
+                                                    AppColors.green,
+                                                  ],
+                                                )
+                                              : null,
+                                          color: (hasMin ? x.min : x.ses) > 0
+                                              ? null
+                                              : AppColors.border,
+                                          borderRadius: BorderRadius.circular(
+                                            8,
+                                          ),
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      FittedBox(
+                                        child: Text(
+                                          x.name,
+                                          style: const TextStyle(
+                                            fontSize: 10,
+                                            color: AppColors.muted,
+                                          ),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (delta != null)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 8),
+                            child: Text(
+                              '${delta >= 0 ? 'أكثر' : 'أقل'} من الأسبوع اللي قبله بـ ${wkHm(delta.abs())}',
+                              style: TextStyle(
+                                color: delta >= 0
                                     ? AppColors.green
-                                    : AppColors.border,
-                                borderRadius: BorderRadius.circular(6),
+                                    : AppColors.red,
+                                fontWeight: FontWeight.w700,
                               ),
                             ),
-                            const SizedBox(height: 4),
-                            FittedBox(
-                              child: Text(
-                                x.name,
-                                style: const TextStyle(
-                                  fontSize: 10,
-                                  color: AppColors.muted,
+                          ),
+                        if (!hasMin && t.ses > 0)
+                          const Padding(
+                            padding: EdgeInsets.only(top: 8),
+                            child: Text(
+                              'الدقائق تنحسب من هسه وطالع، وهالأسبوع نعرض الجلسات.',
+                              style: TextStyle(
+                                color: AppColors.muted,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ),
+                        if (r.streak > 1)
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Text(
+                              '${r.streak} أيام دخول متتالية',
+                              style: const TextStyle(
+                                color: AppColors.copper,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _section(
+                    'الدرجات',
+                    p.grades,
+                    (v) => p.grades = v,
+                    r.marks.isEmpty
+                        ? _empty('ما مسجل درجات بصفحة "تطور درجاتي".')
+                        : Column(
+                            children: [
+                              for (final m in r.marks.take(6))
+                                _row(m.s, _num(m.v), diff: m.diff),
+                            ],
+                          ),
+                  ),
+                  _section(
+                    'الامتحانات القريبة',
+                    p.exams,
+                    (v) => p.exams = v,
+                    r.exams.isEmpty
+                        ? _empty('ماكو امتحان خلال 3 أسابيع.')
+                        : Column(
+                            children: [
+                              for (final x in r.exams)
+                                _row(
+                                  x.s,
+                                  x.days == 0 ? 'اليوم' : 'بعد ${x.days} يوم',
                                 ),
+                            ],
+                          ),
+                  ),
+                  _section(
+                    'اختبارات المعلم',
+                    p.quiz,
+                    (v) => p.quiz = v,
+                    r.quizzes.isEmpty
+                        ? _empty('ما حليت اختبار هالأسبوع.')
+                        : Column(
+                            children: [
+                              for (final q
+                                  in r.quizzes.length > 4
+                                      ? r.quizzes.sublist(r.quizzes.length - 4)
+                                      : r.quizzes)
+                                _row('${q['s']}', '${q['r']}/${q['n']}'),
+                            ],
+                          ),
+                  ),
+                  Container(
+                    margin: const EdgeInsets.only(bottom: 12),
+                    padding: const EdgeInsets.all(14),
+                    decoration: _cardDec(),
+                    child: TextField(
+                      controller: note,
+                      maxLength: 200,
+                      minLines: 2,
+                      maxLines: 3,
+                      onChanged: (v) {
+                        setState(() => p.note = v);
+                        _save();
+                      },
+                      decoration: const InputDecoration(
+                        labelText: 'تريد تكتب شي لأهلك؟ (اختياري)',
+                        hintText: 'مثلاً: الأسبوع الجاي راح أركز على الفيزياء',
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFFFFCF4),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: _gold, width: 1.5),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x14B4622D),
+                          blurRadius: 16,
+                          offset: Offset(0, 6),
+                        ),
+                      ],
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.mail_outline_rounded,
+                              color: AppColors.copper,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 6),
+                            const Expanded(
+                              child: Text(
+                                'الرسالة اللي راح تنرسل',
+                                style: TextStyle(fontWeight: FontWeight.w900),
                               ),
                             ),
                           ],
                         ),
-                      ),
-                  ],
-                ),
-              ),
-              if (delta != null)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    '${delta >= 0 ? 'أكثر' : 'أقل'} من الأسبوع اللي قبله بـ ${wkHm(delta.abs())}',
-                    style: TextStyle(
-                      color: delta >= 0 ? AppColors.green : AppColors.red,
-                      fontWeight: FontWeight.w700,
+                        const Divider(color: Color(0x33B4622D)),
+                        const SizedBox(height: 6),
+                        SelectableText(
+                          weeklyText(r, p),
+                          style: const TextStyle(fontSize: 13, height: 1.6),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-              if (!hasMin && t.ses > 0)
-                const Padding(
-                  padding: EdgeInsets.only(top: 8),
-                  child: Text(
-                    'الدقائق تنحسب من هسه وطالع، وهالأسبوع نعرض الجلسات.',
+                  const SizedBox(height: 12),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: const Color(0xFF25D366),
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                          onPressed: () => launchUrl(
+                            Uri.parse(
+                              'https://wa.me/?text=${Uri.encodeComponent(weeklyText(r, p))}',
+                            ),
+                            mode: LaunchMode.externalApplication,
+                            webOnlyWindowName: '_blank',
+                          ),
+                          icon: const Icon(Icons.send),
+                          label: const Text('أرسلها بالواتساب'),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: _ink,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 13,
+                            horizontal: 12,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        onPressed: () => _image(r),
+                        icon: const Icon(Icons.image_outlined),
+                        label: const Text('صورة'),
+                      ),
+                      const SizedBox(width: 4),
+                      IconButton(
+                        tooltip: 'انسخ',
+                        onPressed: () async {
+                          try {
+                            await Clipboard.setData(
+                              ClipboardData(text: weeklyText(r, p)),
+                            );
+                            _toast('انسخت الرسالة');
+                          } catch (_) {
+                            _toast('ما كدرت أنسخ');
+                          }
+                        },
+                        icon: const Icon(Icons.copy),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'ما يتدز شي من التطبيق وحده. انت تختار شنو يطلع وانت تدزه.',
+                    textAlign: TextAlign.center,
                     style: TextStyle(color: AppColors.muted, fontSize: 12),
                   ),
-                ),
-              if (r.streak > 1)
-                Padding(
-                  padding: const EdgeInsets.only(top: 6),
-                  child: Text(
-                    '${r.streak} أيام دخول متتالية',
-                    style: const TextStyle(
-                      color: AppColors.copper,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        _section(
-          'الدرجات',
-          p.grades,
-          (v) => p.grades = v,
-          r.marks.isEmpty
-              ? _empty('ما مسجل درجات بصفحة "تطور درجاتي".')
-              : Column(
-                  children: [
-                    for (final m in r.marks.take(6))
-                      _row(m.s, _num(m.v), diff: m.diff),
-                  ],
-                ),
-        ),
-        _section(
-          'الامتحانات القريبة',
-          p.exams,
-          (v) => p.exams = v,
-          r.exams.isEmpty
-              ? _empty('ماكو امتحان خلال 3 أسابيع.')
-              : Column(
-                  children: [
-                    for (final x in r.exams)
-                      _row(x.s, x.days == 0 ? 'اليوم' : 'بعد ${x.days} يوم'),
-                  ],
-                ),
-        ),
-        _section(
-          'اختبارات المعلم',
-          p.quiz,
-          (v) => p.quiz = v,
-          r.quizzes.isEmpty
-              ? _empty('ما حليت اختبار هالأسبوع.')
-              : Column(
-                  children: [
-                    for (final q
-                        in r.quizzes.length > 4
-                            ? r.quizzes.sublist(r.quizzes.length - 4)
-                            : r.quizzes)
-                      _row('${q['s']}', '${q['r']}/${q['n']}'),
-                  ],
-                ),
-        ),
-        Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(14),
-          decoration: cardDecoration(),
-          child: TextField(
-            controller: note,
-            maxLength: 200,
-            minLines: 2,
-            maxLines: 3,
-            onChanged: (v) {
-              setState(() => p.note = v);
-              _save();
-            },
-            decoration: const InputDecoration(
-              labelText: 'تريد تكتب شي لأهلك؟ (اختياري)',
-              hintText: 'مثلاً: الأسبوع الجاي راح أركز على الفيزياء',
-            ),
-          ),
-        ),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: AppColors.greenLight,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const Text(
-                'الرسالة اللي راح تنرسل',
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 6),
-              SelectableText(
-                weeklyText(r, p),
-                style: const TextStyle(fontSize: 13, height: 1.6),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        Row(
-          children: [
-            Expanded(
-              child: FilledButton.icon(
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF25D366),
-                ),
-                onPressed: () => launchUrl(
-                  Uri.parse(
-                    'https://wa.me/?text=${Uri.encodeComponent(weeklyText(r, p))}',
-                  ),
-                  mode: LaunchMode.externalApplication,
-                  webOnlyWindowName: '_blank',
-                ),
-                icon: const Icon(Icons.send),
-                label: const Text('أرسلها بالواتساب'),
+                ],
               ),
             ),
-            const SizedBox(width: 8),
-            OutlinedButton.icon(
-              onPressed: () => _image(r),
-              icon: const Icon(Icons.image_outlined),
-              label: const Text('صورة'),
-            ),
-            const SizedBox(width: 4),
-            IconButton(
-              tooltip: 'انسخ',
-              onPressed: () async {
-                try {
-                  await Clipboard.setData(
-                    ClipboardData(text: weeklyText(r, p)),
-                  );
-                  _toast('انسخت الرسالة');
-                } catch (_) {
-                  _toast('ما كدرت أنسخ');
-                }
-              },
-              icon: const Icon(Icons.copy),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'ما يتدز شي من التطبيق وحده. انت تختار شنو يطلع وانت تدزه.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted, fontSize: 12),
+          ),
         ),
       ],
     );
   }
+
+  BoxDecoration _cardDec() => BoxDecoration(
+    color: AppColors.card,
+    borderRadius: BorderRadius.circular(22),
+    border: Border.all(color: AppColors.border),
+    boxShadow: const [
+      BoxShadow(color: Color(0x0F0E3522), blurRadius: 14, offset: Offset(0, 5)),
+    ],
+  );
+
+  Widget _hd(IconData i, String t) => Row(
+    children: [
+      Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(
+          color: _ink,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(i, color: _gold, size: 17),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          t,
+          style: const TextStyle(
+            fontWeight: FontWeight.w900,
+            color: _ink,
+            fontSize: 15,
+          ),
+        ),
+      ),
+    ],
+  );
 
   Future<void> _image(WkData r) async {
     _toast('جاي أسوي الصورة...');
@@ -635,29 +882,38 @@ class _WeeklyPageState extends State<WeeklyPage> {
 
   Widget _tile(String big, String small, String label) => Expanded(
     child: Container(
-      padding: const EdgeInsets.symmetric(vertical: 10),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
       decoration: BoxDecoration(
-        color: AppColors.greenLight,
-        borderRadius: BorderRadius.circular(14),
+        color: Colors.white.withValues(alpha: .1),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white24),
       ),
       child: Column(
         children: [
-          Text.rich(
-            TextSpan(
-              text: big,
-              children: [
-                TextSpan(text: small, style: const TextStyle(fontSize: 12)),
-              ],
-            ),
-            style: const TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.w900,
-              color: AppColors.green,
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text.rich(
+              TextSpan(
+                text: big,
+                children: [
+                  TextSpan(
+                    text: small,
+                    style: const TextStyle(fontSize: 12, color: Colors.white70),
+                  ),
+                ],
+              ),
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w900,
+                color: _gold,
+              ),
             ),
           ),
           Text(
             label,
-            style: const TextStyle(color: AppColors.muted, fontSize: 12),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white70, fontSize: 12),
           ),
         ],
       ),
@@ -672,24 +928,29 @@ class _WeeklyPageState extends State<WeeklyPage> {
   ) => Container(
     margin: const EdgeInsets.only(bottom: 12),
     padding: const EdgeInsets.fromLTRB(14, 4, 14, 10),
-    decoration: cardDecoration(),
+    decoration: _cardDec(),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SwitchListTile(
-          contentPadding: EdgeInsets.zero,
-          title: Text(
-            title,
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              color: on ? AppColors.text : AppColors.muted,
+        Material(
+          type: MaterialType.transparency,
+          child: SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text(
+              title,
+              style: TextStyle(
+                fontWeight: FontWeight.w800,
+                color: on ? AppColors.text : AppColors.muted,
+              ),
             ),
+            value: on,
+            activeThumbColor: _gold,
+            activeTrackColor: _ink,
+            onChanged: (v) {
+              setState(() => set(v));
+              _save();
+            },
           ),
-          value: on,
-          onChanged: (v) {
-            setState(() => set(v));
-            _save();
-          },
         ),
         if (on) body,
       ],
