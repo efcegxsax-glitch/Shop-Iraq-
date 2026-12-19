@@ -78,6 +78,277 @@ Widget _page(BuildContext context, bool pushed, Widget child) {
   );
 }
 
+const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);
+
+/// A section with a dark rounded top (title, drawing, extra widgets) and the
+/// content under it. As a tab it has no back button; pushed it has one.
+Widget _secPage(
+  BuildContext context, {
+  required bool pushed,
+  required String title,
+  required String sub,
+  required IconData icon,
+  required CustomPainter painter,
+  Widget? trailing,
+  Widget? extra,
+  required Future<void> Function() refresh,
+  required List<Widget> children,
+}) {
+  final top = Container(
+    padding: EdgeInsets.fromLTRB(
+      pushed ? 6 : 16,
+      MediaQuery.paddingOf(context).top + (pushed ? 6 : 14),
+      12,
+      20,
+    ),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [_ink, AppColors.greenDark, AppColors.green],
+      ),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+    ),
+    child: Stack(
+      children: [
+        Positioned.fill(child: CustomPaint(painter: painter)),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    if (pushed)
+                      IconButton(
+                        tooltip: 'رجوع',
+                        onPressed: () => Navigator.maybePop(context),
+                        icon: const Icon(
+                          Icons.arrow_back_rounded,
+                          color: Colors.white,
+                        ),
+                      )
+                    else
+                      Container(
+                        margin: const EdgeInsetsDirectional.only(end: 10),
+                        padding: const EdgeInsets.all(8),
+                        decoration: BoxDecoration(
+                          color: _gold,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Icon(icon, color: _ink, size: 22),
+                      ),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            title,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 22,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          Text(
+                            sub,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    ?trailing,
+                  ],
+                ),
+                if (extra != null) ...[
+                  const SizedBox(height: 14),
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(start: pushed ? 10 : 0),
+                    child: extra,
+                  ),
+                ],
+              ],
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+  final list = RefreshIndicator(
+    color: AppColors.green,
+    onRefresh: refresh,
+    child: ListView(
+      padding: const EdgeInsets.only(bottom: 24),
+      children: [
+        top,
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: children,
+              ),
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
+  if (!pushed) return list;
+  return Scaffold(backgroundColor: AppColors.bg, body: list);
+}
+
+BoxDecoration _cardDec([double r = 20]) => BoxDecoration(
+  color: AppColors.card,
+  borderRadius: BorderRadius.circular(r),
+  border: Border.all(color: AppColors.border),
+  boxShadow: const [
+    BoxShadow(color: Color(0x0F0E3522), blurRadius: 14, offset: Offset(0, 5)),
+  ],
+);
+
+/// Calendar pages with a sun, for العطل.
+class _CalSun extends CustomPainter {
+  const _CalSun();
+  @override
+  void paint(Canvas c, Size s) {
+    final f = Paint()..color = Colors.white.withValues(alpha: .07);
+    final g = Paint()
+      ..color = _gold.withValues(alpha: .3)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5;
+    final r = Rect.fromLTWH(s.width * .04, 10, 64, 60);
+    c.drawRRect(RRect.fromRectAndRadius(r, const Radius.circular(10)), f);
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(r.left, r.top, r.width, 16),
+        const Radius.circular(10),
+      ),
+      Paint()..color = _gold.withValues(alpha: .25),
+    );
+    for (var i = 0; i < 3; i++) {
+      for (var j = 0; j < 4; j++) {
+        c.drawCircle(
+          Offset(r.left + 12 + j * 13, r.top + 26 + i * 12),
+          2.2,
+          Paint()..color = Colors.white.withValues(alpha: .18),
+        );
+      }
+    }
+    final sun = Offset(s.width * .3, 26);
+    c.drawCircle(sun, 10, Paint()..color = _gold.withValues(alpha: .35));
+    for (var i = 0; i < 8; i++) {
+      final a = i * 3.14159 / 4;
+      c.drawLine(
+        sun + Offset.fromDirection(a, 14),
+        sun + Offset.fromDirection(a, 20),
+        g,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
+}
+
+/// An exam sheet with ticks and a pencil, for الامتحانات.
+class _Sheet extends CustomPainter {
+  const _Sheet();
+  @override
+  void paint(Canvas c, Size s) {
+    final x = s.width * .05, y = 12.0;
+    c.save();
+    c.translate(x + 30, y + 34);
+    c.rotate(-.12);
+    final r = Rect.fromCenter(center: Offset.zero, width: 58, height: 72);
+    c.drawRRect(
+      RRect.fromRectAndRadius(r, const Radius.circular(6)),
+      Paint()..color = Colors.white.withValues(alpha: .08),
+    );
+    final l = Paint()
+      ..color = _gold.withValues(alpha: .35)
+      ..strokeWidth = 1.6
+      ..strokeCap = StrokeCap.round
+      ..style = PaintingStyle.stroke;
+    for (var i = 0; i < 4; i++) {
+      final yy = r.top + 14 + i * 14;
+      c.drawPath(
+        Path()
+          ..moveTo(r.left + 8, yy)
+          ..lineTo(r.left + 11, yy + 3)
+          ..lineTo(r.left + 16, yy - 3),
+        l,
+      );
+      c.drawLine(Offset(r.left + 22, yy), Offset(r.right - 8, yy), l);
+    }
+    c.restore();
+    // pencil
+    c.save();
+    c.translate(x + 80, y + 20);
+    c.rotate(.7);
+    c.drawRect(
+      const Rect.fromLTWH(0, 0, 8, 46),
+      Paint()..color = _gold.withValues(alpha: .3),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(0, 46)
+        ..lineTo(4, 56)
+        ..lineTo(8, 46)
+        ..close(),
+      Paint()..color = Colors.white.withValues(alpha: .2),
+    );
+    c.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
+}
+
+/// Rising bars with a star on top, for النتائج.
+class _Bars extends CustomPainter {
+  const _Bars();
+  @override
+  void paint(Canvas c, Size s) {
+    final x = s.width * .05, base = 78.0;
+    for (var i = 0; i < 4; i++) {
+      final h = 18.0 + i * 14;
+      c.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromLTWH(x + i * 17, base - h, 12, h),
+          const Radius.circular(4),
+        ),
+        Paint()
+          ..color = (i == 3 ? _gold : Colors.white).withValues(
+            alpha: i == 3 ? .35 : .08,
+          ),
+      );
+    }
+    final st = Offset(x + 57, base - 74);
+    final p = Path();
+    for (var i = 0; i < 10; i++) {
+      final r = i.isEven ? 8.0 : 3.5;
+      final a = -3.14159 / 2 + i * 3.14159 / 5;
+      final pt = st + Offset.fromDirection(a, r);
+      i == 0 ? p.moveTo(pt.dx, pt.dy) : p.lineTo(pt.dx, pt.dy);
+    }
+    c.drawPath(p..close(), Paint()..color = _gold.withValues(alpha: .6));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
+}
+
 // ---------------------------------------------------------------------------
 // Holidays: "school or holiday?" by governorate + holiday calendar
 // ---------------------------------------------------------------------------
@@ -89,63 +360,74 @@ class HolidaysPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = AppData.instance;
-    return _page(
-      context,
-      pushed,
-      ListenableBuilder(
-        listenable: data,
-        builder: (context, _) {
-          final now = DateTime.now();
-          final today = DateTime(now.year, now.month, now.day);
-          final days = [
-            for (var i = 0; i < 7; i++) today.add(Duration(days: i)),
-          ];
-          final upcoming = data.upcomingHolidays;
-          return RefreshIndicator(
-            color: AppColors.green,
-            onRefresh: data.refresh,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-              children: [
-                const PageHeader(
-                  title: 'العطل والدوام',
-                  icon: Icons.event_outlined,
-                ),
-                _GovernoratePicker(data: data),
-                const SizedBox(height: 12),
-                Row(
+    return ListenableBuilder(
+      listenable: data,
+      builder: (context, _) {
+        final now = DateTime.now();
+        final today = DateTime(now.year, now.month, now.day);
+        final days = [for (var i = 0; i < 7; i++) today.add(Duration(days: i))];
+        final upcoming = data.upcomingHolidays;
+        return _secPage(
+          context,
+          pushed: pushed,
+          title: 'العطل والدوام',
+          sub: 'دوام لو عطلة؟ حسب محافظتك',
+          icon: Icons.event_outlined,
+          painter: const _CalSun(),
+          refresh: data.refresh,
+          extra: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _GovernoratePicker(data: data),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: _DayCard(label: 'اليوم', date: days[0]),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _DayCard(label: 'باچر', date: days[1]),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          children: [
+            const _SubTitle('الأسبوع الجاي'),
+            Container(
+              clipBehavior: Clip.antiAlias,
+              decoration: _cardDec(),
+              child: Material(
+                type: MaterialType.transparency,
+                child: Column(
                   children: [
-                    Expanded(
-                      child: _DayCard(label: 'اليوم', date: days[0]),
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _DayCard(label: 'باچر', date: days[1]),
-                    ),
+                    for (final (i, d) in days.skip(2).indexed) ...[
+                      if (i > 0)
+                        const Divider(
+                          height: 1,
+                          indent: 16,
+                          endIndent: 16,
+                          color: AppColors.border,
+                        ),
+                      _DayRow(date: d),
+                    ],
                   ],
                 ),
-                const SizedBox(height: 16),
-                const _SubTitle('الأسبوع الجاي'),
-                Container(
-                  decoration: cardDecoration(),
-                  child: Column(
-                    children: [for (final d in days.skip(2)) _DayRow(date: d)],
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const _SubTitle('العطل الرسمية القادمة'),
-                if (upcoming.isEmpty)
-                  const EmptyState(
-                    icon: Icons.event_available_outlined,
-                    text: 'ماكو عطل معلنة حالياً',
-                  )
-                else
-                  for (final h in upcoming) _HolidayTile(h: h),
-              ],
+              ),
             ),
-          );
-        },
-      ),
+            const SizedBox(height: 18),
+            const _SubTitle('العطل الرسمية القادمة'),
+            if (upcoming.isEmpty)
+              const EmptyState(
+                icon: Icons.event_available_outlined,
+                text: 'ماكو عطل معلنة حالياً',
+              )
+            else
+              for (final h in upcoming) _HolidayTile(h: h),
+          ],
+        );
+      },
     );
   }
 }
@@ -156,14 +438,29 @@ class _SubTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 0, 4, 8),
-    child: Text(
-      text,
-      style: const TextStyle(
-        fontSize: 17,
-        fontWeight: FontWeight.w800,
-        color: AppColors.text,
-      ),
+    padding: const EdgeInsets.fromLTRB(4, 0, 4, 10),
+    child: Row(
+      children: [
+        Container(
+          width: 5,
+          height: 20,
+          decoration: BoxDecoration(
+            color: AppColors.copper,
+            borderRadius: BorderRadius.circular(3),
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            text,
+            style: const TextStyle(
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+              color: _ink,
+            ),
+          ),
+        ),
+      ],
     ),
   );
 }
@@ -175,7 +472,10 @@ class _GovernoratePicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 12),
-    decoration: cardDecoration(radius: 14),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(16),
+    ),
     child: Row(
       children: [
         const Icon(Icons.location_on_outlined, color: AppColors.copper),
@@ -239,13 +539,16 @@ class _DayCard extends StatelessWidget {
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
         color: bg,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: fg.withValues(alpha: .25)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             '$label · ${arabicDays[date.weekday]}',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
             style: TextStyle(color: fg, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
@@ -253,12 +556,17 @@ class _DayCard extends StatelessWidget {
             children: [
               Icon(icon, color: fg, size: 28),
               const SizedBox(width: 8),
-              Text(
-                word,
-                style: TextStyle(
-                  color: fg,
-                  fontSize: 24,
-                  fontWeight: FontWeight.w800,
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    word,
+                    style: TextStyle(
+                      color: fg,
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -318,15 +626,20 @@ class _HolidayTile extends StatelessWidget {
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
       padding: const EdgeInsets.all(12),
-      decoration: cardDecoration(radius: 16),
+      decoration: _cardDec(18),
       child: Row(
         children: [
           Container(
-            width: 52,
-            padding: const EdgeInsets.symmetric(vertical: 6),
+            width: 54,
+            padding: const EdgeInsets.symmetric(vertical: 7),
             decoration: BoxDecoration(
-              color: AppColors.green,
-              borderRadius: BorderRadius.circular(12),
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [AppColors.green, _ink],
+              ),
+              borderRadius: BorderRadius.circular(14),
+              border: const Border(top: BorderSide(color: _gold, width: 4)),
             ),
             child: Column(
               children: [
@@ -385,126 +698,211 @@ class ExamsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = AppData.instance;
-    return _page(
-      context,
-      pushed,
-      ListenableBuilder(
-        listenable: data,
-        builder: (context, _) {
-          final exams = data.upcomingExams;
-          final news = data.newsIn('exams');
-          final today = DateTime.now();
-          final t0 = DateTime(today.year, today.month, today.day);
-          return RefreshIndicator(
-            color: AppColors.green,
-            onRefresh: data.refresh,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-              children: [
-                PageHeader(
-                  title: 'الامتحانات',
-                  icon: Icons.edit_outlined,
-                  trailing: TextButton(
-                    onPressed: () => Navigator.of(
-                      context,
-                    ).push(MaterialPageRoute(builder: (_) => const CalmPage())),
-                    child: const Text('استعد ›'),
-                  ),
-                ),
-                Material(
-                  color: AppColors.green,
-                  borderRadius: BorderRadius.circular(18),
-                  clipBehavior: Clip.antiAlias,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
-                    leading: const Icon(
-                      Icons.assignment_outlined,
-                      color: Colors.white,
-                      size: 30,
-                    ),
-                    title: const Text(
-                      'ورقة الأسئلة',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    subtitle: const Text(
-                      'امتحانات من الملازم بنمط الوزاري، وأسئلة وزارية سابقة، وامتحن نفسك بالوقت',
-                      style: TextStyle(color: Colors.white70),
-                    ),
-                    trailing: const Icon(
-                      Icons.chevron_left,
-                      color: Colors.white,
-                    ),
-                    onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const PapersPage()),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                const _SubTitle('جدول الامتحانات'),
-                if (exams.isEmpty)
-                  Container(
-                    decoration: cardDecoration(),
-                    child: const EmptyState(
-                      icon: Icons.calendar_month_outlined,
-                      text: 'ما انضاف جدول امتحانات بعد\nأول ما ينزل يطلع هنا',
-                    ),
-                  )
-                else
-                  for (final e in exams)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      decoration: cardDecoration(radius: 14),
-                      child: ListTile(
-                        leading: const CircleAvatar(
-                          backgroundColor: AppColors.greenLight,
-                          child: Icon(
-                            Icons.menu_book_outlined,
-                            color: AppColors.green,
-                          ),
-                        ),
-                        title: Text(
-                          e.subject,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        subtitle: Text(
-                          '${arabicDays[e.date.weekday]} ${arabicDigits(e.date.day)} ${iraqiMonths[e.date.month - 1]}',
-                        ),
-                        trailing: Tag(() {
-                          final d = DateTime(
-                            e.date.year,
-                            e.date.month,
-                            e.date.day,
-                          ).difference(t0).inDays;
-                          return d == 0
-                              ? 'اليوم'
-                              : d == 1
-                              ? 'باچر'
-                              : 'بعد ${arabicDigits(d)} يوم';
-                        }()),
-                      ),
-                    ),
-                const SizedBox(height: 12),
-                const _SubTitle('أخبار الامتحانات'),
-                if (news.isEmpty)
-                  const EmptyState(
-                    icon: Icons.inbox_outlined,
-                    text: 'ماكو أخبار حالياً',
-                  )
-                else
-                  for (final n in news) NewsTile(item: n),
-              ],
+    return ListenableBuilder(
+      listenable: data,
+      builder: (context, _) {
+        final exams = data.upcomingExams;
+        final news = data.newsIn('exams');
+        final today = DateTime.now();
+        final t0 = DateTime(today.year, today.month, today.day);
+        return _secPage(
+          context,
+          pushed: pushed,
+          title: 'الامتحانات',
+          sub: 'الجدول، ورقة الأسئلة، والأخبار',
+          icon: Icons.edit_outlined,
+          painter: const _Sheet(),
+          refresh: data.refresh,
+          trailing: FilledButton(
+            style: FilledButton.styleFrom(
+              backgroundColor: _gold,
+              foregroundColor: _ink,
+              visualDensity: VisualDensity.compact,
+              textStyle: const TextStyle(
+                fontFamily: 'Tajawal',
+                fontWeight: FontWeight.w900,
+              ),
             ),
-          );
-        },
-      ),
+            onPressed: () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const CalmPage())),
+            child: const Text('استعد ›'),
+          ),
+          extra: Material(
+            color: const Color(0xFFFFFCF4),
+            borderRadius: BorderRadius.circular(20),
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 14,
+                vertical: 6,
+              ),
+              leading: Container(
+                padding: const EdgeInsets.all(9),
+                decoration: BoxDecoration(
+                  color: AppColors.copper,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.assignment_outlined,
+                  color: Colors.white,
+                  size: 24,
+                ),
+              ),
+              title: const Text(
+                'ورقة الأسئلة',
+                style: TextStyle(color: _ink, fontWeight: FontWeight.w900),
+              ),
+              subtitle: const Text(
+                'امتحانات من الملازم بنمط الوزاري، وأسئلة وزارية سابقة، وامتحن نفسك بالوقت',
+                style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+              ),
+              trailing: const Icon(Icons.chevron_left, color: _ink),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const PapersPage())),
+            ),
+          ),
+          children: [
+            const _SubTitle('جدول الامتحانات'),
+            if (exams.isEmpty)
+              Container(
+                decoration: _cardDec(),
+                child: const EmptyState(
+                  icon: Icons.calendar_month_outlined,
+                  text: 'ما انضاف جدول امتحانات بعد\nأول ما ينزل يطلع هنا',
+                ),
+              )
+            else
+              for (final (i, e) in exams.indexed)
+                _ExamRow(
+                  subject: e.subject,
+                  date: e.date,
+                  first: i == 0,
+                  left: () {
+                    final d = DateTime(
+                      e.date.year,
+                      e.date.month,
+                      e.date.day,
+                    ).difference(t0).inDays;
+                    return d == 0
+                        ? 'اليوم'
+                        : d == 1
+                        ? 'باچر'
+                        : 'بعد ${arabicDigits(d)} يوم';
+                  }(),
+                ),
+            const SizedBox(height: 14),
+            const _SubTitle('أخبار الامتحانات'),
+            if (news.isEmpty)
+              const EmptyState(
+                icon: Icons.inbox_outlined,
+                text: 'ماكو أخبار حالياً',
+              )
+            else
+              for (final n in news) NewsTile(item: n),
+          ],
+        );
+      },
     );
   }
+}
+
+/// One exam: a date block, the subject and how long is left.
+class _ExamRow extends StatelessWidget {
+  final String subject, left;
+  final DateTime date;
+  final bool first;
+  const _ExamRow({
+    required this.subject,
+    required this.date,
+    required this.left,
+    required this.first,
+  });
+
+  @override
+  Widget build(BuildContext context) => Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(10),
+    decoration: first
+        ? BoxDecoration(color: _ink, borderRadius: BorderRadius.circular(20))
+        : _cardDec(),
+    child: Row(
+      children: [
+        Container(
+          width: 54,
+          padding: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            color: first ? _gold : AppColors.greenLight,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            children: [
+              Text(
+                arabicDigits(date.day),
+                style: TextStyle(
+                  fontSize: 20,
+                  fontWeight: FontWeight.w900,
+                  color: first ? _ink : AppColors.green,
+                ),
+              ),
+              Text(
+                iraqiMonths[date.month - 1],
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 9.5,
+                  color: first ? _ink : AppColors.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                subject,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 15,
+                  color: first ? Colors.white : AppColors.text,
+                ),
+              ),
+              Text(
+                '${arabicDays[date.weekday]} ${arabicDigits(date.day)} ${iraqiMonths[date.month - 1]}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 12,
+                  color: first ? Colors.white70 : AppColors.muted,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 6),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+          decoration: BoxDecoration(
+            color: first ? _gold : AppColors.copperLight,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            left,
+            style: TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w800,
+              color: first ? _ink : AppColors.copper,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -518,97 +916,97 @@ class ResultsPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final data = AppData.instance;
-    return _page(
-      context,
-      pushed,
-      ListenableBuilder(
-        listenable: data,
-        builder: (context, _) {
-          final news = data.newsIn('results');
-          return RefreshIndicator(
-            color: AppColors.green,
-            onRefresh: data.refresh,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
+    return ListenableBuilder(
+      listenable: data,
+      builder: (context, _) {
+        final news = data.newsIn('results');
+        return _secPage(
+          context,
+          pushed: pushed,
+          title: 'النتائج',
+          sub: 'نتيجتك وأخبار النتائج',
+          icon: Icons.bar_chart_rounded,
+          painter: const _Bars(),
+          refresh: data.refresh,
+          extra: Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .1),
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: Colors.white24),
+            ),
+            child: Row(
               children: [
-                const PageHeader(
-                  title: 'النتائج',
-                  icon: Icons.bar_chart_rounded,
-                ),
-                Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppColors.green,
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'شوف نتيجتك',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              'موقع النتائج الرسمي، بالرقم الامتحاني',
-                              style: TextStyle(
-                                color: Colors.white.withValues(alpha: .85),
-                                fontSize: 12.5,
-                              ),
-                            ),
-                            const SizedBox(height: 12),
-                            FilledButton.icon(
-                              onPressed: () => openLink(
-                                context,
-                                resultsSiteUrl,
-                                title: 'النتائج',
-                              ),
-                              icon: const Icon(Icons.open_in_new, size: 18),
-                              label: const Text('عرض النتائج'),
-                              style: FilledButton.styleFrom(
-                                backgroundColor: AppColors.copper,
-                                textStyle: const TextStyle(
-                                  fontFamily: 'Tajawal',
-                                  fontWeight: FontWeight.w700,
-                                ),
-                              ),
-                            ),
-                          ],
+                      const Text(
+                        'شوف نتيجتك',
+                        style: TextStyle(
+                          color: _gold,
+                          fontSize: 20,
+                          fontWeight: FontWeight.w900,
                         ),
                       ),
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(14),
-                        child: Image.asset(
-                          'assets/images/results.png',
-                          width: 90,
-                          height: 90,
-                          fit: BoxFit.cover,
+                      const SizedBox(height: 4),
+                      Text(
+                        'موقع النتائج الرسمي، بالرقم الامتحاني',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: .85),
+                          fontSize: 12.5,
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      FilledButton.icon(
+                        onPressed: () =>
+                            openLink(context, resultsSiteUrl, title: 'النتائج'),
+                        icon: const Icon(Icons.open_in_new, size: 18),
+                        label: const Text('عرض النتائج'),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _gold,
+                          foregroundColor: _ink,
+                          textStyle: const TextStyle(
+                            fontFamily: 'Tajawal',
+                            fontWeight: FontWeight.w900,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 16),
-                const _SubTitle('أخبار النتائج'),
-                if (news.isEmpty)
-                  const EmptyState(
-                    icon: Icons.inbox_outlined,
-                    text: 'ماكو أخبار حالياً',
-                  )
-                else
-                  for (final n in news) NewsTile(item: n),
+                const SizedBox(width: 8),
+                Container(
+                  padding: const EdgeInsets.all(3),
+                  decoration: BoxDecoration(
+                    color: _gold,
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(15),
+                    child: Image.asset(
+                      'assets/images/results.png',
+                      width: 84,
+                      height: 84,
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
               ],
             ),
-          );
-        },
-      ),
+          ),
+          children: [
+            const _SubTitle('أخبار النتائج'),
+            if (news.isEmpty)
+              const EmptyState(
+                icon: Icons.inbox_outlined,
+                text: 'ماكو أخبار حالياً',
+              )
+            else
+              for (final n in news) NewsTile(item: n),
+          ],
+        );
+      },
     );
   }
 }

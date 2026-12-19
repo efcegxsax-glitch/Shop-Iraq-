@@ -264,6 +264,118 @@ String _date(int at) {
 void _toast(BuildContext c, String t) =>
     ScaffoldMessenger.of(c).showSnackBar(SnackBar(content: Text(t)));
 
+const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);
+
+/// The dark top of every premium-teacher page: back, a gold icon, the title
+/// and a small "Premium" badge, over faint sparkles.
+class _PmBar extends StatelessWidget implements PreferredSizeWidget {
+  final String title;
+  final IconData icon;
+  const _PmBar(this.title, this.icon);
+
+  @override
+  Size get preferredSize => const Size.fromHeight(70);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: EdgeInsets.fromLTRB(
+      6,
+      MediaQuery.paddingOf(context).top + 4,
+      12,
+      8,
+    ),
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [_ink, AppColors.greenDark, AppColors.green],
+      ),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(26)),
+    ),
+    child: Stack(
+      children: [
+        const Positioned.fill(child: CustomPaint(painter: _Sparks())),
+        Row(
+          children: [
+            IconButton(
+              tooltip: 'رجوع',
+              onPressed: () => Navigator.maybePop(context),
+              icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+            ),
+            Container(
+              padding: const EdgeInsets.all(7),
+              decoration: BoxDecoration(
+                color: _gold,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: _ink, size: 20),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: _gold),
+              ),
+              child: const Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(Icons.auto_awesome, color: _gold, size: 12),
+                  SizedBox(width: 3),
+                  Text(
+                    'Premium',
+                    style: TextStyle(
+                      color: _gold,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ],
+    ),
+  );
+}
+
+class _Sparks extends CustomPainter {
+  const _Sparks();
+  @override
+  void paint(Canvas c, Size s) {
+    final g = Paint()..color = _gold.withValues(alpha: .35);
+    void star(Offset o, double r) {
+      final p = Path()
+        ..moveTo(o.dx, o.dy - r)
+        ..quadraticBezierTo(o.dx, o.dy, o.dx + r, o.dy)
+        ..quadraticBezierTo(o.dx, o.dy, o.dx, o.dy + r)
+        ..quadraticBezierTo(o.dx, o.dy, o.dx - r, o.dy)
+        ..quadraticBezierTo(o.dx, o.dy, o.dx, o.dy - r);
+      c.drawPath(p, g);
+    }
+
+    star(Offset(s.width * .3, s.height * .3), 6);
+    star(Offset(s.width * .38, s.height * .75), 4);
+    star(Offset(s.width * .55, s.height * .2), 3.5);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter o) => false;
+}
+
 InputDecoration _field(String label, [String? hint]) => InputDecoration(
   labelText: label,
   hintText: hint,
@@ -271,7 +383,18 @@ InputDecoration _field(String label, [String? hint]) => InputDecoration(
   filled: true,
   fillColor: AppColors.card,
   alignLabelWithHint: true,
-  border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
+  border: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(16),
+    borderSide: const BorderSide(color: AppColors.border),
+  ),
+  enabledBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(16),
+    borderSide: const BorderSide(color: AppColors.border),
+  ),
+  focusedBorder: OutlineInputBorder(
+    borderRadius: BorderRadius.circular(16),
+    borderSide: const BorderSide(color: _ink, width: 1.6),
+  ),
 );
 
 Widget _wait(String t, String s) => Center(
@@ -280,28 +403,50 @@ Widget _wait(String t, String s) => Center(
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const CircularProgressIndicator(),
+        Container(
+          width: 84,
+          height: 84,
+          padding: const EdgeInsets.all(18),
+          decoration: const BoxDecoration(color: _ink, shape: BoxShape.circle),
+          child: const CircularProgressIndicator(color: _gold, strokeWidth: 3),
+        ),
         const SizedBox(height: 16),
         Text(
           t,
           textAlign: TextAlign.center,
-          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+          style: const TextStyle(
+            fontWeight: FontWeight.w900,
+            fontSize: 16,
+            color: _ink,
+          ),
         ),
         const SizedBox(height: 4),
-        Text(s, style: const TextStyle(color: AppColors.muted)),
+        Text(
+          s,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.muted),
+        ),
       ],
     ),
   ),
 );
 
 Widget _hint(String t) => Container(
-  padding: const EdgeInsets.all(12),
-  margin: const EdgeInsets.only(bottom: 12),
+  padding: const EdgeInsets.all(14),
+  margin: const EdgeInsets.only(bottom: 14, top: 6),
   decoration: BoxDecoration(
-    color: AppColors.greenLight,
-    borderRadius: BorderRadius.circular(12),
+    color: const Color(0xFFFFFCF4),
+    borderRadius: BorderRadius.circular(18),
+    border: Border.all(color: _gold, width: 1.3),
   ),
-  child: Text(t, style: const TextStyle(height: 1.6)),
+  child: Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const Icon(Icons.lightbulb_outline, color: AppColors.copper, size: 20),
+      const SizedBox(width: 8),
+      Expanded(child: Text(t, style: const TextStyle(height: 1.6))),
+    ],
+  ),
 );
 
 Widget _err(String t) => t.isEmpty
@@ -321,16 +466,27 @@ Widget _err(String t) => t.isEmpty
 Widget _photos(int n, VoidCallback onTap, String label) => OutlinedButton.icon(
   onPressed: onTap,
   style: OutlinedButton.styleFrom(
-    padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 12),
+    foregroundColor: _ink,
+    backgroundColor: AppColors.card,
+    side: const BorderSide(color: AppColors.border, width: 1.4),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
   ),
-  icon: const Icon(Icons.photo_camera_outlined),
+  icon: const Icon(Icons.photo_camera_outlined, color: AppColors.copper),
   label: Row(
     children: [
       Expanded(child: Text(label)),
       if (n > 0)
-        Text(
-          '${arDigits(n)} صور',
-          style: const TextStyle(fontWeight: FontWeight.w900),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: _gold,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Text(
+            '${arDigits(n)} صور',
+            style: const TextStyle(fontWeight: FontWeight.w900, color: _ink),
+          ),
         ),
     ],
   ),
@@ -339,7 +495,10 @@ Widget _photos(int n, VoidCallback onTap, String label) => OutlinedButton.icon(
 Widget _goBtn(String label, IconData icon, VoidCallback? onTap) =>
     FilledButton.icon(
       style: FilledButton.styleFrom(
-        padding: const EdgeInsets.symmetric(vertical: 14),
+        backgroundColor: _ink,
+        foregroundColor: _gold,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        padding: const EdgeInsets.symmetric(vertical: 15),
       ),
       onPressed: onTap,
       icon: Icon(icon),
@@ -347,10 +506,29 @@ Widget _goBtn(String label, IconData icon, VoidCallback? onTap) =>
     );
 
 Widget _h(String t) => Padding(
-  padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
-  child: Text(
-    t,
-    style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+  padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
+  child: Row(
+    children: [
+      Container(
+        width: 5,
+        height: 20,
+        decoration: BoxDecoration(
+          color: AppColors.copper,
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          t,
+          style: const TextStyle(
+            fontWeight: FontWeight.w900,
+            fontSize: 16,
+            color: _ink,
+          ),
+        ),
+      ),
+    ],
   ),
 );
 
@@ -460,7 +638,7 @@ class _PmExamPageState extends State<PmExamPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: AppBar(title: const Text('امتحان من ملزمتي')),
+    appBar: const _PmBar('امتحان من ملزمتي', Icons.quiz_outlined),
     body: busy
         ? _wait(
             'المعلم دا يكتب الامتحان...',
@@ -473,6 +651,7 @@ class _PmExamPageState extends State<PmExamPage> {
                 'الصق نص الملزمة أو صوّر صفحاتها، والمعلم يكتبلك امتحان بأسلوب الوزاري. بعدها جاوب ويصححلك.',
               ),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: sub,
                 decoration: _field('المادة'),
                 items: [
@@ -508,6 +687,7 @@ class _PmExamPageState extends State<PmExamPage> {
                 children: [
                   Expanded(
                     child: DropdownButtonFormField<int>(
+                      isExpanded: true,
                       initialValue: tot,
                       decoration: _field('الدرجة'),
                       items: [
@@ -520,6 +700,7 @@ class _PmExamPageState extends State<PmExamPage> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: DropdownButtonFormField<int>(
+                      isExpanded: true,
                       initialValue: nq,
                       decoration: _field('عدد الأسئلة'),
                       items: [
@@ -544,8 +725,19 @@ class _PmExamPageState extends State<PmExamPage> {
     final g = x['grade'] is Map ? x['grade'] as Map : null;
     return Container(
       margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: cardDecoration(radius: 14),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F0E3522),
+            blurRadius: 12,
+            offset: Offset(0, 4),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -709,7 +901,7 @@ class _PmAnswerPageState extends State<PmAnswerPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: AppBar(title: const Text('جاوب وصحّح')),
+    appBar: const _PmBar('جاوب وصحّح', Icons.edit_note_rounded),
     body: busy
         ? _wait('المعلم دا يصحّح...', 'ثواني')
         : x == null
@@ -797,46 +989,76 @@ class PmGradePage extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('نتيجتي')),
+      appBar: const _PmBar('نتيجتي', Icons.emoji_events_outlined),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 30),
         children: [
-          Center(
-            child: Container(
-              width: 150,
-              height: 150,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: col, width: 8),
-                color: AppColors.card,
-              ),
-              alignment: Alignment.center,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(
-                          text: arDigits(total),
-                          style: TextStyle(
-                            fontSize: 36,
-                            fontWeight: FontWeight.w900,
-                            color: col,
-                          ),
-                        ),
-                        TextSpan(
-                          text: '/${arDigits(max)}',
-                          style: const TextStyle(color: AppColors.muted),
-                        ),
-                      ],
+          Container(
+            margin: const EdgeInsets.only(top: 8),
+            padding: const EdgeInsets.symmetric(vertical: 22),
+            decoration: BoxDecoration(
+              color: _ink,
+              borderRadius: BorderRadius.circular(26),
+            ),
+            child: Center(
+              child: SizedBox(
+                width: 150,
+                height: 150,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox.expand(
+                      child: CircularProgressIndicator(
+                        value: (pct / 100).clamp(0, 1).toDouble(),
+                        strokeWidth: 10,
+                        strokeCap: StrokeCap.round,
+                        color: col,
+                        backgroundColor: Colors.white12,
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${arDigits(pct)}%',
-                    style: TextStyle(color: col, fontWeight: FontWeight.w800),
-                  ),
-                ],
+                    Container(
+                      width: 120,
+                      height: 120,
+                      alignment: Alignment.center,
+                      decoration: const BoxDecoration(
+                        color: AppColors.card,
+                        shape: BoxShape.circle,
+                      ),
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Text.rich(
+                            TextSpan(
+                              children: [
+                                TextSpan(
+                                  text: arDigits(total),
+                                  style: TextStyle(
+                                    fontSize: 36,
+                                    fontWeight: FontWeight.w900,
+                                    color: col,
+                                  ),
+                                ),
+                                TextSpan(
+                                  text: '/${arDigits(max)}',
+                                  style: const TextStyle(
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          Text(
+                            '${arDigits(pct)}%',
+                            style: TextStyle(
+                              color: col,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
@@ -1017,7 +1239,7 @@ class _PmSummaryPageState extends State<PmSummaryPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: AppBar(title: const Text('ملخص ذكي')),
+    appBar: const _PmBar('ملخص ذكي', Icons.auto_stories_outlined),
     body: busy
         ? _wait('المعلم دا يلخّص...', 'ثواني')
         : ListView(
@@ -1027,6 +1249,7 @@ class _PmSummaryPageState extends State<PmSummaryPage> {
                 'الصق نص ملزمة أو محاضرة، أو رابط فيديو يوتيوب (يشتغل إذا الفيديو بيه ترجمة)، أو صوّر صفحات. يطلعلك ملخص وأسئلة مراجعة.',
               ),
               DropdownButtonFormField<String>(
+                isExpanded: true,
                 initialValue: sub,
                 decoration: _field('المادة (اختياري)'),
                 items: [
@@ -1105,7 +1328,7 @@ class _PmSummaryViewState extends State<PmSummaryView> {
     final title = '${widget.s['title'] ?? ''}';
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: Text(title.isEmpty ? 'الملخص' : title)),
+      appBar: _PmBar(title.isEmpty ? 'الملخص' : title, Icons.article_outlined),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
         children: [
@@ -1378,7 +1601,7 @@ class _PmNotesCardsPageState extends State<PmNotesCardsPage> {
     final list = notes;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('بطاقات من ملاحظاتي')),
+      appBar: const _PmBar('بطاقات من ملاحظاتي', Icons.style_outlined),
       body: busy
           ? _wait(
               step.isEmpty ? 'دا أجهّز صفحات الدفتر...' : step,
