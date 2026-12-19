@@ -160,4 +160,86 @@ void main() {
     // tabs keep their timers; let the page go
     await t.pumpWidget(const SizedBox());
   });
+
+  for (final w in [320.0, 390.0]) {
+    testWidgets('shop new design fits at $w', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = Size(w * 3, 844 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      ShopStore.instance.setSample(
+        cats: [
+          {'id': 'c1', 'n': 'قرطاسية', 'o': 0},
+          {'id': 'c2', 'n': 'كتب وملازم', 'o': 1},
+        ],
+        items: [
+          for (var i = 0; i < 6; i++)
+            {
+              'id': 'k$i',
+              'n': 'منتج طويل الاسم شوية رقم $i',
+              'cat': i.isEven ? 'c1' : 'c2',
+              'img': _png,
+              'pd': 12500 + i,
+              'd': 'وصف قصير',
+              if (i == 0)
+                'tt': 'https://www.tiktok.com/@a/video/7312345678901234567',
+            },
+        ],
+      );
+      await t.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: const ShopPage(tab: 'shop'),
+          ),
+        ),
+      );
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 400));
+      expect(t.takeException(), isNull);
+      expect(find.text('✦ مختار إلك'), findsWidgets);
+      await t.tap(find.text('كتب وملازم').first);
+      await t.pumpAndSettle();
+      expect(find.text('كل الأقسام'), findsOneWidget);
+      await t.tap(find.text('كل الأقسام'));
+      await t.pumpAndSettle();
+      await t.enterText(find.byType(TextField).first, 'رقم 3');
+      await t.pumpAndSettle();
+      expect(find.text('نتائج البحث'), findsOneWidget);
+      await t.tap(find.byTooltip('امسح'));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.byTooltip('أضف للسلة').first);
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('أضف للسلة').first);
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('كمّل الطلب'), findsOneWidget);
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -600));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      await t.drag(find.byType(Scrollable).first, const Offset(0, 2000));
+      await t.pumpAndSettle();
+      await t.ensureVisible(find.text('منتج طويل الاسم شوية رقم 0').last);
+      await t.pumpAndSettle();
+      await t.tap(find.text('منتج طويل الاسم شوية رقم 0').last);
+      await t.pumpAndSettle();
+      expect(find.text('شوف فيديو المنتج (تيك توك)'), findsOneWidget);
+      await t.tap(find.byTooltip('زيد'));
+      await t.pump();
+      expect(t.takeException(), isNull);
+      await t.ensureVisible(find.text('اطلب هسه'));
+      await t.pump();
+      await t.tap(find.text('اطلب هسه'));
+      await t.pumpAndSettle();
+      expect(find.text('ملخص الطلب'), findsOneWidget);
+      expect(find.text('المجموع'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.tap(find.byTooltip('نقّص').first);
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      await ShopStore.instance.saveCart({});
+      await t.pumpAndSettle();
+      expect(find.text('السلة فارغة'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
 }
