@@ -7,6 +7,7 @@ import '../data/models.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
 import 'gems_page.dart';
+import 'rewards_page.dart';
 
 // رصيدي: the student's wallet, same numbers as the website: the cash
 // balance (users/{uid}/balance, in dollars; ≈ ×1325 dinar), the points
@@ -281,30 +282,21 @@ class _WalletPageState extends State<WalletPage> {
                           ),
                         ),
                         const SizedBox(height: 18),
-                        // the money actions stay on the website for now
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 14),
                           child: Row(
                             children: [
-                              _action(Icons.north_east_rounded, 'تحويل'),
-                              _action(Icons.qr_code_rounded, 'شحن بكود'),
                               _action(
                                 Icons.currency_exchange_rounded,
                                 'استبدال النقاط',
+                                const RewardsPage(),
+                              ),
+                              _action(
+                                Icons.diamond_outlined,
+                                'متجر الماس',
+                                const GemsPage(),
                               ),
                             ],
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        const Padding(
-                          padding: EdgeInsets.symmetric(horizontal: 24),
-                          child: Text(
-                            'تحويل الرصيد والأكواد واستبدال النقاط تنفتح من الموقع بنفس حسابك، لحد ما نحولها.',
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: Colors.white54,
-                              fontSize: 11.5,
-                            ),
                           ),
                         ),
                         const SizedBox(height: 40),
@@ -376,10 +368,11 @@ class _WalletPageState extends State<WalletPage> {
     );
   }
 
-  Widget _action(IconData icon, String label) => Expanded(
+  Widget _action(IconData icon, String label, Widget page) => Expanded(
     child: InkWell(
       borderRadius: BorderRadius.circular(16),
-      onTap: () => openLink(context, legacySiteUrl, title: 'رصيدي'),
+      onTap: () =>
+          Navigator.of(context).push(MaterialPageRoute(builder: (_) => page)),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 4),
         child: Column(

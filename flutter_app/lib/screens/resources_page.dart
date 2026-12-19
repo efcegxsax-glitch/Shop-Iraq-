@@ -1245,7 +1245,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
                   onPressed: () => SharePlus.instance.share(
                     ShareParams(
                       text:
-                          '${r['title'] ?? 'أكـادمي السادس'}\n${r['description'] ?? ''}\n$legacySiteUrl',
+                          '${r['title'] ?? 'أكـادمي السادس'}\n${r['description'] ?? ''}\n$appSiteUrl',
                     ),
                   ),
                   icon: const Icon(Icons.share_outlined),

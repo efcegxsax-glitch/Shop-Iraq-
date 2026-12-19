@@ -2297,8 +2297,9 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
   }
 
   Future<void> _share() async {
-    final link = '$legacySiteUrl?yr=$rid';
-    final text = 'تعال ندرس سوا بغرفة يوتيوب: $link';
+    final link = '$appSiteUrl?yr=$rid';
+    final text =
+        'تعال ندرس سوا بغرفة يوتيوب بتطبيق أكـادمي السادس. رمز الغرفة: $rid\n$link';
     try {
       final r = await SharePlus.instance.share(ShareParams(text: text));
       if (r.status != ShareResultStatus.unavailable) return;

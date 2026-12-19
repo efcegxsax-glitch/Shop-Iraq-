@@ -45,6 +45,8 @@ void main() {
     SystemChrome.setSystemUIOverlayStyle(appSystemBars);
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
+  // a friend's invite link opened on the web: remembered for the sign-up
+  if (kIsWeb) Auth.rememberInviteRef(Uri.base);
   // a ban is checked once the saved session is back
   Auth.instance.restore().then((_) => BanWatch.instance.start());
   AppData.instance.start();

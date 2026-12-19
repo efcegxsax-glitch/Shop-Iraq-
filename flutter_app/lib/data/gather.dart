@@ -68,7 +68,7 @@ String gtShareText(String id, String k, String n) =>
     'رقم التجمع: $id\n'
     'الرمز السري: $k\n'
     'افتح التطبيق ← المزيد ← تجمع دراسي ← ادخل برمز\n'
-    'https://efcegxsax-glitch.github.io/Shop-Iraq-/';
+    'https://efcegxsax-glitch.github.io/Asiacell-Iraq-/akadmy/';
 
 int _int(Object? v) => v is num ? v.toInt() : 0;
 

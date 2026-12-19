@@ -22,7 +22,7 @@ import 'chat_pages.dart';
 
 const _roomUrl =
     'https://efcegxsax-glitch.github.io/Asiacell-Iraq-/akadmy/g3d_room.html';
-String gtPic(String id) => '${legacySiteUrl}g3d/p/$id.jpg';
+String gtPic(String id) => '${oldSiteUrl}g3d/p/$id.jpg';
 
 Future<String> _myChar() async {
   final p = await SharedPreferences.getInstance();

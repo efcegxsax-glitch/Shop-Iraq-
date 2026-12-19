@@ -1294,7 +1294,7 @@ class _UniPageState extends State<UniPage> {
     final text =
         'معدلي المتوقع ${uniFmt(avg)}'
         '${safe.isNotEmpty ? ' وحسب حاسبة القبول أكدر أدخل${priv ? ' بالأهلي' : ''}: ${safe.join('، ')}' : ''}'
-        '. شوف وين يدخلك معدلك: $legacySiteUrl';
+        '. شوف وين يدخلك معدلك: $appSiteUrl';
     SharePlus.instance.share(ShareParams(text: text));
   }
 }

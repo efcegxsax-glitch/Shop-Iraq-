@@ -315,6 +315,41 @@ class Auth extends ChangeNotifier {
 
   /// The new student's record, the same fields as the website's
   /// _completeRegistration. Returns false when the database refused it.
+  /// An invite link (`?ref=<uid>`) is remembered until the visitor makes an
+  /// account (website: isp_ref), for 30 days.
+  static Future<void> rememberInviteRef(Uri u) async {
+    final c = u.queryParameters['ref'] ?? '';
+    if (!RegExp(r'^[A-Za-z0-9]{20,40}$').hasMatch(c)) return;
+    try {
+      final p = await SharedPreferences.getInstance();
+      if (p.getString('isp_ref') != null) return;
+      await p.setString(
+        'isp_ref',
+        jsonEncode({'c': c, 't': DateTime.now().millisecondsSinceEpoch}),
+      );
+    } catch (_) {}
+  }
+
+  /// The friend who invited this new account, once (null when none).
+  @visibleForTesting
+  static Future<String?> takeInviteRef(String uid) async {
+    try {
+      final p = await SharedPreferences.getInstance();
+      final raw = p.getString('isp_ref');
+      if (raw == null) return null;
+      await p.remove('isp_ref');
+      final o = jsonDecode(raw);
+      if (o is! Map) return null;
+      final c = '${o['c'] ?? ''}';
+      final t = o['t'] is num ? (o['t'] as num).toInt() : 0;
+      final age = DateTime.now().millisecondsSinceEpoch - t;
+      if (c.isEmpty || c == uid || age > 30 * 86400000) return null;
+      return c;
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<bool> _writeProfile(
     String uid,
     String token, {
@@ -364,7 +399,9 @@ class Auth extends ChangeNotifier {
       'balance': 0,
     });
     if (!ok) return false;
+    final ref = await takeInviteRef(uid);
     await Future.wait([
+      if (ref != null) send('PUT', 'refJoin/$ref/$uid', {'.sv': 'timestamp'}),
       send('PATCH', 'leaderboard/$uid', {
         'name': fullName,
         'avatar': avatar,

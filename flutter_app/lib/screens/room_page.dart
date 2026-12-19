@@ -2731,7 +2731,7 @@ class _RoomSceneState extends State<RoomScene>
 
   Future<void> _share() async {
     final t = '${meta?['title'] ?? 'غرفة دراسة'}';
-    final url = '$legacySiteUrl?rm=$rid';
+    final url = '$appSiteUrl?rm=$rid';
     final text =
         'ادرس وياي بغرفة "$t" بتطبيق أكـادمي السادس. رمز الغرفة: $rid\n$url';
     try {

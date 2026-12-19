@@ -24,16 +24,28 @@ class AppColors {
   static const chip = Color(0xFFF2EEE8);
 }
 
-/// The old website: features that aren't converted yet open from here.
 /// The app's messenger and navigator, for notes shown from anywhere
 /// (the lecture reminder).
 final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
 final appNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Shown on the welcome screen, so a report says which build it came from.
-const appVersion = '1.0.34';
+const appVersion = '1.0.35';
 
-const legacySiteUrl = 'https://efcegxsax-glitch.github.io/Shop-Iraq-/';
+/// The app on the web: the link shared with friends (invites, rooms, duels).
+const appSiteUrl = 'https://efcegxsax-glitch.github.io/Asiacell-Iraq-/akadmy/';
+
+/// The old website. The app never opens it; only the 3D room's pictures
+/// are still read from there.
+const oldSiteUrl = 'https://efcegxsax-glitch.github.io/Shop-Iraq-/';
+
+/// A link to the old website (any of its pages), which the app won't open.
+bool isOldSite(String url) {
+  final u = url.trim().toLowerCase();
+  return u.startsWith(oldSiteUrl.toLowerCase()) ||
+      u.startsWith('http://efcegxsax-glitch.github.io/shop-iraq-') ||
+      u == 'https://efcegxsax-glitch.github.io/shop-iraq-';
+}
 
 /// Opens a link inside the app on phones, in a new tab on the web.
 Future<void> openLink(
@@ -41,7 +53,7 @@ Future<void> openLink(
   String url, {
   String title = '',
 }) async {
-  if (url.isEmpty) return;
+  if (url.isEmpty || isOldSite(url)) return;
   if (kIsWeb) {
     await launchUrl(Uri.parse(url), webOnlyWindowName: '_blank');
     return;

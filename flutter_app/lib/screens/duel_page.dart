@@ -695,7 +695,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
     final x = m;
     if (x == null) return;
     final text =
-        'تحداك $myName بتحدي مباشر (${dlSubjName(x.subj)}) بتطبيق أكـادمي السادس. الرمز: ${x.rid.toUpperCase()}\n$legacySiteUrl?dl=${x.rid}';
+        'تحداك $myName بتحدي مباشر (${dlSubjName(x.subj)}) بتطبيق أكـادمي السادس. الرمز: ${x.rid.toUpperCase()}\n$appSiteUrl?dl=${x.rid}';
     try {
       final r = await SharePlus.instance.share(ShareParams(text: text));
       if (r.status != ShareResultStatus.unavailable) return;

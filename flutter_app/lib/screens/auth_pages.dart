@@ -1,4 +1,7 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
+
+import 'legal_page.dart';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
@@ -1068,7 +1071,11 @@ class _Terms extends StatelessWidget {
   Widget build(BuildContext context) {
     const mute = TextStyle(color: AppColors.muted, fontSize: 11);
     Widget link(String t, String page) => GestureDetector(
-      onTap: () => openLink(context, '$legacySiteUrl$page', title: t),
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => LegalPage(privacy: page == 'privacy.html'),
+        ),
+      ),
       child: Text(
         t,
         style: const TextStyle(

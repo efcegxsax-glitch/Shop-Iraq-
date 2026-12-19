@@ -1675,15 +1675,6 @@ class _MorePageState extends State<MorePage> {
                   ),
                 ),
               const SizedBox(height: 26),
-              Center(
-                child: TextButton.icon(
-                  onPressed: () =>
-                      openLink(context, legacySiteUrl, title: 'أكاديمي'),
-                  icon: const Icon(Icons.public_rounded, size: 18),
-                  label: const Text('فتح الموقع الكامل'),
-                  style: TextButton.styleFrom(foregroundColor: AppColors.muted),
-                ),
-              ),
             ],
           ),
         );

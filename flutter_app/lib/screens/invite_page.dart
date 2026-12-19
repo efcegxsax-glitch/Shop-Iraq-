@@ -49,7 +49,7 @@ const _palettes = [
 ];
 
 String inviteLink(String? uid) =>
-    legacySiteUrl + (uid != null && uid.isNotEmpty ? '?ref=$uid' : '');
+    appSiteUrl + (uid != null && uid.isNotEmpty ? '?ref=$uid' : '');
 
 /// The message with the link at its end (unless the student kept it inside).
 String inviteFull(String text, String link) =>
@@ -964,7 +964,7 @@ void paintInviteCard(Canvas c, Size s, List<Color> p) {
   );
   paintText(
     c,
-    legacySiteUrl.replaceFirst('https://', ''),
+    appSiteUrl.replaceFirst('https://', ''),
     w / 2,
     1790,
     size: 30,
