@@ -35,7 +35,8 @@ const _modeIcons = {
   'stars': Icons.auto_awesome_outlined,
   'spotlight': Icons.blur_on,
 };
-const _purple = Color(0xFF7C3AED);
+const _purple = Color(0xFFB4622D);
+const _gold = Color(0xFFE9C987);
 
 class _Item {
   _Item(this.d, this.kind);
@@ -857,19 +858,6 @@ class _DreamsPageState extends State<DreamsPage>
     final n = store.dreams.length;
     return Scaffold(
       backgroundColor: const Color(0xFF0B0A24),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0B0A24),
-        foregroundColor: Colors.white,
-        title: const Text('سما الأحلام'),
-        actions: [
-          TextButton.icon(
-            style: TextButton.styleFrom(foregroundColor: Colors.white),
-            onPressed: _mine,
-            icon: const Icon(Icons.person_outline),
-            label: const Text('أحلامي'),
-          ),
-        ],
-      ),
       body: LayoutBuilder(
         builder: (_, c) {
           if (_sky.w != c.maxWidth || _sky.h != c.maxHeight) {
@@ -892,37 +880,155 @@ class _DreamsPageState extends State<DreamsPage>
                 ),
               ),
               Positioned(
-                top: 8,
+                top: 0,
                 left: 0,
                 right: 0,
-                child: Column(
-                  children: [
-                    Text(
-                      !store.loaded
-                          ? 'نجيب الأحلام...'
-                          : n > 0
-                          ? '$n حلم من طلاب العراق'
-                          : 'كون أول واحد يطلق حلمه',
-                      style: const TextStyle(color: Colors.white70),
-                    ),
-                    const SizedBox(height: 6),
-                    ValueListenableBuilder(
-                      valueListenable: _tick,
-                      builder: (_, _, _) => Wrap(
-                        spacing: 6,
-                        children: [
-                          for (final m in _modes)
-                            ChoiceChip(
-                              selected: _sky.mode == m,
-                              showCheckmark: false,
-                              avatar: Icon(_modeIcons[m], size: 16),
-                              label: Text(_modeNames[m]!),
-                              onSelected: (_) => _sky.setMode(m, manual: true),
+                child: SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(6, 6, 12, 0),
+                    child: Column(
+                      children: [
+                        Row(
+                          children: [
+                            IconButton(
+                              tooltip: 'رجوع',
+                              onPressed: () => Navigator.maybePop(context),
+                              icon: const Icon(
+                                Icons.arrow_back_rounded,
+                                color: Colors.white,
+                              ),
                             ),
-                        ],
-                      ),
+                            const Icon(
+                              Icons.nights_stay_rounded,
+                              color: _gold,
+                              size: 22,
+                            ),
+                            const SizedBox(width: 6),
+                            const Expanded(
+                              child: Text(
+                                'سما الأحلام',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 19,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                            Material(
+                              color: Colors.white.withValues(alpha: .12),
+                              shape: const StadiumBorder(
+                                side: BorderSide(color: Colors.white24),
+                              ),
+                              child: InkWell(
+                                customBorder: const StadiumBorder(),
+                                onTap: _mine,
+                                child: const Padding(
+                                  padding: EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 7,
+                                  ),
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Icon(
+                                        Icons.person_outline,
+                                        size: 17,
+                                        color: _gold,
+                                      ),
+                                      SizedBox(width: 4),
+                                      Text(
+                                        'أحلامي',
+                                        style: TextStyle(
+                                          color: Colors.white,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        Text(
+                          !store.loaded
+                              ? 'نجيب الأحلام...'
+                              : n > 0
+                              ? '$n حلم من طلاب العراق'
+                              : 'كون أول واحد يطلق حلمه',
+                          style: const TextStyle(
+                            color: _gold,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        ValueListenableBuilder(
+                          valueListenable: _tick,
+                          builder: (_, _, _) => Container(
+                            padding: const EdgeInsets.all(3),
+                            decoration: BoxDecoration(
+                              color: const Color(0xF20B0A24),
+                              borderRadius: BorderRadius.circular(16),
+                              border: Border.all(color: Colors.white24),
+                            ),
+                            child: Row(
+                              children: [
+                                for (final m in _modes)
+                                  Expanded(
+                                    child: GestureDetector(
+                                      onTap: () =>
+                                          _sky.setMode(m, manual: true),
+                                      child: AnimatedContainer(
+                                        duration: const Duration(
+                                          milliseconds: 220,
+                                        ),
+                                        padding: const EdgeInsets.symmetric(
+                                          vertical: 7,
+                                        ),
+                                        decoration: BoxDecoration(
+                                          color: _sky.mode == m
+                                              ? _gold
+                                              : Colors.transparent,
+                                          borderRadius: BorderRadius.circular(
+                                            12,
+                                          ),
+                                        ),
+                                        child: Column(
+                                          children: [
+                                            Icon(
+                                              _modeIcons[m],
+                                              size: 17,
+                                              color: _sky.mode == m
+                                                  ? const Color(0xFF0E3522)
+                                                  : Colors.white70,
+                                            ),
+                                            Text(
+                                              _modeNames[m]!,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: TextStyle(
+                                                fontSize: 11.5,
+                                                fontWeight: FontWeight.w800,
+                                                color: _sky.mode == m
+                                                    ? const Color(0xFF0E3522)
+                                                    : Colors.white,
+                                              ),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                  ],
+                  ),
                 ),
               ),
               if (store.loaded && n == 0)
@@ -934,22 +1040,40 @@ class _DreamsPageState extends State<DreamsPage>
                   ),
                 ),
               Positioned(
-                bottom: 24,
+                bottom: 24 + MediaQuery.paddingOf(context).bottom,
                 left: 0,
                 right: 0,
                 child: Center(
-                  child: FilledButton.icon(
-                    key: _fabKey,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: _purple,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 22,
-                        vertical: 14,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(30),
+                      boxShadow: [
+                        BoxShadow(
+                          color: _gold.withValues(alpha: .55),
+                          blurRadius: 26,
+                        ),
+                      ],
+                    ),
+                    child: FilledButton.icon(
+                      key: _fabKey,
+                      style: FilledButton.styleFrom(
+                        backgroundColor: _gold,
+                        foregroundColor: const Color(0xFF0E3522),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 26,
+                          vertical: 15,
+                        ),
+                      ),
+                      onPressed: _writer,
+                      icon: const Icon(Icons.rocket_launch_outlined),
+                      label: const Text(
+                        'أطلق حلمك',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 15,
+                        ),
                       ),
                     ),
-                    onPressed: _writer,
-                    icon: const Icon(Icons.rocket_launch_outlined),
-                    label: const Text('أطلق حلمك'),
                   ),
                 ),
               ),

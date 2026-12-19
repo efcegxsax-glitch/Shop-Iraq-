@@ -232,33 +232,49 @@ class PollCard extends StatelessWidget {
         children: [
           Row(
             children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: open ? const Color(0xFFCFFAFE) : AppColors.chip,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.how_to_vote_outlined,
-                      size: 14,
-                      color: open ? const Color(0xFF0891B2) : AppColors.muted,
+              Expanded(
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
                     ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'استطلاع · ${p.status(now)}',
-                      style: TextStyle(
-                        fontSize: 11.5,
-                        fontWeight: FontWeight.w700,
-                        color: open ? const Color(0xFF0891B2) : AppColors.muted,
-                      ),
+                    decoration: BoxDecoration(
+                      color: open ? const Color(0xFFCFFAFE) : AppColors.chip,
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                  ],
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.how_to_vote_outlined,
+                          size: 14,
+                          color: open
+                              ? const Color(0xFF0891B2)
+                              : AppColors.muted,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            'استطلاع · ${p.status(now)}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 11.5,
+                              fontWeight: FontWeight.w700,
+                              color: open
+                                  ? const Color(0xFF0891B2)
+                                  : AppColors.muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ),
               ),
-              const Spacer(),
+              const SizedBox(width: 8),
               Text(
                 '$total صوت',
                 style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
@@ -402,7 +418,11 @@ class _HomePollCardState extends State<HomePollCard> {
 }
 
 class PollsPage extends StatefulWidget {
-  const PollsPage({super.key});
+  const PollsPage({super.key, this.offline = false});
+
+  /// Tests: show the store as it is, no network / timer.
+  @visibleForTesting
+  final bool offline;
   @override
   State<PollsPage> createState() => _PollsPageState();
 }
@@ -414,6 +434,7 @@ class _PollsPageState extends State<PollsPage> {
   void initState() {
     super.initState();
     s.addListener(_up);
+    if (widget.offline) return;
     s.load(fresh: true);
     _t = Timer.periodic(
       const Duration(seconds: 15),
@@ -437,33 +458,250 @@ class _PollsPageState extends State<PollsPage> {
     final now = DateTime.now().millisecondsSinceEpoch;
     final open = s.polls.where((p) => p.open(now)).toList();
     final done = s.polls.where((p) => !p.open(now)).toList();
+    const ink = Color(0xFF0E3522), gold = Color(0xFFE9C987);
+    final pad = MediaQuery.paddingOf(context).top;
+    final votes = s.polls.fold<int>(0, (a, p) => a + p.total);
+    Widget sec(String t, int n, IconData ic, Color c) => Padding(
+      padding: const EdgeInsets.only(top: 18, bottom: 10),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: c.withValues(alpha: .14),
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(ic, size: 18, color: c),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              t,
+              style: const TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 15.5,
+                color: ink,
+              ),
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            decoration: BoxDecoration(
+              color: c,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              '$n',
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+    Widget stat(String v, String l) => Expanded(
+      child: Column(
+        children: [
+          Text(
+            v,
+            style: const TextStyle(
+              color: gold,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          Text(
+            l,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+          ),
+        ],
+      ),
+    );
+    final top = Container(
+      padding: EdgeInsets.fromLTRB(8, pad + 6, 12, 20),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [ink, AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'رجوع',
+                onPressed: () => Navigator.maybePop(context),
+                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+              ),
+              const Expanded(
+                child: Text(
+                  'الاستطلاعات',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          const SizedBox(height: 96, child: CustomPaint(painter: _Ballot())),
+          const SizedBox(height: 6),
+          const Text(
+            'صوتك يفرق',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          if (s.polls.isNotEmpty) ...[
+            const SizedBox(height: 12),
+            Container(
+              margin: const EdgeInsetsDirectional.only(start: 4),
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: .1),
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(color: Colors.white24),
+              ),
+              child: Row(
+                children: [
+                  stat('${open.length}', 'مفتوحة'),
+                  stat('${done.length}', 'منتهية'),
+                  stat('$votes', 'صوت'),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
     return Scaffold(
-      appBar: _bar('الاستطلاعات'),
+      backgroundColor: AppColors.bg,
       body: !s.loaded
           ? const Center(child: CircularProgressIndicator())
-          : s.polls.isEmpty
-          ? const EmptyState(
-              icon: Icons.how_to_vote_outlined,
-              text: 'ماكو استطلاعات بعد\nأول ما تنشر الإدارة استطلاع يطلعلك هنا وبالرئيسية',
-            )
           : RefreshIndicator(
               onRefresh: () => s.load(fresh: true),
               child: ListView(
-                padding: const EdgeInsets.fromLTRB(14, 0, 14, 20),
+                padding: const EdgeInsets.only(bottom: 24),
                 children: [
-                  if (open.isNotEmpty) ...[
-                    _sec('مفتوحة', '${open.length}'),
-                    for (final p in open) PollCard(p: p),
-                  ],
-                  if (done.isNotEmpty) ...[
-                    _sec('منتهية', '${done.length}'),
-                    for (final p in done) PollCard(p: p),
-                  ],
+                  top,
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 640),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (s.polls.isEmpty)
+                              const Padding(
+                                padding: EdgeInsets.only(top: 30),
+                                child: EmptyState(
+                                  icon: Icons.how_to_vote_outlined,
+                                  text: 'ماكو استطلاعات بعد\nأول ما تنشر الإدارة استطلاع يطلعلك هنا وبالرئيسية',
+                                ),
+                              ),
+                            if (open.isNotEmpty) ...[
+                              sec(
+                                'مفتوحة',
+                                open.length,
+                                Icons.how_to_vote_rounded,
+                                AppColors.green,
+                              ),
+                              for (final p in open) PollCard(p: p),
+                            ],
+                            if (done.isNotEmpty) ...[
+                              sec(
+                                'منتهية',
+                                done.length,
+                                Icons.lock_clock_outlined,
+                                AppColors.copper,
+                              ),
+                              for (final p in done) PollCard(p: p),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
     );
   }
+}
+
+class _Ballot extends CustomPainter {
+  const _Ballot();
+
+  @override
+  void paint(Canvas c, Size s) {
+    final cx = s.width / 2, h = s.height;
+    const gold = Color(0xFFE9C987);
+    // paper going in
+    final paper = RRect.fromRectAndRadius(
+      Rect.fromCenter(center: Offset(cx + 6, h * .28), width: 34, height: 42),
+      const Radius.circular(5),
+    );
+    c.save();
+    c.translate(cx + 6, h * .28);
+    c.rotate(-.18);
+    c.translate(-(cx + 6), -h * .28);
+    c.drawRRect(paper, Paint()..color = Colors.white);
+    final tick = Paint()
+      ..color = const Color(0xFF1C5B3A)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 3.5
+      ..strokeCap = StrokeCap.round;
+    c.drawPath(
+      Path()
+        ..moveTo(cx - 3, h * .28)
+        ..lineTo(cx + 4, h * .28 + 7)
+        ..lineTo(cx + 15, h * .28 - 8),
+      tick,
+    );
+    c.restore();
+    // box
+    final box = RRect.fromRectAndRadius(
+      Rect.fromLTWH(cx - 52, h * .45, 104, h * .55),
+      const Radius.circular(12),
+    );
+    c.drawRRect(box, Paint()..color = gold);
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - 30, h * .45 + 8, 60, 6),
+        const Radius.circular(3),
+      ),
+      Paint()..color = const Color(0xFF0E3522),
+    );
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(cx - 18, h * .72, 36, 14),
+        const Radius.circular(4),
+      ),
+      Paint()..color = const Color(0x330E3522),
+    );
+    final dot = Paint()..color = Colors.white.withValues(alpha: .25);
+    for (final (x, y) in const [(-.32, .2), (.3, .12), (-.26, .7), (.34, .6)]) {
+      c.drawCircle(Offset(cx + s.width * x, h * y), 3, dot);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 // ============================ توأم المذاكرة ============================

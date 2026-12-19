@@ -84,7 +84,7 @@ void main() {
     await t.pump();
     expect(find.text('مسابقات اسبوعية بالنقاط'), findsOneWidget);
     expect(find.text('الأولى'), findsOneWidget);
-    final chip = find.widgetWithText(ChoiceChip, 'انضافت');
+    final chip = find.widgetWithText(InkWell, 'انضافت').first;
     await t.ensureVisible(chip);
     await t.pumpAndSettle();
     await t.tap(chip);
@@ -92,4 +92,31 @@ void main() {
     expect(find.text('ملازم السادس كاملة'), findsOneWidget);
     expect(find.text('رد الإدارة'), findsOneWidget);
   });
+
+  for (final w in [320.0, 390.0]) {
+    testWidgets('new ideas design fits at $w', (t) async {
+      t.view.physicalSize = Size(w * 3, 700 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: IdeasPage(sample: list),
+          ),
+        ),
+      );
+      await t.pump();
+      expect(find.text('صندوق الأفكار'), findsOneWidget);
+      await t.drag(find.byType(ListView).first, const Offset(0, -900));
+      await t.pump();
+      expect(t.takeException(), isNull);
+      await t.drag(find.byType(ListView).first, const Offset(0, 2000));
+      await t.pump();
+      await t.tap(find.text('شكاوي ومشاكل'));
+      await t.pump();
+      expect(find.text('الشكاوي والمشاكل'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
 }

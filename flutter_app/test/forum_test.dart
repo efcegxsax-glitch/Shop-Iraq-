@@ -101,4 +101,30 @@ void main() {
     expect(t.takeException(), isNull);
     await t.pumpWidget(const SizedBox());
   });
+
+  for (final w in [320.0, 390.0]) {
+    testWidgets('new forum design fits at $w', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = Size(w * 3, 700 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: ForumPage(sample: [for (final p in posts) Map.of(p)]),
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('منتدى الطلاب'), findsOneWidget);
+      expect(find.byTooltip('رجوع'), findsOneWidget);
+      await t.tap(find.text('الرياضيات').first);
+      await t.pump();
+      expect(find.text('قوة'), findsNothing);
+      await t.drag(find.byType(ListView).first, const Offset(0, -900));
+      await t.pump();
+      expect(t.takeException(), isNull);
+    });
+  }
 }

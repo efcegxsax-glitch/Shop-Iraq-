@@ -51,4 +51,32 @@ void main() {
     expect(find.text('خايف من الامتحان'), findsOneWidget);
     expect(find.text('ادعمه برد'), findsNWidgets(3));
   });
+
+  for (final w in [320.0, 390.0]) {
+    testWidgets('new vent design fits at $w', (t) async {
+      t.view.physicalSize = Size(w * 3, 700 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: VentPage(sample: posts),
+          ),
+        ),
+      );
+      await t.pump();
+      expect(find.text('قول اللي بقلبك'), findsOneWidget);
+      await t.tap(find.byTooltip('فلترة حسب الحالة'));
+      await t.pump();
+      expect(find.text('الكل'), findsOneWidget);
+      await t.tap(find.text('محتاجين دعم'));
+      await t.pump();
+      await t.tap(find.text('الأحدث'));
+      await t.pump();
+      await t.drag(find.byType(ListView).first, const Offset(0, -900));
+      await t.pump();
+      expect(t.takeException(), isNull);
+    });
+  }
 }

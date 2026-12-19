@@ -317,20 +317,14 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
     }
   }
 
+  static const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: AppBar(
-      backgroundColor: AppColors.bg,
-      foregroundColor: AppColors.green,
-      title: Text(
-        sec == 'cmp' ? 'الشكاوي والمشاكل' : 'صندوق الأفكار',
-        style: const TextStyle(fontWeight: FontWeight.w800),
-      ),
-    ),
     floatingActionButton: FloatingActionButton(
-      backgroundColor: AppColors.green,
-      foregroundColor: Colors.white,
+      backgroundColor: _gold,
+      foregroundColor: _ink,
       tooltip: sec == 'cmp' ? 'بلّغ عن مشكلة' : 'عندي فكرة',
       onPressed: sec == 'cmp' ? _cmCompose : _compose,
       child: const Icon(Icons.add),
@@ -338,82 +332,243 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
     body: RefreshIndicator(
       onRefresh: _sample ? () async {} : (sec == 'cmp' ? _loadCm : _load),
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 90),
+        padding: const EdgeInsets.only(bottom: 90),
         children: [
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(
-                value: 'ideas',
-                label: Text('أفكار'),
-                icon: Icon(Icons.lightbulb_outline),
+          _top(),
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 660),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: sec == 'cmp' ? _cmView() : _ideasView(),
+                ),
               ),
-              ButtonSegment(
-                value: 'cmp',
-                label: Text('شكاوي ومشاكل'),
-                icon: Icon(Icons.support_outlined),
-              ),
-            ],
-            selected: {sec},
-            onSelectionChanged: (s) {
-              setState(() => sec = s.first);
-              if (sec == 'cmp' && !cmLoaded && !_sample) _loadCm();
-            },
+            ),
           ),
-          const SizedBox(height: 12),
-          if (sec == 'cmp') ..._cmView() else ..._ideasView(),
         ],
       ),
     ),
   );
 
-  Widget _hero(
-    IconData ic,
-    String title,
-    String text,
-    String btn,
-    VoidCallback on,
-  ) => Container(
-    padding: const EdgeInsets.all(16),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFF1C5B3A), Color(0xFF2F7A52)],
-      ),
-      borderRadius: BorderRadius.circular(18),
-    ),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Icon(ic, color: const Color(0xFFFDE68A), size: 30),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                title,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 16,
-                  fontWeight: FontWeight.w800,
+  Widget _top() {
+    final pad = MediaQuery.paddingOf(context).top;
+    final cmp = sec == 'cmp';
+    Widget seg(String v, String l, IconData ic) => Expanded(
+      child: GestureDetector(
+        onTap: () {
+          setState(() => sec = v);
+          if (sec == 'cmp' && !cmLoaded && !_sample) _loadCm();
+        },
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+          decoration: BoxDecoration(
+            color: sec == v ? _gold : Colors.transparent,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(ic, size: 16, color: sec == v ? _ink : Colors.white70),
+              const SizedBox(width: 5),
+              Flexible(
+                child: Text(
+                  l,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                    color: sec == v ? _ink : Colors.white,
+                  ),
                 ),
               ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 6),
-        Text(text, style: const TextStyle(color: Colors.white70, height: 1.5)),
-        const SizedBox(height: 10),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: Colors.white,
-            foregroundColor: AppColors.green,
+            ],
           ),
-          onPressed: on,
-          icon: const Icon(Icons.add),
-          label: Text(btn, style: const TextStyle(fontWeight: FontWeight.w800)),
         ),
-      ],
-    ),
-  );
+      ),
+    );
+    return Container(
+      padding: EdgeInsets.fromLTRB(8, pad + 6, 12, 18),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [_ink, AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: CustomPaint(painter: _Rays())),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'رجوع',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                  Expanded(
+                    child: Text(
+                      cmp ? 'الشكاوي والمشاكل' : 'صندوق الأفكار',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Container(
+                      width: 58,
+                      height: 58,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: _gold,
+                        boxShadow: [
+                          BoxShadow(
+                            color: _gold.withValues(alpha: .6),
+                            blurRadius: 22,
+                          ),
+                        ],
+                      ),
+                      child: Icon(
+                        cmp ? Icons.support : Icons.lightbulb,
+                        color: _ink,
+                        size: 30,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            cmp
+                                ? 'شفت خطأ أو عندك مشكلة بالتطبيق؟'
+                                : 'عندك فكرة تخلي التطبيق أحلى؟',
+                            style: const TextStyle(
+                              color: _gold,
+                              fontSize: 16,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            cmp
+                                ? 'اكتبها وأرفق صورة اذا تحب، والإدارة تشوفها وترد عليك هنا.'
+                                : 'اقترحها، والطلاب يصوتون، والأفكار الأكثر تصويت تنضاف. وصاحب الفكرة ياخذ 100 نقطة.',
+                            style: const TextStyle(
+                              color: Colors.white70,
+                              height: 1.5,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8),
+                child: Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.white,
+                      foregroundColor: _ink,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 18,
+                        vertical: 12,
+                      ),
+                    ),
+                    onPressed: cmp ? _cmCompose : _compose,
+                    icon: const Icon(Icons.add),
+                    label: Text(
+                      cmp ? 'بلّغ عن مشكلة' : 'عندي فكرة',
+                      style: const TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 14),
+              Container(
+                margin: const EdgeInsetsDirectional.only(start: 4),
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: .1),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(color: Colors.white24),
+                ),
+                child: Row(
+                  children: [
+                    seg('ideas', 'أفكار', Icons.lightbulb_outline),
+                    seg('cmp', 'شكاوي ومشاكل', Icons.support_outlined),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String l, bool on, VoidCallback tap, {IconData? ic, Color? c}) =>
+      Padding(
+        padding: const EdgeInsetsDirectional.only(end: 6),
+        child: Material(
+          color: on ? _ink : Colors.white,
+          shape: StadiumBorder(
+            side: BorderSide(color: on ? _ink : AppColors.border),
+          ),
+          child: InkWell(
+            customBorder: const StadiumBorder(),
+            onTap: tap,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (ic != null) ...[
+                    Icon(
+                      ic,
+                      size: 16,
+                      color: on ? _gold : (c ?? AppColors.green),
+                    ),
+                    const SizedBox(width: 4),
+                  ],
+                  Text(
+                    l,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: on ? Colors.white : AppColors.text,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      );
 
   Widget _pill(String t, IconData ic, Color c) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
@@ -494,91 +649,89 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
         ? shown.first['id']
         : null;
     return [
-      _hero(
-        Icons.lightbulb,
-        'عندك فكرة تخلي التطبيق أحلى؟',
-        'اقترحها، والطلاب يصوتون، والأفكار الأكثر تصويت تنضاف. وصاحب الفكرة ياخذ 100 نقطة.',
-        'عندي فكرة',
-        _compose,
-      ),
-      const SizedBox(height: 12),
       Row(
         children: [
-          for (final s in [
-            ('${list.length}', 'فكرة'),
-            ('${count('doing')}', 'قيد التنفيذ'),
-            ('${count('done')}', 'انضافت'),
-          ])
+          for (final (i, s) in [
+            ('${list.length}', 'فكرة', Icons.lightbulb_outline),
+            ('${count('doing')}', 'قيد التنفيذ', Icons.construction),
+            ('${count('done')}', 'انضافت', Icons.verified_outlined),
+          ].indexed) ...[
+            if (i > 0) const SizedBox(width: 8),
             Expanded(
-              child: Column(
-                children: [
-                  Text(
-                    s.$1,
-                    style: const TextStyle(
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.green,
+              child: Container(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: i == 0 ? AppColors.copperLight : Colors.white,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Column(
+                  children: [
+                    Icon(
+                      s.$3,
+                      size: 18,
+                      color: i == 0 ? AppColors.copper : AppColors.green,
                     ),
-                  ),
-                  Text(
-                    s.$2,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.muted,
+                    Text(
+                      s.$1,
+                      style: const TextStyle(
+                        fontSize: 20,
+                        fontWeight: FontWeight.w900,
+                        color: _ink,
+                      ),
                     ),
-                  ),
-                ],
+                    Text(
+                      s.$2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontSize: 11.5,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
+          ],
         ],
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 12),
       SizedBox(
-        width: double.infinity,
-        child: Wrap(
-          runSpacing: 4,
-          children: [
-            for (final t in _tabs)
-              Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: ChoiceChip(
-                  selected: tab == t.$1,
-                  showCheckmark: false,
-                  avatar: Icon(t.$3, size: 17),
-                  label: Text(t.$2),
-                  onSelected: (_) => setState(() => tab = t.$1),
+        height: 36,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              for (final t in _tabs)
+                _chip(
+                  t.$2,
+                  tab == t.$1,
+                  () => setState(() => tab = t.$1),
+                  ic: t.$3,
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
-      const SizedBox(height: 6),
+      const SizedBox(height: 8),
       SizedBox(
-        width: double.infinity,
-        child: Wrap(
-          runSpacing: 4,
-          children: [
-            Padding(
-              padding: const EdgeInsets.only(left: 6),
-              child: ChoiceChip(
-                selected: cat.isEmpty,
-                showCheckmark: false,
-                label: const Text('الكل'),
-                onSelected: (_) => setState(() => cat = ''),
-              ),
-            ),
-            for (final e in ideaCats.entries)
-              Padding(
-                padding: const EdgeInsets.only(left: 6),
-                child: ChoiceChip(
-                  selected: cat == e.key,
-                  showCheckmark: false,
-                  avatar: Icon(e.value.$2, size: 16, color: e.value.$3),
-                  label: Text(e.value.$1),
-                  onSelected: (_) => setState(() => cat = e.key),
+        height: 36,
+        child: SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          child: Row(
+            children: [
+              _chip('الكل', cat.isEmpty, () => setState(() => cat = '')),
+              for (final e in ideaCats.entries)
+                _chip(
+                  e.value.$1,
+                  cat == e.key,
+                  () => setState(() => cat = e.key),
+                  ic: e.value.$2,
+                  c: e.value.$3,
                 ),
-              ),
-          ],
+            ],
+          ),
         ),
       ),
       const SizedBox(height: 10),
@@ -609,15 +762,22 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
         closed = x['st'] == 'done' || x['st'] == 'no';
     final r = '${x['r'] ?? ''}';
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
+      margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(22),
         border: Border.all(
-          color: crown ? const Color(0xFFF59E0B) : AppColors.border,
-          width: crown ? 2 : 1,
+          color: crown ? _gold : AppColors.border,
+          width: crown ? 2.5 : 1,
         ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F0E3522),
+            blurRadius: 12,
+            offset: Offset(0, 5),
+          ),
+        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -626,23 +786,31 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
             borderRadius: BorderRadius.circular(12),
             onTap: closed || busy ? null : () => _vote(x),
             child: Container(
-              width: 54,
-              padding: const EdgeInsets.symmetric(vertical: 8),
+              width: 56,
+              padding: const EdgeInsets.symmetric(vertical: 10),
               decoration: BoxDecoration(
-                color: voted ? AppColors.green : AppColors.chip,
-                borderRadius: BorderRadius.circular(12),
+                gradient: voted
+                    ? const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [AppColors.green, _ink],
+                      )
+                    : null,
+                color: voted ? null : AppColors.greenLight,
+                borderRadius: BorderRadius.circular(28),
               ),
               child: Column(
                 children: [
                   Icon(
                     voted ? Icons.favorite : Icons.keyboard_arrow_up,
-                    color: voted ? Colors.white : AppColors.green,
+                    color: voted ? _gold : AppColors.green,
                   ),
                   Text(
                     '${_n(x['v'])}',
                     style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: voted ? Colors.white : AppColors.text,
+                      fontWeight: FontWeight.w900,
+                      fontSize: 16,
+                      color: voted ? Colors.white : _ink,
                     ),
                   ),
                   Text(
@@ -671,7 +839,7 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
                       _pill(
                         'الأولى',
                         Icons.workspace_premium,
-                        const Color(0xFFF59E0B),
+                        AppColors.copper,
                       ),
                   ],
                 ),
@@ -758,16 +926,7 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
   }
 
   List<Widget> _cmView() {
-    final out = <Widget>[
-      _hero(
-        Icons.support,
-        'شفت خطأ أو عندك مشكلة بالتطبيق؟',
-        'اكتبها وأرفق صورة اذا تحب، والإدارة تشوفها وترد عليك هنا.',
-        'بلّغ عن مشكلة',
-        _cmCompose,
-      ),
-      const SizedBox(height: 12),
-    ];
+    final out = <Widget>[];
     if (!cmLoaded) {
       return [...out, const Center(child: CircularProgressIndicator())];
     }
@@ -813,7 +972,7 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
               color: AppColors.card,
-              borderRadius: BorderRadius.circular(16),
+              borderRadius: BorderRadius.circular(20),
               border: Border.all(color: AppColors.border),
             ),
             child: Column(
@@ -1236,4 +1395,28 @@ class _ComplaintSheetState extends State<_ComplaintSheet> {
       ),
     ),
   );
+}
+
+class _Rays extends CustomPainter {
+  const _Rays();
+
+  @override
+  void paint(Canvas c, Size s) {
+    final o = Offset(s.width * .86, s.height * .32);
+    final p = Paint()
+      ..color = const Color(0xFFE9C987).withValues(alpha: .07)
+      ..strokeWidth = 10
+      ..strokeCap = StrokeCap.round;
+    for (var i = 0; i < 12; i++) {
+      final a = i * 3.14159 / 6;
+      c.drawLine(
+        o + Offset(cos(a), sin(a)) * 50,
+        o + Offset(cos(a), sin(a)) * 110,
+        p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }

@@ -371,30 +371,105 @@ class _MoodMapPageState extends State<MoodMapPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFF0B1220),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF0B1220),
-        foregroundColor: Colors.white,
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('خارطة الطلاب'),
-            if (loaded)
-              Text(
-                '$total طالب${online > 0 ? ' · $online هسه' : ''}',
-                style: const TextStyle(fontSize: 12, color: Colors.white70),
-              ),
-          ],
-        ),
-      ),
+      backgroundColor: const Color(0xFF0E3522),
       body: geo == null
-          ? const Center(child: CircularProgressIndicator())
+          ? Column(
+              children: [
+                _top(),
+                const Expanded(
+                  child: Center(child: CircularProgressIndicator(color: _gold)),
+                ),
+              ],
+            )
           : Column(
               children: [
+                _top(),
                 Expanded(child: _map()),
                 _sheet(),
               ],
             ),
+    );
+  }
+
+  Widget _top() {
+    final pad = MediaQuery.paddingOf(context).top;
+    Widget pill(IconData ic, String t, Color c) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: c.withValues(alpha: .16),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: c.withValues(alpha: .5)),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(ic, size: 13, color: c),
+          const SizedBox(width: 4),
+          Text(
+            t,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 11.5,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    );
+    return Container(
+      padding: EdgeInsets.fromLTRB(8, pad + 6, 12, 12),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color(0xFF0A2A1A), Color(0xFF0E3522)],
+        ),
+        border: Border(bottom: BorderSide(color: Color(0x33E9C987))),
+      ),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'رجوع',
+            onPressed: () => Navigator.maybePop(context),
+            icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+          ),
+          Container(
+            width: 38,
+            height: 38,
+            decoration: BoxDecoration(
+              color: _gold.withValues(alpha: .15),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.public_rounded, color: _gold, size: 21),
+          ),
+          const SizedBox(width: 8),
+          const Expanded(
+            child: Text(
+              'خارطة الطلاب',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+          ),
+          if (loaded)
+            Flexible(
+              child: Wrap(
+                alignment: WrapAlignment.end,
+                spacing: 4,
+                runSpacing: 4,
+                children: [
+                  pill(Icons.groups_rounded, '$total طالب', _gold),
+                  if (online > 0)
+                    pill(Icons.circle, '$online هسه', const Color(0xFF4ADE80)),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 
@@ -520,12 +595,12 @@ class _MoodMapPageState extends State<MoodMapPage> {
                           padding: const EdgeInsets.fromLTRB(9, 3, 7, 3),
                           decoration: BoxDecoration(
                             color: on
-                                ? const Color(0xFFFBBF24)
-                                : const Color(0xC70B1220),
+                                ? const Color(0xFFE9C987)
+                                : const Color(0xC70E3522),
                             borderRadius: BorderRadius.circular(99),
                             border: Border.all(
                               color: on
-                                  ? const Color(0xFFFBBF24)
+                                  ? const Color(0xFFE9C987)
                                   : Colors.white24,
                             ),
                           ),
@@ -547,7 +622,7 @@ class _MoodMapPageState extends State<MoodMapPage> {
                                 '${s?.n ?? 0}',
                                 style: TextStyle(
                                   color: on
-                                      ? const Color(0xFF111827)
+                                      ? const Color(0xFF0E3522)
                                       : Colors.white,
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w900,
@@ -626,10 +701,17 @@ class _MoodMapPageState extends State<MoodMapPage> {
     final cool = DateTime.now().millisecondsSinceEpoch - lastRx < mmRxGap;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
+      padding: const EdgeInsets.fromLTRB(14, 8, 14, 14),
       decoration: const BoxDecoration(
         color: AppColors.card,
-        borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x66000000),
+            blurRadius: 20,
+            offset: Offset(0, -4),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
@@ -637,6 +719,17 @@ class _MoodMapPageState extends State<MoodMapPage> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
+            Center(
+              child: Container(
+                width: 40,
+                height: 4,
+                margin: const EdgeInsets.only(bottom: 10),
+                decoration: BoxDecoration(
+                  color: AppColors.border,
+                  borderRadius: BorderRadius.circular(4),
+                ),
+              ),
+            ),
             if (sel.isNotEmpty) ...[
               Row(
                 children: [
@@ -644,12 +737,25 @@ class _MoodMapPageState extends State<MoodMapPage> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
-                          sel,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w900,
-                            fontSize: 16,
-                          ),
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.location_on_rounded,
+                              size: 18,
+                              color: AppColors.copper,
+                            ),
+                            const SizedBox(width: 3),
+                            Flexible(
+                              child: Text(
+                                sel,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 16,
+                                  color: _ink,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                         Text(
                           '${s?.n ?? 0} طالب${(s?.now ?? 0) > 0 ? ' · ${s!.now} هسه' : ''}${(rx[sel] ?? 0) > 0 ? ' · ${rx[sel]} تفاعل' : ''}',
@@ -717,11 +823,19 @@ class _MoodMapPageState extends State<MoodMapPage> {
               ),
               const SizedBox(height: 8),
               FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: _ink,
+                  foregroundColor: _gold,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                ),
                 onPressed: () => Navigator.push(
                   context,
                   MaterialPageRoute(builder: (_) => const LoginPage()),
                 ),
-                child: const Text('تسجيل الدخول'),
+                child: const Text(
+                  'تسجيل الدخول',
+                  style: TextStyle(fontWeight: FontWeight.w900),
+                ),
               ),
             ] else if (denied) ...[
               const Text(
@@ -743,7 +857,27 @@ class _MoodMapPageState extends State<MoodMapPage> {
                     runSpacing: 6,
                     children: [
                       for (final g in geo!.g.keys)
-                        ActionChip(label: Text(g), onPressed: () => _setGov(g)),
+                        Material(
+                          color: AppColors.greenLight,
+                          shape: const StadiumBorder(),
+                          child: InkWell(
+                            customBorder: const StadiumBorder(),
+                            onTap: () => _setGov(g),
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 7,
+                              ),
+                              child: Text(
+                                g,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.green,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -765,12 +899,44 @@ class _MoodMapPageState extends State<MoodMapPage> {
                           for (final m in moods)
                             Padding(
                               padding: const EdgeInsetsDirectional.only(end: 6),
-                              child: ChoiceChip(
-                                avatar: Icon(m.$3, size: 16, color: m.$4),
-                                label: Text(m.$2),
-                                selected: myMood == m.$1,
-                                selectedColor: m.$4.withValues(alpha: .2),
-                                onSelected: (_) => _mood(m.$1),
+                              child: Material(
+                                color: myMood == m.$1
+                                    ? m.$4
+                                    : m.$4.withValues(alpha: .1),
+                                shape: const StadiumBorder(),
+                                child: InkWell(
+                                  customBorder: const StadiumBorder(),
+                                  onTap: () => _mood(m.$1),
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 10,
+                                      vertical: 6,
+                                    ),
+                                    child: Row(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        Icon(
+                                          m.$3,
+                                          size: 16,
+                                          color: myMood == m.$1
+                                              ? Colors.white
+                                              : m.$4,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Text(
+                                          m.$2,
+                                          style: TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 12.5,
+                                            color: myMood == m.$1
+                                                ? Colors.white
+                                                : m.$4,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                ),
                               ),
                             ),
                         ],
@@ -791,9 +957,24 @@ class _MoodMapPageState extends State<MoodMapPage> {
                         child: InkWell(
                           customBorder: const CircleBorder(),
                           onTap: () => _react(r.$1),
-                          child: CircleAvatar(
-                            radius: 19,
-                            backgroundColor: r.$3,
+                          child: Container(
+                            width: 42,
+                            height: 42,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              color: r.$3,
+                              border: Border.all(
+                                color: Colors.white,
+                                width: 2.5,
+                              ),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: r.$3.withValues(alpha: .45),
+                                  blurRadius: 10,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
+                            ),
                             child: Icon(r.$2, color: Colors.white, size: 20),
                           ),
                         ),
@@ -832,7 +1013,7 @@ class _MapPainter extends CustomPainter {
     for (final p in paths.values) {
       outline.addPath(p, Offset.zero);
     }
-    canvas.drawPath(outline, Paint()..color = const Color(0x80080D19));
+    canvas.drawPath(outline, Paint()..color = const Color(0x80071F14));
     final z = zoom <= 0 ? 1 : zoom;
     for (final e in paths.entries) {
       final on = e.key == sel, pg = ping.contains(e.key);
@@ -840,7 +1021,7 @@ class _MapPainter extends CustomPainter {
         e.value,
         Paint()
           ..color = on
-              ? const Color(0x52FBBF24)
+              ? const Color(0x52E9C987)
               : Color.fromRGBO(
                   56,
                   189,
@@ -854,7 +1035,7 @@ class _MapPainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeJoin = StrokeJoin.round
           ..strokeWidth = (on ? 2.6 : 1.3) / z
-          ..color = on ? const Color(0xFFFBBF24) : const Color(0xBFFFFFFF),
+          ..color = on ? const Color(0xFFE9C987) : const Color(0xBFFFFFFF),
       );
     }
   }
@@ -862,3 +1043,5 @@ class _MapPainter extends CustomPainter {
   @override
   bool shouldRepaint(_MapPainter o) => true;
 }
+
+const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);

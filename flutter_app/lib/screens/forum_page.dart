@@ -351,200 +351,319 @@ class _ForumPageState extends State<ForumPage> {
         solved = all.where((t) => t['best'] != null).length;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('المنتدى')),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: _compose,
+        backgroundColor: _gold,
+        foregroundColor: _ink,
         icon: const Icon(Icons.edit_outlined),
-        label: const Text('اكتب'),
+        label: const Text(
+          'اكتب',
+          style: TextStyle(fontWeight: FontWeight.w900),
+        ),
       ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 90),
+          padding: const EdgeInsets.only(bottom: 90),
           children: [
-            Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [AppColors.green, AppColors.greenDark],
+            _top(all.length, open, solved),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 680),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _list(rows),
+                  ),
                 ),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'منتدى الطلاب',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 20,
-                    ),
-                  ),
-                  const Text(
-                    'اسأل، جاوب، وشارك اللي يفيد زملاءك',
-                    style: TextStyle(color: Colors.white70),
-                  ),
-                  const SizedBox(height: 12),
-                  Row(
-                    children: [
-                      for (final (v, l) in [
-                        (all.length, 'منشور'),
-                        (open, 'بلا إجابة'),
-                        (solved, 'انحلّت'),
-                      ])
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                '$v',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 18,
-                                ),
-                              ),
-                              Text(
-                                l,
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                  const SizedBox(height: 12),
-                  TextField(
-                    maxLength: 60,
-                    onChanged: (v) {
-                      _qT?.cancel();
-                      _qT = Timer(
-                        const Duration(milliseconds: 200),
-                        () => setState(() => q = v),
-                      );
-                    },
-                    decoration: InputDecoration(
-                      counterText: '',
-                      isDense: true,
-                      filled: true,
-                      fillColor: Colors.white,
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      hintText: 'دوّر بالمنشورات...',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ),
-            const SizedBox(height: 10),
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                runSpacing: 4,
-                children: [
-                  for (final (k, l) in _tabs)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 6),
-                      child: ChoiceChip(
-                        label: Text(l),
-                        selected: tab == k,
-                        onSelected: (_) => setState(() => tab = k),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 6),
-            SizedBox(
-              width: double.infinity,
-              child: Wrap(
-                runSpacing: 4,
-                children: [
-                  for (final x in fmSubjects)
-                    Padding(
-                      padding: const EdgeInsetsDirectional.only(end: 6),
-                      child: FilterChip(
-                        avatar: Icon(
-                          x.$3,
-                          size: 16,
-                          color: subj == x.$1 ? Colors.white : x.$4,
-                        ),
-                        label: Text(
-                          x.$2,
-                          style: TextStyle(
-                            color: subj == x.$1 ? Colors.white : AppColors.text,
-                          ),
-                        ),
-                        selected: subj == x.$1,
-                        showCheckmark: false,
-                        selectedColor: x.$4,
-                        onSelected: (_) => setState(() => subj = x.$1),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 8),
-            if (!s.got && rows.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(40),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (rows.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 30),
-                child: Column(
-                  children: [
-                    EmptyState(
-                      icon: Icons.forum_outlined,
-                      text: tab == 'saved'
-                          ? 'ما محفوظ عندك شي بعد. اضغط علامة الحفظ بأي منشور.'
-                          : tab == 'mine'
-                          ? 'ما نشرت شي بعد.'
-                          : q.isNotEmpty
-                          ? 'ما لقيت منشور يطابق بحثك.'
-                          : tab == 'open'
-                          ? 'كل الأسئلة إلها إجابات. شاطر!'
-                          : 'ماكو منشورات هنا بعد، كون أول واحد.',
-                    ),
-                    const SizedBox(height: 10),
-                    FilledButton(
-                      onPressed: _compose,
-                      child: const Text('اكتب منشور'),
-                    ),
-                  ],
-                ),
-              )
-            else
-              for (final t in rows)
-                _PostCard(
-                  t: t,
-                  saved: saved.contains(_n(t['id'])),
-                  onOpen: () => _openThread(t),
-                  onLike: () => _like(t),
-                  onSave: () => _save(_n(t['id'])),
-                ),
-            if (!s.oldEnd && s.got)
-              Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: OutlinedButton(
-                  onPressed: s.oldLoading ? null : _older,
-                  child: Text(
-                    s.oldLoading ? 'جاري التحميل...' : 'عرض منشورات أقدم',
-                  ),
-                ),
-              ),
           ],
         ),
       ),
     );
   }
+
+  Widget _top(int total, int open, int solved) {
+    final pad = MediaQuery.paddingOf(context).top;
+    Widget stat(int v, String l, IconData ic) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 4),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .1),
+          borderRadius: const BorderRadiusDirectional.only(
+            topStart: Radius.circular(16),
+            topEnd: Radius.circular(16),
+            bottomEnd: Radius.circular(16),
+            bottomStart: Radius.circular(4),
+          ),
+          border: Border.all(color: Colors.white24),
+        ),
+        child: Column(
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(ic, size: 15, color: _gold),
+                const SizedBox(width: 4),
+                Text(
+                  '$v',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                  ),
+                ),
+              ],
+            ),
+            Text(
+              l,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 4),
+      padding: EdgeInsets.fromLTRB(8, pad + 6, 8, 0),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [_ink, AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+      ),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: CustomPaint(painter: _Bubbles())),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'رجوع',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'المنتدى',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Text(
+                      'منتدى الطلاب',
+                      style: TextStyle(
+                        color: _gold,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 22,
+                      ),
+                    ),
+                    const Text(
+                      'اسأل، جاوب، وشارك اللي يفيد زملاءك',
+                      style: TextStyle(color: Colors.white70),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        stat(total, 'منشور', Icons.forum_rounded),
+                        const SizedBox(width: 6),
+                        stat(open, 'بلا إجابة', Icons.help_outline_rounded),
+                        const SizedBox(width: 6),
+                        stat(solved, 'انحلّت', Icons.verified_rounded),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      maxLength: 60,
+                      onChanged: (v) {
+                        _qT?.cancel();
+                        _qT = Timer(
+                          const Duration(milliseconds: 200),
+                          () => setState(() => q = v),
+                        );
+                      },
+                      decoration: InputDecoration(
+                        counterText: '',
+                        isDense: true,
+                        filled: true,
+                        fillColor: Colors.white,
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          color: AppColors.green,
+                        ),
+                        hintText: 'دوّر بالمنشورات...',
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 44,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  children: [
+                    for (final (k, l) in _tabs)
+                      InkWell(
+                        onTap: () => setState(() => tab = k),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            border: Border(
+                              bottom: BorderSide(
+                                color: tab == k ? _gold : Colors.transparent,
+                                width: 3,
+                              ),
+                            ),
+                          ),
+                          child: Text(
+                            l,
+                            style: TextStyle(
+                              color: tab == k ? _gold : Colors.white70,
+                              fontWeight: tab == k
+                                  ? FontWeight.w900
+                                  : FontWeight.w600,
+                              fontSize: 13.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _list(List<Map> rows) => [
+    SizedBox(
+      height: 84,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        children: [
+          for (final x in fmSubjects)
+            InkWell(
+              borderRadius: BorderRadius.circular(14),
+              onTap: () => setState(() => subj = x.$1),
+              child: SizedBox(
+                width: 66,
+                child: Column(
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 180),
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: subj == x.$1 ? x.$4 : x.$4.withValues(alpha: .1),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: subj == x.$1 ? _gold : Colors.transparent,
+                          width: 2.5,
+                        ),
+                      ),
+                      child: Icon(
+                        x.$3,
+                        size: 20,
+                        color: subj == x.$1 ? Colors.white : x.$4,
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      x.$2,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: subj == x.$1
+                            ? FontWeight.w900
+                            : FontWeight.w600,
+                        color: subj == x.$1 ? _ink : AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    ),
+    const SizedBox(height: 4),
+    if (!s.got && rows.isEmpty)
+      const Padding(
+        padding: EdgeInsets.all(40),
+        child: Center(child: CircularProgressIndicator()),
+      )
+    else if (rows.isEmpty)
+      Padding(
+        padding: const EdgeInsets.only(top: 30),
+        child: Column(
+          children: [
+            EmptyState(
+              icon: Icons.forum_outlined,
+              text: tab == 'saved'
+                  ? 'ما محفوظ عندك شي بعد. اضغط علامة الحفظ بأي منشور.'
+                  : tab == 'mine'
+                  ? 'ما نشرت شي بعد.'
+                  : q.isNotEmpty
+                  ? 'ما لقيت منشور يطابق بحثك.'
+                  : tab == 'open'
+                  ? 'كل الأسئلة إلها إجابات. شاطر!'
+                  : 'ماكو منشورات هنا بعد، كون أول واحد.',
+            ),
+            const SizedBox(height: 10),
+            FilledButton(onPressed: _compose, child: const Text('اكتب منشور')),
+          ],
+        ),
+      )
+    else
+      for (final t in rows)
+        _PostCard(
+          t: t,
+          saved: saved.contains(_n(t['id'])),
+          onOpen: () => _openThread(t),
+          onLike: () => _like(t),
+          onSave: () => _save(_n(t['id'])),
+        ),
+    if (!s.oldEnd && s.got)
+      Padding(
+        padding: const EdgeInsets.only(top: 8),
+        child: OutlinedButton(
+          onPressed: s.oldLoading ? null : _older,
+          child: Text(s.oldLoading ? 'جاري التحميل...' : 'عرض منشورات أقدم'),
+        ),
+      ),
+  ];
 }
 
 // ---------- pieces ----------
@@ -722,7 +841,12 @@ class _Act extends StatelessWidget {
         visualDensity: VisualDensity.compact,
       ),
       icon: Icon(icon, size: 18),
-      label: Text(text, style: const TextStyle(fontSize: 12.5)),
+      label: Text(
+        text,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(fontSize: 12.5),
+      ),
     );
   }
 }
@@ -752,15 +876,36 @@ class _PostCard extends StatelessWidget {
     final title = '${t['title'] ?? ''}', body = '${t['body'] ?? ''}';
     final img = '${t['imageUrl'] ?? ''}';
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: cardDecoration(radius: 18),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: const BorderRadiusDirectional.only(
+          topStart: Radius.circular(22),
+          topEnd: Radius.circular(22),
+          bottomEnd: Radius.circular(22),
+          bottomStart: Radius.circular(6),
+        ),
+        border: Border.all(color: AppColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x100E3522),
+            blurRadius: 14,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
       clipBehavior: Clip.antiAlias,
       foregroundDecoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: const BorderRadiusDirectional.only(
+          topStart: Radius.circular(22),
+          topEnd: Radius.circular(22),
+          bottomEnd: Radius.circular(22),
+          bottomStart: Radius.circular(6),
+        ),
         gradient: LinearGradient(
-          begin: AlignmentDirectional.centerStart,
-          end: AlignmentDirectional.centerEnd,
-          stops: const [0, .012, .012],
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          stops: const [0, .018, .018],
           colors: [sj.$4, sj.$4, sj.$4.withValues(alpha: 0)],
         ),
       ),
@@ -807,8 +952,9 @@ class _PostCard extends StatelessWidget {
                     child: Text(
                       title,
                       style: const TextStyle(
-                        fontWeight: FontWeight.w800,
+                        fontWeight: FontWeight.w900,
                         fontSize: 16,
+                        color: _ink,
                       ),
                     ),
                   ),
@@ -835,19 +981,25 @@ class _PostCard extends StatelessWidget {
                       ),
                     ),
                   ),
+                const SizedBox(height: 8),
+                const Divider(height: 1, color: AppColors.border),
                 Row(
                   children: [
-                    _Act(
-                      Icons.lightbulb_outline_rounded,
-                      lk > 0 ? 'مفيد $lk' : 'مفيد',
-                      onLike,
-                      on: mine,
+                    Flexible(
+                      child: _Act(
+                        Icons.lightbulb_outline_rounded,
+                        lk > 0 ? 'مفيد $lk' : 'مفيد',
+                        onLike,
+                        on: mine,
+                      ),
                     ),
                     if (!full)
-                      _Act(
-                        Icons.chat_bubble_outline_rounded,
-                        n > 0 ? '$n ${n == 1 ? 'إجابة' : 'إجابات'}' : 'جاوب',
-                        onOpen,
+                      Flexible(
+                        child: _Act(
+                          Icons.chat_bubble_outline_rounded,
+                          n > 0 ? '$n ${n == 1 ? 'إجابة' : 'إجابات'}' : 'جاوب',
+                          onOpen,
+                        ),
                       ),
                     const Spacer(),
                     ...extra,
@@ -1440,4 +1592,40 @@ class _ComposeState extends State<_Compose> {
       ),
     );
   }
+}
+
+const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);
+
+class _Bubbles extends CustomPainter {
+  const _Bubbles();
+
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()..color = Colors.white.withValues(alpha: .05);
+    for (final (x, y, r) in const [
+      (.08, .18, 38.0),
+      (.9, .1, 26.0),
+      (.78, .46, 48.0),
+      (.2, .7, 22.0),
+    ]) {
+      final o = Offset(s.width * x, s.height * y);
+      c.drawRRect(
+        RRect.fromRectAndRadius(
+          Rect.fromCenter(center: o, width: r * 2.2, height: r * 1.5),
+          Radius.circular(r * .6),
+        ),
+        p,
+      );
+      c.drawPath(
+        Path()
+          ..moveTo(o.dx - r * .5, o.dy + r * .7)
+          ..lineTo(o.dx - r * .8, o.dy + r * 1.05)
+          ..lineTo(o.dx - r * .1, o.dy + r * .7),
+        p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }

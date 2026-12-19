@@ -80,4 +80,35 @@ void main() {
     // signed out: writing asks to sign in
     await t.pumpWidget(const SizedBox());
   });
+
+  for (final w in [320.0, 390.0]) {
+    testWidgets('new dreams header fits at $w', (t) async {
+      SharedPreferences.setMockInitialValues({
+        'rtdb:${Rtdb.baseUrl}/dreams.json': jsonEncode(_sample()),
+      });
+      t.view.physicalSize = Size(w * 3, 700 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: DreamsPage(),
+          ),
+        ),
+      );
+      for (var i = 0; i < 20; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(find.text('سما الأحلام'), findsOneWidget);
+      expect(find.text('أحلامي'), findsOneWidget);
+      expect(find.text('أطلق حلمك'), findsOneWidget);
+      await t.tap(find.text('نجوم'));
+      for (var i = 0; i < 10; i++) {
+        await t.pump(const Duration(milliseconds: 100));
+      }
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
 }
