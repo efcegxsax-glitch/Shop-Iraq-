@@ -149,7 +149,9 @@ class _GoldNameState extends State<GoldName>
   }
 }
 
-/// The gold VIP plate.
+/// The gold VIP plate. The plate and its glow are drawn once; only the light
+/// that slides over it and two sparkles move, and the glow only fades in and
+/// out, so it costs next to nothing per frame.
 class VipBadge extends StatefulWidget {
   /// Height of the plate.
   final double height;
@@ -164,48 +166,75 @@ class _VipBadgeState extends State<VipBadge>
   @override
   Duration get period => const Duration(seconds: 4);
 
+  late final Animation<double> _glow = clock.drive(_Breath());
+
   @override
   Widget build(BuildContext context) {
-    final h = widget.height;
+    final h = widget.height, size = Size(h * 2.75, h);
     return Semantics(
       label: 'مشرف',
-      child: RepaintBoundary(
-        child: AnimatedBuilder(
-          animation: clock,
-          builder: (context, _) => CustomPaint(
-            size: Size(h * 2.75, h),
-            painter: _VipPainter(clock.value),
-          ),
+      child: SizedBox.fromSize(
+        size: size,
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            Positioned.fill(
+              child: FadeTransition(
+                opacity: _glow,
+                child: RepaintBoundary(child: CustomPaint(painter: _VipGlow())),
+              ),
+            ),
+            RepaintBoundary(
+              child: CustomPaint(size: size, painter: _VipPlate()),
+            ),
+            Positioned.fill(
+              child: RepaintBoundary(
+                child: CustomPaint(painter: _VipLight(clock)),
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 }
 
-class _VipPainter extends CustomPainter {
-  final double t;
-  _VipPainter(this.t);
+/// The glow breathes on a slow sine.
+class _Breath extends Animatable<double> {
+  @override
+  double transform(double t) => .3 + .7 * (.5 + .5 * math.sin(t * 2 * math.pi));
+}
 
+RRect _plate(Size s) =>
+    RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(s.height / 2));
+
+class _VipGlow extends CustomPainter {
   @override
   void paint(Canvas canvas, Size s) {
     final h = s.height;
-    final rr = RRect.fromRectAndRadius(Offset.zero & s, Radius.circular(h / 2));
-    // the glow that breathes behind (a slow sine over two cycles)
-    final g = .25 + .55 * (.5 + .5 * math.sin(t * 2 * math.pi));
     canvas.drawRRect(
-      rr.inflate(h * .18),
+      _plate(s).inflate(h * .18),
       Paint()
-        ..color = const Color(0xFFFFCC4D).withValues(alpha: .45 * g)
+        ..color = const Color(0x73FFCC4D)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, h * .35),
     );
-    // shadow
+  }
+
+  @override
+  bool shouldRepaint(_VipGlow old) => false;
+}
+
+class _VipPlate extends CustomPainter {
+  @override
+  void paint(Canvas canvas, Size s) {
+    final h = s.height;
+    final rr = _plate(s);
     canvas.drawRRect(
       rr.shift(Offset(0, h * .12)),
       Paint()
         ..color = const Color(0x66C88C14)
         ..maskFilter = MaskFilter.blur(BlurStyle.normal, h * .25),
     );
-    // edge
     canvas.drawRRect(
       rr,
       Paint()
@@ -221,10 +250,8 @@ class _VipPainter extends CustomPainter {
           stops: [0, .35, .55, 1],
         ).createShader(Offset.zero & s),
     );
-    // face
-    final face = rr.deflate(h * .075);
     canvas.drawRRect(
-      face,
+      rr.deflate(h * .075),
       Paint()
         ..shader = const LinearGradient(
           begin: Alignment.topCenter,
@@ -240,34 +267,6 @@ class _VipPainter extends CustomPainter {
           stops: [0, .24, .49, .51, .76, 1],
         ).createShader(Offset.zero & s),
     );
-    // the light sliding across (first 45% of the cycle), then rest
-    final p = Curves.easeInOutCubic.transform((t / .45).clamp(0.0, 1.0));
-    if (p > 0 && p < 1) {
-      canvas.save();
-      canvas.clipRRect(face);
-      final x = -s.width * .6 + s.width * 1.8 * p;
-      final band = Path()
-        ..moveTo(x + h * .35, -2)
-        ..lineTo(x + h * .35 + s.width * .3, -2)
-        ..lineTo(x - h * .35 + s.width * .3, h + 2)
-        ..lineTo(x - h * .35, h + 2)
-        ..close();
-      canvas.drawPath(
-        band,
-        Paint()
-          ..shader =
-              LinearGradient(
-                colors: [
-                  Colors.white.withValues(alpha: 0),
-                  Colors.white.withValues(alpha: .9),
-                  Colors.white.withValues(alpha: 0),
-                ],
-              ).createShader(
-                Rect.fromLTWH(x - h * .35, 0, s.width * .3 + h * .7, h),
-              ),
-      );
-      canvas.restore();
-    }
     // crown + VIP, left to right
     const ink = Color(0xFF3D2600);
     final cx = h * .5, cw = h * .62, top = h * .26, bot = h * .7;
@@ -306,16 +305,56 @@ class _VipPainter extends CustomPainter {
       textDirection: TextDirection.ltr,
     )..layout();
     tp.paint(canvas, Offset(cx + cw + h * .2, (h - tp.height) / 2 + h * .02));
-    // two sparkles that take turns
+  }
+
+  @override
+  bool shouldRepaint(_VipPlate old) => false;
+}
+
+/// The light that slides across (first 45% of the cycle, then rest) and the
+/// two sparkles that take turns. Nothing is drawn while it rests.
+class _VipLight extends CustomPainter {
+  final Animation<double> clock;
+  _VipLight(this.clock) : super(repaint: clock);
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final t = clock.value, h = s.height;
+    final p = Curves.easeInOutCubic.transform((t / .45).clamp(0.0, 1.0));
+    if (p > 0 && p < 1) {
+      canvas.save();
+      canvas.clipRRect(_plate(s).deflate(h * .075));
+      final x = -s.width * .6 + s.width * 1.8 * p;
+      final band = Path()
+        ..moveTo(x + h * .35, -2)
+        ..lineTo(x + h * .35 + s.width * .3, -2)
+        ..lineTo(x - h * .35 + s.width * .3, h + 2)
+        ..lineTo(x - h * .35, h + 2)
+        ..close();
+      canvas.drawPath(
+        band,
+        Paint()
+          ..shader =
+              LinearGradient(
+                colors: [
+                  Colors.white.withValues(alpha: 0),
+                  Colors.white.withValues(alpha: .9),
+                  Colors.white.withValues(alpha: 0),
+                ],
+              ).createShader(
+                Rect.fromLTWH(x - h * .35, 0, s.width * .3 + h * .7, h),
+              ),
+      );
+      canvas.restore();
+    }
     void spark(Offset c, double r, double delay) {
       final q = ((t - delay) % 1 + 1) % 1;
       if (q > .26) return;
       final a = q < .12 ? q / .12 : 1 - (q - .12) / .14;
-      final k = .2 + .8 * a;
+      final rr = r * (.2 + .8 * a);
       canvas.save();
       canvas.translate(c.dx, c.dy);
       canvas.rotate(q / .26 * math.pi / 2);
-      final rr = r * k;
       final star = Path()
         ..moveTo(0, -rr)
         ..lineTo(rr * .2, -rr * .2)
@@ -328,9 +367,7 @@ class _VipPainter extends CustomPainter {
         ..close();
       canvas.drawPath(
         star,
-        Paint()
-          ..color = Colors.white.withValues(alpha: a.clamp(0.0, 1.0))
-          ..maskFilter = const MaskFilter.blur(BlurStyle.solid, 1.2),
+        Paint()..color = Colors.white.withValues(alpha: a.clamp(0.0, 1.0)),
       );
       canvas.restore();
     }
@@ -340,7 +377,7 @@ class _VipPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_VipPainter old) => old.t != t;
+  bool shouldRepaint(_VipLight old) => old.clock != clock;
 }
 
 /// «مشرف» in a small gold-edged tag, with a shield and tick.
@@ -352,8 +389,11 @@ class ModTag extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final fg = light ? const Color(0xFFFFEDB5) : const Color(0xFF8A5B00);
+    // a fixed height with the icon and the word both centred in it, so it
+    // sits level with the grade chip beside it
     return Container(
-      padding: const EdgeInsets.fromLTRB(8, 2, 6, 2),
+      height: 20,
+      padding: const EdgeInsetsDirectional.fromSTEB(6, 0, 8, 0),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(30),
         gradient: light
@@ -370,20 +410,26 @@ class ModTag extends StatelessWidget {
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Icon(
             Icons.verified_user_rounded,
-            size: 12,
+            size: 13,
             color: light ? fg : const Color(0xFFC9911A),
           ),
-          const SizedBox(width: 3),
+          const SizedBox(width: 4),
           Text(
             'مشرف',
+            textHeightBehavior: const TextHeightBehavior(
+              applyHeightToFirstAscent: false,
+              applyHeightToLastDescent: false,
+            ),
             style: TextStyle(
               color: fg,
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              height: 1.3,
+              fontSize: 11,
+              fontWeight: FontWeight.w800,
+              height: 1,
+              leadingDistribution: TextLeadingDistribution.even,
             ),
           ),
         ],

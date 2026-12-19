@@ -419,11 +419,88 @@ const _sparks = [
   (50.0, 18.0, -2.7, 0.0, true),
 ];
 
+// The small frames (list rows, the podium) are drawn from pictures made
+// once: each row of feathers and the ring are still drawings that only turn
+// and stretch with the beat, so every frame draws 9 images instead of about
+// 160 feather paths with their blurred glow. Shared by every frame of the same
+// size on screen.
+final _rowCache = <String, (ui.Image, Rect)>{};
+final _ringCache = <String, ui.Image>{};
+
+/// The feathers of row [k] round their root, recorded at [px] pixels per
+/// drawing unit.
+(ui.Image, Rect) _rowImage(int k, double px, bool glow) =>
+    _rowCache.putIfAbsent('$k|$px|$glow', () {
+      var b = Rect.zero;
+      final fs = [
+        for (final f in _feathers)
+          if (f.k == k) f,
+      ];
+      for (final f in fs) {
+        final m = Matrix4.rotationZ(f.a).storage;
+        b = b.expandToInclude(f.flame.transform(m).getBounds());
+      }
+      b = b.inflate(10);
+      final rec = ui.PictureRecorder();
+      final g = Canvas(rec);
+      g.scale(px, px);
+      g.translate(-b.left, -b.top);
+      final edge = Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = .6
+        ..strokeJoin = StrokeJoin.round
+        ..color = const Color(0x998C1E0A);
+      final corePaint = Paint()..color = const Color(0x73FFECAA);
+      for (final f in fs) {
+        g.save();
+        g.rotate(f.a);
+        if (glow) g.drawPath(f.flame, f.glow);
+        g.drawPath(f.flame, f.fill);
+        g.drawPath(f.flame, edge);
+        g.drawPath(f.core, corePaint);
+        g.restore();
+      }
+      final img = rec.endRecording().toImageSync(
+        (b.width * px).ceil(),
+        (b.height * px).ceil(),
+      );
+      return (img, b);
+    });
+
+ui.Image _ringImage(double px) => _ringCache.putIfAbsent('$px', () {
+  final rec = ui.PictureRecorder();
+  final g = Canvas(rec);
+  g.scale(px, px);
+  g.drawPicture(_ring());
+  return rec.endRecording().toImageSync((400 * px).ceil(), (300 * px).ceil());
+});
+
+final _imgPaint = Paint()..filterQuality = FilterQuality.medium;
+
+void _drawImg(Canvas g, ui.Image img, Rect dst) => g.drawImageRect(
+  img,
+  Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+  dst,
+  _imgPaint,
+);
+
 class PhoenixPainter extends CustomPainter {
-  PhoenixPainter(this.size, this.ms, {this.still = false, this.back = false});
+  PhoenixPainter(
+    this.size,
+    this.ms, {
+    this.still = false,
+    this.back = false,
+    this.dpr = 0,
+  });
   final String size;
   final double ms;
   final bool still;
+
+  /// The screen's pixel ratio: with it the small frames are drawn from
+  /// pictures made once (0 = draw every feather, as for the big frames).
+  final double dpr;
+
+  bool get _cached => dpr > 0 && (size == 'sm' || size == 'pd');
 
   /// The layer behind the photo (rays and halo); the rest goes over it.
   final bool back;
@@ -442,8 +519,16 @@ class PhoenixPainter extends CustomPainter {
       canvas.restore();
       return;
     }
-    _wings(canvas, b);
-    canvas.drawPicture(_ring());
+    if (_cached) {
+      // pixels per drawing unit, rounded up so a few sizes share pictures
+      double q(double v) => (v * 4).ceil() / 4;
+      final px = sc * dpr;
+      _wingsCached(canvas, b, q(px * (_wingScale[size] ?? 1) * 1.05));
+      _drawImg(canvas, _ringImage(q(px)), const Rect.fromLTWH(0, 0, 400, 300));
+    } else {
+      _wings(canvas, b);
+      canvas.drawPicture(_ring());
+    }
     _glint(canvas);
     _twinkle(canvas);
     if (size == 'lg') _sparkle(canvas);
@@ -552,6 +637,33 @@ class PhoenixPainter extends CustomPainter {
         g.drawPath(fe.flame, fe.fill);
         g.drawPath(fe.flame, edge);
         g.drawPath(fe.core, corePaint);
+        g.restore();
+      }
+    }
+  }
+
+  /// The wings from the row pictures: each row turns as one piece with the
+  /// beat (the small frames' way: no fan, no flicker of single feathers).
+  void _wingsCached(Canvas g, double b, double px) {
+    final ws = _wingScale[size] ?? 1;
+    final up = size == 'pd' ? -31 * _d : 0.0, amp = size == 'pd' ? .55 : 1.0;
+    final rot = up + _lerp(13, -17, b) * amp * _d;
+    final sx = _lerp(.95, 1.04, b), sy = _lerp(.94, 1.03, b);
+    final glow = !_small;
+    for (final side in [1.0, -1.0]) {
+      for (var k = 0; k < _rowAmp.length; k++) {
+        final ra = _rowAmp[k];
+        final (img, rect) = _rowImage(k, px, glow);
+        g.save();
+        g.translate(_cx + side * 80, _cy - 18);
+        if (side < 0) g.scale(-1, 1);
+        if (ws != 1) g.scale(ws, ws);
+        g.rotate(rot);
+        g.scale(sx, sy);
+        if (ra[2] > 0) {
+          g.rotate(_lerp(ra[0], ra[1], phxBeat(ms + ra[2])) * _d);
+        }
+        _drawImg(g, img, rect);
         g.restore();
       }
     }
@@ -676,7 +788,8 @@ class PhoenixPainter extends CustomPainter {
       old.ms != ms ||
       old.size != size ||
       old.still != still ||
-      old.back != back;
+      old.back != back ||
+      old.dpr != dpr;
 }
 
 /// A photo of width [diameter] wearing the phoenix frame. The frame reaches
@@ -725,6 +838,7 @@ class _PhoenixFrameState extends State<PhoenixFrame>
   Widget build(BuildContext context) {
     final d = widget.diameter;
     final still = MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+    final dpr = MediaQuery.devicePixelRatioOf(context);
     Widget layer(bool back) => Positioned(
       left: -1.0152 * d,
       top: -0.9697 * d,
@@ -740,6 +854,7 @@ class _PhoenixFrameState extends State<PhoenixFrame>
                 still ? 900 : _clock.elapsedMilliseconds.toDouble(),
                 still: still,
                 back: back,
+                dpr: dpr,
               ),
             ),
           ),

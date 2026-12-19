@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show compute;
+
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -30,13 +32,18 @@ class Rtdb {
       if (res.statusCode == 200) {
         final body = utf8.decode(res.bodyBytes);
         _save(cacheKey, body);
-        return jsonDecode(body);
+        return await decode(body);
       }
     } catch (_) {
       // fall through to the cache
     }
     return cached(path, query: query);
   }
+
+  /// JSON to Dart. A big answer (the leaderboard, with its photos) is read on
+  /// a background thread, so the page doesn't stutter while it opens.
+  static Future<dynamic> decode(String body) async =>
+      body.length < 64 * 1024 ? jsonDecode(body) : compute(jsonDecode, body);
 
   /// GET without keeping a copy (big nodes such as PDF pieces); null on
   /// failure.
@@ -57,7 +64,7 @@ class Rtdb {
     try {
       final prefs = await SharedPreferences.getInstance();
       final s = prefs.getString('rtdb:$uri');
-      return s == null ? null : jsonDecode(s);
+      return s == null ? null : await decode(s);
     } catch (_) {
       return null;
     }

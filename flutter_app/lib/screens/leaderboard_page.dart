@@ -1270,22 +1270,24 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                       const SizedBox(height: 4),
                       Wrap(
                         runSpacing: 4,
+                        crossAxisAlignment: WrapCrossAlignment.center,
                         children: [
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 6,
-                              vertical: 1,
-                            ),
+                            height: 20,
+                            padding: const EdgeInsets.symmetric(horizontal: 7),
                             decoration: BoxDecoration(
                               color: AppColors.chip,
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(30),
                             ),
-                            child: Text(
-                              gradeShort(e.grade),
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                color: AppColors.muted,
-                                fontWeight: FontWeight.w700,
+                            child: Center(
+                              widthFactor: 1,
+                              child: Text(
+                                gradeShort(e.grade),
+                                style: const TextStyle(
+                                  fontSize: 10.5,
+                                  color: AppColors.muted,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
                           ),
