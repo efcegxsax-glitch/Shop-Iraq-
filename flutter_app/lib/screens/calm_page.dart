@@ -626,23 +626,43 @@ class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
     });
   }
 
+  static const _gold = Color(0xFFE9C987);
+  static const _ink = Color(0xFF0E3522);
+
   Widget _sec(String t, [String? small]) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+    padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
     child: Row(
       children: [
-        Text(
-          t,
-          style: const TextStyle(
-            fontWeight: FontWeight.w800,
-            color: AppColors.green,
-            fontSize: 15,
+        Container(
+          width: 4,
+          height: 18,
+          decoration: BoxDecoration(
+            color: AppColors.copper,
+            borderRadius: BorderRadius.circular(2),
           ),
         ),
-        const Spacer(),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            t,
+            style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+          ),
+        ),
         if (small != null)
-          Text(
-            small,
-            style: const TextStyle(color: AppColors.muted, fontSize: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            decoration: BoxDecoration(
+              color: AppColors.greenLight,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              small,
+              style: const TextStyle(
+                color: AppColors.green,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
           ),
       ],
     ),
@@ -651,142 +671,176 @@ class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: AppBar(
-      backgroundColor: AppColors.bg,
-      foregroundColor: AppColors.green,
-      title: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('قبل الامتحان', style: TextStyle(fontWeight: FontWeight.w800)),
-          Text(
-            'اهدأ... إنت جاهز',
-            style: TextStyle(fontSize: 12, color: AppColors.muted),
-          ),
-        ],
-      ),
-    ),
     body: ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+      padding: const EdgeInsets.only(bottom: 30),
       children: [
-        ?_nextExam(),
-        const SizedBox(height: 12),
-        MoodCard(onBreathe: _breathe),
-        const SizedBox(height: 12),
         _duaCard(),
-        _sec('تمرين تنفّس', 'دقيقة وحدة'),
-        _breathCard(),
-        _sec('جهّز نفسك', '${checks.length} من ${calmChecks.length}'),
-        for (var i = 0; i < calmChecks.length; i++)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 6),
-            child: InkWell(
-              borderRadius: BorderRadius.circular(14),
-              onTap: () => _toggle(i),
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: checks.contains(i)
-                      ? AppColors.greenLight
-                      : AppColors.card,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: Row(
-                  children: [
-                    AnimatedContainer(
-                      duration: const Duration(milliseconds: 200),
-                      width: 24,
-                      height: 24,
-                      decoration: BoxDecoration(
-                        color: checks.contains(i) ? AppColors.green : null,
-                        borderRadius: BorderRadius.circular(7),
-                        border: Border.all(
-                          color: checks.contains(i)
-                              ? AppColors.green
-                              : AppColors.muted,
-                        ),
-                      ),
-                      child: checks.contains(i)
-                          ? const Icon(
-                              Icons.check,
-                              size: 16,
-                              color: Colors.white,
-                            )
-                          : null,
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  MoodCard(onBreathe: _breathe),
+                  _sec('تمرين تنفّس', 'دقيقة وحدة'),
+                  _breathCard(),
+                  _sec('جهّز نفسك', '${checks.length} من ${calmChecks.length}'),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(6),
+                    child: LinearProgressIndicator(
+                      value: calmChecks.isEmpty
+                          ? 0
+                          : checks.length / calmChecks.length,
+                      minHeight: 6,
+                      color: AppColors.green,
+                      backgroundColor: AppColors.chip,
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        calmChecks[i],
-                        style: TextStyle(
-                          decoration: checks.contains(i)
-                              ? TextDecoration.lineThrough
-                              : null,
-                          color: checks.contains(i)
-                              ? AppColors.muted
-                              : AppColors.text,
-                        ),
-                      ),
+                  ),
+                  const SizedBox(height: 10),
+                  for (var i = 0; i < calmChecks.length; i++) _check(i),
+                  _sec('داخل القاعة'),
+                  for (var i = 0; i < calmTips.length; i++) _tip(i),
+                  const SizedBox(height: 18),
+                  Container(
+                    padding: const EdgeInsets.fromLTRB(18, 14, 18, 16),
+                    decoration: BoxDecoration(
+                      color: AppColors.copperLight,
+                      borderRadius: BorderRadius.circular(20),
                     ),
-                  ],
-                ),
+                    child: Column(
+                      children: [
+                        const Icon(
+                          Icons.format_quote_rounded,
+                          color: AppColors.copper,
+                          size: 30,
+                        ),
+                        Text(
+                          quote,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppColors.copper,
+                            fontWeight: FontWeight.w800,
+                            fontSize: 15,
+                            height: 1.6,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
             ),
           ),
-        _sec('داخل القاعة'),
-        GridView.count(
-          crossAxisCount: 2,
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          crossAxisSpacing: 8,
-          mainAxisSpacing: 8,
-          childAspectRatio: 2.4,
-          children: [
-            for (var i = 0; i < calmTips.length; i++)
-              Container(
-                padding: const EdgeInsets.all(10),
+        ),
+      ],
+    ),
+  );
+
+  Widget _check(int i) {
+    final on = checks.contains(i);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 8),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => _toggle(i),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: on ? AppColors.greenLight : AppColors.card,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: on
+                  ? AppColors.green.withValues(alpha: .4)
+                  : AppColors.border,
+            ),
+          ),
+          child: Row(
+            children: [
+              AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                width: 26,
+                height: 26,
                 decoration: BoxDecoration(
-                  color: calmTips[i].$2.withValues(alpha: .1),
-                  borderRadius: BorderRadius.circular(14),
+                  color: on ? AppColors.green : null,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: on ? AppColors.green : AppColors.muted,
+                    width: 1.5,
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    CircleAvatar(
-                      radius: 12,
-                      backgroundColor: calmTips[i].$2,
-                      child: Text(
-                        '${i + 1}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        calmTips[i].$1,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ),
-                  ],
+                child: on
+                    ? const Icon(
+                        Icons.check_rounded,
+                        size: 17,
+                        color: Colors.white,
+                      )
+                    : null,
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  calmChecks[i],
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    decoration: on ? TextDecoration.lineThrough : null,
+                    color: on ? AppColors.muted : AppColors.text,
+                  ),
                 ),
               ),
-          ],
+            ],
+          ),
         ),
-        const SizedBox(height: 18),
-        Text(
-          quote,
-          textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: AppColors.copper,
-            fontWeight: FontWeight.w800,
-            fontSize: 15,
+      ),
+    );
+  }
+
+  // the tips inside the hall as steps on a line
+  Widget _tip(int i) => IntrinsicHeight(
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          width: 34,
+          child: Column(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: calmTips[i].$2,
+                  shape: BoxShape.circle,
+                ),
+                child: Text(
+                  '${i + 1}',
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              if (i < calmTips.length - 1)
+                Expanded(child: Container(width: 2, color: AppColors.border)),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: calmTips[i].$2.withValues(alpha: .09),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Text(
+              calmTips[i].$1,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+            ),
           ),
         ),
       ],
@@ -800,13 +854,22 @@ class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
     if (up.isEmpty) return null;
     final e = up.first;
     return Container(
-      padding: const EdgeInsets.all(12),
-      decoration: cardDecoration(),
+      margin: const EdgeInsets.fromLTRB(16, 0, 16, 14),
+      padding: const EdgeInsets.all(10),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(color: Colors.white24),
+      ),
       child: Row(
         children: [
-          const CircleAvatar(
-            backgroundColor: AppColors.copperLight,
-            child: Icon(Icons.edit_note, color: AppColors.copper),
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: _gold.withValues(alpha: .2),
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: const Icon(Icons.edit_note_rounded, color: _gold),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -815,20 +878,29 @@ class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
               children: [
                 Text(
                   e.subject.isEmpty ? 'امتحان' : e.subject,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
                 Text(
                   'امتحانك الجاي — ${e.date.day}/${e.date.month}',
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
+                  style: const TextStyle(color: Colors.white60, fontSize: 12),
                 ),
               ],
             ),
           ),
-          Text(
-            calmWhen(e.date.difference(now)),
-            style: const TextStyle(
-              color: AppColors.copper,
-              fontWeight: FontWeight.w800,
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+            decoration: BoxDecoration(
+              color: _gold,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              calmWhen(e.date.difference(now)),
+              style: const TextStyle(color: _ink, fontWeight: FontWeight.w900),
             ),
           ),
         ],
@@ -836,78 +908,144 @@ class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
     );
   }
 
+  // the night sky: a moon, stars and the prayer before the exam
   Widget _duaCard() {
     final d = calmDuas[dua];
     return Container(
-      padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.green, AppColors.greenDark],
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_ink, AppColors.greenDark, AppColors.green],
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
       ),
-      child: Column(
-        children: [
-          const Row(
-            children: [
-              Icon(Icons.nightlight_round, color: Colors.white70, size: 16),
-              SizedBox(width: 4),
-              Text(
-                'دعاء قبل الامتحان',
-                style: TextStyle(color: Colors.white70, fontSize: 12),
-              ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          AnimatedSwitcher(
-            duration: const Duration(milliseconds: 300),
-            child: Text(
-              d.$1,
-              key: ValueKey(dua),
-              textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 18,
-                height: 1.8,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          Text(
-            d.$2,
-            style: const TextStyle(color: Colors.white60, fontSize: 12),
-          ),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              IconButton(
-                tooltip: 'السابق',
-                color: Colors.white,
-                onPressed: () => setState(
-                  () => dua = (dua - 1 + calmDuas.length) % calmDuas.length,
-                ),
-                icon: const Icon(Icons.chevron_left),
-              ),
-              for (var i = 0; i < calmDuas.length; i++)
-                Container(
-                  width: i == dua ? 16 : 6,
-                  height: 6,
-                  margin: const EdgeInsets.symmetric(horizontal: 2),
-                  decoration: BoxDecoration(
-                    color: i == dua ? Colors.white : Colors.white38,
-                    borderRadius: BorderRadius.circular(3),
+      child: SafeArea(
+        bottom: false,
+        child: Stack(
+          children: [
+            const Positioned.fill(child: CustomPaint(painter: _Night())),
+            Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+                  child: Row(
+                    children: [
+                      IconButton(
+                        tooltip: 'رجوع',
+                        color: Colors.white,
+                        onPressed: () => Navigator.of(context).maybePop(),
+                        icon: const Icon(Icons.arrow_back_rounded),
+                      ),
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'قبل الامتحان',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                            Text(
+                              'اهدأ... إنت جاهز',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: Colors.white60,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const Padding(
+                        padding: EdgeInsets.all(12),
+                        child: Icon(
+                          Icons.nightlight_round,
+                          color: _gold,
+                          size: 26,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-              IconButton(
-                tooltip: 'التالي',
-                color: Colors.white,
-                onPressed: () =>
-                    setState(() => dua = (dua + 1) % calmDuas.length),
-                icon: const Icon(Icons.chevron_right),
-              ),
-            ],
-          ),
-        ],
+                const SizedBox(height: 6),
+                ?_nextExam(),
+                const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(Icons.auto_awesome_rounded, color: _gold, size: 15),
+                    SizedBox(width: 5),
+                    Text(
+                      'دعاء قبل الامتحان',
+                      style: TextStyle(
+                        color: _gold,
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 10, 22, 4),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 300),
+                    child: Text(
+                      d.$1,
+                      key: ValueKey(dua),
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        height: 1.9,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ),
+                ),
+                Text(
+                  d.$2,
+                  style: const TextStyle(color: Colors.white60, fontSize: 12),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(0, 4, 0, 14),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      IconButton(
+                        tooltip: 'السابق',
+                        color: Colors.white,
+                        onPressed: () => setState(
+                          () => dua =
+                              (dua - 1 + calmDuas.length) % calmDuas.length,
+                        ),
+                        icon: const Icon(Icons.chevron_right_rounded),
+                      ),
+                      for (var i = 0; i < calmDuas.length; i++)
+                        Container(
+                          width: i == dua ? 18 : 6,
+                          height: 6,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            color: i == dua ? _gold : Colors.white30,
+                            borderRadius: BorderRadius.circular(3),
+                          ),
+                        ),
+                      IconButton(
+                        tooltip: 'التالي',
+                        color: Colors.white,
+                        onPressed: () =>
+                            setState(() => dua = (dua + 1) % calmDuas.length),
+                        icon: const Icon(Icons.chevron_left_rounded),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -922,8 +1060,17 @@ class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
     final scale = ph == null || ph.$1 == 'out' ? .5 : 1.0;
     return Container(
       key: breathKey,
-      padding: const EdgeInsets.all(16),
-      decoration: cardDecoration(),
+      padding: const EdgeInsets.all(18),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(26),
+        border: Border.all(color: AppColors.border),
+        gradient: const RadialGradient(
+          radius: .9,
+          center: Alignment(0, -.35),
+          colors: [AppColors.greenLight, AppColors.card],
+        ),
+      ),
       child: Column(
         children: [
           SizedBox(
@@ -932,15 +1079,20 @@ class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                Container(
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.green.withValues(alpha: .25),
-                      width: 2,
+                for (final f in const [1.0, .82, .64])
+                  FractionallySizedBox(
+                    widthFactor: f,
+                    heightFactor: f,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: AppColors.green.withValues(alpha: .18),
+                          width: 1.5,
+                        ),
+                      ),
                     ),
                   ),
-                ),
                 AnimatedScale(
                   scale: scale,
                   duration: Duration(milliseconds: ph?.$3 ?? 1200),
@@ -1016,11 +1168,29 @@ class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
             width: double.infinity,
             child: running
                 ? OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppColors.red,
+                      side: BorderSide(
+                        color: AppColors.red.withValues(alpha: .5),
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
                     onPressed: _toggleBreath,
                     icon: const Icon(Icons.stop),
                     label: const Text('إيقاف'),
                   )
                 : FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.green,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 13),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
                     onPressed: () {
                       progress = 0;
                       _toggleBreath();
@@ -1033,4 +1203,30 @@ class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
       ),
     );
   }
+}
+
+// a few soft stars over the prayer
+class _Night extends CustomPainter {
+  const _Night();
+  @override
+  void paint(Canvas canvas, Size size) {
+    var seed = 5;
+    double r() {
+      seed = (seed * 16807) % 2147483647;
+      return seed / 2147483647;
+    }
+
+    final p = Paint();
+    for (var i = 0; i < 40; i++) {
+      p.color = Colors.white.withValues(alpha: .08 + r() * .3);
+      canvas.drawCircle(
+        Offset(r() * size.width, r() * size.height * .8),
+        .6 + r() * 1.4,
+        p,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }

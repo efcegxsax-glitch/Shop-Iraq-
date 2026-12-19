@@ -431,6 +431,9 @@ class _NotesPageState extends State<NotesPage> {
     ),
   ).then((_) => setState(() {}));
 
+  static const _gold = Color(0xFFE9C987);
+  static const _ink = Color(0xFF0E3522);
+
   @override
   Widget build(BuildContext context) {
     final all = notes;
@@ -447,145 +450,284 @@ class _NotesPageState extends State<NotesPage> {
     ];
     final fl = _folders;
     return Scaffold(
-      appBar: AppBar(title: const Text('دفتر الملاحظات')),
+      backgroundColor: AppColors.bg,
       body: all == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.green),
+            )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(14, 6, 14, 30),
+              padding: const EdgeInsets.only(bottom: 30),
               children: [
-                Row(
-                  children: [
-                    Expanded(
-                      flex: 3,
-                      child: FilledButton.icon(
-                        style: FilledButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          backgroundColor: const Color(0xFF7C3AED),
-                        ),
-                        onPressed: _newSheet,
-                        icon: const Icon(Icons.add),
-                        label: const Text('دفتر جديد'),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      flex: 2,
-                      child: OutlinedButton(
-                        style: OutlinedButton.styleFrom(
-                          padding: const EdgeInsets.symmetric(vertical: 8),
-                        ),
-                        onPressed: _cloud,
-                        child: Column(
-                          children: [
-                            const Icon(Icons.cloud_outlined, size: 20),
-                            const Text(
-                              'النسخة السحابية',
-                              style: TextStyle(fontSize: 12),
+                _top(all.length),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 800),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          SizedBox(
+                            height: 40,
+                            child: ListView(
+                              scrollDirection: Axis.horizontal,
+                              children: [
+                                _chip(
+                                  'الكل',
+                                  folder.isEmpty,
+                                  () => setState(() => folder = ''),
+                                  icon: Icons.apps_rounded,
+                                ),
+                                for (final f in fl)
+                                  _chip(
+                                    f,
+                                    folder == f,
+                                    () => setState(() => folder = f),
+                                    icon: Icons.folder_rounded,
+                                  ),
+                                ActionChip(
+                                  avatar: const Icon(
+                                    Icons.create_new_folder_outlined,
+                                    size: 18,
+                                    color: AppColors.copper,
+                                  ),
+                                  label: const Text('مجلد'),
+                                  backgroundColor: AppColors.copperLight,
+                                  side: BorderSide.none,
+                                  onPressed: _newFolder,
+                                ),
+                              ],
                             ),
-                            Text(
-                              NtSet.cloud ? 'شغّالة' : 'مطفية',
-                              style: const TextStyle(
-                                fontSize: 10.5,
-                                color: AppColors.muted,
+                          ),
+                          if (folder.isNotEmpty)
+                            Align(
+                              alignment: AlignmentDirectional.centerStart,
+                              child: TextButton.icon(
+                                style: TextButton.styleFrom(
+                                  foregroundColor: AppColors.red,
+                                ),
+                                onPressed: _delFolder,
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  size: 18,
+                                ),
+                                label: Text(
+                                  'احذف مجلد "$folder" (دفاتره ترجع للكل)',
+                                ),
                               ),
                             ),
-                          ],
-                        ),
+                          const SizedBox(height: 12),
+                          if (shown.isEmpty)
+                            all.isEmpty
+                                ? const EmptyState(
+                                    icon: Icons.edit_note,
+                                    text: 'دفترك الأول يبدي من هنا\n\nاكتب بالقلم أو بإصبعك، ارسم، سوّي خرائط ذهنية وأوراق لاصقة، وكل شي ينحفظ بجهازك.',
+                                  )
+                                : const EmptyState(
+                                    icon: Icons.search_off,
+                                    text: 'ما لكيت دفتر',
+                                  )
+                          else
+                            GridView.count(
+                              crossAxisCount:
+                                  MediaQuery.of(context).size.width > 700
+                                  ? 4
+                                  : 2,
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              mainAxisSpacing: 14,
+                              crossAxisSpacing: 12,
+                              childAspectRatio: .7,
+                              children: [for (final n in shown) _card(n)],
+                            ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                TextField(
-                  decoration: InputDecoration(
-                    prefixIcon: const Icon(Icons.search),
-                    hintText: 'ابحث بكل ملاحظاتك',
-                    isDense: true,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onChanged: (v) => setState(() => query = v),
-                ),
-                const SizedBox(height: 8),
-                SizedBox(
-                  width: double.infinity,
-                  child: Wrap(
-                    runSpacing: 4,
-                    children: [
-                      _chip(
-                        'الكل',
-                        folder.isEmpty,
-                        () => setState(() => folder = ''),
-                      ),
-                      for (final f in fl)
-                        _chip(
-                          f,
-                          folder == f,
-                          () => setState(() => folder = f),
-                          icon: Icons.folder_outlined,
-                        ),
-                      Padding(
-                        padding: const EdgeInsetsDirectional.only(start: 4),
-                        child: ActionChip(
-                          avatar: const Icon(
-                            Icons.create_new_folder_outlined,
-                            size: 18,
-                          ),
-                          label: const Text('مجلد'),
-                          onPressed: _newFolder,
-                        ),
-                      ),
-                    ],
                   ),
                 ),
-                if (folder.isNotEmpty)
-                  TextButton.icon(
-                    style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFFDC2626),
-                    ),
-                    onPressed: _delFolder,
-                    icon: const Icon(Icons.delete_outline, size: 18),
-                    label: Text('احذف مجلد "$folder" (دفاتره ترجع للكل)'),
-                  ),
-                const SizedBox(height: 8),
-                if (shown.isEmpty)
-                  all.isEmpty
-                      ? const EmptyState(
-                          icon: Icons.edit_note,
-                          text: 'دفترك الأول يبدي من هنا\n\nاكتب بالقلم أو بإصبعك، ارسم، سوّي خرائط ذهنية وأوراق لاصقة، وكل شي ينحفظ بجهازك.',
-                        )
-                      : const EmptyState(
-                          icon: Icons.search_off,
-                          text: 'ما لكيت دفتر',
-                        )
-                else
-                  GridView.count(
-                    crossAxisCount: MediaQuery.of(context).size.width > 700
-                        ? 4
-                        : 2,
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    mainAxisSpacing: 10,
-                    crossAxisSpacing: 10,
-                    childAspectRatio: .78,
-                    children: [for (final n in shown) _card(n)],
-                  ),
               ],
             ),
     );
   }
 
+  // the desk: title, the cloud switch, a big new-notebook button and search
+  Widget _top(int count) => Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [AppColors.green, AppColors.greenDark, _ink],
+      ),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+    ),
+    child: SafeArea(
+      bottom: false,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(6, 4, 6, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'رجوع',
+                  color: Colors.white,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'دفتر الملاحظات',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      if (count > 0)
+                        Text(
+                          '$count ${count == 1 ? 'دفتر' : 'دفاتر'}',
+                          style: const TextStyle(
+                            color: Colors.white60,
+                            fontSize: 12,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                // the cloud copy, as a small switch-like pill
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 8),
+                  child: Material(
+                    color: Colors.white.withValues(alpha: .1),
+                    borderRadius: BorderRadius.circular(20),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(20),
+                      onTap: _cloud,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              NtSet.cloud
+                                  ? Icons.cloud_done_rounded
+                                  : Icons.cloud_off_rounded,
+                              color: NtSet.cloud ? _gold : Colors.white54,
+                              size: 18,
+                            ),
+                            const SizedBox(width: 6),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                const Text(
+                                  'النسخة السحابية',
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 10.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                Text(
+                                  NtSet.cloud ? 'شغّالة' : 'مطفية',
+                                  style: TextStyle(
+                                    fontSize: 10,
+                                    color: NtSet.cloud ? _gold : Colors.white54,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 12),
+              child: Row(
+                children: [
+                  Expanded(
+                    child: TextField(
+                      decoration: InputDecoration(
+                        prefixIcon: const Icon(
+                          Icons.search_rounded,
+                          color: AppColors.green,
+                        ),
+                        hintText: 'ابحث بكل ملاحظاتك',
+                        isDense: true,
+                        filled: true,
+                        fillColor: Colors.white,
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                        ),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(16),
+                          borderSide: BorderSide.none,
+                        ),
+                      ),
+                      onChanged: (v) => setState(() => query = v),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: _gold,
+                      foregroundColor: _ink,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 15,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                    ),
+                    onPressed: _newSheet,
+                    icon: const Icon(Icons.add_rounded),
+                    label: const Text(
+                      'دفتر جديد',
+                      style: TextStyle(fontWeight: FontWeight.w900),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
+
   Widget _chip(String t, bool on, VoidCallback f, {IconData? icon}) => Padding(
     padding: const EdgeInsetsDirectional.only(end: 6),
     child: ChoiceChip(
-      avatar: icon == null ? null : Icon(icon, size: 16),
+      avatar: icon == null
+          ? null
+          : Icon(icon, size: 16, color: on ? _gold : AppColors.green),
       label: Text(t),
       selected: on,
+      showCheckmark: false,
+      selectedColor: AppColors.green,
+      backgroundColor: AppColors.card,
+      side: BorderSide(color: on ? AppColors.green : AppColors.border),
+      labelStyle: TextStyle(
+        color: on ? Colors.white : AppColors.text,
+        fontWeight: FontWeight.w700,
+      ),
       onSelected: (_) => f(),
     ),
   );
 
+  // a notebook: its first page as the cover, rings down the binding side
   Widget _card(Map<String, dynamic> n) {
     final pages = (n['pages'] as List);
     final title = '${n['title'] ?? ''}';
@@ -593,61 +735,159 @@ class _NotesPageState extends State<NotesPage> {
       borderRadius: BorderRadius.circular(16),
       onTap: () => _open(n),
       onLongPress: () => _noteMenu(n),
-      child: Container(
-        decoration: cardDecoration(radius: 16),
-        clipBehavior: Clip.antiAlias,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: RepaintBoundary(
-                child: CustomPaint(
-                  key: ValueKey('${n['id']}${n['ts']}'),
-                  painter: NtCover(pages.first as Map),
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(10, 6, 2, 6),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          title.isEmpty ? 'دفتر بدون اسم' : title,
-                          style: const TextStyle(fontWeight: FontWeight.w800),
-                        ),
-                        Text(
-                          '${pages.length} ${pages.length == 1 ? 'صفحة' : 'صفحات'} - ${_date(((n['ts'] as num?) ?? 0).toInt())}',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                        if ('${n['folder'] ?? ''}'.isNotEmpty)
-                          Text(
-                            '${n['folder']}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: Color(0xFF7C3AED),
-                            ),
-                          ),
-                      ],
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Expanded(
+            child: Stack(
+              children: [
+                // pages peeking out behind the cover
+                PositionedDirectional(
+                  top: 6,
+                  bottom: 6,
+                  start: 10,
+                  end: 0,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.border),
                     ),
                   ),
-                  IconButton(
-                    visualDensity: VisualDensity.compact,
-                    tooltip: 'خيارات',
-                    onPressed: () => _noteMenu(n),
-                    icon: const Icon(Icons.more_vert, size: 20),
+                ),
+                PositionedDirectional(
+                  top: 0,
+                  bottom: 0,
+                  start: 0,
+                  end: 5,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(color: AppColors.border),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: Color(0x1A2A2622),
+                          blurRadius: 10,
+                          offset: Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: RepaintBoundary(
+                      child: CustomPaint(
+                        key: ValueKey('${n['id']}${n['ts']}'),
+                        painter: NtCover(pages.first as Map),
+                      ),
+                    ),
                   ),
-                ],
-              ),
+                ),
+                // the spiral
+                PositionedDirectional(
+                  top: 10,
+                  bottom: 10,
+                  start: -4,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      for (var i = 0; i < 6; i++)
+                        Container(
+                          width: 14,
+                          height: 6,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFB9B2A8),
+                            borderRadius: BorderRadius.circular(3),
+                            border: Border.all(
+                              color: const Color(0xFF8E877D),
+                              width: .8,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                PositionedDirectional(
+                  bottom: 8,
+                  start: 14,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 7,
+                      vertical: 2,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.green,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Text(
+                      '${pages.length} ${pages.length == 1 ? 'صفحة' : 'صفحات'}',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(4, 6, 0, 0),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        title.isEmpty ? 'دفتر بدون اسم' : title,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      Text(
+                        _date(((n['ts'] as num?) ?? 0).toInt()),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                      if ('${n['folder'] ?? ''}'.isNotEmpty)
+                        Row(
+                          children: [
+                            const Icon(
+                              Icons.folder_rounded,
+                              size: 12,
+                              color: AppColors.copper,
+                            ),
+                            const SizedBox(width: 3),
+                            Expanded(
+                              child: Text(
+                                '${n['folder']}',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11,
+                                  color: AppColors.copper,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  visualDensity: VisualDensity.compact,
+                  tooltip: 'خيارات',
+                  onPressed: () => _noteMenu(n),
+                  icon: const Icon(Icons.more_vert, size: 20),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

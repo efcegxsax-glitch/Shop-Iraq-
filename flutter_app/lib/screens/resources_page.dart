@@ -508,6 +508,9 @@ class _ResourcesPageState extends State<ResourcesPage> {
     ),
   );
 
+  static const _gold = Color(0xFFE9C987);
+  static const _ink = Color(0xFF0E3522);
+
   @override
   Widget build(BuildContext context) {
     final subs = resSubjects[stage] ?? const [];
@@ -517,95 +520,179 @@ class _ResourcesPageState extends State<ResourcesPage> {
     final sortLabel = resSorts.firstWhere((x) => x.$1 == sort).$2;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: const Text('الملازم'),
-        actions: [
-          IconButton(
-            onPressed: _sortSheet,
-            tooltip: 'ترتيب وفلترة',
-            icon: const Icon(Icons.tune_rounded),
-          ),
-        ],
-      ),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(12, 12, 12, 30),
+          padding: const EdgeInsets.only(bottom: 30),
           children: [
+            // the library's dark top: search and three counters
             Container(
-              padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  colors: [Color(0xFF2563EB), Color(0xFF1D4ED8)],
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [_ink, AppColors.greenDark],
                 ),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(30),
+                ),
               ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'ملازم رسمية لكل المراحل',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 18,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  Row(
+              child: SafeArea(
+                bottom: false,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(6, 4, 6, 18),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final (v, l) in [
-                        (inStage.length, 'ملزمة'),
-                        (subs.length, 'مادة'),
-                        (offline.length, 'بدون نت'),
-                      ])
-                        Expanded(
-                          child: Column(
-                            children: [
-                              Text(
-                                '$v',
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 18,
-                                ),
-                              ),
-                              Text(
-                                l,
-                                style: const TextStyle(
-                                  color: Colors.white70,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
+                      Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'رجوع',
+                            color: Colors.white,
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            icon: const Icon(Icons.arrow_back_rounded),
                           ),
+                          const Expanded(
+                            child: Text(
+                              'الملازم',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: _sortSheet,
+                            tooltip: 'ترتيب وفلترة',
+                            color: _gold,
+                            icon: const Icon(Icons.tune_rounded),
+                          ),
+                        ],
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const Row(
+                              children: [
+                                Icon(
+                                  Icons.local_library_rounded,
+                                  color: _gold,
+                                  size: 20,
+                                ),
+                                SizedBox(width: 6),
+                                Expanded(
+                                  child: Text(
+                                    'ملازم رسمية لكل المراحل',
+                                    style: TextStyle(
+                                      color: Colors.white,
+                                      fontWeight: FontWeight.w800,
+                                      fontSize: 17,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            TextField(
+                              onChanged: (v) => setState(() => q = v),
+                              decoration: InputDecoration(
+                                isDense: true,
+                                filled: true,
+                                fillColor: Colors.white,
+                                prefixIcon: const Icon(
+                                  Icons.search_rounded,
+                                  color: AppColors.green,
+                                ),
+                                hintText: 'ابحث عن ملزمة...',
+                                contentPadding: const EdgeInsets.symmetric(
+                                  vertical: 13,
+                                ),
+                                border: OutlineInputBorder(
+                                  borderRadius: BorderRadius.circular(16),
+                                  borderSide: BorderSide.none,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Row(
+                              children: [
+                                for (final (v, l, ic) in [
+                                  (
+                                    inStage.length,
+                                    'ملزمة',
+                                    Icons.menu_book_rounded,
+                                  ),
+                                  (subs.length, 'مادة', Icons.category_rounded),
+                                  (
+                                    offline.length,
+                                    'بدون نت',
+                                    Icons.offline_pin_rounded,
+                                  ),
+                                ])
+                                  Expanded(
+                                    child: Container(
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 3,
+                                      ),
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: 8,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.white.withValues(
+                                          alpha: .08,
+                                        ),
+                                        borderRadius: BorderRadius.circular(14),
+                                      ),
+                                      child: Row(
+                                        mainAxisAlignment:
+                                            MainAxisAlignment.center,
+                                        children: [
+                                          Icon(ic, color: _gold, size: 16),
+                                          const SizedBox(width: 5),
+                                          Text(
+                                            '$v',
+                                            style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 16,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 4),
+                                          Flexible(
+                                            child: Text(
+                                              l,
+                                              maxLines: 1,
+                                              overflow: TextOverflow.ellipsis,
+                                              style: const TextStyle(
+                                                color: Colors.white70,
+                                                fontSize: 11.5,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ],
                         ),
+                      ),
                     ],
                   ),
-                  const SizedBox(height: 10),
-                  TextField(
-                    onChanged: (v) => setState(() => q = v),
-                    decoration: InputDecoration(
-                      isDense: true,
-                      filled: true,
-                      fillColor: Colors.white,
-                      prefixIcon: const Icon(Icons.search_rounded),
-                      hintText: 'ابحث عن ملزمة...',
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
-                      ),
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
-            const SizedBox(height: 10),
+            const SizedBox(height: 12),
             if (q.trim().isEmpty && sort != 'offline') ...[
               SizedBox(
-                height: 40,
+                height: 42,
                 child: ListView(
                   scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
                   children: [
                     for (final (id, l) in resStages)
                       Padding(
@@ -613,6 +700,18 @@ class _ResourcesPageState extends State<ResourcesPage> {
                         child: ChoiceChip(
                           label: Text(l),
                           selected: stage == id,
+                          showCheckmark: false,
+                          selectedColor: AppColors.green,
+                          backgroundColor: AppColors.card,
+                          side: BorderSide(
+                            color: stage == id
+                                ? AppColors.green
+                                : AppColors.border,
+                          ),
+                          labelStyle: TextStyle(
+                            color: stage == id ? Colors.white : AppColors.text,
+                            fontWeight: FontWeight.w700,
+                          ),
                           onSelected: (_) => setState(() {
                             stage = id;
                             subject = null;
@@ -622,183 +721,316 @@ class _ResourcesPageState extends State<ResourcesPage> {
                   ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                subj != null
-                    ? 'اضغط مرة ثانية لإلغاء الاختيار'
-                    : 'اضغط على مادة لعرض ملازمها',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-              const SizedBox(height: 6),
-              GridView.count(
-                crossAxisCount: 3,
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                mainAxisSpacing: 8,
-                crossAxisSpacing: 8,
-                childAspectRatio: 1.05,
-                children: [
-                  for (final s in subs)
-                    _subjTile(s, inStage.where((r) => resMatches(r, s)).length),
-                ],
-              ),
-              const SizedBox(height: 12),
-            ],
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    q.trim().isNotEmpty
-                        ? 'نتائج البحث'
-                        : sort == 'offline'
-                        ? 'المحفوظة بدون نت'
-                        : subj != null
-                        ? 'ملازم ${subj.name}'
-                        : 'كل الملازم',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
-                ),
-                if (subject != null || sort != 'newest')
-                  TextButton(
-                    onPressed: () => setState(() {
-                      subject = null;
-                      sort = 'newest';
-                    }),
-                    child: const Text('عرض الكل'),
-                  ),
-              ],
-            ),
-            Text(
-              '${rows.length} ملزمة${sort == 'offline' || q.trim().isNotEmpty ? '' : ' · $sortLabel'}',
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
-            ),
-            const SizedBox(height: 8),
-            if (!got && rows.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(30),
-                child: Center(child: CircularProgressIndicator()),
-              )
-            else if (rows.isEmpty)
               Padding(
-                padding: const EdgeInsets.only(top: 20),
-                child: EmptyState(
-                  icon: sort == 'offline'
-                      ? Icons.wifi_off_rounded
-                      : Icons.inbox_outlined,
-                  text: sort == 'offline'
-                      ? 'ما عندك ملازم محفوظة بدون نت\nاضغط على أيقونة التحميل بأي ملزمة لحفظها'
-                      : q.trim().isNotEmpty
-                      ? 'لا توجد نتائج، جرب كلمات بحث أخرى'
-                      : '${subj != null ? 'ما كو ملازم لمادة ${subj.name} بعد' : 'ما كو ملازم لهذي المرحلة بعد'}\nتابعنا، راح تنضاف قريباً',
+                padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+                child: Text(
+                  subj != null
+                      ? 'اضغط مرة ثانية لإلغاء الاختيار'
+                      : 'اضغط على مادة لعرض ملازمها',
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
                 ),
-              )
-            else
-              for (final r in rows) _card(r),
+              ),
+              // the subjects stand on a shelf like books
+              SizedBox(
+                height: 150,
+                child: ListView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  children: [
+                    for (final s in subs)
+                      _subjTile(
+                        s,
+                        inStage.where((r) => resMatches(r, s)).length,
+                      ),
+                  ],
+                ),
+              ),
+              Container(
+                height: 8,
+                margin: const EdgeInsets.symmetric(horizontal: 12),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFF8A5A3B), AppColors.copper],
+                  ),
+                  borderRadius: BorderRadius.circular(4),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x33000000),
+                      blurRadius: 6,
+                      offset: Offset(0, 4),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+            ],
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 700),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              q.trim().isNotEmpty
+                                  ? 'نتائج البحث'
+                                  : sort == 'offline'
+                                  ? 'المحفوظة بدون نت'
+                                  : subj != null
+                                  ? 'ملازم ${subj.name}'
+                                  : 'كل الملازم',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.w900,
+                                fontSize: 17,
+                              ),
+                            ),
+                          ),
+                          if (subject != null || sort != 'newest')
+                            TextButton(
+                              style: TextButton.styleFrom(
+                                foregroundColor: AppColors.green,
+                              ),
+                              onPressed: () => setState(() {
+                                subject = null;
+                                sort = 'newest';
+                              }),
+                              child: const Text('عرض الكل'),
+                            ),
+                        ],
+                      ),
+                      Text(
+                        '${rows.length} ملزمة${sort == 'offline' || q.trim().isNotEmpty ? '' : ' · $sortLabel'}',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: AppColors.muted,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      if (!got && rows.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(30),
+                          child: Center(
+                            child: CircularProgressIndicator(
+                              color: AppColors.green,
+                            ),
+                          ),
+                        )
+                      else if (rows.isEmpty)
+                        Padding(
+                          padding: const EdgeInsets.only(top: 20),
+                          child: EmptyState(
+                            icon: sort == 'offline'
+                                ? Icons.wifi_off_rounded
+                                : Icons.inbox_outlined,
+                            text: sort == 'offline'
+                                ? 'ما عندك ملازم محفوظة بدون نت\nاضغط على أيقونة التحميل بأي ملزمة لحفظها'
+                                : q.trim().isNotEmpty
+                                ? 'لا توجد نتائج، جرب كلمات بحث أخرى'
+                                : '${subj != null ? 'ما كو ملازم لمادة ${subj.name} بعد' : 'ما كو ملازم لهذي المرحلة بعد'}\nتابعنا، راح تنضاف قريباً',
+                          ),
+                        )
+                      else
+                        for (final r in rows) _card(r),
+                    ],
+                  ),
+                ),
+              ),
+            ),
           ],
         ),
       ),
     );
   }
 
+  // one subject as a book standing on the shelf
   Widget _subjTile(ResSubject s, int n) {
     final on = subject == s.id;
-    return Material(
-      color: on ? s.color : AppColors.card,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () => setState(() => subject = on ? null : s.id),
-        child: Container(
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: on ? s.color : AppColors.border),
-          ),
-          padding: const EdgeInsets.all(6),
-          child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Icon(s.icon, color: on ? Colors.white : s.color, size: 26),
-              const SizedBox(height: 4),
-              FullText(
-                s.name,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                style: TextStyle(
-                  fontWeight: FontWeight.w700,
-                  fontSize: 12,
-                  color: on ? Colors.white : AppColors.text,
+    final dark = Color.lerp(s.color, Colors.black, .3)!;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        width: 92,
+        margin: EdgeInsets.only(top: on ? 0 : 12),
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: const BorderRadius.vertical(
+              top: Radius.circular(10),
+              bottom: Radius.circular(4),
+            ),
+            onTap: () => setState(() => subject = on ? null : s.id),
+            child: Ink(
+              decoration: BoxDecoration(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(10),
+                  bottom: Radius.circular(4),
+                ),
+                gradient: LinearGradient(
+                  begin: AlignmentDirectional.centerStart,
+                  end: AlignmentDirectional.centerEnd,
+                  colors: on
+                      ? [dark, s.color, dark]
+                      : [
+                          s.color.withValues(alpha: .16),
+                          s.color.withValues(alpha: .08),
+                          s.color.withValues(alpha: .16),
+                        ],
+                ),
+                border: Border.all(
+                  color: on ? _gold : s.color.withValues(alpha: .35),
+                  width: on ? 2 : 1,
                 ),
               ),
-              Text(
-                n > 0 ? '$n ملزمة' : 'قريباً',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: on ? Colors.white70 : AppColors.muted,
-                ),
+              child: Column(
+                children: [
+                  Container(
+                    height: 5,
+                    margin: const EdgeInsets.fromLTRB(10, 10, 10, 0),
+                    decoration: BoxDecoration(
+                      color: on ? _gold : s.color.withValues(alpha: .5),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                  const Spacer(),
+                  Icon(s.icon, color: on ? Colors.white : s.color, size: 28),
+                  const SizedBox(height: 6),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: FullText(
+                      s.name,
+                      textAlign: TextAlign.center,
+                      maxLines: 2,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 12,
+                        color: on ? Colors.white : AppColors.text,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    color: on
+                        ? Colors.black.withValues(alpha: .15)
+                        : s.color.withValues(alpha: .12),
+                    child: Text(
+                      n > 0 ? '$n ملزمة' : 'قريباً',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 11,
+                        fontWeight: FontWeight.w700,
+                        color: on ? Colors.white : s.color,
+                      ),
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
     );
   }
 
+  // a booklet: its cover with the page edges showing, and its details
   Widget _card(Map r) {
     final subj = (resSubjects[r['stage']] ?? const <ResSubject>[])
         .where((s) => resMatches(r, s))
         .firstOrNull;
     final saved = _saved(r), busy = _busy.contains(_n(r['id']));
     final thumb = '${r['thumbnail'] ?? ''}';
+    final col = subj?.color ?? AppColors.green;
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      decoration: cardDecoration(radius: 16),
+      margin: const EdgeInsets.only(bottom: 12),
+      decoration: cardDecoration(radius: 18),
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(18),
           onTap: () => _detail(r),
           child: Padding(
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(12),
             child: Row(
               children: [
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(10),
-                  child: SizedBox(
-                    width: 64,
-                    height: 88,
-                    child: thumb.isEmpty
-                        ? const ColoredBox(
-                            color: Color(0xFFE0E7FF),
-                            child: Icon(
-                              Icons.picture_as_pdf_outlined,
-                              color: Color(0xFF2563EB),
-                              size: 32,
+                SizedBox(
+                  width: 74,
+                  height: 96,
+                  child: Stack(
+                    children: [
+                      for (final o in const [6.0, 3.0])
+                        PositionedDirectional(
+                          top: o,
+                          bottom: o,
+                          start: o + 4,
+                          end: 0,
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              borderRadius: BorderRadius.circular(6),
+                              border: Border.all(color: AppColors.border),
                             ),
-                          )
-                        : NetImage(thumb, fit: BoxFit.cover),
+                          ),
+                        ),
+                      PositionedDirectional(
+                        top: 0,
+                        bottom: 0,
+                        start: 0,
+                        end: 8,
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(8),
+                          child: thumb.isEmpty
+                              ? DecoratedBox(
+                                  decoration: BoxDecoration(
+                                    gradient: LinearGradient(
+                                      begin: Alignment.topCenter,
+                                      end: Alignment.bottomCenter,
+                                      colors: [
+                                        col,
+                                        Color.lerp(col, Colors.black, .3)!,
+                                      ],
+                                    ),
+                                  ),
+                                  child: Icon(
+                                    subj?.icon ?? Icons.picture_as_pdf_outlined,
+                                    color: Colors.white,
+                                    size: 28,
+                                  ),
+                                )
+                              : NetImage(thumb, fit: BoxFit.cover),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(width: 10),
+                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
                         '${r['title'] ?? ''}',
-                        style: const TextStyle(fontWeight: FontWeight.w800),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 15,
+                        ),
                       ),
                       if ('${r['description'] ?? ''}'.isNotEmpty)
                         Text(
                           '${r['description']}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.muted,
                           ),
                         ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 8),
                       Wrap(
                         spacing: 6,
                         runSpacing: 4,
@@ -818,23 +1050,35 @@ class _ResourcesPageState extends State<ResourcesPage> {
                             _tag(
                               Icons.verified_rounded,
                               'رسمي',
-                              const Color(0xFF16A34A),
+                              AppColors.green,
                             ),
                         ],
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 6),
                 busy
                     ? const Padding(
                         padding: EdgeInsets.all(12),
                         child: SizedBox(
                           width: 22,
                           height: 22,
-                          child: CircularProgressIndicator(strokeWidth: 2.5),
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2.5,
+                            color: AppColors.green,
+                          ),
                         ),
                       )
-                    : IconButton(
+                    : IconButton.filled(
+                        style: IconButton.styleFrom(
+                          backgroundColor: saved
+                              ? AppColors.greenLight
+                              : AppColors.green,
+                          foregroundColor: saved
+                              ? AppColors.green
+                              : Colors.white,
+                        ),
                         onPressed: () => saved ? _open(r) : _download(r),
                         tooltip: saved
                             ? 'فتح الملزمة المحفوظة'
@@ -843,9 +1087,6 @@ class _ResourcesPageState extends State<ResourcesPage> {
                           saved
                               ? Icons.chrome_reader_mode_outlined
                               : Icons.download_rounded,
-                          color: saved
-                              ? const Color(0xFF16A34A)
-                              : AppColors.green,
                         ),
                       ),
               ],

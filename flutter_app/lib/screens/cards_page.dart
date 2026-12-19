@@ -67,6 +67,9 @@ class _CardsPageState extends State<CardsPage> {
     setState(() {});
   }
 
+  static const _gold = Color(0xFFE9C987);
+  static const _ink = Color(0xFF0E3522);
+
   @override
   Widget build(BuildContext context) {
     final x = d;
@@ -74,137 +77,164 @@ class _CardsPageState extends State<CardsPage> {
     final total = x?.cardsOf(null).length ?? 0;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        title: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const Text('بطاقات المراجعة'),
-            Text(
-              total > 0
-                  ? '$total بطاقة بكل موادك'
-                  : 'سوّي بطاقاتك وراجعها بذكاء',
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
-            ),
-          ],
-        ),
-      ),
       floatingActionButton: x == null
           ? null
           : FloatingActionButton(
               tooltip: 'بطاقة جديدة',
+              backgroundColor: AppColors.green,
+              foregroundColor: _gold,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(18),
+              ),
               onPressed: () =>
                   kdEditCard(context, null, null).then((_) => setState(() {})),
-              child: const Icon(Icons.add),
+              child: const Icon(Icons.add_card_rounded),
             ),
       body: x == null
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.green),
+            )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(14, 6, 14, 90),
+              padding: const EdgeInsets.only(bottom: 90),
               children: [
                 _hero(x, now, total),
-                const SizedBox(height: 12),
-                FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  onPressed: x.due(null, now).isEmpty
-                      ? null
-                      : () => _start(null),
-                  icon: const Icon(Icons.play_arrow),
-                  label: Text(
-                    x.due(null, now).isNotEmpty
-                        ? 'راجع كل البطاقات المستحقة'
-                        : 'ماكو بطاقات مستحقة هسه',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                KdSnapButton(deck: null, onDone: () => setState(() {})),
-                const SizedBox(height: 8),
-                Material(
-                  color: const Color(0xFFF0FDF4),
-                  borderRadius: BorderRadius.circular(16),
-                  child: InkWell(
-                    borderRadius: BorderRadius.circular(16),
-                    onTap: () async {
-                      await pmOpen(context, 'cards');
-                      if (mounted) setState(() {});
-                    },
-                    child: const Padding(
-                      padding: EdgeInsets.all(12),
-                      child: Row(
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 700),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 16, 14, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          CircleAvatar(
-                            backgroundColor: AppColors.green,
-                            foregroundColor: Colors.white,
-                            child: Icon(Icons.edit_note),
+                          KdSnapButton(
+                            deck: null,
+                            onDone: () => setState(() {}),
                           ),
-                          SizedBox(width: 10),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                          const SizedBox(height: 8),
+                          _aiRow(
+                            icon: Icons.edit_note_rounded,
+                            color: AppColors.green,
+                            title: 'حوّل ملاحظاتك لبطاقات',
+                            sub: 'من دفتر الملاحظات مباشرة',
+                            onTap: () async {
+                              await pmOpen(context, 'cards');
+                              if (mounted) setState(() {});
+                            },
+                          ),
+                          Padding(
+                            padding: const EdgeInsets.fromLTRB(2, 18, 0, 8),
+                            child: Row(
                               children: [
-                                Text(
-                                  'حوّل ملاحظاتك لبطاقات',
-                                  style: TextStyle(fontWeight: FontWeight.w900),
+                                const Icon(
+                                  Icons.style_rounded,
+                                  color: AppColors.copper,
+                                  size: 20,
                                 ),
-                                Text(
-                                  'من دفتر الملاحظات مباشرة',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: AppColors.muted,
+                                const SizedBox(width: 6),
+                                const Expanded(
+                                  child: Text(
+                                    'المواد',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 16,
+                                    ),
                                   ),
+                                ),
+                                TextButton.icon(
+                                  style: TextButton.styleFrom(
+                                    foregroundColor: AppColors.green,
+                                  ),
+                                  onPressed: () async {
+                                    final id = await kdNewDeck(context);
+                                    if (id != null) _openDeck(id);
+                                  },
+                                  icon: const Icon(
+                                    Icons.create_new_folder_outlined,
+                                    size: 18,
+                                  ),
+                                  label: const Text('مجموعة جديدة'),
                                 ),
                               ],
                             ),
                           ),
-                          Icon(Icons.auto_awesome, color: AppColors.green),
+                          GridView.count(
+                            crossAxisCount:
+                                MediaQuery.of(context).size.width > 700 ? 4 : 2,
+                            shrinkWrap: true,
+                            physics: const NeverScrollableScrollPhysics(),
+                            mainAxisSpacing: 14,
+                            crossAxisSpacing: 12,
+                            childAspectRatio: 1.05,
+                            children: [
+                              for (final k in x.deckList) _deckTile(x, k, now),
+                            ],
+                          ),
                         ],
                       ),
                     ),
                   ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(2, 16, 0, 8),
-                  child: Row(
-                    children: [
-                      const Text(
-                        'المواد',
-                        style: TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 16,
-                        ),
-                      ),
-                      const Spacer(),
-                      TextButton.icon(
-                        onPressed: () async {
-                          final id = await kdNewDeck(context);
-                          if (id != null) _openDeck(id);
-                        },
-                        icon: const Icon(
-                          Icons.create_new_folder_outlined,
-                          size: 18,
-                        ),
-                        label: const Text('مجموعة جديدة'),
-                      ),
-                    ],
-                  ),
-                ),
-                GridView.count(
-                  crossAxisCount: MediaQuery.of(context).size.width > 700
-                      ? 4
-                      : 2,
-                  shrinkWrap: true,
-                  physics: const NeverScrollableScrollPhysics(),
-                  mainAxisSpacing: 10,
-                  crossAxisSpacing: 10,
-                  childAspectRatio: 1.25,
-                  children: [for (final k in x.deckList) _deckTile(x, k, now)],
                 ),
               ],
             ),
     );
   }
 
+  Widget _aiRow({
+    required IconData icon,
+    required Color color,
+    required String title,
+    required String sub,
+    required VoidCallback onTap,
+  }) => Material(
+    color: AppColors.card,
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(icon, color: Colors.white, size: 22),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                  Text(
+                    sub,
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Icon(Icons.auto_awesome, color: color, size: 20),
+          ],
+        ),
+      ),
+    ),
+  );
+
+  // a dark top with a fan of three cards; the front one holds today's count
   Widget _hero(KdData x, int now, int total) {
     final due = x.due(null, now).length;
     final today = _n(x.days[dayKey(DateTime.now())]).toInt();
@@ -212,180 +242,405 @@ class _CardsPageState extends State<CardsPage> {
     final pct = today + due > 0
         ? today / (today + due)
         : (total > 0 ? 1.0 : 0.0);
+    Widget back(double angle, Color c, Offset o) => Transform.translate(
+      offset: o,
+      child: Transform.rotate(
+        angle: angle,
+        child: Container(
+          width: 108,
+          height: 140,
+          decoration: BoxDecoration(
+            color: c,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white24),
+          ),
+        ),
+      ),
+    );
     return Container(
-      padding: const EdgeInsets.all(16),
-      decoration: cardDecoration(radius: 20),
-      child: Row(
-        children: [
-          SizedBox(
-            width: 104,
-            height: 104,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                SizedBox.expand(
-                  child: TweenAnimationBuilder<double>(
-                    tween: Tween(begin: 0, end: pct),
-                    duration: const Duration(milliseconds: 800),
-                    builder: (_, v, _) => CircularProgressIndicator(
-                      value: v,
-                      strokeWidth: 10,
-                      backgroundColor: AppColors.greenLight,
-                      color: AppColors.green,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_ink, AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+              child: Row(
+                children: [
+                  IconButton(
+                    tooltip: 'رجوع',
+                    color: Colors.white,
+                    onPressed: () => Navigator.of(context).maybePop(),
+                    icon: const Icon(Icons.arrow_back_rounded),
+                  ),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'بطاقات المراجعة',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          total > 0
+                              ? '$total بطاقة بكل موادك'
+                              : 'سوّي بطاقاتك وراجعها بذكاء',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Colors.white60,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                ),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '$due',
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    Text(
-                      due == 1 ? 'بطاقة' : 'بطاقات',
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ],
+                ],
+              ),
             ),
-          ),
-          const SizedBox(width: 14),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  due > 0
-                      ? 'تنتظرك اليوم'
-                      : total > 0
-                      ? 'خلصت مراجعة اليوم'
-                      : 'ابدي أول مجموعة',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  due > 0
-                      ? 'كل بطاقة تعرفها ترجعلك بعد مدة أطول، واللي تغلط بيها ترجع قريب'
-                      : total > 0
-                      ? 'رجع باچر، البطاقات تنتظرك بوقتها'
-                      : 'اكتب السؤال بوجه والجواب بالوجه الثاني',
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontSize: 12.5,
-                    height: 1.5,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  children: [
-                    Chip(
-                      visualDensity: VisualDensity.compact,
-                      avatar: const Icon(Icons.done_all, size: 16),
-                      label: Text('$today اليوم'),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              child: Row(
+                children: [
+                  SizedBox(
+                    width: 132,
+                    height: 160,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        back(
+                          -.2,
+                          const Color(0xFF2E6B4B),
+                          const Offset(-12, 4),
+                        ),
+                        back(.14, AppColors.copper, const Offset(12, 2)),
+                        Container(
+                          width: 108,
+                          height: 140,
+                          decoration: BoxDecoration(
+                            color: AppColors.bg,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(color: _gold, width: 2),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x55000000),
+                                blurRadius: 14,
+                                offset: Offset(0, 6),
+                              ),
+                            ],
+                          ),
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              SizedBox(
+                                width: 70,
+                                height: 70,
+                                child: Stack(
+                                  alignment: Alignment.center,
+                                  children: [
+                                    SizedBox.expand(
+                                      child: TweenAnimationBuilder<double>(
+                                        tween: Tween(begin: 0, end: pct),
+                                        duration: const Duration(
+                                          milliseconds: 800,
+                                        ),
+                                        builder: (_, v, _) =>
+                                            CircularProgressIndicator(
+                                              value: v,
+                                              strokeWidth: 6,
+                                              strokeCap: StrokeCap.round,
+                                              backgroundColor:
+                                                  AppColors.greenLight,
+                                              color: AppColors.green,
+                                            ),
+                                      ),
+                                    ),
+                                    Text(
+                                      '$due',
+                                      style: const TextStyle(
+                                        fontSize: 26,
+                                        fontWeight: FontWeight.w900,
+                                        color: AppColors.green,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                due == 1 ? 'بطاقة' : 'بطاقات',
+                                style: const TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.muted,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
-                    Chip(
-                      visualDensity: VisualDensity.compact,
-                      avatar: Icon(
-                        Icons.local_fire_department,
-                        size: 16,
-                        color: streak > 0 ? const Color(0xFFF97316) : null,
-                      ),
-                      label: Text('$streak ${streak == 1 ? 'يوم' : 'أيام'}'),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          due > 0
+                              ? 'تنتظرك اليوم'
+                              : total > 0
+                              ? 'خلصت مراجعة اليوم'
+                              : 'ابدي أول مجموعة',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 18,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          due > 0
+                              ? 'كل بطاقة تعرفها ترجعلك بعد مدة أطول، واللي تغلط بيها ترجع قريب'
+                              : total > 0
+                              ? 'رجع باچر، البطاقات تنتظرك بوقتها'
+                              : 'اكتب السؤال بوجه والجواب بالوجه الثاني',
+                          style: const TextStyle(
+                            color: Colors.white70,
+                            fontSize: 12.5,
+                            height: 1.5,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        Wrap(
+                          spacing: 6,
+                          runSpacing: 6,
+                          children: [
+                            _pill(Icons.done_all_rounded, '$today اليوم'),
+                            _pill(
+                              Icons.local_fire_department_rounded,
+                              '$streak ${streak == 1 ? 'يوم' : 'أيام'}',
+                              hot: streak > 0,
+                            ),
+                          ],
+                        ),
+                      ],
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                ],
+              ),
             ),
-          ),
-        ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 18),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _gold,
+                    foregroundColor: _ink,
+                    disabledBackgroundColor: Colors.white12,
+                    disabledForegroundColor: Colors.white54,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  onPressed: due == 0 ? null : () => _start(null),
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: Text(
+                    due > 0
+                        ? 'راجع كل البطاقات المستحقة'
+                        : 'ماكو بطاقات مستحقة هسه',
+                    style: const TextStyle(fontWeight: FontWeight.w900),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
 
+  Widget _pill(IconData icon, String t, {bool hot = false}) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: Colors.white.withValues(alpha: .1),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: Colors.white24),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: hot ? _gold : Colors.white70),
+        const SizedBox(width: 4),
+        Text(
+          t,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    ),
+  );
+
+  // a deck as a small pile: two paper edges peek out behind the front card
   Widget _deckTile(KdData x, KdDeck k, int now) {
     final cs = x.cardsOf(k.id);
     final dd = cs.where((c) => _n(c['due']) <= now).length;
     final m = cs.isEmpty
         ? 0.0
         : cs.fold<num>(0, (s, c) => s + _n(c['box'])) / (cs.length * kdMax);
-    return InkWell(
-      borderRadius: BorderRadius.circular(18),
+    final dark = Color.lerp(k.color, Colors.black, .3)!;
+    return GestureDetector(
       onTap: () => _openDeck(k.id),
-      child: Container(
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(18),
-          gradient: LinearGradient(
-            begin: Alignment.topRight,
-            end: Alignment.bottomLeft,
-            colors: [k.color, Color.lerp(k.color, Colors.black, .25)!],
-          ),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Icon(k.icon, color: Colors.white),
-                const Spacer(),
-                if (dd > 0)
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 2,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      '$dd',
-                      style: TextStyle(
-                        color: k.color,
-                        fontWeight: FontWeight.w900,
-                      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          if (cs.length > 1)
+            Positioned.fill(
+              top: 10,
+              left: 8,
+              right: 8,
+              bottom: -8,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: k.color.withValues(alpha: .25),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+            ),
+          if (cs.isNotEmpty)
+            Positioned.fill(
+              top: 6,
+              left: 4,
+              right: 4,
+              bottom: -4,
+              child: Container(
+                decoration: BoxDecoration(
+                  color: k.color.withValues(alpha: .5),
+                  borderRadius: BorderRadius.circular(18),
+                ),
+              ),
+            ),
+          Positioned.fill(
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () => _openDeck(k.id),
+                child: Ink(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(18),
+                    gradient: LinearGradient(
+                      begin: Alignment.topRight,
+                      end: Alignment.bottomLeft,
+                      colors: [k.color, dark],
                     ),
                   ),
-              ],
-            ),
-            const Spacer(),
-            FullText(
-              k.name,
-              maxLines: 1,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
-                fontSize: 16,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(6),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .18),
+                              borderRadius: BorderRadius.circular(10),
+                            ),
+                            child: Icon(k.icon, color: Colors.white, size: 20),
+                          ),
+                          const Spacer(),
+                          if (dd > 0)
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 2,
+                              ),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.schedule_rounded,
+                                    size: 12,
+                                    color: dark,
+                                  ),
+                                  const SizedBox(width: 3),
+                                  Text(
+                                    '$dd',
+                                    style: TextStyle(
+                                      color: dark,
+                                      fontWeight: FontWeight.w900,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
+                      const Spacer(),
+                      FullText(
+                        k.name,
+                        maxLines: 1,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                        ),
+                      ),
+                      Text(
+                        cs.isNotEmpty ? '${cs.length} بطاقة' : 'فارغة',
+                        style: const TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 5; i++)
+                            Expanded(
+                              child: Container(
+                                height: 5,
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 1.5,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: m * 5 > i + .01
+                                      ? Colors.white
+                                      : Colors.white24,
+                                  borderRadius: BorderRadius.circular(3),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-            Text(
-              cs.isNotEmpty ? '${cs.length} بطاقة' : 'فارغة',
-              style: const TextStyle(color: Colors.white70, fontSize: 12),
-            ),
-            const SizedBox(height: 6),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(4),
-              child: LinearProgressIndicator(
-                value: m.toDouble(),
-                minHeight: 5,
-                color: Colors.white,
-                backgroundColor: Colors.white24,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -936,10 +1191,10 @@ class KdSnapButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Material(
-    color: const Color(0xFFF5F3FF),
-    borderRadius: BorderRadius.circular(16),
+    color: AppColors.copperLight,
+    borderRadius: BorderRadius.circular(18),
     child: InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(18),
       onTap: () async {
         if (!Auth.instance.signedIn) {
           ScaffoldMessenger.of(context)
@@ -995,10 +1250,20 @@ class KdSnapButton extends StatelessWidget {
         padding: EdgeInsets.all(12),
         child: Row(
           children: [
-            CircleAvatar(
-              backgroundColor: Color(0xFF7C3AED),
-              foregroundColor: Colors.white,
-              child: Icon(Icons.photo_camera_outlined),
+            SizedBox(
+              width: 42,
+              height: 42,
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: AppColors.copper,
+                  borderRadius: BorderRadius.all(Radius.circular(13)),
+                ),
+                child: Icon(
+                  Icons.photo_camera_rounded,
+                  color: Colors.white,
+                  size: 22,
+                ),
+              ),
             ),
             SizedBox(width: 10),
             Expanded(
@@ -1016,7 +1281,7 @@ class KdSnapButton extends StatelessWidget {
                 ],
               ),
             ),
-            Icon(Icons.auto_awesome, color: Color(0xFF7C3AED)),
+            Icon(Icons.auto_awesome, color: AppColors.copper, size: 20),
           ],
         ),
       ),

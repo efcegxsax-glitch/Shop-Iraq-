@@ -366,72 +366,277 @@ class _MistakesPageState extends State<MistakesPage> {
       },
       child: Scaffold(
         backgroundColor: AppColors.bg,
-        appBar: AppBar(
-          backgroundColor: AppColors.bg,
-          foregroundColor: AppColors.green,
-          title: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              const Text(
-                'دفتر الغلطات',
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-              Text(
-                due > 0 ? '$due مستحقة اليوم' : 'كل غلطة ترجعلك لحد ما تتقنها',
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
-              ),
-            ],
-          ),
+        body: Column(
+          children: [
+            _cover(due),
+            Expanded(
+              child: !ready
+                  ? const Center(
+                      child: CircularProgressIndicator(color: AppColors.green),
+                    )
+                  : Center(
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 640),
+                        child: ListView(
+                          padding: const EdgeInsets.fromLTRB(16, 14, 16, 30),
+                          children: switch (mode) {
+                            'add' => _addView(),
+                            'review' => _reviewView(),
+                            'end' => _endView(),
+                            _ => _homeView(),
+                          },
+                        ),
+                      ),
+                    ),
+            ),
+          ],
         ),
-        body: !ready
-            ? const Center(child: CircularProgressIndicator())
-            : ListView(
-                padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
-                children: switch (mode) {
-                  'add' => _addView(),
-                  'review' => _reviewView(),
-                  'end' => _endView(),
-                  _ => _homeView(),
-                },
-              ),
       ),
     );
   }
 
+  static const _gold = Color(0xFFE9C987);
+  static const _margin = Color(0xFFD9573B);
+
+  // the notebook's green cover with a cream label and the spiral below it
+  Widget _cover(int due) => Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [AppColors.green, AppColors.greenDark],
+      ),
+    ),
+    child: SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 4, 12, 8),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'رجوع',
+                  color: Colors.white,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                Expanded(
+                  child: Container(
+                    padding: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+                    decoration: BoxDecoration(
+                      color: AppColors.bg,
+                      borderRadius: BorderRadius.circular(10),
+                      border: Border.all(color: _gold, width: 1.5),
+                    ),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.menu_book_rounded,
+                          color: AppColors.copper,
+                          size: 22,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'دفتر الغلطات',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 16,
+                                  color: AppColors.green,
+                                ),
+                              ),
+                              Text(
+                                due > 0
+                                    ? '$due مستحقة اليوم'
+                                    : 'كل غلطة ترجعلك لحد ما تتقنها',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 11.5,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(
+            height: 18,
+            width: double.infinity,
+            child: CustomPaint(painter: _Spiral()),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  // a sheet of ruled paper with a red margin line
+  Widget _paper({
+    required Widget child,
+    EdgeInsetsGeometry? pad,
+    Color? tint,
+  }) => Container(
+    decoration: BoxDecoration(
+      color: tint ?? AppColors.card,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.border),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0D2A2622),
+          blurRadius: 8,
+          offset: Offset(0, 3),
+        ),
+      ],
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: CustomPaint(
+      painter: const _Ruled(),
+      child: Container(
+        margin: const EdgeInsetsDirectional.only(start: 12),
+        decoration: BoxDecoration(
+          border: BorderDirectional(
+            start: BorderSide(
+              color: _margin.withValues(alpha: .45),
+              width: 1.5,
+            ),
+          ),
+        ),
+        child: Padding(
+          padding: pad ?? const EdgeInsetsDirectional.fromSTEB(12, 14, 14, 14),
+          child: child,
+        ),
+      ),
+    ),
+  );
+
   Widget _btn(String t, IconData ic, VoidCallback? on, {bool ghost = false}) =>
       ghost
-      ? OutlinedButton.icon(onPressed: on, icon: Icon(ic), label: Text(t))
-      : FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.green,
-            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      ? OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(
+            foregroundColor: AppColors.green,
+            side: const BorderSide(color: AppColors.border, width: 1.4),
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
           ),
           onPressed: on,
           icon: Icon(ic),
-          label: Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
+          label: Text(
+            t,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w700),
+          ),
+        )
+      : FilledButton.icon(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.green,
+            foregroundColor: Colors.white,
+            padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(14),
+            ),
+          ),
+          onPressed: on,
+          icon: Icon(ic),
+          label: Text(
+            t,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w800),
+          ),
         );
 
   Widget _stats(List<(String, String)> s) => Row(
     children: [
-      for (final x in s)
+      for (final (i, x) in s.indexed)
+        Expanded(
+          child: Container(
+            margin: const EdgeInsets.symmetric(horizontal: 3),
+            padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(14),
+              border: Border(
+                top: BorderSide(
+                  color: [AppColors.green, AppColors.copper, _gold][i % 3],
+                  width: 4,
+                ),
+              ),
+              boxShadow: const [
+                BoxShadow(color: Color(0x0D2A2622), blurRadius: 6),
+              ],
+            ),
+            child: Column(
+              children: [
+                Text(
+                  x.$1,
+                  style: const TextStyle(
+                    fontSize: 22,
+                    fontWeight: FontWeight.w900,
+                    color: AppColors.green,
+                  ),
+                ),
+                Text(
+                  x.$2,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
+                ),
+              ],
+            ),
+          ),
+        ),
+    ],
+  );
+
+  // how a mistake climbs out of the notebook
+  Widget _ladder() => Row(
+    children: [
+      for (final (i, x) in const [
+        (Icons.looks_one_rounded, 'بعد يوم'),
+        (Icons.looks_3_rounded, 'بعد 3 أيام'),
+        (Icons.date_range_rounded, 'بعد أسبوع'),
+        (Icons.emoji_events_rounded, 'يطلع'),
+      ].indexed) ...[
+        if (i > 0)
+          const Icon(
+            Icons.chevron_left_rounded,
+            size: 16,
+            color: AppColors.muted,
+          ),
         Expanded(
           child: Column(
             children: [
-              Text(
+              Icon(
                 x.$1,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.green,
-                ),
+                size: 22,
+                color: i == 3 ? AppColors.copper : AppColors.green,
               ),
-              Text(
-                x.$2,
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              FittedBox(
+                child: Text(
+                  x.$2,
+                  style: const TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
               ),
             ],
           ),
         ),
+      ],
     ],
   );
 
@@ -439,24 +644,36 @@ class _MistakesPageState extends State<MistakesPage> {
     final active = _active, done = all.where((x) => x['done'] != null).toList();
     if (all.isEmpty) {
       return [
-        const SizedBox(height: 30),
-        const Icon(Icons.edit_note, size: 64, color: AppColors.copper),
-        const Text(
-          'دفترك فارغ',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800),
-        ),
-        const SizedBox(height: 8),
-        const Text(
-          'كل سؤال تغلط بيه بالاختبار المفاجئ ويا المعلم ينكتب هنا وحده. وتكدر تصوّر أي سؤال غلطت بيه بالمدرسة أو بالملزمة.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted, height: 1.6),
-        ),
         const SizedBox(height: 6),
-        const Text(
-          'الدفتر يرجعلك كل سؤال بعد يوم، وبعد 3 أيام، وبعد أسبوع، ولمن تجاوبه صح 3 مرات ورا بعض يطلع من الدفتر.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted, height: 1.6),
+        _paper(
+          child: Column(
+            children: [
+              const Icon(
+                Icons.edit_note_rounded,
+                size: 60,
+                color: AppColors.copper,
+              ),
+              const Text(
+                'دفترك فارغ',
+                textAlign: TextAlign.center,
+                style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'كل سؤال تغلط بيه بالاختبار المفاجئ ويا المعلم ينكتب هنا وحده. وتكدر تصوّر أي سؤال غلطت بيه بالمدرسة أو بالملزمة.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.muted, height: 1.6),
+              ),
+              const SizedBox(height: 6),
+              const Text(
+                'الدفتر يرجعلك كل سؤال بعد يوم، وبعد 3 أيام، وبعد أسبوع، ولمن تجاوبه صح 3 مرات ورا بعض يطلع من الدفتر.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: AppColors.muted, height: 1.6),
+              ),
+              const SizedBox(height: 14),
+              _ladder(),
+            ],
+          ),
         ),
         const SizedBox(height: 18),
         _btn('صوّر سؤال غلطت بيه', Icons.photo_camera_outlined, _openAdd),
@@ -479,46 +696,79 @@ class _MistakesPageState extends State<MistakesPage> {
         ? mkWhen(sorted.first).$1
         : '';
     return [
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: due.isEmpty ? AppColors.greenLight : AppColors.copperLight,
-          borderRadius: BorderRadius.circular(18),
-        ),
-        child: Row(
+      _paper(
+        tint: due.isEmpty ? null : const Color(0xFFFFFBF6),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(
-              '${due.length}',
-              style: const TextStyle(
-                fontSize: 38,
-                fontWeight: FontWeight.w800,
-                color: AppColors.green,
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    due.isNotEmpty ? 'مستحقة اليوم' : 'ماكو شي مستحق اليوم',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  if (due.isEmpty)
-                    Text(
-                      active.isNotEmpty
-                          ? 'الوجبة الجاية $next. أحسنت.'
-                          : 'اتقنت كل غلطاتك. أحسنت.',
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 12.5,
+            Row(
+              children: [
+                Transform.rotate(
+                  angle: -.12,
+                  child: Container(
+                    width: 78,
+                    height: 78,
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: due.isEmpty ? AppColors.green : _margin,
+                        width: 3,
                       ),
                     ),
-                ],
-              ),
+                    child: Container(
+                      width: 64,
+                      height: 64,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: (due.isEmpty ? AppColors.green : _margin)
+                              .withValues(alpha: .5),
+                        ),
+                      ),
+                      child: Text(
+                        '${due.length}',
+                        style: TextStyle(
+                          fontSize: 32,
+                          fontWeight: FontWeight.w900,
+                          color: due.isEmpty ? AppColors.green : _margin,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        due.isNotEmpty ? 'مستحقة اليوم' : 'ماكو شي مستحق اليوم',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                        ),
+                      ),
+                      if (due.isEmpty)
+                        Text(
+                          active.isNotEmpty
+                              ? 'الوجبة الجاية $next. أحسنت.'
+                              : 'اتقنت كل غلطاتك. أحسنت.',
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12.5,
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            if (due.isNotEmpty)
+            if (due.isNotEmpty) ...[
+              const SizedBox(height: 12),
               _btn('ابدأ المراجعة', Icons.replay, () => _start()),
+            ],
           ],
         ),
       ),
@@ -530,23 +780,29 @@ class _MistakesPageState extends State<MistakesPage> {
       ]),
       const SizedBox(height: 10),
       if (subs.length > 1)
-        Wrap(
-          spacing: 6,
-          children: [
-            ChoiceChip(
-              label: const Text('الكل'),
-              selected: filter.isEmpty,
-              showCheckmark: false,
-              onSelected: (_) => setState(() => filter = ''),
-            ),
-            for (final s in subs)
-              ChoiceChip(
-                label: Text(s),
-                selected: filter == s,
-                showCheckmark: false,
-                onSelected: (_) => setState(() => filter = s),
-              ),
-          ],
+        SizedBox(
+          height: 40,
+          child: ListView(
+            scrollDirection: Axis.horizontal,
+            children: [
+              for (final s in ['', ...subs])
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(end: 6),
+                  child: ChoiceChip(
+                    label: Text(s.isEmpty ? 'الكل' : s),
+                    selected: filter == s,
+                    showCheckmark: false,
+                    selectedColor: AppColors.green,
+                    labelStyle: TextStyle(
+                      color: filter == s ? Colors.white : AppColors.text,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    side: const BorderSide(color: AppColors.border),
+                    onSelected: (_) => setState(() => filter = s),
+                  ),
+                ),
+            ],
+          ),
         ),
       const SizedBox(height: 6),
       if (shown.isEmpty)
@@ -589,81 +845,126 @@ class _MistakesPageState extends State<MistakesPage> {
     final ok = x['done'] != null ? 3 : _n(x['ok']).toInt();
     final miss = _n(x['miss']).toInt();
     final th = thumbs['${x['id']}'] ?? '';
-    return Card(
-      color: AppColors.card,
-      elevation: 0,
-      margin: const EdgeInsets.only(bottom: 8),
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _start('${x['id']}'),
-        child: Padding(
-          padding: const EdgeInsets.all(10),
-          child: Row(
-            children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: 48,
-                  height: 48,
-                  child: th.isNotEmpty
-                      ? NetImage(th)
-                      : ColoredBox(
-                          color: AppColors.chip,
-                          child: Icon(src.$1, color: AppColors.copper),
-                        ),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${'${x['s'] ?? ''}'.isEmpty ? 'عام' : x['s']} · ${src.$2}${miss > 1 ? ' · غلطت بيه $miss مرات' : ''}',
-                      style: const TextStyle(
-                        fontSize: 11.5,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                    Text(
-                      text,
-                      style: const TextStyle(fontWeight: FontWeight.w600),
-                    ),
-                    const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        for (var i = 0; i < 3; i++)
-                          Container(
-                            width: 8,
-                            height: 8,
-                            margin: const EdgeInsets.only(left: 4),
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: ok > i
-                                  ? AppColors.green
-                                  : AppColors.border,
+    final c = x['done'] != null
+        ? AppColors.green
+        : (isDue ? AppColors.copper : AppColors.muted);
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: () => _start('${x['id']}'),
+          child: _paper(
+            pad: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 12),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          Icon(src.$1, size: 14, color: AppColors.copper),
+                          const SizedBox(width: 4),
+                          Expanded(
+                            child: Text(
+                              '${'${x['s'] ?? ''}'.isEmpty ? 'عام' : x['s']} · ${src.$2}${miss > 1 ? ' · غلطت بيه $miss مرات' : ''}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 11.5,
+                                color: AppColors.muted,
+                              ),
                             ),
                           ),
-                      ],
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        text,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w700,
+                          height: 1.55,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          for (var i = 0; i < 3; i++)
+                            Container(
+                              width: 16,
+                              height: 16,
+                              margin: const EdgeInsetsDirectional.only(end: 4),
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(4),
+                                color: ok > i ? AppColors.green : Colors.white,
+                                border: Border.all(
+                                  color: ok > i
+                                      ? AppColors.green
+                                      : AppColors.border,
+                                  width: 1.5,
+                                ),
+                              ),
+                              child: ok > i
+                                  ? const Icon(
+                                      Icons.check_rounded,
+                                      size: 11,
+                                      color: Colors.white,
+                                    )
+                                  : null,
+                            ),
+                          const Spacer(),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 3,
+                            ),
+                            decoration: BoxDecoration(
+                              color: c.withValues(alpha: .1),
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                            child: Text(
+                              whenText,
+                              style: TextStyle(
+                                fontSize: 11.5,
+                                fontWeight: FontWeight.w800,
+                                color: c,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                if (th.isNotEmpty) ...[
+                  const SizedBox(width: 10),
+                  Transform.rotate(
+                    angle: .04,
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(6),
+                        boxShadow: const [
+                          BoxShadow(color: Color(0x22000000), blurRadius: 4),
+                        ],
+                      ),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: SizedBox(
+                          width: 56,
+                          height: 56,
+                          child: NetImage(th),
+                        ),
+                      ),
                     ),
-                  ],
-                ),
-              ),
-              Text(
-                whenText,
-                style: TextStyle(
-                  fontSize: 12,
-                  fontWeight: FontWeight.w700,
-                  color: x['done'] != null
-                      ? AppColors.green
-                      : (isDue ? AppColors.copper : AppColors.muted),
-                ),
-              ),
-            ],
+                  ),
+                ],
+              ],
+            ),
           ),
         ),
       ),
@@ -691,10 +992,15 @@ class _MistakesPageState extends State<MistakesPage> {
       }
       for (var j = 0; j < ch.length; j++) {
         final c = res == null
-            ? AppColors.card
+            ? AppColors.bg
             : (j == a
                   ? AppColors.greenLight
-                  : (j == r.pick ? AppColors.alertBg : AppColors.card));
+                  : (j == r.pick ? AppColors.alertBg : AppColors.bg));
+        final lc = res == null
+            ? AppColors.green
+            : (j == a
+                  ? AppColors.green
+                  : (j == r.pick ? AppColors.red : AppColors.muted));
         body.add(
           Padding(
             padding: const EdgeInsets.only(top: 8),
@@ -718,11 +1024,15 @@ class _MistakesPageState extends State<MistakesPage> {
                   child: Row(
                     children: [
                       CircleAvatar(
-                        radius: 13,
-                        backgroundColor: AppColors.chip,
+                        radius: 14,
+                        backgroundColor: lc.withValues(alpha: .14),
                         child: Text(
                           j < mkLetters.length ? mkLetters[j] : '${j + 1}',
-                          style: const TextStyle(fontSize: 12),
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: lc,
+                          ),
                         ),
                       ),
                       const SizedBox(width: 8),
@@ -829,14 +1139,22 @@ class _MistakesPageState extends State<MistakesPage> {
     }
 
     return [
-      ClipRRect(
-        borderRadius: BorderRadius.circular(4),
-        child: LinearProgressIndicator(
-          value: r.i / r.ids.length,
-          minHeight: 6,
-          color: AppColors.green,
-          backgroundColor: AppColors.greenLight,
-        ),
+      Row(
+        children: [
+          for (var k = 0; k < r.ids.length && k < 30; k++)
+            Expanded(
+              child: Container(
+                height: 6,
+                margin: const EdgeInsets.symmetric(horizontal: 1.5),
+                decoration: BoxDecoration(
+                  color: k < r.i
+                      ? AppColors.green
+                      : (k == r.i ? AppColors.copper : AppColors.border),
+                  borderRadius: BorderRadius.circular(3),
+                ),
+              ),
+            ),
+        ],
       ),
       const SizedBox(height: 8),
       Row(
@@ -845,21 +1163,20 @@ class _MistakesPageState extends State<MistakesPage> {
             '${r.i + 1} من ${r.ids.length}',
             style: const TextStyle(fontWeight: FontWeight.w700),
           ),
-          const Spacer(),
-          Text(
-            '${'${it['s'] ?? ''}'.isEmpty ? 'عام' : it['s']} · ${src.$2}',
-            style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '${'${it['s'] ?? ''}'.isEmpty ? 'عام' : it['s']} · ${src.$2}',
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
+            ),
           ),
         ],
       ),
       const SizedBox(height: 8),
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: BoxDecoration(
-          color: AppColors.card,
-          borderRadius: BorderRadius.circular(16),
-          border: Border.all(color: AppColors.border),
-        ),
+      _paper(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -945,8 +1262,35 @@ class _MistakesPageState extends State<MistakesPage> {
         ? 'زين، اللي غلطت بيهن يرجعلك باجر.'
         : 'لا تزعل، هاي فايدة الدفتر: تغلط هنا حتى ما تغلط بالامتحان.';
     return [
-      const SizedBox(height: 30),
-      const Icon(Icons.check_circle, size: 64, color: AppColors.green),
+      const SizedBox(height: 20),
+      Center(
+        child: Transform.rotate(
+          angle: -.15,
+          child: Container(
+            width: 120,
+            height: 120,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.green, width: 4),
+            ),
+            child: Container(
+              margin: const EdgeInsets.all(6),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: AppColors.green.withValues(alpha: .5),
+                ),
+              ),
+              child: const Icon(
+                Icons.task_alt_rounded,
+                size: 58,
+                color: AppColors.green,
+              ),
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(height: 14),
       const Text(
         'خلصت مراجعة اليوم',
         textAlign: TextAlign.center,
@@ -994,11 +1338,14 @@ class _MistakesPageState extends State<MistakesPage> {
         borderRadius: BorderRadius.circular(16),
         onTap: _photoSheet,
         child: Container(
-          height: 170,
+          height: 180,
           decoration: BoxDecoration(
-            color: AppColors.chip,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.border),
+            color: AppColors.copperLight,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: AppColors.copper.withValues(alpha: .5),
+              width: 1.5,
+            ),
           ),
           clipBehavior: Clip.antiAlias,
           child: dImg != null
@@ -1069,4 +1416,55 @@ class _MistakesPageState extends State<MistakesPage> {
       _btn('ضيفه للدفتر', Icons.check, _saveDraft),
     ];
   }
+}
+
+// the spiral rings binding the cover to the pages
+class _Spiral extends CustomPainter {
+  const _Spiral();
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.drawRect(
+      Rect.fromLTWH(0, size.height / 2, size.width, size.height / 2),
+      Paint()..color = AppColors.bg,
+    );
+    final ring = Paint()
+      ..color = const Color(0xFFB9B2A8)
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2.4;
+    final hole = Paint()..color = const Color(0xFF0E3522);
+    for (var x = 14.0; x < size.width - 6; x += 22) {
+      canvas.drawCircle(Offset(x, size.height * .72), 3, hole);
+      canvas.drawArc(
+        Rect.fromCenter(
+          center: Offset(x, size.height * .5),
+          width: 8,
+          height: 18,
+        ),
+        3.3,
+        3.0,
+        false,
+        ring,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+// faint ruled lines and a red margin, like a school notebook page
+class _Ruled extends CustomPainter {
+  const _Ruled();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final line = Paint()
+      ..color = const Color(0x143A7BD5)
+      ..strokeWidth = 1;
+    for (var y = 30.0; y < size.height; y += 26) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
