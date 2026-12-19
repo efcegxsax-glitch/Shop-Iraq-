@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="6cfb1200c1">
+    <meta name="admin-build" content="0e48e78577">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -2614,6 +2614,16 @@
                         <label>سبب الحظر (اختياري)</label>
                         <input type="text" id="ban_reason" placeholder="مثال: سب وشتم بالمنتدى">
                     </div>
+                    <div class="field">
+                        <label>مدة الحظر</label>
+                        <select id="ban_dur">
+                            <option value="h">ساعة</option>
+                            <option value="d">يوم</option>
+                            <option value="w">أسبوع</option>
+                            <option value="m">شهر</option>
+                            <option value="" selected>دائم (لحد ما ترفعه)</option>
+                        </select>
+                    </div>
                     <div id="banResults"></div>
                 </div>
                 <div class="card">
@@ -2821,6 +2831,25 @@
 
         // Confirmation window in the panel's own style. With `input` it also asks for text and
         // resolves to that text (or null when cancelled); otherwise to true / false.
+        // How long a ban lasts. A ban with `until` (ms) ends by itself at that time; none = for good.
+        const BAN_DURS = [['h', 'ساعة'], ['d', 'يوم'], ['w', 'أسبوع'], ['m', 'شهر'], ['', 'دائم (لحد ما ترفعه)']];
+        const BAN_MS = { h: 3600e3, d: 86400e3, w: 7 * 86400e3, m: 30 * 86400e3 };
+        const banUntil = (k) => (BAN_MS[k] ? Date.now() + BAN_MS[k] : 0);
+        const banLeft = (b) => {
+            if (!b || !b.until) return 'دائم';
+            const ms = b.until - Date.now();
+            if (ms <= 0) return 'انتهى';
+            const h = Math.ceil(ms / 3600e3);
+            return 'ينتهي بعد ' + (h < 24 ? h + ' ساعة' : Math.ceil(h / 24) + ' يوم') + ' (' + new Date(b.until).toLocaleString('ar-IQ', { dateStyle: 'short', timeStyle: 'short' }) + ')';
+        };
+        // one write for the account and every phone it used
+        function banWrite(uid, reason, name, until) {
+            const rec = { reason: String(reason || '').slice(0, 200), at: serverTimestamp(), ...(until ? { until } : {}) };
+            const upd = { ['bannedUsers/' + uid]: { ...rec, name: String(name || 'طالب').slice(0, 80) } };
+            devsOf(uid).forEach((d) => { if (/^[a-z0-9]{16,40}$/.test(d)) upd['bannedDevices/' + d] = { uid, ...rec }; });
+            return update(ref(db), upd);
+        }
+
         function ask(o) {
             return new Promise((resolve) => {
                 const bg = document.createElement('div');
@@ -2830,9 +2859,10 @@
                     <b class="ax-t">${escapeHtml(o.title || '')}</b>
                     ${o.text ? `<p class="ax-p" style="white-space:pre-line">${escapeHtml(o.text)}</p>` : ''}
                     ${o.input !== undefined ? `<input type="text" class="ax-in" maxlength="200" placeholder="${escapeHtml(o.input)}">` : ''}
+                    ${o.dur ? `<select class="ax-in ax-dur" style="margin-top:8px">${BAN_DURS.map(([k, l]) => `<option value="${k}">${escapeHtml(l)}</option>`).join('')}</select>` : ''}
                     <div class="ax-btns"><button class="ax-ok">${escapeHtml(o.ok || 'تأكيد')}</button><button class="ax-no">${escapeHtml(o.cancel || 'إلغاء')}</button></div>
                 </div>`;
-                const inp = bg.querySelector('.ax-in');
+                const inp = bg.querySelector('input.ax-in');
                 let closed = false;
                 const done = (yes) => {
                     if (closed) return;
@@ -2840,7 +2870,9 @@
                     document.removeEventListener('keydown', key);
                     bg.classList.add('out');
                     setTimeout(() => bg.remove(), 180);
-                    resolve(inp ? (yes ? inp.value.trim() : null) : yes);
+                    const du = bg.querySelector('.ax-dur');
+                    if (du) resolve(yes ? { text: inp ? inp.value.trim() : '', dur: du.value } : null);
+                    else resolve(inp ? (yes ? inp.value.trim() : null) : yes);
                 };
                 const key = (e) => { if (e.key === 'Escape') done(false); else if (e.key === 'Enter') done(true); };
                 bg.addEventListener('click', (e) => { if (e.target === bg) done(false); });
@@ -3819,10 +3851,8 @@
         window.banUser = async (uid) => {
             const [name] = userLine(uid);
             if (!(await ask({ icon: 'ban', tone: 'warn', title: 'تحظر ' + name + '؟', text: 'يطلع من المنصة فوراً، ويتحظر جهازه هم.', ok: 'احظر' }))) return;
-            const reason = val('ban_reason').slice(0, 200);
-            const upd = { ['bannedUsers/' + uid]: { reason, name: String(name).slice(0, 80), at: serverTimestamp() } };
-            devsOf(uid).forEach((d) => { if (/^[a-z0-9]{16,40}$/.test(d)) upd['bannedDevices/' + d] = { uid, reason, at: serverTimestamp() }; });
-            try { await update(ref(db), upd); toast('تم حظر ' + name); el('ban_reason').value = ''; } catch (e) { console.warn(e); toast('فشل الحظر', false); }
+            const reason = val('ban_reason').slice(0, 200), until = banUntil(el('ban_dur').value);
+            try { await banWrite(uid, reason, name, until); toast('تم حظر ' + name + (until ? ' · ' + banLeft({ until }) : '')); el('ban_reason').value = ''; } catch (e) { console.warn(e); toast('فشل الحظر', false); }
         };
         window.unbanUser = async (uid) => {
             const upd = { ['bannedUsers/' + uid]: null };
@@ -4036,7 +4066,7 @@
                 return `<div class="row-item">
                     <div class="flex-1 min-w-0">
                         <div class="font-bold truncate">${escapeHtml(name)}</div>
-                        <div class="text-slate-400 text-xs">${escapeHtml(rest.join(' · '))}${rest.length ? ' · ' : ''}${escapeHtml(b.reason || 'بدون سبب محدد')}${b.at ? ' · ' + new Date(b.at).toLocaleDateString('ar-IQ') : ''}</div>
+                        <div class="text-slate-400 text-xs">${escapeHtml(rest.join(' · '))}${rest.length ? ' · ' : ''}${escapeHtml(b.reason || 'بدون سبب محدد')}${b.at ? ' · ' + new Date(b.at).toLocaleDateString('ar-IQ') : ''} · <span style="color:${b.until && b.until <= Date.now() ? '#34D399' : '#F87171'}">${escapeHtml(banLeft(b))}</span></div>
                     </div>
                     <button class="btn-sm" onclick="unbanUser(${jsArg(uid)})">رفع الحظر</button>
                 </div>`;
@@ -5901,11 +5931,10 @@
         // ---------- the student's profile: quick actions and any field ----------
         const stLog = (uid, k, extra) => ({ ['auditLog/' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)]: { at: Date.now(), by: { t: 'panel', e: String((auth.currentUser && auth.currentUser.email) || '').slice(0, 60) }, k, uid, num: String((usersData[uid] || {}).studentNumber || ''), name: String((usersData[uid] || {}).fullName || '').slice(0, 80), ...(extra || {}) } });
         window.stBan = async (uid) => {
-            const r = await ask({ icon: 'ban', tone: 'warn', title: 'تحظر ' + ((usersData[uid] || {}).fullName || 'الطالب') + '؟', text: 'يطلع من المنصة فوراً، ويتحظر جهازه هم.', input: 'سبب الحظر (اختياري)', ok: 'احظر' });
+            const r = await ask({ icon: 'ban', tone: 'warn', title: 'تحظر ' + ((usersData[uid] || {}).fullName || 'الطالب') + '؟', text: 'يطلع من المنصة فوراً، ويتحظر جهازه هم. اختار المدة:', input: 'سبب الحظر (اختياري)', dur: true, ok: 'احظر' });
             if (r == null) return;
-            const upd = { ['bannedUsers/' + uid]: { reason: String(r).slice(0, 200), name: String((usersData[uid] || {}).fullName || 'طالب').slice(0, 80), at: serverTimestamp() } };
-            devsOf(uid).forEach((d) => { if (/^[a-z0-9]{16,40}$/.test(d)) upd['bannedDevices/' + d] = { uid, reason: String(r).slice(0, 200), at: serverTimestamp() }; });
-            try { await update(ref(db), upd); toast('انحظر'); setTimeout(stRender, 500); } catch (e) { toast('فشل الحظر', false); }
+            const until = banUntil(r.dur);
+            try { await banWrite(uid, r.text, (usersData[uid] || {}).fullName, until); toast('انحظر' + (until ? ' · ' + banLeft({ until }) : '')); setTimeout(stRender, 500); } catch (e) { toast('فشل الحظر', false); }
         };
         window.stPush = async (uid) => {
             const t = await ask({ icon: 'bell', title: 'إشعار لهذا الطالب بس', input: 'نص الإشعار', ok: 'دز' });

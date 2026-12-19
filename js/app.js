@@ -3331,16 +3331,19 @@
 
             // At start: a phone that was banned shows the ban at once (even offline), then the server
             // is asked again, so a ban the panel lifted goes away.
+            // a ban with `until` (ms) ends by itself at that time; none = until the panel lifts it
+            _banOn(v) { return !!v && !(v.until && v.until <= Date.now()); },
             async _banBoot() {
                 let saved = null;
                 try { saved = JSON.parse(localStorage.getItem('isp_ban') || 'null'); } catch (e) {}
-                if (saved) this._banScreen(saved.r || '', true);
+                if (saved && saved.u && saved.u <= Date.now()) { saved = null; try { localStorage.removeItem('isp_ban'); } catch (e) {} }
+                if (saved) this._banScreen(saved.r || '', true, saved.u || 0);
                 await this._devInit();
                 if (!window.firebaseDb) return;
                 try {
                     const { ref, get } = window.firebaseDbHelpers;
                     const d = await get(ref(window.firebaseDb, 'bannedDevices/' + this._devId()));
-                    if (d.exists()) { this._banScreen((d.val() || {}).reason || (saved && saved.r) || ''); return; }
+                    if (this._banOn(d.val())) { this._banScreen((d.val() || {}).reason || (saved && saved.r) || '', false, d.val().until || 0); return; }
                     if (saved) {
                         // the phone isn't banned any more; the account is checked again when it signs in
                         try { localStorage.removeItem('isp_ban'); } catch (e) {}
@@ -3358,7 +3361,7 @@
                     const { ref, get } = window.firebaseDbHelpers;
                     const id = this._devId();
                     const [ban, owner, multi] = await Promise.all([get(ref(window.firebaseDb, 'bannedDevices/' + id)), get(ref(window.firebaseDb, 'deviceOwners/' + id)), get(ref(window.firebaseDb, 'deviceMulti/' + id))]);
-                    if (ban.exists()) { this._banScreen((ban.val() || {}).reason || ''); return false; }
+                    if (this._banOn(ban.val())) { this._banScreen((ban.val() || {}).reason || '', false, ban.val().until || 0); return false; }
                     const cfg = this.siteConfig || {};
                     // a phone the panel freed (deviceMulti) takes any number of accounts
                     if (owner.exists() && !multi.exists() && !(cfg.features && cfg.features.oneAccount === false)) {
@@ -3382,10 +3385,11 @@
                     const [ban, dban, owner, multi] = await Promise.all([
                         get(ref(db, 'bannedUsers/' + uid)), get(ref(db, 'bannedDevices/' + id)), get(ref(db, 'deviceOwners/' + id)), get(ref(db, 'deviceMulti/' + id)),
                     ]);
-                    if (ban.exists() || dban.exists()) {
-                        const reason = ((ban.exists() ? ban.val() : dban.val()) || {}).reason || '';
-                        if (ban.exists() && !dban.exists()) await set(ref(db, 'bannedDevices/' + id), { uid, reason: String(reason).slice(0, 200), at: serverTimestamp() }).catch(() => {});
-                        this._banScreen(reason);
+                    const bu = this._banOn(ban.val()), bd = this._banOn(dban.val());
+                    if (bu || bd) {
+                        const b = (bu ? ban.val() : dban.val()) || {}, reason = b.reason || '';
+                        if (bu && !dban.exists()) await set(ref(db, 'bannedDevices/' + id), { uid, reason: String(reason).slice(0, 200), at: serverTimestamp(), ...(b.until ? { until: b.until } : {}) }).catch(() => {});
+                        this._banScreen(reason, false, b.until || 0);
                         return false;
                     }
                     const cfg = this.siteConfig || {};
@@ -3406,13 +3410,13 @@
                 // a ban from the panel while the app is open takes effect at once
                 if (this._banLive) { try { this._banLive(); } catch (e) {} }
                 this._banLive = onValue(ref(db, 'bannedUsers/' + uid), async (snap) => {
-                    if (!snap.exists()) return;
-                    const reason = (snap.val() || {}).reason || '';
+                    if (!this._banOn(snap.val())) return;
+                    const b = snap.val() || {}, reason = b.reason || '';
                     // the panel usually banned this phone already; if not, the app reports it (before signing out)
                     try {
-                        if (!(await get(ref(db, 'bannedDevices/' + id))).exists()) await set(ref(db, 'bannedDevices/' + id), { uid, reason: String(reason).slice(0, 200), at: serverTimestamp() });
+                        if (!(await get(ref(db, 'bannedDevices/' + id))).exists()) await set(ref(db, 'bannedDevices/' + id), { uid, reason: String(reason).slice(0, 200), at: serverTimestamp(), ...(b.until ? { until: b.until } : {}) });
                     } catch (e) {}
-                    this._banScreen(reason);
+                    this._banScreen(reason, false, b.until || 0);
                 }, () => {});
                 return true;
             },
@@ -3430,12 +3434,31 @@
                 }
             },
             // the red screen: no way past it until the panel lifts the ban
-            _banScreen(reason, fromSaved) {
+            // until: when a timed ban ends (ms); the wall counts down and lets the student back in then
+            _banScreen(reason, fromSaved, until) {
                 if (!fromSaved) {
-                    try { localStorage.setItem('isp_ban', JSON.stringify({ r: String(reason || '').slice(0, 200), at: Date.now() })); } catch (e) {}
+                    try { localStorage.setItem('isp_ban', JSON.stringify({ r: String(reason || '').slice(0, 200), at: Date.now(), ...(until ? { u: until } : {}) })); } catch (e) {}
                     this._signOutHere();
                 }
-                this._wall('ban', 'تم حظرك', (reason ? 'السبب: ' + reason + '. ' : '') + 'ما تكدر تستخدم المنصة من هذا الجهاز، ولا تسوي حساب جديد. إذا تشوف إن الحظر غلط تواصل ويا إدارة المنصة.', '', true);
+                const left = () => {
+                    const ms = Math.max(0, until - Date.now()), d = Math.floor(ms / 86400e3), h = Math.floor(ms % 86400e3 / 3600e3), m = Math.floor(ms % 3600e3 / 60e3), sec = Math.floor(ms % 60e3 / 1e3);
+                    return 'ينتهي الحظر بعد: ' + (d ? d + ' يوم و ' : '') + String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0') + ':' + String(sec).padStart(2, '0');
+                };
+                this._wall('ban', 'تم حظرك', (reason ? 'السبب: ' + reason + '. ' : '') + (until ? 'الحظر مؤقت، وبعد ما يخلص تكدر ترجع تسجّل دخول.' : 'ما تكدر تستخدم المنصة من هذا الجهاز، ولا تسوي حساب جديد. إذا تشوف إن الحظر غلط تواصل ويا إدارة المنصة.'), '', true);
+                clearInterval(this._banTick);
+                if (until) {
+                    const p = document.createElement('p');
+                    p.style.cssText = 'font-weight:900;direction:rtl;margin-top:6px';
+                    document.querySelector('#banWall .ban-in')?.appendChild(p);
+                    const tick = () => {
+                        if (until > Date.now()) { p.textContent = left(); return; }
+                        clearInterval(this._banTick);
+                        try { localStorage.removeItem('isp_ban'); } catch (e) {}
+                        location.reload();
+                    };
+                    tick();
+                    this._banTick = setInterval(tick, 1000);
+                }
             },
             // devId: show this phone's id (to send to the admin, who can free it in the panel by that number)
             _wall(icon, title, text, btn, red, devId) {
