@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>الساعة الرملية 3D</title>
+<!-- الساعة الرملية for the Flutter app (sand3d/scene.js): the app runs the time and the points and tells the glass:
+       in:  {t:'round', p, n} (this round 0..1, rounds done in a row), {t:'flip'}, {t:'done'}, {t:'inset', px}
+       out: {t:'ok'}, {t:'fail', e} -->
+<script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js"}}</script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#120a05;-webkit-tap-highlight-color:transparent}
+#r{position:fixed;inset:0;touch-action:none}
+#r canvas{display:block}
+</style>
+</head>
+<body>
+<div id="r"></div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const base = new URL(q.get('b') || './', location.href).href;
+const out = (m) => {
+    const s = JSON.stringify(m);
+    try { if (window.G3D && window.G3D.postMessage) window.G3D.postMessage(s); } catch (e) {}
+    try { if (window.parent !== window) window.parent.postMessage({ g3d: s }, '*'); } catch (e) {}
+};
+let cp = null;
+const early = [];
+function handle(m) {
+    if (!m) return;
+    if (!cp) { early.push(m); return; }
+    if (m.t === 'round') cp.setRound(+m.p || 0, +m.n || 0);
+    else if (m.t === 'flip') cp.flip();
+    else if (m.t === 'done') cp.done();
+    else if (m.t === 'inset') cp.setInset(+m.px || 0);
+}
+window.g3d = (s) => { try { handle(JSON.parse(s)); } catch (e) {} };
+window.addEventListener('message', (e) => { if (e.source === window.parent && e.data && typeof e.data.g3dIn === 'string') window.g3d(e.data.g3dIn); });
+try {
+    const c = document.createElement('canvas');
+    if (!c.getContext('webgl2')) throw new Error('webgl2');
+    const mod = await import(new URL('sand3d/scene.js?v=' + (q.get('v') || '1'), base).href);
+    const f = new mod.Hourglass(document.getElementById('r'));
+    await f.ready;
+    // for previews: ?goal=60&p=0.4&got=1
+    if (q.has('p')) f.setRound(+q.get('p'), +(q.get('n') || 0));
+    if (q.has('inset')) f.setInset(+q.get('inset'));
+    f.start(() => !document.hidden);
+    cp = f; window.sand = f;
+    early.splice(0).forEach(handle);
+    out({ t: 'ok' });
+} catch (e) {
+    out({ t: 'fail', e: String(e && e.message || e) });
+}
+</script>
+</body>
+</html>
