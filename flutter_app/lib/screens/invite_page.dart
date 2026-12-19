@@ -191,22 +191,29 @@ class _InvitePageState extends State<InvitePage> {
     if (!ok) _toast('تعذر تجهيز الصورة');
   }
 
-  Widget _box(String label, List<Widget> children) => Container(
-    margin: const EdgeInsets.only(bottom: 12),
-    padding: const EdgeInsets.all(14),
-    decoration: cardDecoration(),
-    child: Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
+  static const _gold = Color(0xFFE9C987);
+
+  Widget _title(IconData icon, String label, {Widget? trailing}) => Padding(
+    padding: const EdgeInsets.only(bottom: 10, top: 6),
+    child: Row(
       children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontWeight: FontWeight.w800,
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
             color: AppColors.green,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: _gold, size: 17),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
           ),
         ),
-        const SizedBox(height: 10),
-        ...children,
+        ?trailing,
       ],
     ),
   );
@@ -225,279 +232,618 @@ class _InvitePageState extends State<InvitePage> {
     ];
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.bg,
-        foregroundColor: AppColors.green,
-        title: const Text(
-          'ادعُ زملاءك',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-      ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+        padding: EdgeInsets.zero,
         children: [
-          Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [AppColors.green, AppColors.greenDark],
-              ),
-              borderRadius: BorderRadius.circular(20),
-            ),
-            child: Column(
-              children: [
-                const Icon(Icons.campaign, color: Colors.white, size: 34),
-                const SizedBox(height: 6),
-                const Text(
-                  'خلّي زملاءك يدرسون وياك',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                const Text(
-                  'كل ما يدخل صديق من رابطك يزيد عدد المسجلين عن طريقك، وتحصل على ألقاب.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70, fontSize: 13),
-                ),
-                const SizedBox(height: 12),
-                n == null
-                    ? const SizedBox(
-                        height: 34,
-                        child: Center(
-                          child: CircularProgressIndicator(color: Colors.white),
-                        ),
-                      )
-                    : Text(
-                        '$count',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 34,
-                          fontWeight: FontWeight.w900,
+          _hero(count, next, pct),
+          Transform.translate(
+            offset: const Offset(0, -30),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 600),
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _ticket(),
+                      const SizedBox(height: 12),
+                      _title(Icons.military_tech_rounded, 'الألقاب'),
+                      _miles(count),
+                      const SizedBox(height: 18),
+                      _title(Icons.edit_note_rounded, 'اختار أسلوب الرسالة'),
+                      _styles(),
+                      const SizedBox(height: 10),
+                      _bubble(),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        height: 82,
+                        child: ListView(
+                          scrollDirection: Axis.horizontal,
+                          children: [
+                            for (final c in chans)
+                              _chan(c.$2, c.$3, c.$4, () => _share(c.$1)),
+                            _chan(
+                              'نسخ الرسالة',
+                              const Color(0xFF475569),
+                              Icons.copy,
+                              () => _copy(false),
+                            ),
+                          ],
                         ),
                       ),
-                const Text(
-                  'صديق دخل من رابطك',
-                  style: TextStyle(color: Colors.white70),
-                ),
-                const SizedBox(height: 10),
-                ClipRRect(
-                  borderRadius: BorderRadius.circular(8),
-                  child: LinearProgressIndicator(
-                    value: pct / 100,
-                    minHeight: 8,
-                    color: AppColors.copper,
-                    backgroundColor: Colors.white24,
+                      const SizedBox(height: 18),
+                      _title(Icons.auto_awesome_rounded, 'صورة للستوري'),
+                      _story(),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 6),
-                Text(
-                  next != null
-                      ? 'باقي ${next.$1 - count} لتصير "${next.$2}"'
-                      : 'وصلت لأعلى لقب، شكراً لك',
-                  style: const TextStyle(color: Colors.white, fontSize: 12),
-                ),
-              ],
+              ),
             ),
           ),
-          _box('رابطك الخاص', [
-            Row(
-              children: [
-                Expanded(
-                  child: Text(
-                    link,
-                    textDirection: TextDirection.ltr,
-                    style: const TextStyle(fontSize: 12),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: () => _copy(true),
-                  child: const Text('نسخ'),
-                ),
-              ],
-            ),
-            if (!Auth.instance.signedIn)
-              const Padding(
-                padding: EdgeInsets.only(top: 6),
-                child: Text(
-                  'سجّل دخول حتى ينحسبون الأصدقاء اللي يدخلون من رابطك.',
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
-              ),
-          ]),
-          _box('اختار أسلوب الرسالة', [
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (var i = 0; i < inviteMessages.length; i++)
-                  ChoiceChip(
-                    label: Text(inviteMessages[i].$1),
-                    selected: style == i,
-                    onSelected: (_) => setState(() {
-                      style = i;
-                      text.text = inviteMessages[i].$2(link);
-                    }),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: text,
-              minLines: 4,
-              maxLines: 7,
-              decoration: InputDecoration(
-                filled: true,
-                fillColor: Colors.white,
-                border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-            const SizedBox(height: 4),
-            const Text(
-              'تكدر تعدل الرسالة قبل ما ترسلها',
-              style: TextStyle(color: AppColors.muted, fontSize: 12),
-            ),
-            const SizedBox(height: 10),
-            GridView.count(
-              crossAxisCount: 4,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: .9,
-              children: [
-                for (final c in chans)
-                  _chan(c.$2, c.$3, c.$4, () => _share(c.$1)),
-                _chan(
-                  'نسخ الرسالة',
-                  const Color(0xFF475569),
-                  Icons.copy,
-                  () => _copy(false),
-                ),
-              ],
-            ),
-          ]),
-          _box('صورة للستوري', [
-            const Text(
-              'صورة جاهزة تنزلها على انستغرام أو تيك توك أو سناب، وبيها رابطك.',
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
-            ),
-            const SizedBox(height: 10),
-            Center(
-              child: SizedBox(
-                width: 180,
-                height: 320,
-                child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
-                  child: CustomPaint(
-                    painter: _CardPreview(_palettes[pal % _palettes.length]),
-                  ),
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => setState(() => pal++),
-                    child: const Text('غيّر الألوان'),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: FilledButton(
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(horizontal: 6),
-                    ),
-                    onPressed: () => _image(true),
-                    child: const FittedBox(child: Text('شارك الصورة')),
-                  ),
-                ),
-                const SizedBox(width: 6),
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: () => _image(false),
-                    child: const Text('حفظ'),
-                  ),
-                ),
-              ],
-            ),
-          ]),
-          _box('الألقاب', [
-            GridView.count(
-              crossAxisCount: 3,
-              shrinkWrap: true,
-              physics: const NeverScrollableScrollPhysics(),
-              mainAxisSpacing: 8,
-              crossAxisSpacing: 8,
-              childAspectRatio: 1.05,
-              children: [
-                for (final m in inviteMiles)
-                  Container(
-                    decoration: BoxDecoration(
-                      color: count >= m.$1
-                          ? AppColors.greenLight
-                          : AppColors.chip,
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(
-                          m.$3,
-                          color: count >= m.$1
-                              ? AppColors.green
-                              : AppColors.muted,
-                        ),
-                        Text(
-                          m.$2,
-                          style: const TextStyle(
-                            fontWeight: FontWeight.w800,
-                            fontSize: 12,
-                          ),
-                        ),
-                        Text(
-                          '${m.$1} صديق',
-                          style: const TextStyle(
-                            color: AppColors.muted,
-                            fontSize: 11,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-              ],
-            ),
-          ]),
         ],
       ),
     );
   }
 
-  Widget _chan(String label, Color c, IconData icon, VoidCallback onTap) =>
-      InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            CircleAvatar(
-              radius: 20,
-              backgroundColor: c,
-              child: Icon(icon, color: Colors.white, size: 20),
+  // the dark top: a megaphone, the count in a gold ring
+  Widget _hero(int count, (int, String, IconData)? next, int pct) => Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [AppColors.green, AppColors.greenDark, Color(0xFF0E3522)],
+      ),
+    ),
+    child: SafeArea(
+      bottom: false,
+      child: Stack(
+        children: [
+          const Positioned.fill(child: CustomPaint(painter: _Waves())),
+          Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+                child: Row(
+                  children: [
+                    IconButton(
+                      tooltip: 'رجوع',
+                      color: Colors.white,
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
+                    const Expanded(
+                      child: Text(
+                        'ادعُ زملاءك',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 19,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    const Padding(
+                      padding: EdgeInsets.all(12),
+                      child: Icon(Icons.campaign_rounded, color: _gold),
+                    ),
+                  ],
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 50),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 112,
+                      height: 112,
+                      child: Stack(
+                        alignment: Alignment.center,
+                        children: [
+                          SizedBox.expand(
+                            child: CircularProgressIndicator(
+                              value: pct / 100,
+                              strokeWidth: 7,
+                              color: _gold,
+                              backgroundColor: Colors.white12,
+                              strokeCap: StrokeCap.round,
+                            ),
+                          ),
+                          n == null
+                              ? const SizedBox(
+                                  width: 26,
+                                  height: 26,
+                                  child: CircularProgressIndicator(
+                                    color: Colors.white,
+                                    strokeWidth: 2.5,
+                                  ),
+                                )
+                              : Column(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Text(
+                                      '$count',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 36,
+                                        fontWeight: FontWeight.w900,
+                                        height: 1.1,
+                                      ),
+                                    ),
+                                    const Icon(
+                                      Icons.group_rounded,
+                                      color: _gold,
+                                      size: 18,
+                                    ),
+                                  ],
+                                ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'خلّي زملاءك يدرسون وياك',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          const Text(
+                            'صديق دخل من رابطك',
+                            style: TextStyle(
+                              color: _gold,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'كل ما يدخل صديق من رابطك يزيد عدد المسجلين عن طريقك، وتحصل على ألقاب.',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12.5,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .1),
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Text(
+                              next != null
+                                  ? 'باقي ${next.$1 - count} لتصير "${next.$2}"'
+                                  : 'وصلت لأعلى لقب، شكراً لك',
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+
+  // the link as a ticket with a torn edge
+  Widget _ticket() => PhysicalShape(
+    clipper: const _TicketClip(),
+    color: AppColors.card,
+    elevation: 6,
+    shadowColor: const Color(0x55154A2F),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.link_rounded, color: AppColors.copper, size: 20),
+              const SizedBox(width: 6),
+              const Expanded(
+                child: Text(
+                  'رابطك الخاص',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.green,
+                  ),
+                ),
+              ),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.green,
+                  foregroundColor: Colors.white,
+                  visualDensity: VisualDensity.compact,
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                ),
+                onPressed: () => _copy(true),
+                icon: const Icon(Icons.copy_rounded, size: 16),
+                label: const Text('نسخ'),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          // a dashed line, like the cut of a ticket
+          LayoutBuilder(
+            builder: (_, c) => Row(
+              children: [
+                for (var i = 0; i < c.maxWidth ~/ 9; i++)
+                  Container(
+                    width: 5,
+                    height: 1.5,
+                    margin: const EdgeInsets.only(left: 4),
+                    color: AppColors.border,
+                  ),
+              ],
             ),
-            const SizedBox(height: 4),
-            FullText(label, maxLines: 1, style: const TextStyle(fontSize: 11)),
+          ),
+          const SizedBox(height: 10),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.chip,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Text(
+              link,
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(
+                fontSize: 12,
+                fontWeight: FontWeight.w600,
+                color: AppColors.greenDark,
+              ),
+            ),
+          ),
+          if (!Auth.instance.signedIn)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                'سجّل دخول حتى ينحسبون الأصدقاء اللي يدخلون من رابطك.',
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+            ),
+        ],
+      ),
+    ),
+  );
+
+  // the titles as a road of medals
+  Widget _miles(int count) => SizedBox(
+    height: 112,
+    child: ListView.separated(
+      scrollDirection: Axis.horizontal,
+      itemCount: inviteMiles.length,
+      separatorBuilder: (_, i) => Center(
+        child: Container(
+          width: 16,
+          height: 3,
+          margin: const EdgeInsets.only(bottom: 34),
+          color: count >= inviteMiles[i + 1].$1
+              ? AppColors.green
+              : AppColors.border,
+        ),
+      ),
+      itemBuilder: (_, i) {
+        final m = inviteMiles[i];
+        final got = count >= m.$1;
+        return SizedBox(
+          width: 82,
+          child: Column(
+            children: [
+              Container(
+                width: 56,
+                height: 56,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: got
+                      ? const LinearGradient(
+                          colors: [AppColors.green, AppColors.greenDark],
+                        )
+                      : null,
+                  color: got ? null : AppColors.chip,
+                  border: Border.all(
+                    color: got ? _gold : AppColors.border,
+                    width: 2,
+                  ),
+                ),
+                child: Icon(
+                  got ? m.$3 : Icons.lock_outline_rounded,
+                  color: got ? _gold : AppColors.muted,
+                  size: 24,
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                m.$2,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12,
+                  color: got ? AppColors.green : AppColors.text,
+                ),
+              ),
+              Text(
+                '${m.$1} صديق',
+                style: const TextStyle(color: AppColors.muted, fontSize: 11),
+              ),
+            ],
+          ),
+        );
+      },
+    ),
+  );
+
+  Widget _styles() => Container(
+    padding: const EdgeInsets.all(4),
+    decoration: BoxDecoration(
+      color: AppColors.chip,
+      borderRadius: BorderRadius.circular(16),
+    ),
+    child: Row(
+      children: [
+        for (var i = 0; i < inviteMessages.length; i++)
+          Expanded(
+            child: GestureDetector(
+              onTap: () => setState(() {
+                style = i;
+                text.text = inviteMessages[i].$2(link);
+              }),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 200),
+                padding: const EdgeInsets.symmetric(vertical: 9),
+                decoration: BoxDecoration(
+                  color: style == i ? AppColors.green : Colors.transparent,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Text(
+                  inviteMessages[i].$1,
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: style == i ? Colors.white : AppColors.text,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    ),
+  );
+
+  // the message, shown as the chat bubble the friend will get
+  Widget _bubble() => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: const Color(0xFFE8E2D6),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+          decoration: const BoxDecoration(
+            color: Color(0xFFDDF4D3),
+            borderRadius: BorderRadiusDirectional.only(
+              topStart: Radius.circular(18),
+              topEnd: Radius.circular(4),
+              bottomStart: Radius.circular(18),
+              bottomEnd: Radius.circular(18),
+            ),
+          ),
+          child: TextField(
+            controller: text,
+            minLines: 4,
+            maxLines: 7,
+            style: const TextStyle(fontSize: 13.5, height: 1.5),
+            decoration: const InputDecoration(
+              border: InputBorder.none,
+              isCollapsed: true,
+              contentPadding: EdgeInsets.symmetric(vertical: 6),
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Row(
+          children: [
+            Icon(Icons.edit_rounded, size: 13, color: AppColors.muted),
+            SizedBox(width: 4),
+            Expanded(
+              child: Text(
+                'تكدر تعدل الرسالة قبل ما ترسلها',
+                style: TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+            ),
           ],
         ),
+      ],
+    ),
+  );
+
+  Widget _story() => Container(
+    padding: const EdgeInsets.all(12),
+    decoration: cardDecoration(radius: 22),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        SizedBox(
+          width: 118,
+          height: 210,
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(14),
+            child: CustomPaint(
+              painter: _CardPreview(_palettes[pal % _palettes.length]),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const Text(
+                'صورة جاهزة تنزلها على انستغرام أو تيك توك أو سناب، وبيها رابطك.',
+                style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+              ),
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  for (var i = 0; i < _palettes.length; i++)
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => setState(() => pal = i),
+                        child: Container(
+                          height: 22,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            gradient: LinearGradient(colors: _palettes[i]),
+                            border: Border.all(
+                              color: pal % _palettes.length == i
+                                  ? AppColors.text
+                                  : Colors.transparent,
+                              width: 2,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.green,
+                  side: const BorderSide(color: AppColors.border),
+                ),
+                onPressed: () => setState(() => pal++),
+                icon: const Icon(Icons.palette_outlined, size: 18),
+                label: const FittedBox(child: Text('غيّر الألوان')),
+              ),
+              const SizedBox(height: 6),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.green,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                ),
+                onPressed: () => _image(true),
+                icon: const Icon(Icons.ios_share_rounded, size: 18),
+                label: const FittedBox(child: Text('شارك الصورة')),
+              ),
+              const SizedBox(height: 6),
+              TextButton.icon(
+                style: TextButton.styleFrom(foregroundColor: AppColors.copper),
+                onPressed: () => _image(false),
+                icon: const Icon(Icons.download_rounded, size: 18),
+                label: const Text('حفظ'),
+              ),
+            ],
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _chan(String label, Color c, IconData icon, VoidCallback onTap) =>
+      SizedBox(
+        width: 70,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: BoxDecoration(
+                  color: c,
+                  borderRadius: BorderRadius.circular(16),
+                  boxShadow: [
+                    BoxShadow(
+                      color: c.withValues(alpha: .3),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
+                ),
+                child: Icon(icon, color: Colors.white, size: 22),
+              ),
+              const SizedBox(height: 6),
+              FullText(
+                label,
+                maxLines: 1,
+                style: const TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          ),
+        ),
       );
+}
+
+// soft sound waves out of the megaphone
+class _Waves extends CustomPainter {
+  const _Waves();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.2;
+    final c = Offset(size.width * .08, size.height * .2);
+    for (var i = 1; i <= 6; i++) {
+      p.color = const Color(0xFFE9C987).withValues(alpha: .12 - i * .015);
+      canvas.drawCircle(c, i * 46.0, p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+// a card with two half-circle bites on its sides
+class _TicketClip extends CustomClipper<Path> {
+  const _TicketClip();
+  @override
+  Path getClip(Size s) {
+    const r = 18.0, bite = 10.0;
+    final y = 56.0.clamp(bite, s.height - bite);
+    final card = Path()
+      ..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(r)),
+      );
+    final holes = Path()
+      ..addOval(Rect.fromCircle(center: Offset(0, y), radius: bite))
+      ..addOval(Rect.fromCircle(center: Offset(s.width, y), radius: bite));
+    return Path.combine(PathOperation.difference, card, holes);
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> old) => false;
 }
 
 class _CardPreview extends CustomPainter {

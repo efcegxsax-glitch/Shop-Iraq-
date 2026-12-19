@@ -48,4 +48,69 @@ void main() {
     expect(find.text('افتح محفظتك'), findsOneWidget);
     expect(find.textContaining('ناقصك'), findsOneWidget);
   });
+
+  for (final w in [320.0, 390.0]) {
+    testWidgets('wallet fits at $w', (t) async {
+      t.view.physicalSize = Size(w * 3, 844 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: WalletPage(
+              sampleUser: {
+                'balance': 1234.5,
+                'points': 60000,
+                'gems': 40,
+                'fullName': 'علي حسين عبد الرضا الكاظمي',
+                'studentNumber': 12345,
+                'loginStreak': 12,
+              },
+              sampleTxs: [
+                {
+                  'id': 2,
+                  'title': 'تحويل إلى صديق بالمحفظة الطويلة جداً',
+                  'date': '2026/12/02 - 11:00',
+                  'amount': '-25,000 د.ع',
+                  'isNegative': true,
+                },
+                {
+                  'id': 1,
+                  'title': 'استبدال نقاط',
+                  'date': '2026/12/01 - 10:00',
+                  'amount': '+1,000 د.ع',
+                },
+              ],
+            ),
+          ),
+        ),
+      );
+      expect(t.takeException(), isNull);
+      expect(find.text('محفظة الطالب'), findsOneWidget);
+      await t.drag(find.byType(ListView).first, const Offset(0, -900));
+      await t.pump();
+      expect(t.takeException(), isNull);
+      expect(find.textContaining('تكفي لأكبر عرض'), findsOneWidget);
+    });
+
+    testWidgets('locked wallet fits at $w', (t) async {
+      t.view.physicalSize = Size(w * 3, 568 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: WalletPage(sampleUser: {'gems': 60}, samplePrice: 50),
+          ),
+        ),
+      );
+      expect(t.takeException(), isNull);
+      await t.drag(find.byType(ListView).first, const Offset(0, -900));
+      await t.pump();
+      expect(t.takeException(), isNull);
+      expect(find.text('فعّل المحفظة'), findsOneWidget);
+    });
+  }
 }

@@ -197,29 +197,43 @@ class _YtStudyPageState extends State<YtStudyPage> {
     super.dispose();
   }
 
+  static const _gold = Color(0xFFE9C987);
+  static const _ink = Color(0xFF0E3522);
+  static const _yt = Color(0xFFE53935);
+
   @override
   Widget build(BuildContext context) {
     final signed = Auth.instance.signedIn;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('يوتيوب دراسة')),
       body: !signed
-          ? Center(
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const EmptyState(
-                    icon: Icons.smart_display_outlined,
-                    text: 'سجّل دخولك حتى تذاكر من يوتيوب وتجمع نقاط',
-                  ),
-                  FilledButton(
+          ? ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                _top(),
+                const SizedBox(height: 10),
+                const EmptyState(
+                  icon: Icons.smart_display_outlined,
+                  text: 'سجّل دخولك حتى تذاكر من يوتيوب وتجمع نقاط',
+                ),
+                Center(
+                  child: FilledButton.icon(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: AppColors.green,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 26,
+                        vertical: 14,
+                      ),
+                    ),
                     onPressed: () => Navigator.of(context).push(
                       MaterialPageRoute(builder: (_) => const LoginPage()),
                     ),
-                    child: const Text('تسجيل الدخول'),
+                    icon: const Icon(Icons.login_rounded),
+                    label: const Text('تسجيل الدخول'),
                   ),
-                ],
-              ),
+                ),
+              ],
             )
           : Stack(
               children: [active ? _player() : _setup(), if (asking) _askCard()],
@@ -227,111 +241,398 @@ class _YtStudyPageState extends State<YtStudyPage> {
     );
   }
 
+  // a dark cinema with a screen in the middle
+  Widget _top({Widget? screen}) => Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [_ink, AppColors.greenDark],
+      ),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+    ),
+    child: SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'رجوع',
+                  color: Colors.white,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                const Expanded(
+                  child: Text(
+                    'يوتيوب دراسة',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+                if (active)
+                  Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 10),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _yt,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.circle, color: Colors.white, size: 8),
+                        SizedBox(width: 5),
+                        Text(
+                          'مباشر',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 6, 16, 22),
+            child:
+                screen ??
+                AspectRatio(
+                  aspectRatio: 16 / 8,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: _gold.withValues(alpha: .35)),
+                      gradient: RadialGradient(
+                        colors: [
+                          Colors.white.withValues(alpha: .1),
+                          Colors.white.withValues(alpha: .02),
+                        ],
+                      ),
+                    ),
+                    child: Center(
+                      child: Container(
+                        width: 70,
+                        height: 50,
+                        decoration: BoxDecoration(
+                          color: _yt,
+                          borderRadius: BorderRadius.circular(16),
+                          boxShadow: [
+                            BoxShadow(
+                              color: _yt.withValues(alpha: .5),
+                              blurRadius: 24,
+                            ),
+                          ],
+                        ),
+                        child: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: Colors.white,
+                          size: 36,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   Widget _cooldownNote() => Container(
     padding: const EdgeInsets.all(12),
     margin: const EdgeInsets.only(bottom: 12),
     decoration: BoxDecoration(
       color: AppColors.red.withValues(alpha: .08),
-      borderRadius: BorderRadius.circular(12),
+      borderRadius: BorderRadius.circular(16),
       border: Border.all(color: AppColors.red.withValues(alpha: .3)),
     ),
-    child: Text(
-      'تم إيقاف احتساب نقاط المشاهدة مؤقتاً بسبب تجاهل سؤال التحقق. '
-      'تكدر تشوف فيديو بس بدون نقاط لمدة $_cool دقيقة إضافية.',
-      style: const TextStyle(color: AppColors.red, fontSize: 13),
+    child: Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Icon(Icons.hourglass_top_rounded, color: AppColors.red, size: 20),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            'تم إيقاف احتساب نقاط المشاهدة مؤقتاً بسبب تجاهل سؤال التحقق. '
+            'تكدر تشوف فيديو بس بدون نقاط لمدة $_cool دقيقة إضافية.',
+            style: const TextStyle(color: AppColors.red, fontSize: 13),
+          ),
+        ),
+      ],
+    ),
+  );
+
+  Widget _rule(IconData icon, Color c, String big, String small) => Expanded(
+    child: Container(
+      margin: const EdgeInsets.symmetric(horizontal: 3),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+      decoration: cardDecoration(radius: 16),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.all(7),
+            decoration: BoxDecoration(
+              color: c.withValues(alpha: .12),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(icon, color: c, size: 18),
+          ),
+          const SizedBox(height: 6),
+          FittedBox(
+            child: Text(
+              big,
+              textDirection: TextDirection.ltr,
+              style: TextStyle(
+                color: c,
+                fontWeight: FontWeight.w900,
+                fontSize: 15,
+              ),
+            ),
+          ),
+          Text(
+            small,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: AppColors.muted, fontSize: 11),
+          ),
+        ],
+      ),
     ),
   );
 
   Widget _setup() => ListView(
-    padding: const EdgeInsets.all(16),
+    padding: EdgeInsets.zero,
     children: [
-      if (_cool > 0) _cooldownNote(),
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: cardDecoration(),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Icon(
-              Icons.smart_display_rounded,
-              size: 48,
-              color: AppColors.red,
+      _top(),
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (_cool > 0) _cooldownNote(),
+                const Text(
+                  'ذاكر من فيديو يوتيوب',
+                  style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  'الصق رابط الدرس. كل 3–6 دقايق نسألك «هل ما زلت هنا؟» — '
+                  'أكّد خلال 30 ثانية وتاخذ +10 نقاط، وإذا ما أكدت تنخصم '
+                  '1000 نقطة ويتوقف احتساب النقاط 24 ساعة.',
+                  style: TextStyle(
+                    color: AppColors.muted,
+                    fontSize: 13,
+                    height: 1.6,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
+                  children: [
+                    _rule(
+                      Icons.schedule_rounded,
+                      AppColors.green,
+                      '3–6 د',
+                      'سؤال حضور',
+                    ),
+                    _rule(
+                      Icons.add_circle_outline_rounded,
+                      AppColors.copper,
+                      '+10',
+                      'كل تأكيد',
+                    ),
+                    _rule(
+                      Icons.remove_circle_outline_rounded,
+                      AppColors.red,
+                      '−1000',
+                      'إذا ما أكدت',
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+                Container(
+                  padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+                  decoration: BoxDecoration(
+                    color: AppColors.card,
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: AppColors.border),
+                    boxShadow: const [
+                      BoxShadow(
+                        color: Color(0x14154A2F),
+                        blurRadius: 14,
+                        offset: Offset(0, 6),
+                      ),
+                    ],
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextField(
+                        controller: input,
+                        textDirection: TextDirection.ltr,
+                        keyboardType: TextInputType.url,
+                        decoration: InputDecoration(
+                          hintText: 'https://youtu.be/…',
+                          prefixIcon: const Icon(
+                            Icons.link_rounded,
+                            color: _yt,
+                          ),
+                          filled: true,
+                          fillColor: AppColors.chip,
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(16),
+                            borderSide: BorderSide.none,
+                          ),
+                        ),
+                        onSubmitted: (_) => _start(),
+                      ),
+                      const SizedBox(height: 6),
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.green,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        onPressed: _start,
+                        icon: const Icon(Icons.play_arrow_rounded),
+                        label: const Text(
+                          'ابدأ المشاهدة',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 8),
-            const Text(
-              'ذاكر من فيديو يوتيوب',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'الصق رابط الدرس. كل 3–6 دقايق نسألك «هل ما زلت هنا؟» — '
-              'أكّد خلال 30 ثانية وتاخذ +10 نقاط، وإذا ما أكدت تنخصم '
-              '1000 نقطة ويتوقف احتساب النقاط 24 ساعة.',
-              textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted, fontSize: 13),
-            ),
-            const SizedBox(height: 14),
-            TextField(
-              controller: input,
-              textDirection: TextDirection.ltr,
-              keyboardType: TextInputType.url,
-              decoration: const InputDecoration(
-                hintText: 'https://youtu.be/…',
-                prefixIcon: Icon(Icons.link),
-                border: OutlineInputBorder(),
-              ),
-              onSubmitted: (_) => _start(),
-            ),
-            const SizedBox(height: 12),
-            FilledButton.icon(
-              onPressed: _start,
-              icon: const Icon(Icons.play_arrow_rounded),
-              label: const Text('ابدأ المشاهدة'),
-            ),
-          ],
+          ),
         ),
       ),
     ],
   );
 
   Widget _player() => ListView(
-    padding: const EdgeInsets.all(12),
+    padding: EdgeInsets.zero,
     children: [
-      if (ctl != null)
-        ClipRRect(
-          borderRadius: BorderRadius.circular(12),
-          child: YoutubePlayer(controller: ctl!, aspectRatio: 16 / 9),
-        ),
-      const SizedBox(height: 12),
-      Container(
-        padding: const EdgeInsets.all(14),
-        decoration: cardDecoration(),
-        child: Row(
-          children: [
-            const Icon(Icons.stars_rounded, color: AppColors.copper),
-            const SizedBox(width: 8),
-            const Expanded(child: Text('نقاط هاي الجلسة')),
-            Text(
-              '$sessionPts',
-              key: const Key('ytPts'),
-              style: const TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-                color: AppColors.green,
+      _top(
+        screen: ctl == null
+            ? null
+            : ClipRRect(
+                borderRadius: BorderRadius.circular(16),
+                child: YoutubePlayer(controller: ctl!, aspectRatio: 16 / 9),
               ),
-            ),
-          ],
-        ),
       ),
-      if (_cool > 0) ...[const SizedBox(height: 12), _cooldownNote()],
-      const SizedBox(height: 12),
-      OutlinedButton.icon(
-        onPressed: _stop,
-        icon: const Icon(Icons.stop_rounded, color: AppColors.red),
-        label: const Text(
-          'إنهاء الجلسة',
-          style: TextStyle(color: AppColors.red),
+      Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 600),
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.copperLight,
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.all(9),
+                        decoration: const BoxDecoration(
+                          color: AppColors.copper,
+                          shape: BoxShape.circle,
+                        ),
+                        child: const Icon(
+                          Icons.stars_rounded,
+                          color: Colors.white,
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      const Expanded(
+                        child: Text(
+                          'نقاط هاي الجلسة',
+                          style: TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                      ),
+                      Text(
+                        '$sessionPts',
+                        key: const Key('ytPts'),
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 26,
+                          color: AppColors.green,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                if (_cool > 0) ...[const SizedBox(height: 12), _cooldownNote()],
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: cardDecoration(radius: 16),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.visibility_rounded,
+                        color: AppColors.green,
+                        size: 20,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'خلّك وية الدرس، راح نسألك «هل ما زلت هنا؟»',
+                          style: TextStyle(fontSize: 12.5),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.red,
+                    side: BorderSide(
+                      color: AppColors.red.withValues(alpha: .5),
+                    ),
+                    padding: const EdgeInsets.symmetric(vertical: 13),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  onPressed: _stop,
+                  icon: const Icon(Icons.stop_rounded, color: AppColors.red),
+                  label: const Text(
+                    'إنهاء الجلسة',
+                    style: TextStyle(
+                      color: AppColors.red,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     ],
@@ -344,19 +645,43 @@ class _YtStudyPageState extends State<YtStudyPage> {
         child: Container(
           margin: const EdgeInsets.all(28),
           padding: const EdgeInsets.all(22),
-          decoration: cardDecoration(radius: 20),
+          decoration: BoxDecoration(
+            color: AppColors.card,
+            borderRadius: BorderRadius.circular(26),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const CircleAvatar(
-                radius: 30,
-                backgroundColor: AppColors.chip,
-                child: Icon(Icons.visibility, color: AppColors.green, size: 30),
+              SizedBox(
+                width: 84,
+                height: 84,
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    SizedBox.expand(
+                      child: CircularProgressIndicator(
+                        value: countdown / 30,
+                        strokeWidth: 6,
+                        color: countdown > 10 ? AppColors.green : AppColors.red,
+                        backgroundColor: AppColors.chip,
+                        strokeCap: StrokeCap.round,
+                      ),
+                    ),
+                    Text(
+                      '$countdown',
+                      style: TextStyle(
+                        fontSize: 28,
+                        fontWeight: FontWeight.w900,
+                        color: countdown > 10 ? AppColors.green : AppColors.red,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               const Text(
                 'هل ما زلت هنا؟',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
+                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19),
               ),
               const SizedBox(height: 6),
               Text(
@@ -364,10 +689,25 @@ class _YtStudyPageState extends State<YtStudyPage> {
                 textAlign: TextAlign.center,
                 style: const TextStyle(color: AppColors.muted, fontSize: 13),
               ),
-              const SizedBox(height: 14),
-              FilledButton(
-                onPressed: _confirm,
-                child: const Text('نعم، موجود'),
+              const SizedBox(height: 16),
+              SizedBox(
+                width: double.infinity,
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.green,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  onPressed: _confirm,
+                  icon: const Icon(Icons.waving_hand_rounded),
+                  label: const Text(
+                    'نعم، موجود',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
               ),
             ],
           ),
