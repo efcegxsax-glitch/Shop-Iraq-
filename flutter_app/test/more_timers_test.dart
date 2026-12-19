@@ -6,10 +6,10 @@ void main() {
     final g = moreSections.firstWhere((s) => s.$1 == 'المؤقتات');
     expect(
       [for (final i in g.$3) i.title],
-      ['ساعة الحصاد', 'المؤقت', 'وضع التركيز'],
+      ['ساعة الحصاد', 'بوصلة الدراسة', 'المؤقت', 'وضع التركيز'],
     );
     final all = [for (final s in moreSections) ...s.$3.map((i) => i.title)];
-    for (final t in ['ساعة الحصاد', 'المؤقت', 'وضع التركيز']) {
+    for (final t in ['ساعة الحصاد', 'بوصلة الدراسة', 'المؤقت', 'وضع التركيز']) {
       expect(all.where((x) => x == t).length, 1, reason: t);
     }
     expect(moreSections.indexOf(g), 1); // right after دراستي

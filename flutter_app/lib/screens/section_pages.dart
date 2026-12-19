@@ -14,6 +14,7 @@ import '../data/auth.dart';
 import 'account_pages.dart';
 import 'leaderboard_page.dart';
 import 'calm_page.dart';
+import 'compass_page.dart';
 import 'cards_page.dart';
 import 'chal_page.dart';
 import 'chat_pages.dart';
@@ -1169,6 +1170,13 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'اختار شكد تدرس، وكل 20 دقيقة تحصد نقطة',
         _cAmber,
         page: HarvestPage(),
+      ),
+      const MoreItem(
+        Icons.explore_rounded,
+        'بوصلة الدراسة',
+        'بوصلة نحاسية 3D: كل 20 دقيقة نجمة ونقطة',
+        _cBlue,
+        page: CompassPage(),
       ),
       const MoreItem(
         Icons.timer_rounded,
