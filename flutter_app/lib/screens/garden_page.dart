@@ -19,9 +19,10 @@ import '../widgets/mascot.dart';
 // more than 3 seconds, leaving the page, or missing a "still studying?" check
 // kills it and its points. Points: one a minute (plus golden-hour minutes),
 // paid at the end, written the way the website writes them (data/points.dart).
-// The tree is the website's own 3D scene (js/garden.js through
-// web/garden3d.html: an iframe on the web, a WebView on phones). The page only
-// tells it what to show; where 3D can't run, the tree is drawn flat here.
+// The tree is a real-looking 3D fruit tree (web/tree3d/scene.js through
+// web/garden3d.html: an iframe on the web, a WebView on phones) that grows from
+// the seed to fruit with the session. The page only tells it what to show;
+// where 3D can't run, the tree is drawn flat here.
 
 const gardenDurations = [15, 25, 45, 60, 90];
 const _grace = 3000, _checkSec = 60;

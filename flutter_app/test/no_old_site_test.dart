@@ -47,7 +47,11 @@ void main() {
     }
     for (final f in [
       'js/gather3d.js',
-      'js/garden.js',
+      'tree3d/scene.js',
+      'tree3d/lib/tree.js',
+      'tree3d/assets/bark/oak_color_1k.jpg',
+      'tree3d/assets/leaves/ash_color.png',
+      'tree3d/assets/grass.glb',
       'js/phys.js',
       'js/bio/cell.js',
       'js/phys/ch1.js',

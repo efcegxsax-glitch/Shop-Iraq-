@@ -4,13 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
 <title>شجرتي 3D</title>
-<!-- شجرتي for the Flutter app: the website's own 3D tree (js/garden.js), an iframe on the web and a WebView on
-     phones. The app runs the session (time, checks, points) and only tells the scene what to show:
+<!-- شجرتي for the Flutter app: a real-looking 3D fruit tree (tree3d/scene.js), an iframe on the web and a WebView
+     on phones. The app runs the session (time, checks, points) and only tells the scene what to show:
        in:  {t:'reset', k, seed} (a new seed of species k), {t:'plant'}, {t:'grow', g: 0..1}, {t:'finish', ok},
             {t:'inset', px} (how much of the bottom the app's card covers)
        out: {t:'ok'} (the scene runs), {t:'fail', e} (no 3D here: the app draws the tree itself) -->
+<script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js"}}</script>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#9fb7c8;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#8fb8ea;-webkit-tap-highlight-color:transparent}
 #r{position:fixed;inset:0;touch-action:none}
 #r canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
 </style>
@@ -41,7 +42,7 @@ window.addEventListener('message', (e) => { if (e.source === window.parent && e.
 try {
     const c = document.createElement('canvas');
     if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('webgl');
-    const mod = await import(new URL('js/garden.js?v=' + (q.get('v') || '1'), base).href);
+    const mod = await import(new URL('tree3d/scene.js?v=' + (q.get('v') || '1'), base).href);
     gd = new mod.Garden(document.getElementById('r'));
     gd.start(() => !document.hidden);
     gd.setDaytime(new Date());
