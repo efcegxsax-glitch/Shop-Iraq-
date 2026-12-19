@@ -2614,210 +2614,58 @@ class _WastePageState extends State<WastePage> {
 
   @override
   Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
     final hz = wasteHorizon(DateTime.now(), [
       for (final e in AppData.instance.exams) (e.subject, e.date),
     ]);
     final r = wasteCalc(w, hz.days);
-    final saved = r.horizon * cut / 100;
-    const sec = TextStyle(fontWeight: FontWeight.w800, fontSize: 15);
     return Scaffold(
-      appBar: _bar('الوقت الضايع'),
+      backgroundColor: AppColors.bg,
       body: ListView(
-        padding: const EdgeInsets.all(14),
+        padding: EdgeInsets.zero,
         children: [
-          Container(
-            padding: const EdgeInsets.all(18),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFFDC2626), Color(0xFF9F1239)],
-              ),
-              borderRadius: BorderRadius.circular(20),
-            ),
+          _hero(top, r, hz),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 34),
             child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
-                  'الوقت اللي يروح على الهاتف',
-                  style: TextStyle(color: Colors.white70),
+                _head(
+                  Icons.phone_android_rounded,
+                  'شكد تقضي باليوم على',
+                  const Text(
+                    'حرّك الشريط',
+                    style: TextStyle(fontSize: 11.5, color: AppColors.muted),
+                  ),
                 ),
-                TweenAnimationBuilder<double>(
-                  tween: Tween(end: r.month.toDouble()),
-                  duration: const Duration(milliseconds: 600),
-                  curve: Curves.easeOutCubic,
-                  builder: (_, v, _) => Text(
-                    _fmt(v),
+                for (final c in wasteCats) _catCard(c),
+                _total(r.daily),
+                _head(
+                  Icons.event_rounded,
+                  'لحد ${hz.label}',
+                  _chip('بعد ${hz.days} يوم', AppColors.copper),
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 10, right: 2),
+                  child: Text(
+                    'تضيع ${_fmt(r.horizon)} ساعة. بهالوقت تكدر تسوي:',
                     style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 52,
-                      fontWeight: FontWeight.w900,
+                      fontSize: 12.5,
+                      color: AppColors.muted,
                     ),
                   ),
                 ),
-                Text(
-                  'ساعة بالشهر، يعني ${_fmt(r.yearDays)} يوم كامل من سنتك',
-                  style: const TextStyle(color: Colors.white),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          const Text('شكد تقضي باليوم على', style: sec),
-          const Text(
-            'حرّك الشريط',
-            style: TextStyle(fontSize: 11.5, color: AppColors.muted),
-          ),
-          for (final c in wasteCats)
-            Container(
-              margin: const EdgeInsets.only(top: 8),
-              padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-              decoration: cardDecoration(radius: 14),
-              child: Column(
-                children: [
-                  Row(
-                    children: [
-                      Icon(c.$3, color: c.$4, size: 20),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          c.$2,
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                      Text(
-                        wasteH(w[c.$1]!),
-                        style: TextStyle(
-                          color: c.$4,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                  Slider(
-                    value: w[c.$1]!,
-                    max: 8,
-                    divisions: 32,
-                    activeColor: c.$4,
-                    label: wasteH(w[c.$1]!),
-                    onChanged: (v) => _set(c.$1, v),
-                  ),
-                ],
-              ),
-            ),
-          Container(
-            margin: const EdgeInsets.only(top: 10),
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: AppColors.chip,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                const Expanded(child: Text('المجموع باليوم')),
-                Text(
-                  wasteH(r.daily),
-                  style: const TextStyle(fontWeight: FontWeight.w900),
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          Text('لحد ${hz.label}', style: sec),
-          Text(
-            'بعد ${hz.days} يوم · ${_fmt(r.horizon)} ساعة',
-            style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
-          ),
-          const SizedBox(height: 8),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            mainAxisSpacing: 8,
-            crossAxisSpacing: 8,
-            childAspectRatio: 1.6,
-            children: [
-              for (final (i, c, n, l) in [
-                (
-                  Icons.menu_book,
-                  const Color(0xFF0EA5E9),
-                  r.chapters,
-                  'فصل تكدر تخلصه بهالوقت',
-                ),
-                (
-                  Icons.local_library,
-                  const Color(0xFF8B5CF6),
-                  r.malazim,
-                  'ملزمة كاملة من البداية للنهاية',
-                ),
-                (
-                  Icons.timer_outlined,
-                  AppColors.green,
-                  r.sessions,
-                  'جلسة تركيز 25 دقيقة',
-                ),
-                (
-                  Icons.star,
-                  const Color(0xFFF59E0B),
-                  (r.horizon * 60).round(),
-                  'نقطة لو حولتها كلها لتركيز',
-                ),
-              ])
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: cardDecoration(radius: 14),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Row(
-                        children: [
-                          Icon(i, color: c, size: 20),
-                          const SizedBox(width: 6),
-                          Text(
-                            _fmt(n),
-                            style: TextStyle(
-                              fontSize: 19,
-                              fontWeight: FontWeight.w900,
-                              color: c,
-                            ),
-                          ),
-                        ],
-                      ),
-                      Text(
-                        l,
-                        style: const TextStyle(
-                          fontSize: 11.5,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          const Text('لو قللتها', style: sec),
-          const SizedBox(height: 8),
-          SegmentedButton<int>(
-            segments: const [
-              ButtonSegment(value: 25, label: Text('25%')),
-              ButtonSegment(value: 50, label: Text('50%')),
-              ButtonSegment(value: 75, label: Text('75%')),
-            ],
-            selected: {cut},
-            onSelectionChanged: (s) => setState(() => cut = s.first),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'لو قللت وقت الهاتف $cut% بس، توفر ${_fmt(saved)} ساعة لحد ${hz.label}.\n'
-            'هذا يكفي تخلص ${_fmt(saved / 3)} فصل زيادة وتكسب ${_fmt(saved * 60)} نقطة من جلسات التركيز.',
-            style: const TextStyle(height: 1.7),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
+                _worth(r),
+                _head(Icons.trending_down_rounded, 'لو قللتها', null),
+                _cutCard(r, hz),
+                const SizedBox(height: 16),
+                FilledButton.icon(
                   style: FilledButton.styleFrom(
                     backgroundColor: AppColors.green,
+                    minimumSize: const Size(0, 54),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
                   ),
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute(
@@ -2825,12 +2673,21 @@ class _WastePageState extends State<WastePage> {
                     ),
                   ),
                   icon: const Icon(Icons.timer_outlined),
-                  label: const Text('حوّل ساعة لتركيز'),
+                  label: const Text(
+                    'حوّل ساعة لتركيز',
+                    style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                  ),
                 ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.green,
+                    side: const BorderSide(color: AppColors.green),
+                    minimumSize: const Size(0, 50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
                   onPressed: () => showStorySheet(
                     context,
                     StoryOpts(
@@ -2846,10 +2703,541 @@ class _WastePageState extends State<WastePage> {
                     ),
                   ),
                   icon: const Icon(Icons.image_outlined),
-                  label: const Text('شارك كصورة'),
+                  label: const Text(
+                    'شارك كصورة',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _chip(String t, Color c) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      color: c.withValues(alpha: .12),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      t,
+      style: TextStyle(color: c, fontWeight: FontWeight.w800, fontSize: 12),
+    ),
+  );
+
+  // ----- the green top: the hours a month, big -----
+  Widget _hero(
+    double top,
+    ({
+      double daily,
+      int month,
+      int yearDays,
+      double horizon,
+      int chapters,
+      int malazim,
+      int sessions,
+    })
+    r,
+    ({int days, String label}) hz,
+  ) {
+    Widget ring(double d) => IgnorePointer(
+      child: Container(
+        width: d,
+        height: d,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: Colors.white.withValues(alpha: .08),
+            width: 22,
+          ),
+        ),
+      ),
+    );
+    Widget stat(IconData ic, Color ac, String v, String label) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .12),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withValues(alpha: .16)),
+        ),
+        child: Column(
+          children: [
+            Icon(ic, color: ac, size: 19),
+            const SizedBox(height: 5),
+            FullText(
+              v,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            FullText(
+              label,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: .78),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final pct = (r.daily / 24 * 100).round();
+    return ClipPath(
+      clipper: _HeroCurve(),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(16, top + 8, 16, 50),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF2A7A50), AppColors.green, AppColors.greenDark],
+          ),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            PositionedDirectional(top: -60, start: -70, child: ring(200)),
+            PositionedDirectional(bottom: -40, end: -50, child: ring(150)),
+            Column(
+              children: [
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Material(
+                        color: Colors.white.withValues(alpha: .14),
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: 'رجوع',
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          icon: const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Colors.white,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Text(
+                      'الوقت الضايع',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFCA5A5).withValues(alpha: .2),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        Icons.hourglass_bottom_rounded,
+                        color: Color(0xFFFCA5A5),
+                        size: 16,
+                      ),
+                      SizedBox(width: 5),
+                      Flexible(
+                        child: Text(
+                          'الوقت اللي يروح على الهاتف',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                TweenAnimationBuilder<double>(
+                  tween: Tween(end: r.month.toDouble()),
+                  duration: const Duration(milliseconds: 600),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, _) => Text(
+                    _fmt(v),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 60,
+                      height: 1.15,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                Text(
+                  'ساعة بالشهر، يعني ${_fmt(r.yearDays)} يوم كامل من سنتك',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white.withValues(alpha: .88),
+                    fontSize: 13.5,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    stat(
+                      Icons.pie_chart_rounded,
+                      const Color(0xFFFCA5A5),
+                      '$pct%',
+                      'من يومك',
+                    ),
+                    const SizedBox(width: 8),
+                    stat(
+                      Icons.calendar_today_rounded,
+                      const Color(0xFFE9C987),
+                      '${_fmt(r.yearDays)} يوم',
+                      'تروح بالسنة',
+                    ),
+                    const SizedBox(width: 8),
+                    stat(
+                      Icons.event_rounded,
+                      const Color(0xFF7DD3FC),
+                      '${hz.days} يوم',
+                      'باقي للامتحان',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ----- one kind of phone time, with its slider -----
+  Widget _catCard((String, String, IconData, Color) c) {
+    final v = w[c.$1]!;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 2),
+      decoration: cardDecoration(radius: 18),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: c.$4.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(11),
+                ),
+                child: Icon(c.$3, color: c.$4, size: 19),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  c.$2,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 14,
+                  ),
                 ),
               ),
+              _chip(wasteH(v), c.$4),
             ],
+          ),
+          SliderTheme(
+            data: SliderTheme.of(context).copyWith(
+              trackHeight: 6,
+              activeTrackColor: c.$4,
+              inactiveTrackColor: c.$4.withValues(alpha: .14),
+              thumbColor: c.$4,
+              overlayColor: c.$4.withValues(alpha: .12),
+            ),
+            child: Slider(
+              value: v,
+              max: 8,
+              divisions: 32,
+              label: wasteH(v),
+              onChanged: (x) => _set(c.$1, x),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ----- the day's total, and how it splits between the kinds -----
+  Widget _total(double daily) => Container(
+    margin: const EdgeInsets.only(top: 4),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.greenLight,
+      borderRadius: BorderRadius.circular(18),
+    ),
+    child: Column(
+      children: [
+        Row(
+          children: [
+            const Icon(Icons.functions_rounded, color: AppColors.green),
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Text(
+                'المجموع باليوم',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
+            Text(
+              wasteH(daily),
+              style: const TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 16,
+                color: AppColors.greenDark,
+              ),
+            ),
+          ],
+        ),
+        if (daily > 0) ...[
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(6),
+            child: SizedBox(
+              height: 10,
+              child: Row(
+                children: [
+                  for (final c in wasteCats)
+                    if (w[c.$1]! > 0)
+                      Expanded(
+                        flex: (w[c.$1]! * 100).round(),
+                        child: Container(color: c.$4),
+                      ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ],
+    ),
+  );
+
+  // ----- what the hours to the exam could have been -----
+  Widget _worth(
+    ({
+      double daily,
+      int month,
+      int yearDays,
+      double horizon,
+      int chapters,
+      int malazim,
+      int sessions,
+    })
+    r,
+  ) {
+    Widget card(IconData i, Color c, int n, String l) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: cardDecoration(radius: 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 34,
+              height: 34,
+              decoration: BoxDecoration(
+                color: c.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(11),
+              ),
+              child: Icon(i, color: c, size: 19),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              _fmt(n),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                fontSize: 21,
+                fontWeight: FontWeight.w900,
+                color: c,
+              ),
+            ),
+            Text(
+              l,
+              maxLines: 2,
+              style: const TextStyle(
+                fontSize: 11.5,
+                color: AppColors.muted,
+                height: 1.35,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Column(
+      children: [
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              card(
+                Icons.menu_book_rounded,
+                const Color(0xFF0EA5E9),
+                r.chapters,
+                'فصل تكدر تخلصه بهالوقت',
+              ),
+              const SizedBox(width: 8),
+              card(
+                Icons.local_library_rounded,
+                const Color(0xFF8B5CF6),
+                r.malazim,
+                'ملزمة كاملة من البداية للنهاية',
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 8),
+        IntrinsicHeight(
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              card(
+                Icons.timer_outlined,
+                AppColors.green,
+                r.sessions,
+                'جلسة تركيز 25 دقيقة',
+              ),
+              const SizedBox(width: 8),
+              card(
+                Icons.star_rounded,
+                const Color(0xFFF59E0B),
+                (r.horizon * 60).round(),
+                'نقطة لو حولتها كلها لتركيز',
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ----- pick how much to cut, and see what it saves -----
+  Widget _cutCard(
+    ({
+      double daily,
+      int month,
+      int yearDays,
+      double horizon,
+      int chapters,
+      int malazim,
+      int sessions,
+    })
+    r,
+    ({int days, String label}) hz,
+  ) {
+    final saved = r.horizon * cut / 100;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: cardDecoration(radius: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              for (final p in const [25, 50, 75])
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 3),
+                    child: Material(
+                      color: p == cut ? AppColors.green : AppColors.bg,
+                      borderRadius: BorderRadius.circular(14),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(14),
+                        onTap: () => setState(() => cut = p),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(vertical: 11),
+                          child: Text(
+                            '$p%',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 15,
+                              color: p == cut ? Colors.white : AppColors.text,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [Color(0xFF2A7A50), AppColors.greenDark],
+              ),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                Column(
+                  children: [
+                    TweenAnimationBuilder<double>(
+                      tween: Tween(end: saved),
+                      duration: const Duration(milliseconds: 500),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, v, _) => Text(
+                        _fmt(v),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 28,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      'ساعة توفرها',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .8),
+                        fontSize: 11.5,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Text(
+                    '+${_fmt(saved * 60)} نقطة و${_fmt(saved / 3)} فصل زيادة',
+                    style: const TextStyle(
+                      color: Color(0xFFE9C987),
+                      fontWeight: FontWeight.w800,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            'لو قللت وقت الهاتف $cut% بس، توفر ${_fmt(saved)} ساعة لحد ${hz.label}.\n'
+            'هذا يكفي تخلص ${_fmt(saved / 3)} فصل زيادة وتكسب ${_fmt(saved * 60)} نقطة من جلسات التركيز.',
+            style: const TextStyle(height: 1.7, fontSize: 13),
           ),
         ],
       ),

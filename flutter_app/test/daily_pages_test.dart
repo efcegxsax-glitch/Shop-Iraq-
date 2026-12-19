@@ -255,4 +255,27 @@ void main() {
       expect(find.text('لا تلمس الهاتف'), findsOneWidget);
     });
   }
+
+  for (final (w, h) in [(320.0, 568.0), (390.0, 844.0)]) {
+    testWidgets('wasted time: the new look fits a ${w.toInt()} phone', (
+      t,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = Size(w * 3, h * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(_app(const WastePage()));
+      await t.pumpAndSettle();
+      expect(find.text('الوقت الضايع'), findsOneWidget);
+      expect(find.text('21%'), findsOneWidget);
+      for (var i = 0; i < 8; i++) {
+        await t.drag(find.byType(ListView).first, const Offset(0, -300));
+        await t.pumpAndSettle();
+      }
+      await t.tap(find.text('25%'));
+      await t.pumpAndSettle();
+      expect(find.textContaining('لو قللت وقت الهاتف 25%'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
 }
