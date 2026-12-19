@@ -282,6 +282,24 @@ NOT_KICKED = "(!root.child('modRoom/kicked/' + auth.uid).exists() || now - root.
 NOT_SILENT = "!root.child('modRoom/silenced/' + auth.uid).exists()"
 MOD_ON = "(auth != null && root.child('mods/' + auth.uid + '/on').val() === true)"
 
+
+# ---------- الشعبية (popularity) ----------
+# Every day (Baghdad time) a student has POP_DAILY free roses to give to other students; each rose
+# raises the receiver's popularity (popScore/{uid}/s) by one. popGive/{giver} = {d: the day's number,
+# n: roses given that day, t: who got the last one}. Each write gives exactly one rose: the giver's
+# counter moves on by one and the receiver's score by one, in the same write, and n can't pass POP_DAILY.
+POP_DAILY = 5
+POP_R = "newData.parent().parent()"  # the database root after the write, from popGive/$uid or popScore/$uid
+POP_SCORE_UP = lambda who: (f"{POP_R}.child('popScore/' + {who} + '/s').val() == "
+                            f"(root.child('popScore/' + {who} + '/s').exists() ? root.child('popScore/' + {who} + '/s').val() : 0) + 1")
+POP_GIVE_STEP = ors(
+    ands("root.child('popGive/' + auth.uid).exists()",
+         f"root.child('popGive/' + auth.uid + '/d').val() == {POP_R}.child('popGive/' + auth.uid + '/d').val()",
+         f"{POP_R}.child('popGive/' + auth.uid + '/n').val() == root.child('popGive/' + auth.uid + '/n').val() + 1"),
+    ands(ors("!root.child('popGive/' + auth.uid).exists()",
+             f"root.child('popGive/' + auth.uid + '/d').val() != {POP_R}.child('popGive/' + auth.uid + '/d').val()"),
+         f"{POP_R}.child('popGive/' + auth.uid + '/n').val() == 1"))
+
 rules = {
     ".read": ADMIN,
     ".write": ADMIN,
@@ -578,6 +596,53 @@ rules = {
             # writes them, and a number can only grow by 300 minutes per write
             "wm": {"$k": {".validate": ors(ADMIN, "$k.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 6000 && newData.val() <= (data.exists() ? data.val() : 0) + 300")}},
             "sm": {"$k": {".validate": ors(ADMIN, "$k.matches(/^[0-9]{4}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 25000 && newData.val() <= (data.exists() ? data.val() : 0) + 300")}},
+        },
+    },
+    "popGive": {
+        "$uid": {
+            ".read": ors(OWNER, ADMIN),
+            # never deleted by the student (that would hand out the day's roses again)
+            ".write": ors(ands(OWNER, "newData.exists()"), ADMIN),
+            ".validate": ors(ADMIN, ands(
+                "newData.hasChildren(['d', 'n', 't'])",
+                "newData.child('t').isString()", "newData.child('t').val() != $uid",
+                "newData.child('d').isNumber()", "newData.child('d').val() * 86400000 <= now + 10800000",
+                "now + 10800000 < (newData.child('d').val() + 1) * 86400000",
+                "newData.child('n').isNumber()", f"newData.child('n').val() <= {POP_DAILY}",
+                ors(ands("data.exists()", "data.child('d').val() == newData.child('d').val()", "newData.child('n').val() == data.child('n').val() + 1"),
+                    ands(ors("!data.exists()", "data.child('d').val() != newData.child('d').val()"), "newData.child('n').val() == 1")),
+                POP_SCORE_UP("newData.child('t').val()"))),
+            "$x": {".validate": "$x == 'd' || $x == 'n' || $x == 't'"},
+        },
+    },
+    "popScore": {
+        ".read": True,
+        "$uid": {
+            ".write": ors(ands(SIGNED, "auth.uid != $uid", "newData.exists()"), ADMIN),
+            ".validate": ors(ADMIN, ands(
+                "newData.child('s').isNumber()",
+                "newData.child('s').val() == (data.child('s').exists() ? data.child('s').val() : 0) + 1",
+                "root.child('pub/' + $uid).exists()",
+                f"{POP_R}.child('popGive/' + auth.uid + '/t').val() == $uid",
+                POP_GIVE_STEP)),
+            "$x": {".validate": "$x == 's'"},
+        },
+    },
+    # who gave me a rose: written by the giver with the rose itself, read and cleared by the receiver
+    "popLog": {
+        "$uid": {
+            ".read": ors(OWNER, ADMIN),
+            ".indexOn": ["at"],
+            ".write": ors(ands(OWNER, "!newData.exists()"), ADMIN),
+            "$k": {
+                ".write": ands(SIGNED, "auth.uid != $uid", "!data.exists()", "newData.exists()"),
+                ".validate": ors(ADMIN, ands(
+                    "$k.matches(/^[A-Za-z0-9_-]{6,40}$/)",
+                    "newData.hasChildren(['f', 'at'])", "newData.child('f').val() == auth.uid", "newData.child('at').val() == now",
+                    "newData.parent().parent().parent().child('popScore/' + $uid + '/s').val() == "
+                    "(root.child('popScore/' + $uid + '/s').exists() ? root.child('popScore/' + $uid + '/s').val() : 0) + 1")),
+                "$x": {".validate": "$x == 'f' || $x == 'at'"},
+            },
         },
     },
     # phone -> email is looked up by the Worker (service account); the record is readable only by its owner and the admin

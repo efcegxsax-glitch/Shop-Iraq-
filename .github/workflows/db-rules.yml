@@ -35,7 +35,7 @@ jobs:
           python3 tools/rules.py
           git diff --exit-code database.rules.json || { echo "::error::database.rules.json differs from tools/rules.py. Edit tools/rules.py and run it, don't edit the JSON by hand."; exit 1; }
       - name: Install the emulator and test tools
-        run: npm i --no-save --no-audit --no-fund firebase-tools @firebase/rules-unit-testing firebase@12.18.0
+        run: npm i --no-save --no-audit --no-fund firebase-tools@15 @firebase/rules-unit-testing firebase@12.18.0  # 16 needs Java 25
       - name: Rules tests on the emulator
         run: |
           echo '{"emulators":{"database":{"port":9000,"host":"127.0.0.1"}}}' > /tmp/emu.json

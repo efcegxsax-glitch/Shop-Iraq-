@@ -524,6 +524,42 @@
         }
       }
     },
+    "popGive": {
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
+        ".write": "(((auth != null && auth.uid == $uid) && newData.exists()) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
+        ".validate": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (newData.hasChildren(['d', 'n', 't']) && newData.child('t').isString() && newData.child('t').val() != $uid && newData.child('d').isNumber() && newData.child('d').val() * 86400000 <= now + 10800000 && now + 10800000 < (newData.child('d').val() + 1) * 86400000 && newData.child('n').isNumber() && newData.child('n').val() <= 5 && ((data.exists() && data.child('d').val() == newData.child('d').val() && newData.child('n').val() == data.child('n').val() + 1) || ((!data.exists() || data.child('d').val() != newData.child('d').val()) && newData.child('n').val() == 1)) && newData.parent().parent().child('popScore/' + newData.child('t').val() + '/s').val() == (root.child('popScore/' + newData.child('t').val() + '/s').exists() ? root.child('popScore/' + newData.child('t').val() + '/s').val() : 0) + 1))",
+        "$x": {
+          ".validate": "$x == 'd' || $x == 'n' || $x == 't'"
+        }
+      }
+    },
+    "popScore": {
+      ".read": true,
+      "$uid": {
+        ".write": "((auth != null && auth.uid != $uid && newData.exists()) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
+        ".validate": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (newData.child('s').isNumber() && newData.child('s').val() == (data.child('s').exists() ? data.child('s').val() : 0) + 1 && root.child('pub/' + $uid).exists() && newData.parent().parent().child('popGive/' + auth.uid + '/t').val() == $uid && ((root.child('popGive/' + auth.uid).exists() && root.child('popGive/' + auth.uid + '/d').val() == newData.parent().parent().child('popGive/' + auth.uid + '/d').val() && newData.parent().parent().child('popGive/' + auth.uid + '/n').val() == root.child('popGive/' + auth.uid + '/n').val() + 1) || ((!root.child('popGive/' + auth.uid).exists() || root.child('popGive/' + auth.uid + '/d').val() != newData.parent().parent().child('popGive/' + auth.uid + '/d').val()) && newData.parent().parent().child('popGive/' + auth.uid + '/n').val() == 1))))",
+        "$x": {
+          ".validate": "$x == 's'"
+        }
+      }
+    },
+    "popLog": {
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
+        ".indexOn": [
+          "at"
+        ],
+        ".write": "(((auth != null && auth.uid == $uid) && !newData.exists()) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
+        "$k": {
+          ".write": "(auth != null && auth.uid != $uid && !data.exists() && newData.exists())",
+          ".validate": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ($k.matches(/^[A-Za-z0-9_-]{6,40}$/) && newData.hasChildren(['f', 'at']) && newData.child('f').val() == auth.uid && newData.child('at').val() == now && newData.parent().parent().parent().child('popScore/' + $uid + '/s').val() == (root.child('popScore/' + $uid + '/s').exists() ? root.child('popScore/' + $uid + '/s').val() : 0) + 1))",
+          "$x": {
+            ".validate": "$x == 'f' || $x == 'at'"
+          }
+        }
+      }
+    },
     "phoneIndex": {
       "$p": {
         ".read": "((auth != null && data.child('u').val() == auth.uid) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",

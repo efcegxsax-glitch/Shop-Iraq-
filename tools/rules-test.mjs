@@ -1514,6 +1514,41 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('the owner deletes the room and its code', U('g1', { [G]: null, ['gatherKey/' + id]: null }));
 }
 
+// الشعبية: five roses a day, one rose = +1 popularity, nobody can raise a score any other way
+{
+    const day = Math.floor((now + 10800000) / 86400000);
+    await seed('pub/p1', { n: 'علي' });
+    await seed('pub/p2', { n: 'زهراء' });
+    const give = (from, to, n, s, d = day, extra = {}) => U(from, { ['popGive/' + from]: { d, n, t: to }, ['popScore/' + to + '/s']: s, ...extra });
+    await ok('first rose of the day', give('p1', 'p2', 1, 1, day, { ['popLog/p2/k' + 'a1b2c3']: { f: 'p1', at: { '.sv': 'timestamp' } } }));
+    await ok('anyone reads the popularity board', get(ref(db(null), 'popScore')));
+    await ok('the receiver reads who gave', get(ref(db('p2'), 'popLog/p2')));
+    await no('someone else reads who gave', get(ref(db('p1'), 'popLog/p2')));
+    await ok('the giver reads his own count', get(ref(db('p1'), 'popGive/p1')));
+    await no('reading someone else\'s count', get(ref(db('p2'), 'popGive/p1')));
+    await ok('second rose', give('p1', 'p2', 2, 2));
+    await no('a rose that adds two', give('p1', 'p2', 3, 4));
+    await no('skipping the counter', give('p1', 'p2', 4, 3));
+    await no('raising a score with no rose', U('p1', { 'popScore/p2/s': 3 }));
+    await no('raising a score without the right receiver', U('p1', { 'popGive/p1': { d: day, n: 3, t: 'p3' }, 'popScore/p2/s': 3 }));
+    await no('a rose to yourself', U('p2', { 'popGive/p2': { d: day, n: 1, t: 'p2' }, 'popScore/p2/s': 3 }));
+    await no('a rose to nobody', give('p1', 'ghost', 3, 1));
+    await no('yesterday\'s day number', give('p1', 'p2', 1, 3, day - 1));
+    await no('tomorrow\'s day number', give('p1', 'p2', 1, 3, day + 1));
+    await no('deleting your count to start again', set(ref(db('p1'), 'popGive/p1'), null));
+    await ok('third rose', give('p1', 'p2', 3, 3));
+    await ok('fourth rose', give('p1', 'p2', 4, 4));
+    await ok('fifth rose', give('p1', 'p2', 5, 5));
+    await no('a sixth rose the same day', give('p1', 'p2', 6, 6));
+    await no('starting the day again at one', give('p1', 'p2', 1, 6));
+    await ok('a new day starts at one', (async () => { await seed('popGive/p1', { d: day - 1, n: 5, t: 'p2' }); await give('p1', 'p2', 1, 6); })());
+    await no('a log line with no rose', set(ref(db('p1'), 'popLog/p2/zz9999'), { f: 'p1', at: { '.sv': 'timestamp' } }));
+    await no('a log line in someone else\'s name', give('p2', 'p1', 1, 1, day, { 'popLog/p1/yy8888': { f: 'p3', at: { '.sv': 'timestamp' } } }));
+    await ok('the receiver clears his log', set(ref(db('p2'), 'popLog/p2'), null));
+    await no('a student lowers a score', U('p1', { 'popScore/p2/s': 0 }));
+    await ok('the admin resets a score', set(ref(db('adm'), 'popScore/p2'), null));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);
