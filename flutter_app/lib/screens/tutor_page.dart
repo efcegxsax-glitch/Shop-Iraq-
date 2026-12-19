@@ -1375,25 +1375,20 @@ class _TutorPageState extends State<TutorPage> {
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    IconButton(
-                      tooltip: 'صورة السؤال',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: busy ? null : _photoMenu,
-                      icon: const Icon(
-                        Icons.add_photo_alternate_outlined,
-                        color: AppColors.copper,
-                      ),
+                    const SizedBox(width: 2),
+                    _tool(
+                      Icons.photo_camera_rounded,
+                      'صورة السؤال',
+                      AppColors.copper,
+                      busy ? null : _photoMenu,
                     ),
-                    IconButton(
-                      tooltip: 'اختبار مفاجئ',
-                      visualDensity: VisualDensity.compact,
-                      onPressed: busy ? null : _openQuiz,
-                      icon: Icon(
-                        Icons.quiz_outlined,
-                        color: picking
-                            ? const Color(0xFF1C8FC7)
-                            : AppColors.green,
-                      ),
+                    const SizedBox(width: 6),
+                    _tool(
+                      Icons.bolt_rounded,
+                      'اختبار مفاجئ',
+                      const Color(0xFF1C8FC7),
+                      busy ? null : _openQuiz,
+                      on: picking,
                     ),
                     Expanded(
                       child: TextField(
@@ -1428,6 +1423,36 @@ class _TutorPageState extends State<TutorPage> {
     ),
   );
 
+  // A small round tool: a soft tint of its colour, solid when it is on.
+  Widget _tool(
+    IconData ic,
+    String tip,
+    Color c,
+    VoidCallback? onTap, {
+    bool on = false,
+  }) => Tooltip(
+    message: tip,
+    child: Material(
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      color: on ? c : c.withValues(alpha: onTap == null ? .05 : .12),
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          width: 40,
+          height: 40,
+          child: Icon(
+            ic,
+            size: 21,
+            color: on
+                ? Colors.white
+                : c.withValues(alpha: onTap == null ? .4 : 1),
+          ),
+        ),
+      ),
+    ),
+  );
+
   Widget _sendButton() {
     final can = busy || input.text.trim().isNotEmpty || img != null;
     return Tooltip(
@@ -1456,9 +1481,9 @@ class _TutorPageState extends State<TutorPage> {
               color: can ? null : AppColors.chip,
             ),
             child: Icon(
-              busy ? Icons.stop_rounded : Icons.send_rounded,
+              busy ? Icons.stop_rounded : Icons.arrow_upward_rounded,
               color: can ? (busy ? Colors.white : _gold) : AppColors.muted,
-              size: 21,
+              size: 24,
             ),
           ),
         ),
