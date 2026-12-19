@@ -77,4 +77,59 @@ void main() {
     expect(find.text('الكليات الأهلية اللي تكدر تقدّم عليها'), findsOneWidget);
     expect(find.text('كلية حلمك (أهلي)'), findsOneWidget);
   });
+
+  for (final (w, h) in [(320.0, 568.0), (390.0, 844.0)]) {
+    testWidgets('the new look fits a ${w.toInt()} phone', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = Size(w * 3, h * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: UniPage(cfg: {}),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('زيد'));
+      await t.pumpAndSettle();
+      expect(find.text('90.1'), findsOneWidget);
+      await t.tap(find.text('−1'));
+      await t.pumpAndSettle();
+      expect(find.text('89.1'), findsOneWidget);
+      // a tap on the gauge's right end sets a high average
+      final g = find.byKey(const ValueKey('uni-gauge'));
+      final r = t.getRect(g);
+      await t.tapAt(Offset(r.right - 16, r.top + r.height * .8));
+      await t.pumpAndSettle();
+      expect(
+        double.parse(
+          (t.widget(find.byType(TextField)) as TextField).controller!.text,
+        ),
+        greaterThan(97),
+      );
+      await t.tap(find.text('بغداد'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('البصرة').last);
+      await t.pumpAndSettle();
+      expect(find.text('البصرة'), findsOneWidget);
+      await t.scrollUntilVisible(
+        find.text('الطب'),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await t.pumpAndSettle();
+      await t.tap(find.text('الطب').first);
+      await t.pumpAndSettle();
+      expect(find.textContaining('الرقم الأول معدل القبول'), findsOneWidget);
+      for (var i = 0; i < 20; i++) {
+        await t.drag(find.byType(ListView).first, const Offset(0, -400));
+        await t.pumpAndSettle();
+      }
+      expect(find.text('شارك نتيجتك ويا ربعك'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
 }
