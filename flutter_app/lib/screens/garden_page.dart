@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -10,6 +11,7 @@ import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
+import '../widgets/embed/g3d.dart';
 import '../widgets/mascot.dart';
 
 // "My tree" (شجرتي), the website's js/gardenui.js: plant a seed and study. The
@@ -17,7 +19,9 @@ import '../widgets/mascot.dart';
 // more than 3 seconds, leaving the page, or missing a "still studying?" check
 // kills it and its points. Points: one a minute (plus golden-hour minutes),
 // paid at the end, written the way the website writes them (data/points.dart).
-// The website draws the tree in 3D; here it is drawn flat.
+// The tree is the website's own 3D scene (js/garden.js through
+// web/garden3d.html: an iframe on the web, a WebView on phones). The page only
+// tells it what to show; where 3D can't run, the tree is drawn flat here.
 
 const gardenDurations = [15, 25, 45, 60, 90];
 const _grace = 3000, _checkSec = 60;
@@ -135,11 +139,23 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
   double _grow = 0;
   int _left = 0;
 
+  // the 3D scene: null where there is none (then the flat tree is drawn)
+  final _link = G3dLink();
+  final _sheetKey = GlobalKey();
+  Widget? _scene;
+  bool _live = false;
+  double _inset = -1;
+
   @override
   void initState() {
     super.initState();
     seed = 1 + _rnd.nextInt(1000000);
     _life = AppLifecycleListener(onHide: _onHide, onShow: _onShow);
+    _scene = g3dView(
+      src: kIsWeb ? 'garden3d.html' : '${appSiteUrl}garden3d.html',
+      link: _link,
+      onMsg: _sceneMsg,
+    );
     if (widget.sampleUser != null) {
       user = widget.sampleUser!;
     } else {
@@ -172,6 +188,49 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
     // asked; anything else that closes it counts as leaving the page)
     if (run != null) _fail('طلعت من صفحة شجرتي', away: true, closing: true);
     super.dispose();
+  }
+
+  void _sceneMsg(Map m) {
+    if (!mounted) return;
+    if (m['t'] == 'ok') {
+      setState(() => _live = true);
+      _inset = -1;
+      _sync();
+    } else if (m['t'] == 'fail') {
+      setState(() {
+        _live = false;
+        _scene = null;
+      });
+    }
+  }
+
+  void _say(Map<String, Object> m) {
+    if (_live) _link.send(m);
+  }
+
+  /// Tells the scene everything it should show now (after it loads).
+  void _sync() {
+    final r = result;
+    _say({
+      't': 'reset',
+      'k': run?.sp ?? r?.f.sp ?? species,
+      'seed': run?.seed ?? r?.f.seed ?? seed,
+    });
+    if (run == null && r == null) return;
+    _say({'t': 'plant'});
+    _say({'t': 'grow', 'g': r?.ok == true ? 1 : _grow});
+    if (r != null) _say({'t': 'finish', 'ok': r.ok});
+  }
+
+  /// Keeps the tree centred above the card at the bottom.
+  void _measure(Duration _) {
+    if (!_live || !mounted) return;
+    final b = _sheetKey.currentContext?.findRenderObject();
+    if (b is! RenderBox || !b.hasSize) return;
+    final h = b.size.height;
+    if ((h - _inset).abs() < 1) return;
+    _inset = h;
+    _say({'t': 'inset', 'px': h});
   }
 
   void _toast(String t) {
@@ -226,6 +285,8 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
       _grow = 0;
       _left = r.dur;
     });
+    _say({'t': 'reset', 'k': r.sp, 'seed': r.seed});
+    _say({'t': 'plant'});
     _timer?.cancel();
     _timer = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
     _tick();
@@ -256,6 +317,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
       _left = left;
       _grow = (1 - left / f.dur).clamp(0, 1).toDouble();
     });
+    _say({'t': 'grow', 'g': _grow});
   }
 
   void _ask() {
@@ -328,6 +390,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
       _grow = 1;
       result = _Result(true, f, pts: f.minutes);
     });
+    _say({'t': 'finish', 'ok': true});
     final pts = Points.instance;
     final cm = await pts.credit(f.minutes);
     if (cm < f.minutes) {
@@ -368,6 +431,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
     unawaited(Points.instance.saveStats({'gardenDead': dead}));
     if (closing) return;
     setState(() => result = _Result(false, f, reason: reason));
+    _say({'t': 'finish', 'ok': false});
     if (away) _toast('ذبلت شجرتك: $reason');
   }
 
@@ -397,11 +461,14 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
     _fail('انسحبت قبل ما يخلص الوقت');
   }
 
-  void _again() => setState(() {
-    result = null;
-    _grow = 0;
-    seed = 1 + _rnd.nextInt(1000000);
-  });
+  void _again() {
+    setState(() {
+      result = null;
+      _grow = 0;
+      seed = 1 + _rnd.nextInt(1000000);
+    });
+    _say({'t': 'reset', 'k': species, 'seed': seed});
+  }
 
   (String, String, Color) get _sp => gardenSpecies.firstWhere(
     (s) => s.$1 == (run?.sp ?? result?.f.sp ?? species),
@@ -412,6 +479,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
   Widget build(BuildContext context) {
     final r = result;
     final dead = r != null && !r.ok;
+    if (_live) WidgetsBinding.instance.addPostFrameCallback(_measure);
     return PopScope(
       canPop: run == null,
       onPopInvokedWithResult: (popped, _) async {
@@ -422,39 +490,76 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
       },
       child: Scaffold(
         backgroundColor: AppColors.bg,
+        extendBodyBehindAppBar: _live,
         appBar: AppBar(
-          backgroundColor: AppColors.bg,
-          foregroundColor: AppColors.green,
-          title: const Text(
+          backgroundColor: _live ? Colors.transparent : AppColors.bg,
+          foregroundColor: _live ? Colors.white : AppColors.green,
+          iconTheme: IconThemeData(
+            color: _live ? Colors.white : AppColors.green,
+          ),
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          title: Text(
             'شجرتي',
-            style: TextStyle(fontWeight: FontWeight.w800),
+            style: TextStyle(
+              fontWeight: FontWeight.w800,
+              fontSize: 20,
+              color: _live ? Colors.white : AppColors.green,
+              shadows: _live
+                  ? const [Shadow(color: Color(0x88000000), blurRadius: 8)]
+                  : null,
+            ),
           ),
         ),
         body: Stack(
           children: [
+            if (_scene != null) Positioned.fill(child: _scene!),
+            if (_live)
+              const Positioned(
+                top: 0,
+                left: 0,
+                right: 0,
+                height: 130,
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0x66000000), Color(0x00000000)],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
             Column(
               children: [
                 Expanded(
                   child: Stack(
                     children: [
-                      Positioned.fill(
-                        child: TweenAnimationBuilder<double>(
-                          tween: Tween(end: r?.ok == true ? 1 : _grow),
-                          duration: const Duration(milliseconds: 600),
-                          builder: (_, g, _) => CustomPaint(
-                            painter: TreePainter(
-                              grow: g,
-                              color: _sp.$3,
-                              seed: run?.seed ?? r?.f.seed ?? seed,
-                              dead: dead,
-                              planted: run != null || r != null,
+                      if (!_live)
+                        Positioned.fill(
+                          child: TweenAnimationBuilder<double>(
+                            tween: Tween(end: r?.ok == true ? 1 : _grow),
+                            duration: const Duration(milliseconds: 600),
+                            builder: (_, g, _) => CustomPaint(
+                              painter: TreePainter(
+                                grow: g,
+                                color: _sp.$3,
+                                seed: run?.seed ?? r?.f.seed ?? seed,
+                                dead: dead,
+                                planted: run != null || r != null,
+                              ),
                             ),
                           ),
                         ),
-                      ),
                       if (run != null || r != null)
                         Positioned(
-                          top: 12,
+                          top: _live
+                              ? MediaQuery.paddingOf(context).top +
+                                    kToolbarHeight +
+                                    6
+                              : 12,
                           left: 0,
                           right: 0,
                           child: Center(
@@ -469,6 +574,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
                   ),
                 ),
                 Container(
+                  key: _sheetKey,
                   width: double.infinity,
                   padding: const EdgeInsets.fromLTRB(18, 16, 18, 22),
                   decoration: const BoxDecoration(
@@ -526,10 +632,13 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
                   padding: const EdgeInsets.symmetric(horizontal: 3),
                   child: ChoiceChip(
                     selected: species == s.$1,
-                    onSelected: (_) => setState(() {
-                      species = s.$1;
-                      seed = 1 + _rnd.nextInt(1000000);
-                    }),
+                    onSelected: (_) {
+                      setState(() {
+                        species = s.$1;
+                        seed = 1 + _rnd.nextInt(1000000);
+                      });
+                      _say({'t': 'reset', 'k': species, 'seed': seed});
+                    },
                     avatar: CircleAvatar(backgroundColor: s.$3, radius: 6),
                     label: Text(
                       _n(user['garden_${s.$1}']) > 0

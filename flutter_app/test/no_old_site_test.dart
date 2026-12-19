@@ -37,6 +37,7 @@ void main() {
     // nor do the 3D pages: their code and models are served with the app
     for (final f in [
       'g3d_room.html',
+      'garden3d.html',
       'x3d_shell.js',
       'bio3d.html',
       'phys3d.html',
@@ -46,6 +47,7 @@ void main() {
     }
     for (final f in [
       'js/gather3d.js',
+      'js/garden.js',
       'js/phys.js',
       'js/bio/cell.js',
       'js/phys/ch1.js',

@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>شجرتي 3D</title>
+<!-- شجرتي for the Flutter app: the website's own 3D tree (js/garden.js), an iframe on the web and a WebView on
+     phones. The app runs the session (time, checks, points) and only tells the scene what to show:
+       in:  {t:'reset', k, seed} (a new seed of species k), {t:'plant'}, {t:'grow', g: 0..1}, {t:'finish', ok},
+            {t:'inset', px} (how much of the bottom the app's card covers)
+       out: {t:'ok'} (the scene runs), {t:'fail', e} (no 3D here: the app draws the tree itself) -->
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#9fb7c8;-webkit-tap-highlight-color:transparent}
+#r{position:fixed;inset:0;touch-action:none}
+#r canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+</style>
+</head>
+<body>
+<div id="r"></div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const base = new URL(q.get('b') || './', location.href).href;
+const out = (m) => {
+    const s = JSON.stringify(m);
+    try { if (window.G3D && window.G3D.postMessage) window.G3D.postMessage(s); } catch (e) {}
+    try { if (window.parent !== window) window.parent.postMessage({ g3d: s }, '*'); } catch (e) {}
+};
+let gd = null;
+const early = [];
+function handle(m) {
+    if (!m) return;
+    if (!gd) { early.push(m); return; }
+    if (m.t === 'reset') gd.reset(m.k, m.seed);
+    else if (m.t === 'plant') gd.plant();
+    else if (m.t === 'grow') gd.grow(+m.g || 0);
+    else if (m.t === 'finish') { if (m.ok) gd.grow(1); gd.finish(!!m.ok); }
+    else if (m.t === 'inset') gd.setInset(+m.px || 0);
+}
+window.g3d = (s) => { try { handle(JSON.parse(s)); } catch (e) {} };
+window.addEventListener('message', (e) => { if (e.source === window.parent && e.data && typeof e.data.g3dIn === 'string') window.g3d(e.data.g3dIn); });
+try {
+    const c = document.createElement('canvas');
+    if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('webgl');
+    const mod = await import(new URL('js/garden.js?v=' + (q.get('v') || '1'), base).href);
+    gd = new mod.Garden(document.getElementById('r'));
+    gd.start(() => !document.hidden);
+    gd.setDaytime(new Date());
+    setInterval(() => gd.setDaytime(new Date()), 60000);
+    early.splice(0).forEach(handle);
+    out({ t: 'ok' });
+} catch (e) {
+    out({ t: 'fail', e: String(e && e.message || e) });
+}
+</script>
+</body>
+</html>
