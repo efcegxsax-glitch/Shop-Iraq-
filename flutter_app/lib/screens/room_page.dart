@@ -369,188 +369,323 @@ class _RoomsPageState extends State<RoomsPage> with McHold<RoomsPage> {
     me.save(push: true);
   }
 
+  static const _gold = Color(0xFFE9C987);
+  static const _ink = Color(0xFF0E3522);
+
+  InputDecoration _field(String hint) => InputDecoration(
+    hintText: hint,
+    counterText: '',
+    isDense: true,
+    filled: true,
+    fillColor: AppColors.chip,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+    border: OutlineInputBorder(
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide.none,
+    ),
+  );
+
+  ButtonStyle get _fill => FilledButton.styleFrom(
+    backgroundColor: AppColors.green,
+    foregroundColor: Colors.white,
+    padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+  );
+
   @override
   Widget build(BuildContext context) {
     final signed = Auth.instance.signedIn;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.bg,
-        foregroundColor: AppColors.green,
-        title: const Text(
-          'غرفتنا',
-          style: TextStyle(fontWeight: FontWeight.w800),
-        ),
-      ),
       body: !ready
-          ? const Center(child: CircularProgressIndicator())
+          ? const Center(
+              child: CircularProgressIndicator(color: AppColors.green),
+            )
           : off
-          ? const EmptyState(
-              icon: Icons.door_front_door_outlined,
-              text: 'هذه الصفحة مو متاحة هسه',
+          ? Column(
+              children: [
+                _bar(),
+                const Expanded(
+                  child: EmptyState(
+                    icon: Icons.door_front_door_outlined,
+                    text: 'هذه الصفحة مو متاحة هسه',
+                  ),
+                ),
+              ],
             )
           : ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+              padding: const EdgeInsets.only(bottom: 30),
               children: [
                 _hero(),
-                if (!signed) ...[
-                  const SizedBox(height: 12),
-                  FilledButton.icon(
-                    onPressed: () => Navigator.of(context)
-                        .push(
-                          MaterialPageRoute(builder: (_) => const LoginPage()),
-                        )
-                        .then((_) {
-                          me._key = '';
-                          _load();
-                        }),
-                    icon: const Icon(Icons.login),
-                    label: const Text('سجّل دخولك حتى تدخل الغرفة'),
-                  ),
-                ],
-                if (invites.isNotEmpty) ...[
-                  _h(Icons.mail_outline, 'دعوات إلك'),
-                  for (final x in invites)
-                    Container(
-                      margin: const EdgeInsets.only(bottom: 8),
-                      padding: const EdgeInsets.fromLTRB(12, 8, 8, 8),
-                      decoration: cardDecoration(radius: 14),
-                      child: Row(
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 0, 16, 0),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Expanded(
+                          if (!signed) ...[
+                            const SizedBox(height: 14),
+                            FilledButton.icon(
+                              style: _fill,
+                              onPressed: () => Navigator.of(context)
+                                  .push(
+                                    MaterialPageRoute(
+                                      builder: (_) => const LoginPage(),
+                                    ),
+                                  )
+                                  .then((_) {
+                                    me._key = '';
+                                    _load();
+                                  }),
+                              icon: const Icon(Icons.login),
+                              label: const Text('سجّل دخولك حتى تدخل الغرفة'),
+                            ),
+                          ],
+                          if (invites.isNotEmpty) ...[
+                            _h(Icons.mail_outline, 'دعوات إلك'),
+                            for (final x in invites) _invite(x),
+                          ],
+                          _h(Icons.add_circle_outline, 'غرفة جديدة'),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: cardDecoration(radius: 20),
                             child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
                               children: [
-                                Text(
-                                  '${x['t'] ?? 'غرفة دراسة'}',
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w800,
+                                TextField(
+                                  controller: title,
+                                  maxLength: 30,
+                                  decoration: _field(
+                                    'اسم الغرفة، مثلاً: مذاكرة الفيزياء',
                                   ),
                                 ),
-                                Text(
-                                  '${x['fn'] ?? 'صديقك'} دعاك',
-                                  style: const TextStyle(
-                                    color: AppColors.muted,
-                                    fontSize: 12,
+                                const SizedBox(height: 8),
+                                FilledButton.icon(
+                                  style: _fill,
+                                  onPressed: busy || !signed ? null : _create,
+                                  icon: busy
+                                      ? const SizedBox.square(
+                                          dimension: 16,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(
+                                          Icons.door_front_door_outlined,
+                                        ),
+                                  label: Text(
+                                    busy ? 'دا تنفتح...' : 'افتح الغرفة',
                                   ),
                                 ),
                               ],
                             ),
                           ),
-                          FilledButton(
-                            onPressed: () => _join('${x['rid']}'),
-                            child: const Text('ادخل'),
+                          _h(Icons.key_outlined, 'عندك رمز غرفة؟'),
+                          Container(
+                            padding: const EdgeInsets.all(8),
+                            decoration: BoxDecoration(
+                              color: AppColors.copperLight,
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                            child: Row(
+                              children: [
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 6),
+                                  child: Icon(
+                                    Icons.vpn_key_rounded,
+                                    color: AppColors.copper,
+                                  ),
+                                ),
+                                Expanded(
+                                  child: TextField(
+                                    controller: code,
+                                    maxLength: 40,
+                                    textDirection: TextDirection.ltr,
+                                    autocorrect: false,
+                                    decoration: _field('اكتب الرمز')
+                                        .copyWith(fillColor: Colors.white),
+                                    onSubmitted: (_) => _joinCode(),
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                FilledButton(
+                                  style: FilledButton.styleFrom(
+                                    backgroundColor: AppColors.copper,
+                                    foregroundColor: Colors.white,
+                                    padding: const EdgeInsets.symmetric(
+                                      vertical: 14,
+                                      horizontal: 16,
+                                    ),
+                                    shape: RoundedRectangleBorder(
+                                      borderRadius: BorderRadius.circular(14),
+                                    ),
+                                  ),
+                                  onPressed: signed ? _joinCode : null,
+                                  child: const Text('ادخل'),
+                                ),
+                              ],
+                            ),
                           ),
-                          IconButton(
-                            tooltip: 'رفض',
-                            onPressed: () => _decline('${x['rid']}'),
-                            icon: const Icon(Icons.close),
+                          if (recent.isNotEmpty) ...[
+                            _h(Icons.history, 'غرفك'),
+                            SizedBox(
+                              height: 128,
+                              child: ListView(
+                                scrollDirection: Axis.horizontal,
+                                children: [
+                                  for (final r in recent) _door(r, signed),
+                                ],
+                              ),
+                            ),
+                          ],
+                          _h(Icons.auto_awesome, 'شخصياتك'),
+                          _next(),
+                          const SizedBox(height: 10),
+                          CharGrid(onPick: _pick, current: me.c),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'اختار شخصيتك، وبالغرفة اضغط على أي شخصية واتفرج شنو تسوي!',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12,
+                            ),
                           ),
                         ],
                       ),
                     ),
-                ],
-                _h(Icons.add_circle_outline, 'غرفة جديدة'),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: cardDecoration(radius: 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      TextField(
-                        controller: title,
-                        maxLength: 30,
-                        decoration: const InputDecoration(
-                          hintText: 'اسم الغرفة، مثلاً: مذاكرة الفيزياء',
-                          counterText: '',
-                          border: OutlineInputBorder(),
-                          isDense: true,
-                        ),
-                      ),
-                      const SizedBox(height: 8),
-                      FilledButton.icon(
-                        onPressed: busy || !signed ? null : _create,
-                        icon: busy
-                            ? const SizedBox.square(
-                                dimension: 16,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                ),
-                              )
-                            : const Icon(Icons.door_front_door_outlined),
-                        label: Text(busy ? 'دا تنفتح...' : 'افتح الغرفة'),
-                      ),
-                    ],
                   ),
-                ),
-                _h(Icons.key_outlined, 'عندك رمز غرفة؟'),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: cardDecoration(radius: 16),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: code,
-                          maxLength: 40,
-                          textDirection: TextDirection.ltr,
-                          autocorrect: false,
-                          decoration: const InputDecoration(
-                            hintText: 'اكتب الرمز',
-                            counterText: '',
-                            border: OutlineInputBorder(),
-                            isDense: true,
-                          ),
-                          onSubmitted: (_) => _joinCode(),
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      FilledButton(
-                        onPressed: signed ? _joinCode : null,
-                        child: const Text('ادخل'),
-                      ),
-                    ],
-                  ),
-                ),
-                if (recent.isNotEmpty) ...[
-                  _h(Icons.history, 'غرفك'),
-                  for (final r in recent)
-                    Card(
-                      margin: const EdgeInsets.only(bottom: 6),
-                      elevation: 0,
-                      color: AppColors.card,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        side: const BorderSide(color: AppColors.border),
-                      ),
-                      child: ListTile(
-                        dense: true,
-                        leading: const Icon(Icons.door_front_door_outlined),
-                        title: Text('${r['t']}'),
-                        subtitle: Text(
-                          '${r['rid']}',
-                          textDirection: TextDirection.ltr,
-                          textAlign: TextAlign.end,
-                        ),
-                        trailing: const Icon(Icons.chevron_left),
-                        onTap: signed ? () => _join('${r['rid']}') : null,
-                      ),
-                    ),
-                ],
-                _h(Icons.auto_awesome, 'شخصياتك'),
-                _next(),
-                const SizedBox(height: 10),
-                CharGrid(onPick: _pick, current: me.c),
-                const SizedBox(height: 8),
-                const Text(
-                  'اختار شخصيتك، وبالغرفة اضغط على أي شخصية واتفرج شنو تسوي!',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ],
             ),
     );
   }
+
+  Widget _bar({bool dark = false}) => SafeArea(
+    bottom: false,
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+      child: Row(
+        children: [
+          IconButton(
+            tooltip: 'رجوع',
+            color: dark ? Colors.white : AppColors.green,
+            onPressed: () => Navigator.of(context).maybePop(),
+            icon: const Icon(Icons.arrow_back_rounded),
+          ),
+          Text(
+            'غرفتنا',
+            style: TextStyle(
+              color: dark ? Colors.white : AppColors.green,
+              fontSize: 19,
+              fontWeight: FontWeight.w800,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _invite(Map x) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.fromLTRB(12, 10, 8, 10),
+    decoration: BoxDecoration(
+      color: AppColors.greenLight,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppColors.green.withValues(alpha: .25)),
+    ),
+    child: Row(
+      children: [
+        const CircleAvatar(
+          radius: 18,
+          backgroundColor: AppColors.green,
+          child: Icon(Icons.mail_rounded, color: _gold, size: 18),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '${x['t'] ?? 'غرفة دراسة'}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              Text(
+                '${x['fn'] ?? 'صديقك'} دعاك',
+                style: const TextStyle(color: AppColors.muted, fontSize: 12),
+              ),
+            ],
+          ),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.green,
+            foregroundColor: Colors.white,
+          ),
+          onPressed: () => _join('${x['rid']}'),
+          child: const Text('ادخل'),
+        ),
+        IconButton(
+          tooltip: 'رفض',
+          onPressed: () => _decline('${x['rid']}'),
+          icon: const Icon(Icons.close),
+        ),
+      ],
+    ),
+  );
+
+  // a room you were in, drawn as a small door
+  Widget _door(Map r, bool signed) => Padding(
+    padding: const EdgeInsetsDirectional.only(end: 10),
+    child: InkWell(
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(50)),
+      onTap: signed ? () => _join('${r['rid']}') : null,
+      child: Container(
+        width: 104,
+        padding: const EdgeInsets.fromLTRB(8, 14, 8, 8),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [AppColors.green, AppColors.greenDark],
+          ),
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(50),
+            bottom: Radius.circular(10),
+          ),
+          border: Border.all(color: _gold.withValues(alpha: .6), width: 2),
+        ),
+        child: Column(
+          children: [
+            const Icon(Icons.door_front_door_rounded, color: _gold, size: 30),
+            const Spacer(),
+            Text(
+              '${r['t']}',
+              maxLines: 2,
+              textAlign: TextAlign.center,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Colors.white,
+                fontWeight: FontWeight.w800,
+                fontSize: 12.5,
+              ),
+            ),
+            Text(
+              '${r['rid']}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textDirection: TextDirection.ltr,
+              style: const TextStyle(color: Colors.white54, fontSize: 10),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   void _joinCode() {
     final c = rmCodeOf(code.text);
@@ -559,37 +694,52 @@ class _RoomsPageState extends State<RoomsPage> with McHold<RoomsPage> {
   }
 
   Widget _h(IconData i, String t) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 18, 2, 8),
+    padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
     child: Row(
       children: [
-        Icon(i, size: 18, color: AppColors.green),
-        const SizedBox(width: 6),
-        Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
+        Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: AppColors.green,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(i, size: 16, color: _gold),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          t,
+          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5),
+        ),
       ],
     ),
   );
 
+  // the top: your character standing in an open doorway
   Widget _hero() {
     final open = animeChars.where(me.open).length;
     Widget stat(IconData i, String v, String l) => Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 8),
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 4),
         decoration: BoxDecoration(
-          color: Colors.white.withValues(alpha: .18),
-          borderRadius: BorderRadius.circular(12),
+          color: Colors.white.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(color: Colors.white12),
         ),
         child: Column(
           children: [
-            Icon(i, color: Colors.white, size: 18),
+            Icon(i, color: _gold, size: 18),
             Text(
               v,
               style: const TextStyle(
                 color: Colors.white,
                 fontWeight: FontWeight.w900,
+                fontSize: 16,
               ),
             ),
             Text(
               l,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(color: Colors.white70, fontSize: 11),
             ),
           ],
@@ -597,50 +747,78 @@ class _RoomsPageState extends State<RoomsPage> with McHold<RoomsPage> {
       ),
     );
     return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [Color(0xFF7C5CF0), Color(0xFFE0539F)],
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_ink, AppColors.greenDark, AppColors.green],
         ),
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Container(
-            decoration: const BoxDecoration(
-              color: Color(0x33FFFFFF),
-              shape: BoxShape.circle,
-            ),
-            child: ClipOval(child: AnimePortrait(charById(me.c), size: 92)),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
+          _bar(dark: true),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                const Text(
-                  'غرفتنا',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w900,
-                    fontSize: 20,
-                  ),
-                ),
-                const Text(
-                  'ادرس ويا أصدقائك بغرفة وحدة، وشخصياتكم تدرس معاكم',
-                  style: TextStyle(color: Colors.white, fontSize: 12),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    stat(Icons.schedule, '${me.min}', 'دقيقة دراسة'),
-                    const SizedBox(width: 8),
-                    stat(
-                      Icons.groups_outlined,
-                      '$open/${animeChars.length}',
-                      'شخصيات',
+                Container(
+                  width: 112,
+                  height: 140,
+                  padding: const EdgeInsets.fromLTRB(6, 8, 6, 0),
+                  decoration: BoxDecoration(
+                    gradient: RadialGradient(
+                      center: const Alignment(0, .4),
+                      colors: [
+                        _gold.withValues(alpha: .45),
+                        _gold.withValues(alpha: .05),
+                      ],
                     ),
-                  ],
+                    borderRadius: const BorderRadius.vertical(
+                      top: Radius.circular(56),
+                    ),
+                    border: Border.all(color: _gold, width: 3),
+                  ),
+                  alignment: Alignment.bottomCenter,
+                  child: AnimePortrait(charById(me.c), size: 100),
+                ),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'غرفتنا',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 22,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      const Text(
+                        'ادرس ويا أصدقائك بغرفة وحدة، وشخصياتكم تدرس معاكم',
+                        style: TextStyle(
+                          color: Colors.white70,
+                          fontSize: 12.5,
+                          height: 1.5,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          stat(Icons.schedule, '${me.min}', 'دقيقة دراسة'),
+                          const SizedBox(width: 8),
+                          stat(
+                            Icons.groups_outlined,
+                            '$open/${animeChars.length}',
+                            'شخصيات',
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -659,34 +837,57 @@ class _RoomsPageState extends State<RoomsPage> with McHold<RoomsPage> {
     final n = next.first;
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: cardDecoration(radius: 14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      decoration: BoxDecoration(
+        color: AppColors.copperLight,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Row(
         children: [
-          Text.rich(
-            TextSpan(
+          Opacity(
+            opacity: .45,
+            child: ClipOval(
+              child: ColorFiltered(
+                colorFilter: const ColorFilter.mode(
+                  Color(0xFF8A5A3B),
+                  BlendMode.srcATop,
+                ),
+                child: AnimePortrait(n, size: 52),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const TextSpan(text: 'الجاية: '),
-                TextSpan(
-                  text: n.n,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                Text.rich(
+                  TextSpan(
+                    children: [
+                      const TextSpan(text: 'الجاية: '),
+                      TextSpan(
+                        text: n.n,
+                        style: const TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: math.min(1, me.min / n.unlock),
+                    minHeight: 8,
+                    color: AppColors.copper,
+                    backgroundColor: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  'باقي ${n.unlock - me.min} دقيقة دراسة بالغرفة',
+                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: math.min(1, me.min / n.unlock),
-              minHeight: 8,
-              backgroundColor: AppColors.chip,
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'باقي ${n.unlock - me.min} دقيقة دراسة بالغرفة',
-            style: const TextStyle(color: AppColors.muted, fontSize: 12),
           ),
         ],
       ),
@@ -772,11 +973,15 @@ class CharGrid extends StatelessWidget {
                           size: 12,
                           color: AppColors.muted,
                         ),
-                        Text(
-                          ' ${c.unlock} دقيقة',
-                          style: const TextStyle(
-                            fontSize: 10,
-                            color: AppColors.muted,
+                        Flexible(
+                          child: Text(
+                            ' ${c.unlock} دقيقة',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: AppColors.muted,
+                            ),
                           ),
                         ),
                       ],

@@ -402,73 +402,10 @@ class _SpotsPageState extends State<SpotsPage> {
   Widget build(BuildContext context) {
     final inGov = store.inGov(gov);
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('أماكن الدراسة'),
-        actions: [
-          IconButton(
-            tooltip: layer == 'sat' ? 'خارطة الشوارع' : 'صورة القمر الصناعي',
-            onPressed: () {
-              setState(() => layer = layer == 'sat' ? 'map' : 'sat');
-              _google();
-            },
-            icon: Icon(
-              layer == 'sat'
-                  ? Icons.map_outlined
-                  : Icons.satellite_alt_outlined,
-            ),
-          ),
-          IconButton(
-            tooltip: 'موقعي',
-            onPressed: _locateMe,
-            icon: const Icon(Icons.my_location),
-          ),
-          IconButton(
-            tooltip: 'ضيف مكان',
-            onPressed: _add,
-            icon: const Icon(Icons.add_location_alt_outlined),
-          ),
-        ],
-      ),
+      backgroundColor: AppColors.bg,
       body: Column(
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(10, 8, 10, 0),
-            child: Row(
-              children: [
-                ActionChip(
-                  avatar: const Icon(Icons.place, size: 18),
-                  label: Text(gov),
-                  onPressed: _pickGov,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: SegmentedButton<String>(
-                    showSelectedIcon: false,
-                    segments: [
-                      const ButtonSegment(
-                        value: 'google',
-                        label: Text('خارطة Google'),
-                      ),
-                      ButtonSegment(
-                        value: 'app',
-                        label: Text(
-                          'أماكن الطلاب${store.spots.isNotEmpty ? ' (${inGov.length})' : ''}',
-                        ),
-                      ),
-                    ],
-                    selected: {view},
-                    onSelectionChanged: (s) {
-                      setState(() => view = s.first);
-                      _google();
-                      WidgetsBinding.instance.addPostFrameCallback(
-                        (_) => _fit(),
-                      );
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
+          _top(inGov.length),
           SizedBox(height: 48, child: _filters()),
           Expanded(
             child: Stack(
@@ -491,22 +428,235 @@ class _SpotsPageState extends State<SpotsPage> {
     );
   }
 
+  Widget _top(int n) {
+    final pad = MediaQuery.paddingOf(context).top;
+    Widget act(String tip, IconData ic, VoidCallback f) => IconButton(
+      tooltip: tip,
+      onPressed: f,
+      style: IconButton.styleFrom(
+        backgroundColor: Colors.white.withValues(alpha: .12),
+        foregroundColor: _gold,
+      ),
+      icon: Icon(ic, size: 20),
+    );
+    Widget seg(String v, String label, IconData ic) {
+      final on = view == v;
+      return Expanded(
+        child: GestureDetector(
+          onTap: () {
+            setState(() => view = v);
+            _google();
+            WidgetsBinding.instance.addPostFrameCallback((_) => _fit());
+          },
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            padding: const EdgeInsets.symmetric(vertical: 9, horizontal: 6),
+            decoration: BoxDecoration(
+              color: on ? _gold : Colors.transparent,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(ic, size: 16, color: on ? _ink : Colors.white70),
+                const SizedBox(width: 5),
+                Flexible(
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 12.5,
+                      fontWeight: FontWeight.w800,
+                      color: on ? _ink : Colors.white,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Container(
+      padding: EdgeInsets.fromLTRB(10, pad + 6, 10, 12),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [_ink, AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(26)),
+      ),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: CustomPaint(painter: _Contours())),
+          Column(
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'رجوع',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'أماكن الدراسة',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 19,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          'مكتبات ومقاهي هادئة قريبة منك',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(color: _gold, fontSize: 11.5),
+                        ),
+                      ],
+                    ),
+                  ),
+                  act(
+                    layer == 'sat' ? 'خارطة الشوارع' : 'صورة القمر الصناعي',
+                    layer == 'sat'
+                        ? Icons.map_outlined
+                        : Icons.satellite_alt_outlined,
+                    () {
+                      setState(() => layer = layer == 'sat' ? 'map' : 'sat');
+                      _google();
+                    },
+                  ),
+                  const SizedBox(width: 4),
+                  act('موقعي', Icons.my_location, _locateMe),
+                  const SizedBox(width: 4),
+                  act('ضيف مكان', Icons.add_location_alt_outlined, _add),
+                ],
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  InkWell(
+                    onTap: _pickGov,
+                    borderRadius: BorderRadius.circular(14),
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 9,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.place,
+                            size: 17,
+                            color: AppColors.copper,
+                          ),
+                          const SizedBox(width: 3),
+                          Text(
+                            gov,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: _ink,
+                              fontSize: 13,
+                            ),
+                          ),
+                          const Icon(
+                            Icons.expand_more,
+                            size: 17,
+                            color: AppColors.muted,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Container(
+                      padding: const EdgeInsets.all(3),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .1),
+                        borderRadius: BorderRadius.circular(14),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Row(
+                        children: [
+                          seg('google', 'خارطة Google', Icons.public),
+                          seg(
+                            'app',
+                            'أماكن الطلاب${store.spots.isNotEmpty ? ' ($n)' : ''}',
+                            Icons.school_outlined,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _filters() {
     Widget chip(String label, bool onNow, VoidCallback tap, {IconData? icon}) =>
         Padding(
           padding: const EdgeInsetsDirectional.only(end: 6),
-          child: FilterChip(
-            selected: onNow,
-            showCheckmark: false,
-            avatar: icon == null ? null : Icon(icon, size: 16),
-            label: Text(label),
-            onSelected: (_) => tap(),
+          child: Material(
+            color: onNow ? _ink : Colors.white,
+            shape: StadiumBorder(
+              side: BorderSide(color: onNow ? _ink : AppColors.border),
+            ),
+            child: InkWell(
+              customBorder: const StadiumBorder(),
+              onTap: tap,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 11),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (icon != null) ...[
+                      Icon(
+                        icon,
+                        size: 15,
+                        color: onNow ? _gold : AppColors.green,
+                      ),
+                      const SizedBox(width: 4),
+                    ],
+                    Text(
+                      label,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        fontWeight: FontWeight.w700,
+                        color: onNow ? Colors.white : _ink,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
           ),
         );
     final x = gfocus.isNotEmpty ? store.spots[gfocus] : null;
     return ListView(
       scrollDirection: Axis.horizontal,
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
       children: view == 'google'
           ? [
               if (x != null)
@@ -723,8 +873,8 @@ class _SpotsPageState extends State<SpotsPage> {
     final nHere = all.fold<int>(0, (a, x) => a + store.hereAt(x.id).length);
     return Material(
       color: AppColors.bg,
-      elevation: 8,
-      borderRadius: const BorderRadius.vertical(top: Radius.circular(20)),
+      elevation: 12,
+      borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
       clipBehavior: Clip.antiAlias,
       child: ListView(
         controller: sc,
@@ -740,25 +890,79 @@ class _SpotsPageState extends State<SpotsPage> {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Text(
-            view == 'google'
-                ? 'أماكن أضافها الطلاب بـ$gov (${list.length})'
-                : '${list.length} ${list.length == 1 ? 'مكان' : 'أماكن'} للدراسة بـ$gov',
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-          ),
-          Text(
-            nHere > 0
-                ? '$nHere يدرسون هسه'
-                : me != null
-                ? 'مرتبة حسب الأقرب إلك'
-                : 'اضغط زر الموقع حتى ترتب حسب الأقرب',
-            style: TextStyle(
-              fontSize: 12,
-              color: nHere > 0 ? const Color(0xFF16A34A) : AppColors.muted,
-            ),
-          ),
           const SizedBox(height: 10),
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [AppColors.green, _ink],
+                  ),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: const Icon(
+                  Icons.local_library_rounded,
+                  color: _gold,
+                  size: 21,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      view == 'google'
+                          ? 'أماكن أضافها الطلاب بـ$gov (${list.length})'
+                          : '${list.length} ${list.length == 1 ? 'مكان' : 'أماكن'} للدراسة بـ$gov',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
+                        color: _ink,
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        if (nHere > 0) ...[
+                          Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFF16A34A),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                          const SizedBox(width: 5),
+                        ],
+                        Flexible(
+                          child: Text(
+                            nHere > 0
+                                ? '$nHere يدرسون هسه'
+                                : me != null
+                                ? 'مرتبة حسب الأقرب إلك'
+                                : 'اضغط زر الموقع حتى ترتب حسب الأقرب',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: nHere > 0
+                                  ? const Color(0xFF16A34A)
+                                  : AppColors.muted,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
           if (!store.loaded)
             const Padding(
               padding: EdgeInsets.all(24),
@@ -813,14 +1017,15 @@ class _SpotsPageState extends State<SpotsPage> {
     final here = store.hereAt(x.id).length;
     final d = me == null ? null : spHav(me!, x.ll);
     return Card(
-      margin: const EdgeInsets.only(bottom: 8),
+      margin: const EdgeInsets.only(bottom: 10),
+      color: Colors.white,
+      elevation: sel == x.id ? 4 : 0,
+      shadowColor: c.withValues(alpha: .4),
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(18),
         side: BorderSide(
-          color: sel == x.id
-              ? c
-              : (x.feat ? const Color(0xFFF59E0B) : AppColors.border),
-          width: sel == x.id ? 2 : 1,
+          color: sel == x.id ? c : (x.feat ? _gold : AppColors.border),
+          width: sel == x.id || x.feat ? 2 : 1,
         ),
       ),
       clipBehavior: Clip.antiAlias,
@@ -831,34 +1036,45 @@ class _SpotsPageState extends State<SpotsPage> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: SizedBox(
-                  width: 78,
-                  height: 78,
-                  child: Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      if (x.img.isNotEmpty)
-                        NetImage(x.img, fit: BoxFit.cover)
-                      else
-                        ColoredBox(
-                          color: c.withValues(alpha: .12),
-                          child: Icon(spTypeIcons[x.t], color: c, size: 32),
-                        ),
-                      if (x.feat)
-                        const Positioned(
-                          top: 4,
-                          right: 4,
-                          child: _Badge('مميز', Color(0xFFF59E0B)),
-                        ),
-                      if (here > 0)
-                        Positioned(
-                          bottom: 4,
-                          right: 4,
-                          child: _Badge('$here هنا', const Color(0xFF16A34A)),
-                        ),
-                    ],
+              Container(
+                padding: const EdgeInsets.all(3),
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [c, c.withValues(alpha: .35)],
+                  ),
+                  borderRadius: BorderRadius.circular(15),
+                ),
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(12),
+                  child: SizedBox(
+                    width: 80,
+                    height: 80,
+                    child: Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        if (x.img.isNotEmpty)
+                          NetImage(x.img, fit: BoxFit.cover)
+                        else
+                          ColoredBox(
+                            color: c.withValues(alpha: .12),
+                            child: Icon(spTypeIcons[x.t], color: c, size: 32),
+                          ),
+                        if (x.feat)
+                          const Positioned(
+                            top: 4,
+                            right: 4,
+                            child: _Badge('مميز', AppColors.copper),
+                          ),
+                        if (here > 0)
+                          Positioned(
+                            bottom: 4,
+                            right: 4,
+                            child: _Badge('$here هنا', const Color(0xFF16A34A)),
+                          ),
+                      ],
+                    ),
                   ),
                 ),
               ),
@@ -869,7 +1085,13 @@ class _SpotsPageState extends State<SpotsPage> {
                   children: [
                     Text(
                       x.n,
-                      style: const TextStyle(fontWeight: FontWeight.w800),
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        color: _ink,
+                        fontSize: 14.5,
+                      ),
                     ),
                     const SizedBox(height: 2),
                     Wrap(
@@ -1916,3 +2138,33 @@ class _SpotFormPageState extends State<SpotFormPage> {
     );
   }
 }
+
+class _Contours extends CustomPainter {
+  const _Contours();
+
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1
+      ..color = Colors.white.withValues(alpha: .07);
+    for (var i = 1; i <= 5; i++) {
+      c.drawOval(
+        Rect.fromCenter(
+          center: Offset(s.width * .12, s.height * .9),
+          width: i * 70.0,
+          height: i * 44.0,
+        ),
+        p,
+      );
+    }
+    final g = Paint()..color = _gold.withValues(alpha: .22);
+    c.drawCircle(Offset(s.width * .12, s.height * .9), 4, g);
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
+}
+
+const _ink = Color(0xFF0E3522);
+const _gold = Color(0xFFE9C987);

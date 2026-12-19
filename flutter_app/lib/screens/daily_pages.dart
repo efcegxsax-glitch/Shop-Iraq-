@@ -31,12 +31,6 @@ void _toast(BuildContext context, String t) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text(t)));
 
-AppBar _bar(String t) => AppBar(
-  backgroundColor: AppColors.bg,
-  foregroundColor: AppColors.green,
-  title: Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
-);
-
 Widget _signIn(BuildContext context, String text) => Center(
   child: Padding(
     padding: const EdgeInsets.all(24),
@@ -3274,7 +3268,11 @@ List<StudyMate> studyRoomParse(Object? v) {
 }
 
 class StudyRoomPage extends StatefulWidget {
-  const StudyRoomPage({super.key});
+  const StudyRoomPage({super.key, this.seed});
+
+  /// Tests: a fixed list and no network / timer.
+  @visibleForTesting
+  final List<StudyMate>? seed;
   @override
   State<StudyRoomPage> createState() => _StudyRoomPageState();
 }
@@ -3286,6 +3284,10 @@ class _StudyRoomPageState extends State<StudyRoomPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.seed != null) {
+      list = widget.seed;
+      return;
+    }
     _load();
     _t = Timer.periodic(const Duration(seconds: 15), (_) => _load());
   }
@@ -3297,6 +3299,7 @@ class _StudyRoomPageState extends State<StudyRoomPage> {
   }
 
   Future<void> _load() async {
+    if (widget.seed != null) return;
     try {
       final v = await Rtdb.instance.getFresh('studyRoom');
       if (mounted) setState(() => list = studyRoomParse(v));
@@ -3305,94 +3308,503 @@ class _StudyRoomPageState extends State<StudyRoomPage> {
     }
   }
 
+  static const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);
+
+  String _act(String a) => a == 'youtube'
+      ? 'يوتيوب دراسة'
+      : a == 'focus'
+      ? 'وضع التركيز'
+      : 'مؤقت المذاكرة';
+
+  IconData _actIc(String a) => a == 'youtube'
+      ? Icons.smart_display_rounded
+      : a == 'focus'
+      ? Icons.phonelink_erase
+      : Icons.timer_outlined;
+
+  int _mins(StudyMate s, int now) =>
+      s.startedAt > 0 ? math.max(0, ((now - s.startedAt) / 60000).round()) : 0;
+
   @override
   Widget build(BuildContext context) {
     final l = list;
     final now = DateTime.now().millisecondsSinceEpoch;
+    final pad = MediaQuery.paddingOf(context).top;
+    final total = l == null ? 0 : l.fold<int>(0, (a, s) => a + _mins(s, now));
     return Scaffold(
-      appBar: _bar('غرفة المذاكرة'),
+      backgroundColor: AppColors.bg,
       body: l == null
           ? const Center(child: CircularProgressIndicator())
           : RefreshIndicator(
               onRefresh: _load,
               child: ListView(
-                padding: const EdgeInsets.all(14),
+                padding: EdgeInsets.zero,
                 children: [
-                  Text(
-                    '${l.length} طالب يذاكرون الآن',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
-                    ),
-                  ),
-                  const SizedBox(height: 10),
-                  if (l.isEmpty)
-                    const EmptyState(
-                      icon: Icons.groups_outlined,
-                      text: 'محد يذاكر هسه. ابدأ وضع التركيز وكون أول واحد!',
-                    )
-                  else
-                    GridView.count(
-                      crossAxisCount: 3,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      mainAxisSpacing: 8,
-                      crossAxisSpacing: 8,
-                      children: [
-                        for (final s in l)
-                          Container(
-                            padding: const EdgeInsets.all(8),
-                            decoration: cardDecoration(radius: 16),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Avatar(src: s.avatar, name: s.name, size: 46),
-                                const SizedBox(height: 4),
-                                FullText(
-                                  s.name,
-                                  maxLines: 1,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w700,
-                                    fontSize: 12.5,
+                  _top(pad, l, total),
+                  Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 640),
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(14, 16, 14, 24),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            if (l.isEmpty)
+                              _empty()
+                            else ...[
+                              Row(
+                                children: [
+                                  Container(
+                                    width: 34,
+                                    height: 34,
+                                    decoration: BoxDecoration(
+                                      color: AppColors.greenLight,
+                                      borderRadius: BorderRadius.circular(10),
+                                    ),
+                                    child: const Icon(
+                                      Icons.chair_alt_rounded,
+                                      color: AppColors.green,
+                                      size: 19,
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  s.activity == 'youtube'
-                                      ? 'يوتيوب دراسة'
-                                      : s.activity == 'focus'
-                                      ? 'وضع التركيز'
-                                      : 'مؤقت المذاكرة',
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    color: AppColors.muted,
+                                  const SizedBox(width: 8),
+                                  const Expanded(
+                                    child: Text(
+                                      'المقاعد المشغولة',
+                                      style: TextStyle(
+                                        fontWeight: FontWeight.w900,
+                                        fontSize: 15.5,
+                                        color: _ink,
+                                      ),
+                                    ),
                                   ),
-                                ),
-                                Text(
-                                  'منذ ${s.startedAt > 0 ? math.max(0, ((now - s.startedAt) / 60000).round()) : 0} دقيقة',
-                                  style: const TextStyle(
-                                    fontSize: 10,
-                                    color: AppColors.muted,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                      ],
+                                ],
+                              ),
+                              const SizedBox(height: 10),
+                              for (final s in l) _desk(s, now),
+                            ],
+                            const SizedBox(height: 14),
+                            _join(),
+                          ],
+                        ),
+                      ),
                     ),
-                  const SizedBox(height: 14),
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: AppColors.green,
-                    ),
-                    onPressed: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const FocusPage()),
-                    ),
-                    icon: const Icon(Icons.phonelink_erase),
-                    label: const Text('ادخل وضع التركيز وانضم لهم'),
                   ),
                 ],
               ),
             ),
     );
   }
+
+  Widget _top(double pad, List<StudyMate> l, int total) {
+    final shown = l.take(7).toList();
+    return Container(
+      padding: EdgeInsets.fromLTRB(8, pad + 6, 16, 22),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_ink, AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: Stack(
+        children: [
+          const Positioned.fill(child: CustomPaint(painter: _Lamps())),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'رجوع',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'غرفة المذاكرة',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0x3322C55E),
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(color: const Color(0x8822C55E)),
+                    ),
+                    child: const Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.circle, size: 8, color: Color(0xFF4ADE80)),
+                        SizedBox(width: 5),
+                        Text(
+                          'مباشر',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '${l.length}',
+                            style: const TextStyle(
+                              color: _gold,
+                              fontSize: 46,
+                              height: 1,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            '${l.length} طالب يذاكرون الآن',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 15,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .1),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Column(
+                        children: [
+                          Text(
+                            '$total',
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w900,
+                              fontSize: 18,
+                            ),
+                          ),
+                          const Text(
+                            'دقيقة سوا',
+                            style: TextStyle(color: _gold, fontSize: 11),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (shown.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8),
+                  child: SizedBox(
+                    height: 40,
+                    child: Stack(
+                      children: [
+                        for (var i = 0; i < shown.length; i++)
+                          PositionedDirectional(
+                            start: i * 28.0,
+                            child: Container(
+                              padding: const EdgeInsets.all(2),
+                              decoration: const BoxDecoration(
+                                color: _gold,
+                                shape: BoxShape.circle,
+                              ),
+                              child: Avatar(
+                                src: shown[i].avatar,
+                                name: shown[i].name,
+                                size: 36,
+                              ),
+                            ),
+                          ),
+                        if (l.length > shown.length)
+                          PositionedDirectional(
+                            start: shown.length * 28.0,
+                            child: Container(
+                              width: 40,
+                              height: 40,
+                              alignment: Alignment.center,
+                              decoration: BoxDecoration(
+                                color: _ink,
+                                shape: BoxShape.circle,
+                                border: Border.all(color: _gold, width: 2),
+                              ),
+                              child: Text(
+                                '+${l.length - shown.length}',
+                                style: const TextStyle(
+                                  color: _gold,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _desk(StudyMate s, int now) {
+    final m = _mins(s, now);
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.border),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0F0E3522),
+            blurRadius: 12,
+            offset: Offset(0, 5),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          Container(
+            width: 74,
+            height: 78,
+            decoration: const BoxDecoration(
+              gradient: RadialGradient(
+                center: Alignment(0, -.6),
+                radius: .9,
+                colors: [Color(0x55E9C987), Color(0x00E9C987)],
+              ),
+            ),
+            alignment: Alignment.center,
+            child: Container(
+              padding: const EdgeInsets.all(2.5),
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: LinearGradient(colors: [_gold, AppColors.copper]),
+              ),
+              child: Avatar(src: s.avatar, name: s.name, size: 48),
+            ),
+          ),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  FullText(
+                    s.name,
+                    maxLines: 1,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 14,
+                      color: _ink,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.greenLight,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          _actIc(s.activity),
+                          size: 13,
+                          color: AppColors.green,
+                        ),
+                        const SizedBox(width: 4),
+                        Flexible(
+                          child: Text(
+                            _act(s.activity),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.green,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          Container(
+            margin: const EdgeInsetsDirectional.only(end: 10, start: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+            decoration: BoxDecoration(
+              color: AppColors.copperLight,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              children: [
+                const Icon(
+                  Icons.hourglass_bottom_rounded,
+                  size: 15,
+                  color: AppColors.copper,
+                ),
+                Text(
+                  'منذ $m دقيقة',
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.copper,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _empty() => Container(
+    padding: const EdgeInsets.fromLTRB(18, 22, 18, 22),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Column(
+      children: [
+        Container(
+          width: 76,
+          height: 76,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            gradient: RadialGradient(
+              colors: [Color(0x66E9C987), Color(0x00E9C987)],
+            ),
+          ),
+          child: const Icon(Icons.groups_outlined, size: 40, color: _ink),
+        ),
+        const SizedBox(height: 8),
+        const Text(
+          'محد يذاكر هسه. ابدأ وضع التركيز وكون أول واحد!',
+          textAlign: TextAlign.center,
+          style: TextStyle(fontWeight: FontWeight.w700, color: AppColors.muted),
+        ),
+      ],
+    ),
+  );
+
+  Widget _join() => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(20),
+      onTap: () =>
+          Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const FocusPage())),
+      child: Ink(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          gradient: const LinearGradient(colors: [_ink, AppColors.green]),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 42,
+              height: 42,
+              decoration: BoxDecoration(
+                color: _gold,
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: const Icon(Icons.phonelink_erase, color: _ink),
+            ),
+            const SizedBox(width: 12),
+            const Expanded(
+              child: Text(
+                'ادخل وضع التركيز وانضم لهم',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 14.5,
+                ),
+              ),
+            ),
+            const Icon(Icons.arrow_back_rounded, color: _gold),
+          ],
+        ),
+      ),
+    ),
+  );
+}
+
+class _Lamps extends CustomPainter {
+  const _Lamps();
+
+  @override
+  void paint(Canvas c, Size s) {
+    for (final (x, y, r) in const [
+      (.15, .2, 46.0),
+      (.5, .05, 34.0),
+      (.88, .32, 52.0),
+    ]) {
+      final o = Offset(s.width * x, s.height * y);
+      c.drawCircle(
+        o,
+        r,
+        Paint()
+          ..shader = RadialGradient(
+            colors: [
+              const Color(0xFFE9C987).withValues(alpha: .22),
+              const Color(0x00E9C987),
+            ],
+          ).createShader(Rect.fromCircle(center: o, radius: r)),
+      );
+      c.drawCircle(o, 2.5, Paint()..color = const Color(0x88E9C987));
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }

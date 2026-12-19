@@ -982,10 +982,17 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
         if (await _back() && context.mounted) Navigator.of(context).pop();
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF1E1B4B),
+        backgroundColor: const Color(0xFF0E3522),
         appBar: AppBar(
           backgroundColor: Colors.transparent,
           foregroundColor: Colors.white,
+          surfaceTintColor: Colors.transparent,
+          titleTextStyle: const TextStyle(
+            fontFamily: 'Tajawal',
+            color: Colors.white,
+            fontSize: 19,
+            fontWeight: FontWeight.w900,
+          ),
           title: Text(switch (screen) {
             'wait' => 'تحدي صديق',
             'result' => 'النتيجة',
@@ -997,7 +1004,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
             gradient: LinearGradient(
               begin: Alignment.topCenter,
               end: Alignment.bottomCenter,
-              colors: [Color(0xFF1E1B4B), Color(0xFF312E81), Color(0xFF4C1D95)],
+              colors: [Color(0xFF0E3522), Color(0xFF154A2F), Color(0xFF1C5B3A)],
             ),
           ),
           child: DefaultTextStyle.merge(
@@ -1016,8 +1023,8 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
   }
 
   ButtonStyle get _main => FilledButton.styleFrom(
-    backgroundColor: const Color(0xFFFBBF24),
-    foregroundColor: const Color(0xFF1E1B4B),
+    backgroundColor: const Color(0xFFE9C987),
+    foregroundColor: const Color(0xFF0E3522),
     padding: const EdgeInsets.symmetric(vertical: 14),
     textStyle: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -1032,7 +1039,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
   Widget _lobbyView() {
     final tot = _i('w') + _i('l') + _i('d');
     final subjects = [
-      ('mix', 'منوّع', const Color(0xFF8B5CF6)),
+      ('mix', 'منوّع', const Color(0xFFB4622D)),
       for (final s in duelSubjects) (s.$1, s.$2, Color(s.$3)),
     ];
     Widget stat(String n, String l) => Expanded(
@@ -1049,32 +1056,124 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
       children: [
+        // the arena: you against whoever comes, your record as a scoreboard
         Container(
-          padding: const EdgeInsets.all(16),
+          padding: const EdgeInsets.fromLTRB(14, 18, 14, 14),
           decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: .08),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: Colors.white12),
+            borderRadius: BorderRadius.circular(26),
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                Colors.white.withValues(alpha: .1),
+                Colors.white.withValues(alpha: .03),
+              ],
+            ),
+            border: Border.all(color: const Color(0x55E9C987)),
           ),
           child: Column(
             children: [
-              Text(
-                tot > 0 ? '${(_i('w') / tot * 100).round()}%' : '—',
-                style: const TextStyle(
-                  fontSize: 34,
-                  fontWeight: FontWeight.w900,
-                  color: Color(0xFFFBBF24),
-                ),
-              ),
-              const Text('نسبة الفوز', style: TextStyle(color: Colors.white70)),
-              const SizedBox(height: 10),
               Row(
                 children: [
-                  stat('${_i('w')}', 'فوز'),
-                  stat('${_i('l')}', 'خسارة'),
-                  stat('${_i('streak')}', 'متتالي'),
-                  stat('${_i('best')}', 'أفضل'),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        _av(myName, size: 58),
+                        const SizedBox(height: 6),
+                        Text(
+                          myName.trim().isEmpty ? 'إنت' : myName,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                      ],
+                    ),
+                  ),
+                  SizedBox(
+                    width: 104,
+                    height: 104,
+                    child: Stack(
+                      alignment: Alignment.center,
+                      children: [
+                        SizedBox.expand(
+                          child: CircularProgressIndicator(
+                            value: tot > 0 ? _i('w') / tot : 0,
+                            strokeWidth: 7,
+                            strokeCap: StrokeCap.round,
+                            color: const Color(0xFFE9C987),
+                            backgroundColor: Colors.white12,
+                          ),
+                        ),
+                        Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              tot > 0
+                                  ? '${(_i('w') / tot * 100).round()}%'
+                                  : '—',
+                              style: const TextStyle(
+                                fontSize: 26,
+                                fontWeight: FontWeight.w900,
+                                color: Color(0xFFE9C987),
+                              ),
+                            ),
+                            const Text(
+                              'نسبة الفوز',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                  Expanded(
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 58,
+                          height: 58,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: .08),
+                            border: Border.all(color: Colors.white24),
+                          ),
+                          child: const Icon(
+                            Icons.question_mark_rounded,
+                            color: Colors.white54,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        const Text(
+                          'منافسك',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
                 ],
+              ),
+              const SizedBox(height: 14),
+              Container(
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                decoration: BoxDecoration(
+                  color: Colors.black.withValues(alpha: .2),
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                child: Row(
+                  children: [
+                    stat('${_i('w')}', 'فوز'),
+                    stat('${_i('l')}', 'خسارة'),
+                    stat('${_i('streak')}', 'متتالي'),
+                    stat('${_i('best')}', 'أفضل'),
+                  ],
+                ),
               ),
             ],
           ),
@@ -1084,7 +1183,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
             margin: const EdgeInsets.only(top: 10),
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: const Color(0x33F59E0B),
+              color: const Color(0x33E9C987),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(notice, textAlign: TextAlign.center),
@@ -1099,7 +1198,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.sports_kabaddi, color: Color(0xFFFBBF24)),
+                const Icon(Icons.sports_kabaddi, color: Color(0xFFE9C987)),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Column(
@@ -1151,7 +1250,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
           physics: const NeverScrollableScrollPhysics(),
           mainAxisSpacing: 8,
           crossAxisSpacing: 8,
-          childAspectRatio: 1.5,
+          childAspectRatio: 1.3,
           children: [
             for (final s in subjects)
               InkWell(
@@ -1233,7 +1332,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
           const SizedBox(height: 12),
           TextButton(
             style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFFFBBF24),
+              foregroundColor: const Color(0xFFE9C987),
             ),
             onPressed: () => Navigator.push(
               context,
@@ -1264,14 +1363,14 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
                 height: 50 + 100 * ((v + d) % 1),
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  border: Border.all(color: const Color(0xFFFBBF24), width: 2),
+                  border: Border.all(color: const Color(0xFFE9C987), width: 2),
                 ),
               ),
             ),
           CircleAvatar(
             radius: 28,
-            backgroundColor: const Color(0xFFFBBF24),
-            child: Icon(i, color: const Color(0xFF1E1B4B), size: 30),
+            backgroundColor: const Color(0xFFE9C987),
+            child: Icon(i, color: const Color(0xFF0E3522), size: 30),
           ),
         ],
       ),
@@ -1338,7 +1437,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
               fontSize: 34,
               letterSpacing: 6,
               fontWeight: FontWeight.w900,
-              color: Color(0xFFFBBF24),
+              color: Color(0xFFE9C987),
             ),
           ),
           const Text(
@@ -1410,7 +1509,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
                     style: TextStyle(
                       fontSize: 30,
                       fontWeight: FontWeight.w900,
-                      color: Color(0xFFFBBF24),
+                      color: Color(0xFFE9C987),
                     ),
                   ),
                 ),
@@ -1521,7 +1620,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
                   backgroundColor: Colors.white12,
                   color: left < 4000
                       ? const Color(0xFFEF4444)
-                      : const Color(0xFFFBBF24),
+                      : const Color(0xFFE9C987),
                 ),
               ),
             ),
@@ -1551,7 +1650,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
               Text(
                 q.s,
                 style: const TextStyle(
-                  color: Color(0xFF6D28D9),
+                  color: Color(0xFF1C5B3A),
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -1561,7 +1660,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
                 q.q,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
-                  color: Color(0xFF111827),
+                  color: Color(0xFF2A2622),
                   fontSize: 18,
                   fontWeight: FontWeight.w800,
                   height: 1.5,
@@ -1684,14 +1783,14 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
     final r = result!;
     final res = '${r['res']}';
     final t = switch (res) {
-      'win' => ('فزت!', Icons.emoji_events, const Color(0xFFFBBF24)),
+      'win' => ('فزت!', Icons.emoji_events, const Color(0xFFE9C987)),
       'lose' => (
         'خسرت هالمرة',
         Icons.sentiment_dissatisfied,
         const Color(0xFF93C5FD),
       ),
-      'draw' => ('تعادل!', Icons.handshake, const Color(0xFFC4B5FD)),
-      _ => ('انتهى التحدي', Icons.info_outline, const Color(0xFFC4B5FD)),
+      'draw' => ('تعادل!', Icons.handshake, const Color(0xFFE9C987)),
+      _ => ('انتهى التحدي', Icons.info_outline, const Color(0xFFE9C987)),
     };
     final msg = res == 'win'
         ? (r['why'] == 'left'
@@ -1709,7 +1808,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
           color: Colors.white.withValues(alpha: w ? .18 : .07),
           borderRadius: BorderRadius.circular(16),
           border: Border.all(
-            color: w ? const Color(0xFFFBBF24) : Colors.white12,
+            color: w ? const Color(0xFFE9C987) : Colors.white12,
           ),
         ),
         child: Column(

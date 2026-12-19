@@ -161,162 +161,287 @@ class _GatherPageState extends State<GatherPage> {
     if (id != null && mounted) _enter(id);
   }
 
+  static const _gold = Color(0xFFE9C987);
+
+  // the top: a round study table with seats around it
+  Widget _top() => Container(
+    decoration: const BoxDecoration(
+      gradient: LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: [Color(0xFF0E3522), AppColors.greenDark, AppColors.green],
+      ),
+      borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+    ),
+    child: SafeArea(
+      bottom: false,
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+            child: Row(
+              children: [
+                IconButton(
+                  tooltip: 'رجوع',
+                  color: Colors.white,
+                  onPressed: () => Navigator.of(context).maybePop(),
+                  icon: const Icon(Icons.arrow_back_rounded),
+                ),
+                const Expanded(
+                  child: Text(
+                    'تجمع دراسي',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(
+            height: 130,
+            width: 240,
+            child: CustomPaint(painter: _Table()),
+          ),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(22, 10, 22, 46),
+            child: Column(
+              children: [
+                Text(
+                  'ادرس ويّا أصدقائك',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 21,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                Text(
+                  'بغرفة ثلاثية الأبعاد، كل واحد بشخصيته',
+                  style: TextStyle(color: _gold, fontWeight: FontWeight.w700),
+                ),
+                SizedBox(height: 8),
+                Text(
+                  'سوّي تجمع وانطي أصدقائك الرقم والرمز، أو ادخل تجمع صديقك. تشوفون بعض، وتشتغلون على مؤقت واحد، وتحجون بالدردشة.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Colors.white70,
+                    height: 1.6,
+                    fontSize: 13,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: AppBar(
-      backgroundColor: AppColors.bg,
-      foregroundColor: AppColors.green,
-      title: const Text(
-        'تجمع دراسي',
-        style: TextStyle(fontWeight: FontWeight.w800),
-      ),
-    ),
     body: !_in
-        ? Center(
-            child: Padding(
-              padding: const EdgeInsets.all(24),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const EmptyState(
-                    icon: Icons.groups_outlined,
-                    text: 'سجّل دخولك حتى تسوي تجمع أو تدخل تجمع أصدقائك',
-                  ),
-                  FilledButton(
-                    onPressed: () async {
-                      await Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => const LoginPage()),
-                      );
-                      if (mounted) setState(() {});
-                      _load();
-                    },
-                    child: const Text('سجّل دخول'),
-                  ),
-                ],
+        ? ListView(
+            padding: EdgeInsets.zero,
+            children: [
+              _top(),
+              const EmptyState(
+                icon: Icons.groups_outlined,
+                text: 'سجّل دخولك حتى تسوي تجمع أو تدخل تجمع أصدقائك',
               ),
-            ),
+              Center(
+                child: FilledButton.icon(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: AppColors.green,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 26,
+                      vertical: 14,
+                    ),
+                  ),
+                  onPressed: () async {
+                    await Navigator.push(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoginPage()),
+                    );
+                    if (mounted) setState(() {});
+                    _load();
+                  },
+                  icon: const Icon(Icons.login),
+                  label: const Text('سجّل دخول'),
+                ),
+              ),
+            ],
           )
         : RefreshIndicator(
             onRefresh: _load,
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+              padding: const EdgeInsets.only(bottom: 30),
               children: [
-                Container(
-                  padding: const EdgeInsets.all(18),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(20),
-                    gradient: const LinearGradient(
-                      begin: Alignment.topRight,
-                      end: Alignment.bottomLeft,
-                      colors: [Color(0xFF2A2046), Color(0xFF6D3B6E)],
-                    ),
-                  ),
-                  child: const Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'ادرس ويّا أصدقائك',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w900,
+                _top(),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: Transform.translate(
+                      offset: const Offset(0, -30),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            IntrinsicHeight(
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Expanded(
+                                    child: _Act(
+                                      icon: Icons.add,
+                                      color: AppColors.green,
+                                      title: 'سوّي تجمع',
+                                      sub: 'تاخذ رقم ورمز سري',
+                                      onTap: _newSheet,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: _Act(
+                                      icon: Icons.key_outlined,
+                                      color: AppColors.copper,
+                                      title: 'ادخل برمز',
+                                      sub: 'صديقك انطاك رقم ورمز؟',
+                                      onTap: _joinSheet,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const Padding(
+                              padding: EdgeInsets.fromLTRB(2, 20, 2, 10),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.table_restaurant_rounded,
+                                    color: AppColors.copper,
+                                    size: 20,
+                                  ),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    'تجمعاتي',
+                                    style: TextStyle(
+                                      fontWeight: FontWeight.w900,
+                                      fontSize: 16,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            if (failed)
+                              const EmptyState(
+                                icon: Icons.wifi_off,
+                                text: 'ما انحملت القائمة، تأكد من النت',
+                              )
+                            else if (mine == null)
+                              const Center(
+                                child: CircularProgressIndicator(
+                                  color: AppColors.green,
+                                ),
+                              )
+                            else if (mine!.isEmpty)
+                              const EmptyState(
+                                icon: Icons.groups_outlined,
+                                text: 'ما دخلت أي تجمع بعد. سوّي واحد أو ادخل تجمع صديقك.',
+                              )
+                            else
+                              for (final (id, n) in mine!) _row(id, n),
+                          ],
                         ),
                       ),
-                      Text(
-                        'بغرفة ثلاثية الأبعاد، كل واحد بشخصيته',
-                        style: TextStyle(color: Color(0xFFFFD9C2)),
-                      ),
-                      SizedBox(height: 10),
-                      Text(
-                        'سوّي تجمع وانطي أصدقائك الرقم والرمز، أو ادخل تجمع صديقك. تشوفون بعض، وتشتغلون على مؤقت واحد، وتحجون بالدردشة.',
-                        style: TextStyle(color: Colors.white, height: 1.6),
-                      ),
-                    ],
+                    ),
                   ),
                 ),
-                const SizedBox(height: 12),
-                Row(
+              ],
+            ),
+          ),
+  );
+
+  Widget _row(String id, String n) => Padding(
+    padding: const EdgeInsets.only(bottom: 10),
+    child: Material(
+      color: AppColors.card,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(18),
+        side: const BorderSide(color: AppColors.border),
+      ),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: () => _enter(id),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Row(
+            children: [
+              Container(
+                width: 48,
+                height: 48,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: LinearGradient(
+                    colors: [AppColors.green, AppColors.greenDark],
+                  ),
+                ),
+                child: const Icon(Icons.groups_rounded, color: _gold),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: _Act(
-                        icon: Icons.add,
-                        color: AppColors.green,
-                        title: 'سوّي تجمع',
-                        sub: 'تاخذ رقم ورمز سري',
-                        onTap: _newSheet,
+                    Text(
+                      n,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 15,
                       ),
                     ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: _Act(
-                        icon: Icons.key_outlined,
-                        color: AppColors.copper,
-                        title: 'ادخل برمز',
-                        sub: 'صديقك انطاك رقم ورمز؟',
-                        onTap: _joinSheet,
+                    const SizedBox(height: 4),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.chip,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Text(
+                        '# ${gtSpaced(id)}',
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.muted,
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(2, 18, 2, 8),
-                  child: Text(
-                    'تجمعاتي',
-                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
-                  ),
+              ),
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.green,
+                  foregroundColor: Colors.white,
                 ),
-                if (failed)
-                  const EmptyState(
-                    icon: Icons.wifi_off,
-                    text: 'ما انحملت القائمة، تأكد من النت',
-                  )
-                else if (mine == null)
-                  const Center(child: CircularProgressIndicator())
-                else if (mine!.isEmpty)
-                  const EmptyState(
-                    icon: Icons.groups_outlined,
-                    text: 'ما دخلت أي تجمع بعد. سوّي واحد أو ادخل تجمع صديقك.',
-                  )
-                else
-                  for (final (id, n) in mine!)
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 8),
-                      child: Material(
-                        color: AppColors.card,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                          side: const BorderSide(color: AppColors.border),
-                        ),
-                        child: ListTile(
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          leading: const CircleAvatar(
-                            backgroundColor: AppColors.greenLight,
-                            child: Icon(Icons.groups, color: AppColors.green),
-                          ),
-                          title: Text(
-                            n,
-                            style: const TextStyle(fontWeight: FontWeight.w800),
-                          ),
-                          subtitle: Text(
-                            '# ${gtSpaced(id)}',
-                            textDirection: TextDirection.ltr,
-                            textAlign: TextAlign.right,
-                          ),
-                          trailing: FilledButton(
-                            onPressed: () => _enter(id),
-                            child: const Text('ادخل'),
-                          ),
-                          onTap: () => _enter(id),
-                        ),
-                      ),
-                    ),
-              ],
-            ),
+                onPressed: () => _enter(id),
+                child: const Text('ادخل'),
+              ),
+            ],
           ),
+        ),
+      ),
+    ),
   );
 }
 
@@ -336,21 +461,24 @@ class _Act extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Material(
     color: AppColors.card,
-    shape: RoundedRectangleBorder(
-      borderRadius: BorderRadius.circular(16),
-      side: const BorderSide(color: AppColors.border),
-    ),
+    elevation: 4,
+    shadowColor: const Color(0x33154A2F),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
     child: InkWell(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(20),
       onTap: onTap,
       child: Padding(
         padding: const EdgeInsets.all(14),
         child: Column(
           children: [
-            CircleAvatar(
-              backgroundColor: color,
-              foregroundColor: Colors.white,
-              child: Icon(icon),
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(16),
+              ),
+              child: Icon(icon, color: Colors.white, size: 26),
             ),
             const SizedBox(height: 8),
             Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -364,6 +492,48 @@ class _Act extends StatelessWidget {
       ),
     ),
   );
+}
+
+// a round table seen from above with six seats, two of them taken
+class _Table extends CustomPainter {
+  const _Table();
+  @override
+  void paint(Canvas canvas, Size size) {
+    final c = Offset(size.width / 2, size.height / 2);
+    final rx = size.width * .3, ry = size.height * .28;
+    final seat = Paint();
+    for (var i = 0; i < 6; i++) {
+      final a = i * math.pi / 3 + math.pi / 6;
+      final o = c + Offset(math.cos(a) * (rx + 30), math.sin(a) * (ry + 24));
+      seat.color = i == 1 || i == 4
+          ? const Color(0xFFE9C987)
+          : const Color(0x33FFFFFF);
+      canvas.drawCircle(o, 13, seat);
+    }
+    final r = Rect.fromCenter(center: c, width: rx * 2, height: ry * 2);
+    canvas.drawOval(r, Paint()..color = const Color(0xFF8A5A3B));
+    canvas.drawOval(r.deflate(5), Paint()..color = const Color(0xFFB4622D));
+    // a book and a clock on the table
+    canvas.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(
+          center: c + const Offset(-14, 0),
+          width: 26,
+          height: 18,
+        ),
+        const Radius.circular(3),
+      ),
+      Paint()..color = const Color(0xFFF7F5F1),
+    );
+    canvas.drawCircle(
+      c + const Offset(18, 0),
+      9,
+      Paint()..color = const Color(0xFFE9C987),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 Widget _sheet(BuildContext context, List<Widget> children) => Padding(

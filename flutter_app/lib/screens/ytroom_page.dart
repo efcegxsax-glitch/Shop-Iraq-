@@ -587,12 +587,22 @@ class _YtRoomsPageState extends State<YtRoomsPage> {
   }
 
   Widget _h(IconData i, String t) => Padding(
-    padding: const EdgeInsets.fromLTRB(4, 18, 4, 8),
+    padding: const EdgeInsets.fromLTRB(4, 20, 4, 10),
     child: Row(
       children: [
-        Icon(i, size: 18, color: AppColors.copper),
-        const SizedBox(width: 6),
-        Text(t, style: const TextStyle(fontWeight: FontWeight.w900)),
+        Container(
+          padding: const EdgeInsets.all(5),
+          decoration: BoxDecoration(
+            color: AppColors.copper,
+            borderRadius: BorderRadius.circular(9),
+          ),
+          child: Icon(i, size: 16, color: Colors.white),
+        ),
+        const SizedBox(width: 8),
+        Text(
+          t,
+          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 15.5),
+        ),
       ],
     ),
   );
@@ -601,10 +611,11 @@ class _YtRoomsPageState extends State<YtRoomsPage> {
     hintText: h,
     isDense: true,
     filled: true,
-    fillColor: AppColors.bg,
+    fillColor: AppColors.chip,
+    contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
     border: OutlineInputBorder(
-      borderRadius: BorderRadius.circular(12),
-      borderSide: const BorderSide(color: AppColors.border),
+      borderRadius: BorderRadius.circular(14),
+      borderSide: BorderSide.none,
     ),
   );
 
@@ -612,183 +623,380 @@ class _YtRoomsPageState extends State<YtRoomsPage> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('غرفة يوتيوب جماعية')),
       body: RefreshIndicator(
         onRefresh: _load,
         child: ListView(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.only(bottom: 30),
           children: [
+            // a cinema: the screen, a row of marquee lights and the seats
             Container(
-              padding: const EdgeInsets.all(18),
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(20),
-                gradient: const LinearGradient(
-                  colors: [Color(0xFFB91C1C), Color(0xFFEF4444)],
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [Color(0xFF0E3522), AppColors.greenDark],
+                ),
+                borderRadius: BorderRadius.vertical(
+                  bottom: Radius.circular(30),
                 ),
               ),
-              child: const Column(
-                children: [
-                  Icon(Icons.live_tv_rounded, color: Colors.white, size: 40),
-                  SizedBox(height: 6),
-                  Text(
-                    'ادرسوا سوا من يوتيوب',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontSize: 19,
-                      fontWeight: FontWeight.w900,
+              child: SafeArea(
+                bottom: false,
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 4, 6, 0),
+                      child: Row(
+                        children: [
+                          IconButton(
+                            tooltip: 'رجوع',
+                            color: Colors.white,
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            icon: const Icon(Icons.arrow_back_rounded),
+                          ),
+                          const Expanded(
+                            child: Text(
+                              'غرفة يوتيوب جماعية',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
-                  ),
-                  SizedBox(height: 4),
-                  Text(
-                    'سوّي غرفة، ادعُ أصدقاءك، وشغّل الشرح. كل واحد يوكف ويرجع بكيفه، وتشوفون منو خلص الفيديو.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: Colors.white, height: 1.6),
-                  ),
-                ],
-              ),
-            ),
-            if (!Auth.instance.signedIn) ...[
-              const SizedBox(height: 14),
-              FilledButton(
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const LoginPage()),
-                ),
-                child: const Text('سجّل دخولك حتى تسوي غرفة'),
-              ),
-            ],
-            if (invites.isNotEmpty) ...[
-              _h(Icons.mail_outline, 'دعوات إلك'),
-              for (final x in invites)
-                Card(
-                  child: ListTile(
-                    title: Text(
-                      _s(x['t'], 'غرفة دراسة'),
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    subtitle: Text('${_s(x['fn'], 'صديقك')} دعاك'),
-                    trailing: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        FilledButton(
-                          onPressed: () =>
-                              _open('${x['rid']}', proof: _s(x['k'])),
-                          child: const Text('ادخل'),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(18, 6, 18, 0),
+                      child: Container(
+                        padding: const EdgeInsets.fromLTRB(16, 14, 16, 16),
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: const Color(0x88E9C987),
+                            width: 1.5,
+                          ),
+                          gradient: RadialGradient(
+                            colors: [
+                              Colors.white.withValues(alpha: .14),
+                              Colors.white.withValues(alpha: .03),
+                            ],
+                          ),
                         ),
-                        IconButton(
-                          tooltip: 'رفض',
-                          onPressed: () {
-                            _declineInvite('${x['rid']}');
-                            setState(() => invites.remove(x));
-                          },
-                          icon: const Icon(Icons.close),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-            _h(Icons.add_circle_outline, 'غرفة جديدة'),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: cardDecoration(radius: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  TextField(
-                    controller: title,
-                    maxLength: 40,
-                    decoration: _dec('اسم الغرفة، مثلاً: فيزياء الفصل الثالث')
-                        .copyWith(counterText: ''),
-                  ),
-                  const SizedBox(height: 8),
-                  TextField(
-                    controller: first,
-                    textDirection: TextDirection.ltr,
-                    decoration: _dec('رابط أول فيديو من يوتيوب (اختياري)'),
-                  ),
-                  if (prem) ...[
-                    const SizedBox(height: 10),
-                    Row(
-                      children: [
-                        const Text('عدد المقاعد'),
-                        const Spacer(),
-                        DropdownButton<int>(
-                          value: cap,
-                          items: [
-                            for (final n in [12, 20, 30, 40])
-                              DropdownMenuItem(value: n, child: Text('$n')),
+                        child: Column(
+                          children: [
+                            Row(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                for (var i = 0; i < 9; i++)
+                                  Container(
+                                    width: 6,
+                                    height: 6,
+                                    margin: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: i.isEven
+                                          ? const Color(0xFFE9C987)
+                                          : const Color(0x66E9C987),
+                                    ),
+                                  ),
+                              ],
+                            ),
+                            const SizedBox(height: 12),
+                            Container(
+                              width: 64,
+                              height: 46,
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFE53935),
+                                borderRadius: BorderRadius.circular(14),
+                                boxShadow: const [
+                                  BoxShadow(
+                                    color: Color(0x88E53935),
+                                    blurRadius: 22,
+                                  ),
+                                ],
+                              ),
+                              child: const Icon(
+                                Icons.live_tv_rounded,
+                                color: Colors.white,
+                                size: 28,
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            const Text(
+                              'ادرسوا سوا من يوتيوب',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 19,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'سوّي غرفة، ادعُ أصدقاءك، وشغّل الشرح. كل واحد يوكف ويرجع بكيفه، وتشوفون منو خلص الفيديو.',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Colors.white70,
+                                height: 1.6,
+                                fontSize: 13,
+                              ),
+                            ),
                           ],
-                          onChanged: (v) => setState(() => cap = v ?? 12),
                         ),
-                      ],
+                      ),
                     ),
-                    const Text(
-                      'كلمة سر للغرفة (اختياري، 6 خانات أو أكثر)',
-                      style: TextStyle(fontSize: 12, color: AppColors.muted),
-                    ),
-                    const SizedBox(height: 4),
-                    TextField(
-                      controller: pw,
-                      maxLength: 30,
-                      textDirection: TextDirection.ltr,
-                      decoration: _dec('بدون كلمة سر = غرفة مفتوحة')
-                          .copyWith(counterText: ''),
+                    // the seats
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(30, 14, 30, 18),
+                      child: Column(
+                        children: [
+                          for (final n in const [9, 11])
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 5),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  for (var i = 0; i < n; i++)
+                                    Container(
+                                      width: 18,
+                                      height: 11,
+                                      margin: const EdgeInsets.symmetric(
+                                        horizontal: 2.5,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: (i * 7 + n) % 5 == 0
+                                            ? const Color(0xFFE9C987)
+                                            : Colors.white.withValues(
+                                                alpha: .14,
+                                              ),
+                                        borderRadius:
+                                            const BorderRadius.vertical(
+                                              top: Radius.circular(6),
+                                              bottom: Radius.circular(2),
+                                            ),
+                                      ),
+                                    ),
+                                ],
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
                   ],
-                  const SizedBox(height: 10),
-                  FilledButton.icon(
-                    onPressed: busy ? null : _create,
-                    icon: busy
-                        ? const SizedBox(
-                            width: 16,
-                            height: 16,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.auto_awesome),
-                    label: Text(busy ? 'دا تنسوي الغرفة...' : 'سوّي الغرفة'),
-                  ),
-                ],
+                ),
               ),
             ),
-            if (recent.isNotEmpty) ...[
-              _h(Icons.history, 'غرفك'),
-              for (final r in recent)
-                Card(
-                  child: ListTile(
-                    leading: const Icon(Icons.live_tv, color: AppColors.red),
-                    title: Text(_s(r['t'], 'غرفة')),
-                    onTap: () => _open('${r['rid']}'),
-                    trailing: IconButton(
-                      tooltip: 'احذف الغرفة',
-                      onPressed: () => _forget('${r['rid']}'),
-                      icon: const Icon(Icons.delete_outline),
-                    ),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 640),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (!Auth.instance.signedIn) ...[
+                        const SizedBox(height: 14),
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.green,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 14),
+                          ),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => const LoginPage(),
+                            ),
+                          ),
+                          icon: const Icon(Icons.login),
+                          label: const Text('سجّل دخولك حتى تسوي غرفة'),
+                        ),
+                      ],
+                      if (invites.isNotEmpty) ...[
+                        _h(Icons.mail_outline, 'دعوات إلك'),
+                        for (final x in invites)
+                          Card(
+                            child: ListTile(
+                              title: Text(
+                                _s(x['t'], 'غرفة دراسة'),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                              subtitle: Text('${_s(x['fn'], 'صديقك')} دعاك'),
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  FilledButton(
+                                    onPressed: () =>
+                                        _open('${x['rid']}', proof: _s(x['k'])),
+                                    child: const Text('ادخل'),
+                                  ),
+                                  IconButton(
+                                    tooltip: 'رفض',
+                                    onPressed: () {
+                                      _declineInvite('${x['rid']}');
+                                      setState(() => invites.remove(x));
+                                    },
+                                    icon: const Icon(Icons.close),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                      ],
+                      _h(Icons.add_circle_outline, 'غرفة جديدة'),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: cardDecoration(radius: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            TextField(
+                              controller: title,
+                              maxLength: 40,
+                              decoration: _dec(
+                                'اسم الغرفة، مثلاً: فيزياء الفصل الثالث',
+                              ).copyWith(counterText: ''),
+                            ),
+                            const SizedBox(height: 8),
+                            TextField(
+                              controller: first,
+                              textDirection: TextDirection.ltr,
+                              decoration: _dec(
+                                'رابط أول فيديو من يوتيوب (اختياري)',
+                              ),
+                            ),
+                            if (prem) ...[
+                              const SizedBox(height: 10),
+                              Row(
+                                children: [
+                                  const Text('عدد المقاعد'),
+                                  const Spacer(),
+                                  DropdownButton<int>(
+                                    value: cap,
+                                    items: [
+                                      for (final n in [12, 20, 30, 40])
+                                        DropdownMenuItem(
+                                          value: n,
+                                          child: Text('$n'),
+                                        ),
+                                    ],
+                                    onChanged: (v) =>
+                                        setState(() => cap = v ?? 12),
+                                  ),
+                                ],
+                              ),
+                              const Text(
+                                'كلمة سر للغرفة (اختياري، 6 خانات أو أكثر)',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  color: AppColors.muted,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              TextField(
+                                controller: pw,
+                                maxLength: 30,
+                                textDirection: TextDirection.ltr,
+                                decoration: _dec('بدون كلمة سر = غرفة مفتوحة')
+                                    .copyWith(counterText: ''),
+                              ),
+                            ],
+                            const SizedBox(height: 10),
+                            FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: AppColors.green,
+                                foregroundColor: Colors.white,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                              onPressed: busy ? null : _create,
+                              icon: busy
+                                  ? const SizedBox(
+                                      width: 16,
+                                      height: 16,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : const Icon(Icons.auto_awesome),
+                              label: Text(
+                                busy ? 'دا تنسوي الغرفة...' : 'سوّي الغرفة',
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      if (recent.isNotEmpty) ...[
+                        _h(Icons.history, 'غرفك'),
+                        for (final r in recent)
+                          Card(
+                            elevation: 0,
+                            color: AppColors.card,
+                            margin: const EdgeInsets.only(bottom: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                              side: const BorderSide(color: AppColors.border),
+                            ),
+                            child: ListTile(
+                              leading: Container(
+                                width: 42,
+                                height: 42,
+                                decoration: BoxDecoration(
+                                  color: AppColors.green,
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: const Icon(
+                                  Icons.live_tv_rounded,
+                                  color: Color(0xFFE9C987),
+                                ),
+                              ),
+                              title: Text(_s(r['t'], 'غرفة')),
+                              onTap: () => _open('${r['rid']}'),
+                              trailing: IconButton(
+                                tooltip: 'احذف الغرفة',
+                                onPressed: () => _forget('${r['rid']}'),
+                                icon: const Icon(Icons.delete_outline),
+                              ),
+                            ),
+                          ),
+                      ],
+                      _h(Icons.link, 'عندك رابط غرفة؟'),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: TextField(
+                              controller: code,
+                              textDirection: TextDirection.ltr,
+                              decoration: _dec('الصق الرابط أو رمز الغرفة'),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          FilledButton(
+                            onPressed: () {
+                              final c = yrCodeOf(code.text);
+                              if (c == null) {
+                                return _toast(context, 'الرابط مو صحيح');
+                              }
+                              _open(c);
+                            },
+                            child: const Text('ادخل'),
+                          ),
+                        ],
+                      ),
+                    ],
                   ),
                 ),
-            ],
-            _h(Icons.link, 'عندك رابط غرفة؟'),
-            Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: code,
-                    textDirection: TextDirection.ltr,
-                    decoration: _dec('الصق الرابط أو رمز الغرفة'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: () {
-                    final c = yrCodeOf(code.text);
-                    if (c == null) return _toast(context, 'الرابط مو صحيح');
-                    _open(c);
-                  },
-                  child: const Text('ادخل'),
-                ),
-              ],
+              ),
             ),
-            const SizedBox(height: 30),
           ],
         ),
       ),

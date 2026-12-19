@@ -154,4 +154,38 @@ void main() {
     expect(find.text('مفتوح 24 ساعة'), findsWidgets);
     await t.pumpWidget(const SizedBox());
   });
+
+  for (final w in [320.0, 390.0]) {
+    testWidgets('new design fits at $w', (t) async {
+      SharedPreferences.setMockInitialValues({
+        'isp_sp_gov': 'بغداد',
+        'rtdb:${Rtdb.baseUrl}/spots.json': jsonEncode(sample),
+        'rtdb:${Rtdb.baseUrl}/spotRates.json': jsonEncode(rates),
+        'rtdb:${Rtdb.baseUrl}/spotHere.json': jsonEncode(here),
+      });
+      t.view.physicalSize = Size(w * 3, 700 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      SpotsStore.instance.setSample(sample, r: rates, h: here);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: SpotsPage(showTiles: false),
+          ),
+        ),
+      );
+      await _run(t);
+      expect(find.text('أماكن الدراسة'), findsOneWidget);
+      expect(find.byTooltip('رجوع'), findsOneWidget);
+      expect(find.byTooltip('ضيف مكان'), findsOneWidget);
+      await t.tap(find.textContaining('أماكن الطلاب'));
+      await _run(t);
+      expect(find.text('مكتبة ألف'), findsOneWidget);
+      await t.tap(find.text('مفتوح هسه'));
+      await _run(t);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
 }

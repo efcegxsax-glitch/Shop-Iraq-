@@ -619,7 +619,11 @@ TwinView twinView(Map d, String me, DateTime now) {
 }
 
 class TwinPage extends StatefulWidget {
-  const TwinPage({super.key});
+  const TwinPage({super.key, this.seed});
+
+  /// Tests: the pair's data (null = no twin), no network / timer.
+  @visibleForTesting
+  final ({Map? data, String alias})? seed;
   @override
   State<TwinPage> createState() => _TwinPageState();
 }
@@ -647,6 +651,14 @@ class _TwinPageState extends State<TwinPage> {
   }
 
   Future<void> _init() async {
+    final sd = widget.seed;
+    if (sd != null) {
+      alias = sd.alias;
+      data = sd.data;
+      pid = sd.data == null ? null : 'seed';
+      loading = false;
+      return;
+    }
     final p = await SharedPreferences.getInstance();
     if (!a.signedIn) {
       if (mounted) setState(() => loading = false);
@@ -854,85 +866,359 @@ class _TwinPageState extends State<TwinPage> {
     }
   }
 
+  static const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);
+  static const _twin = AppColors.copper;
+
   @override
-  Widget build(BuildContext context) => Scaffold(
-    appBar: _bar('توأم المذاكرة'),
-    body: loading
-        ? const Center(child: CircularProgressIndicator())
-        : ListView(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
-            children: pid != null && data != null
-                ? _paired(twinView(data!, a.uid!, DateTime.now()))
-                : _alone(),
+  Widget build(BuildContext context) {
+    final v = !loading && pid != null && data != null && a.uid != null
+        ? twinView(data!, a.uid!, DateTime.now())
+        : null;
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      body: loading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                _top(v),
+                Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 640),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(14, 4, 14, 26),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: v != null ? _paired(v) : _alone(),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+    );
+  }
+
+  Widget _face(String name, {bool me = false, double size = 62}) {
+    final t = name.trim();
+    return Container(
+      width: size,
+      height: size,
+      padding: const EdgeInsets.all(3),
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          colors: me
+              ? const [_gold, Color(0xFFF5E2B8)]
+              : const [AppColors.copper, Color(0xFFD98B57)],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: (me ? _gold : AppColors.copper).withValues(alpha: .45),
+            blurRadius: 16,
           ),
+        ],
+      ),
+      child: Container(
+        alignment: Alignment.center,
+        decoration: const BoxDecoration(color: _ink, shape: BoxShape.circle),
+        child: t.isEmpty
+            ? const Icon(Icons.person, color: Colors.white)
+            : Text(
+                t.characters.first,
+                style: TextStyle(
+                  color: me ? _gold : const Color(0xFFF2C29E),
+                  fontSize: size * .36,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+      ),
+    );
+  }
+
+  Widget _top(TwinView? v) {
+    final pad = MediaQuery.paddingOf(context).top;
+    Widget who(String name, String sub, bool me) => Expanded(
+      child: Column(
+        children: [
+          _face(name, me: me),
+          const SizedBox(height: 6),
+          Text(
+            name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          Text(
+            sub,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(color: Colors.white70, fontSize: 11.5),
+          ),
+        ],
+      ),
+    );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: EdgeInsets.fromLTRB(8, pad + 6, 8, 22),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [_ink, AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              IconButton(
+                tooltip: 'رجوع',
+                onPressed: () => Navigator.maybePop(context),
+                icon: const Icon(Icons.arrow_back_rounded, color: Colors.white),
+              ),
+              const Expanded(
+                child: Text(
+                  'توأم المذاكرة',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              if (v != null)
+                Container(
+                  margin: const EdgeInsetsDirectional.only(end: 8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: _gold.withValues(alpha: .16),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: _gold.withValues(alpha: .5)),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Icon(
+                        Icons.local_fire_department_rounded,
+                        size: 15,
+                        color: _gold,
+                      ),
+                      const SizedBox(width: 3),
+                      Text(
+                        '${v.streak}',
+                        style: const TextStyle(
+                          color: _gold,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            height: 112,
+            child: Stack(
+              children: [
+                const Positioned.fill(
+                  child: CustomPaint(painter: _TwinBridge()),
+                ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: v == null
+                      ? [
+                          Expanded(
+                            child: Center(child: _face(alias, me: true)),
+                          ),
+                          const SizedBox(width: 70),
+                          Expanded(
+                            child: Center(
+                              child: Container(
+                                width: 62,
+                                height: 62,
+                                alignment: Alignment.center,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  color: Colors.white.withValues(alpha: .08),
+                                  border: Border.all(
+                                    color: Colors.white38,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: Text(
+                                  searching ? '...' : '?',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 24,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ]
+                      : [
+                          who(
+                            v.alias.isEmpty ? alias : v.alias,
+                            'إنت${v.gov.isNotEmpty ? ' · ${v.gov}' : ''}',
+                            true,
+                          ),
+                          SizedBox(
+                            width: 76,
+                            child: Column(
+                              children: [
+                                const SizedBox(height: 4),
+                                Container(
+                                  width: 34,
+                                  height: 34,
+                                  decoration: const BoxDecoration(
+                                    color: Colors.white,
+                                    shape: BoxShape.circle,
+                                  ),
+                                  child: const Icon(
+                                    Icons.favorite,
+                                    color: Color(0xFFE11D48),
+                                    size: 19,
+                                  ),
+                                ),
+                                const SizedBox(height: 4),
+                                Text(
+                                  '${v.since} يوم سوا',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: _gold,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          who(
+                            v.otherAlias,
+                            'توأمك${v.otherGov.isNotEmpty ? ' · ${v.otherGov}' : ''}',
+                            false,
+                          ),
+                        ],
+                ),
+              ],
+            ),
+          ),
+          if (v == null)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(14, 4, 14, 0),
+              child: Text(
+                'نربطك بطالب بنفس مرحلتك من محافظة ثانية. تشوفون تقدم بعض كل يوم، وكل واحد يشجع الثاني.',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Colors.white70, fontSize: 12.5),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _h(IconData ic, String t, [String? small]) => Padding(
+    padding: const EdgeInsets.only(top: 18, bottom: 9),
+    child: Row(
+      children: [
+        Container(
+          width: 32,
+          height: 32,
+          decoration: BoxDecoration(
+            color: AppColors.copperLight,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(ic, size: 18, color: _twin),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            t,
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              fontSize: 15,
+              color: _ink,
+            ),
+          ),
+        ),
+        if (small != null)
+          Flexible(
+            child: Text(
+              small,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+            ),
+          ),
+      ],
+    ),
   );
 
-  Widget _hero() => Container(
-    padding: const EdgeInsets.all(18),
-    decoration: BoxDecoration(
-      gradient: const LinearGradient(
-        colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
-      ),
-      borderRadius: BorderRadius.circular(20),
-    ),
-    child: const Column(
-      children: [
-        Row(
+  Widget _goBtn(String t, IconData ic, VoidCallback? on) => Material(
+    color: Colors.transparent,
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: on,
+      child: Ink(
+        padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          gradient: LinearGradient(
+            colors: on == null
+                ? const [AppColors.muted, AppColors.muted]
+                : const [_ink, AppColors.green],
+          ),
+        ),
+        child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            CircleAvatar(
-              radius: 24,
-              backgroundColor: Colors.white24,
-              child: Icon(Icons.person, color: Colors.white),
-            ),
-            SizedBox(
-              width: 50,
-              child: Divider(color: Colors.white70, thickness: 2),
-            ),
-            CircleAvatar(
-              radius: 24,
-              backgroundColor: Colors.white24,
-              child: Icon(Icons.person, color: Colors.white),
+            Icon(ic, color: _gold),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                t,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 14.5,
+                ),
+              ),
             ),
           ],
         ),
-        SizedBox(height: 8),
-        Text(
-          'توأم المذاكرة',
-          style: TextStyle(
-            color: Colors.white,
-            fontSize: 19,
-            fontWeight: FontWeight.w900,
-          ),
-        ),
-        SizedBox(height: 4),
-        Text(
-          'نربطك بطالب بنفس مرحلتك من محافظة ثانية. تشوفون تقدم بعض كل يوم، وكل واحد يشجع الثاني.',
-          textAlign: TextAlign.center,
-          style: TextStyle(color: Colors.white70, fontSize: 12.5),
-        ),
-      ],
+      ),
     ),
   );
 
   List<Widget> _alone() {
     if (!a.signedIn) {
       return [
-        _hero(),
-        const SizedBox(height: 14),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(backgroundColor: AppColors.green),
-          onPressed: () =>
+        const SizedBox(height: 8),
+        _goBtn(
+          'سجّل دخولك حتى تلكه توأم',
+          Icons.login,
+          () =>
               Navigator.of(context)
                   .push(MaterialPageRoute(builder: (_) => const LoginPage())),
-          icon: const Icon(Icons.login),
-          label: const Text('سجّل دخولك حتى تلكه توأم'),
         ),
       ];
     }
     if (pid != null) {
       return [
-        _hero(),
         const Padding(
           padding: EdgeInsets.all(20),
           child: Center(child: Text('جاري تحميل توأمك...')),
@@ -940,91 +1226,169 @@ class _TwinPageState extends State<TwinPage> {
       ];
     }
     final label = twinStages.firstWhere((x) => x.$1 == stage).$2;
-    Widget point(IconData i, String t) => Padding(
-      padding: const EdgeInsets.only(top: 6),
-      child: Row(
-        children: [
-          Icon(i, size: 18, color: const Color(0xFF7C3AED)),
-          const SizedBox(width: 8),
-          Expanded(child: Text(t, style: const TextStyle(fontSize: 12.5))),
-        ],
+    Widget point(IconData i, String t) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.fromLTRB(8, 12, 8, 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: Column(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: const BoxDecoration(
+                color: AppColors.greenLight,
+                shape: BoxShape.circle,
+              ),
+              child: Icon(i, size: 19, color: AppColors.green),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              t,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11.5, height: 1.35),
+            ),
+          ],
+        ),
       ),
     );
     return [
-      _hero(),
-      const SizedBox(height: 10),
-      point(Icons.masks_outlined, 'أسماء مستعارة، بدون صور ولا أرقام'),
-      point(
-        Icons.verified_user_outlined,
-        'ماكو رسائل مكتوبة، بس تشجيعات جاهزة',
-      ),
-      point(
-        Icons.notifications_active_outlined,
-        'إذا توأمك غاب يوم تنتبه، وتشجعه حتى يرجع',
+      IntrinsicHeight(
+        child: Row(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            point(Icons.masks_outlined, 'أسماء مستعارة، بدون صور ولا أرقام'),
+            const SizedBox(width: 6),
+            point(
+              Icons.verified_user_outlined,
+              'ماكو رسائل مكتوبة، بس تشجيعات جاهزة',
+            ),
+            const SizedBox(width: 6),
+            point(
+              Icons.notifications_active_outlined,
+              'إذا توأمك غاب يوم تنتبه، وتشجعه حتى يرجع',
+            ),
+          ],
+        ),
       ),
       if (searching) ...[
-        const SizedBox(height: 20),
+        const SizedBox(height: 24),
         const Center(
           child: SizedBox(
-            width: 60,
-            height: 60,
-            child: CircularProgressIndicator(color: Color(0xFF7C3AED)),
+            width: 64,
+            height: 64,
+            child: CircularProgressIndicator(
+              color: _twin,
+              strokeWidth: 5,
+              strokeCap: StrokeCap.round,
+            ),
           ),
         ),
         const SizedBox(height: 12),
         const Text(
           'دا ندورلك على توأم...',
           textAlign: TextAlign.center,
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+          style: TextStyle(
+            fontWeight: FontWeight.w900,
+            fontSize: 16,
+            color: _ink,
+          ),
         ),
         Text(
           'أول ما يدور طالب من $label بمحافظة ثانية تنربطون، وتلكه هنا.\nاسمك المستعار: $alias',
           textAlign: TextAlign.center,
           style: const TextStyle(color: AppColors.muted, height: 1.6),
         ),
-        TextButton(onPressed: _cancel, child: const Text('إلغاء البحث')),
+        TextButton(
+          onPressed: _cancel,
+          child: const Text(
+            'إلغاء البحث',
+            style: TextStyle(color: AppColors.red),
+          ),
+        ),
       ] else ...[
-        _sec('مرحلتك'),
+        _h(Icons.school_outlined, 'مرحلتك'),
         Wrap(
           spacing: 6,
           runSpacing: 6,
           children: [
             for (final (k, l) in twinStages)
-              ChoiceChip(
-                label: Text(l),
-                selected: k == stage,
-                onSelected: (_) async {
+              InkWell(
+                borderRadius: BorderRadius.circular(14),
+                onTap: () async {
                   setState(() => stage = k);
                   (await SharedPreferences.getInstance()).setString(
                     'isp_twin_stage',
                     k,
                   );
                 },
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 180),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  decoration: BoxDecoration(
+                    color: k == stage ? _ink : Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: k == stage ? _ink : AppColors.border,
+                    ),
+                  ),
+                  child: Text(
+                    l,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 12.5,
+                      color: k == stage ? _gold : AppColors.text,
+                    ),
+                  ),
+                ),
               ),
           ],
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 14),
         Container(
-          padding: const EdgeInsets.fromLTRB(12, 4, 4, 4),
-          decoration: cardDecoration(radius: 14),
+          padding: const EdgeInsets.fromLTRB(12, 6, 6, 6),
+          decoration: BoxDecoration(
+            color: AppColors.copperLight,
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: _twin.withValues(alpha: .3)),
+          ),
           child: Row(
             children: [
-              const Text(
-                'اسمك المستعار',
-                style: TextStyle(color: AppColors.muted, fontSize: 12.5),
-              ),
+              const Icon(Icons.masks_rounded, color: _twin),
               const SizedBox(width: 8),
               Expanded(
-                child: Text(
-                  alias,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    color: Color(0xFF7C3AED),
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'اسمك المستعار',
+                      style: TextStyle(color: AppColors.muted, fontSize: 11.5),
+                    ),
+                    Text(
+                      alias,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
+                        color: _twin,
+                      ),
+                    ),
+                  ],
                 ),
               ),
               IconButton(
                 tooltip: 'اسم ثاني',
+                style: IconButton.styleFrom(
+                  backgroundColor: Colors.white,
+                  foregroundColor: _twin,
+                ),
                 onPressed: () async {
                   final n = twinNewAlias();
                   setState(() => alias = n);
@@ -1038,15 +1402,11 @@ class _TwinPageState extends State<TwinPage> {
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: const Color(0xFF7C3AED),
-            padding: const EdgeInsets.symmetric(vertical: 13),
-          ),
-          onPressed: busy ? null : _find,
-          icon: const Icon(Icons.search),
-          label: Text(busy ? 'دا ندور...' : 'دوّر لي على توأم'),
+        const SizedBox(height: 14),
+        _goBtn(
+          busy ? 'دا ندور...' : 'دوّر لي على توأم',
+          Icons.search,
+          busy ? null : _find,
         ),
       ],
     ];
@@ -1054,34 +1414,15 @@ class _TwinPageState extends State<TwinPage> {
 
   List<Widget> _paired(TwinView v) {
     final diff = v.me.p - v.him.p;
-    Widget who(String name, String sub) => Expanded(
-      child: Column(
-        children: [
-          const CircleAvatar(
-            radius: 24,
-            backgroundColor: Colors.white24,
-            child: Icon(Icons.person, color: Colors.white),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            name,
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.w900,
-            ),
-          ),
-          Text(
-            sub,
-            style: const TextStyle(color: Colors.white70, fontSize: 11.5),
-          ),
-        ],
-      ),
-    );
+    final mx = math.max(1, math.max(v.me.p, v.him.p));
     Widget col(String l, ({int p, int s}) x, Color c) => Expanded(
       child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: cardDecoration(radius: 14),
+        padding: const EdgeInsets.fromLTRB(10, 12, 10, 12),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: c.withValues(alpha: .35), width: 1.5),
+        ),
         child: Column(
           children: [
             Text(
@@ -1091,13 +1432,26 @@ class _TwinPageState extends State<TwinPage> {
             Text(
               '${x.p}',
               style: TextStyle(
-                fontSize: 24,
+                fontSize: 26,
                 fontWeight: FontWeight.w900,
                 color: c,
               ),
             ),
+            const SizedBox(height: 4),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: x.p / mx,
+                minHeight: 6,
+                color: c,
+                backgroundColor: c.withValues(alpha: .12),
+              ),
+            ),
+            const SizedBox(height: 6),
             Text(
               'نقطة · ${x.s} جلسة',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 11, color: AppColors.muted),
             ),
           ],
@@ -1105,69 +1459,62 @@ class _TwinPageState extends State<TwinPage> {
       ),
     );
     return [
-      Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          gradient: const LinearGradient(
-            colors: [Color(0xFF7C3AED), Color(0xFF4F46E5)],
-          ),
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          children: [
-            who(
-              v.alias.isEmpty ? alias : v.alias,
-              'إنت${v.gov.isNotEmpty ? ' · ${v.gov}' : ''}',
-            ),
-            Column(
-              children: [
-                const Icon(Icons.favorite, color: Color(0xFFFDA4AF)),
-                Text(
-                  '${v.since} يوم سوا',
-                  style: const TextStyle(color: Colors.white, fontSize: 11.5),
-                ),
-              ],
-            ),
-            who(
-              v.otherAlias,
-              'توأمك${v.otherGov.isNotEmpty ? ' · ${v.otherGov}' : ''}',
-            ),
-          ],
-        ),
-      ),
       if (v.missed)
         Container(
-          margin: const EdgeInsets.only(top: 10),
+          margin: const EdgeInsets.only(top: 6),
           padding: const EdgeInsets.all(12),
           decoration: BoxDecoration(
-            color: const Color(0xFFFEF3C7),
-            borderRadius: BorderRadius.circular(14),
+            color: const Color(0xFFFFF4DD),
+            borderRadius: BorderRadius.circular(18),
+            border: Border.all(color: _gold),
           ),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.notifications_active, color: Color(0xFFB45309)),
-              SizedBox(width: 8),
-              Expanded(
+              Container(
+                width: 38,
+                height: 38,
+                decoration: const BoxDecoration(
+                  color: _gold,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(Icons.notifications_active, color: _ink),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
                 child: Text(
                   'توأمك غاب البارحة\nابعثله تشجيع من تحت حتى يرجع يذاكر وياك',
-                  style: TextStyle(color: Color(0xFF92400E), fontSize: 12.5),
+                  style: TextStyle(color: Color(0xFF7A4B12), fontSize: 12.5),
                 ),
               ),
             ],
           ),
         ),
-      _sec('اليوم'),
+      _h(Icons.today_rounded, 'اليوم'),
       Row(
         children: [
           col('إنت', v.me, AppColors.green),
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: 8),
-            child: Text('ضد', style: TextStyle(color: AppColors.muted)),
+          Container(
+            width: 36,
+            height: 36,
+            margin: const EdgeInsets.symmetric(horizontal: 6),
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: _ink,
+              shape: BoxShape.circle,
+            ),
+            child: const Text(
+              'ضد',
+              style: TextStyle(
+                color: _gold,
+                fontSize: 11,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
           ),
-          col('توأمك', v.him, const Color(0xFF7C3AED)),
+          col('توأمك', v.him, _twin),
         ],
       ),
-      const SizedBox(height: 8),
+      const SizedBox(height: 10),
       Text(
         diff > 0
             ? 'إنت متقدم اليوم بـ $diff نقطة، كمّل'
@@ -1177,24 +1524,31 @@ class _TwinPageState extends State<TwinPage> {
             ? 'متعادلين اليوم'
             : 'محد بدى اليوم، كون إنت الأول',
         textAlign: TextAlign.center,
-        style: const TextStyle(fontWeight: FontWeight.w700),
+        style: const TextStyle(fontWeight: FontWeight.w800, color: _ink),
       ),
       if (diff <= 0)
         Padding(
-          padding: const EdgeInsets.only(top: 8),
-          child: FilledButton.icon(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.green),
-            onPressed: () =>
+          padding: const EdgeInsets.only(top: 10),
+          child: _goBtn(
+            'ابدأ جلسة تركيز',
+            Icons.timer_outlined,
+            () =>
                 Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => const FocusPage())),
-            icon: const Icon(Icons.timer_outlined),
-            label: const Text('ابدأ جلسة تركيز'),
           ),
         ),
-      _sec('آخر 7 أيام', 'سلسلة سوا: ${v.streak} يوم'),
+      _h(
+        Icons.calendar_view_week_rounded,
+        'آخر 7 أيام',
+        'سلسلة سوا: ${v.streak} يوم',
+      ),
       Container(
-        padding: const EdgeInsets.all(10),
-        decoration: cardDecoration(radius: 14),
+        padding: const EdgeInsets.fromLTRB(10, 12, 10, 10),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.border),
+        ),
         child: Row(
           children: [
             const Column(
@@ -1204,36 +1558,64 @@ class _TwinPageState extends State<TwinPage> {
                   'إنت',
                   style: TextStyle(fontSize: 10.5, color: AppColors.muted),
                 ),
-                SizedBox(height: 8),
+                SizedBox(height: 10),
                 Text(
                   'توأمك',
                   style: TextStyle(fontSize: 10.5, color: AppColors.muted),
                 ),
-                SizedBox(height: 18),
+                SizedBox(height: 20),
               ],
             ),
+            const SizedBox(width: 4),
             for (final w in v.week)
               Expanded(
                 child: Column(
                   children: [
-                    for (final (on, c) in [
-                      (w.a, AppColors.green),
-                      (w.b, const Color(0xFF7C3AED)),
-                    ])
-                      Container(
-                        width: 16,
-                        height: 16,
-                        margin: const EdgeInsets.only(bottom: 6),
-                        decoration: BoxDecoration(
-                          color: on ? c : AppColors.border,
-                          shape: BoxShape.circle,
-                        ),
+                    Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 2),
+                      padding: const EdgeInsets.symmetric(vertical: 4),
+                      decoration: BoxDecoration(
+                        color: w.a && w.b
+                            ? _gold.withValues(alpha: .3)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(10),
                       ),
+                      child: Column(
+                        children: [
+                          for (final (on, c) in [
+                            (w.a, AppColors.green),
+                            (w.b, _twin),
+                          ])
+                            Container(
+                              width: 16,
+                              height: 16,
+                              margin: const EdgeInsets.symmetric(vertical: 2),
+                              decoration: BoxDecoration(
+                                color: on ? c : AppColors.border,
+                                shape: BoxShape.circle,
+                              ),
+                              child: on
+                                  ? const Icon(
+                                      Icons.check,
+                                      size: 11,
+                                      color: Colors.white,
+                                    )
+                                  : null,
+                            ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 4),
                     Text(
                       w.n,
+                      maxLines: 1,
+                      overflow: TextOverflow.clip,
                       style: TextStyle(
                         fontSize: 9.5,
                         color: w.a && w.b ? AppColors.green : AppColors.muted,
+                        fontWeight: w.a && w.b
+                            ? FontWeight.w800
+                            : FontWeight.w400,
                       ),
                     ),
                   ],
@@ -1242,41 +1624,120 @@ class _TwinPageState extends State<TwinPage> {
           ],
         ),
       ),
-      _sec('شجّع توأمك', '5 تشجيعات باليوم'),
+      _h(Icons.volunteer_activism_rounded, 'شجّع توأمك', '5 تشجيعات باليوم'),
       Wrap(
         spacing: 6,
         runSpacing: 6,
         children: [
           for (final (i, c) in twinCheers.indexed)
-            ActionChip(label: Text(c), onPressed: () => _cheer(i)),
+            Material(
+              color: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: const BorderRadius.only(
+                  topLeft: Radius.circular(16),
+                  topRight: Radius.circular(16),
+                  bottomLeft: Radius.circular(16),
+                  bottomRight: Radius.circular(4),
+                ),
+                side: BorderSide(color: _twin.withValues(alpha: .35)),
+              ),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(16),
+                onTap: () => _cheer(i),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 8,
+                  ),
+                  child: Text(
+                    c,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                      color: _ink,
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
       if (v.got.isNotEmpty) ...[
-        _sec('وصلك من توأمك'),
+        _h(Icons.mark_email_unread_rounded, 'وصلك من توأمك'),
         for (final c in v.got)
-          ListTile(
-            dense: true,
-            leading: const Icon(Icons.favorite, color: Color(0xFFF43F5E)),
-            title: Text(
-              twinCheers[c.i],
-              style: const TextStyle(fontWeight: FontWeight.w700),
+          Container(
+            margin: const EdgeInsets.only(bottom: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: AppColors.copperLight,
+              borderRadius: BorderRadius.circular(16),
             ),
-            trailing: Text(
-              timeAgo(DateTime.fromMillisecondsSinceEpoch(c.at)),
-              style: const TextStyle(fontSize: 11, color: AppColors.muted),
+            child: Row(
+              children: [
+                const Icon(Icons.favorite, color: Color(0xFFE11D48), size: 18),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    twinCheers[c.i],
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                Text(
+                  timeAgo(DateTime.fromMillisecondsSinceEpoch(c.at)),
+                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
+                ),
+              ],
             ),
           ),
       ],
       const SizedBox(height: 16),
-      TextButton(
-        onPressed: () => _end(v),
-        child: const Text(
-          'إنهاء التوأمة',
-          style: TextStyle(color: AppColors.red),
+      Center(
+        child: TextButton.icon(
+          onPressed: () => _end(v),
+          icon: const Icon(Icons.link_off_rounded, color: AppColors.red),
+          label: const Text(
+            'إنهاء التوأمة',
+            style: TextStyle(color: AppColors.red),
+          ),
         ),
       ),
     ];
   }
+}
+
+class _TwinBridge extends CustomPainter {
+  const _TwinBridge();
+
+  @override
+  void paint(Canvas c, Size s) {
+    final y = 31.0, x1 = s.width * .25, x2 = s.width * .75;
+    final path = Path()
+      ..moveTo(x1, y)
+      ..quadraticBezierTo(s.width / 2, y - 34, x2, y);
+    final p = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 2
+      ..color = const Color(0xAAE9C987);
+    for (final m in path.computeMetrics()) {
+      for (var d = 36.0; d < m.length - 36; d += 9) {
+        c.drawPath(m.extractPath(d, d + 4.5), p);
+      }
+    }
+    final dot = Paint()..color = const Color(0x22FFFFFF);
+    for (var i = 0; i < 14; i++) {
+      c.drawCircle(
+        Offset(
+          s.width * ((i * 37) % 100) / 100,
+          s.height * ((i * 53) % 100) / 100,
+        ),
+        1.6,
+        dot,
+      );
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
 
 // ============================ مزاد النقاط ============================
