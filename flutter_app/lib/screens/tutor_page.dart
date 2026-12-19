@@ -80,7 +80,15 @@ class TutorPage extends StatefulWidget {
   /// A question ready to send (from the mistakes notebook), and its photo.
   final String initialText;
   final ({String type, String data, String thumb})? initialImage;
-  const TutorPage({super.key, this.initialText = '', this.initialImage});
+  const TutorPage({
+    super.key,
+    this.initialText = '',
+    this.initialImage,
+    @visibleForTesting this.seed,
+  });
+
+  /// Tests and screenshots: these messages, and nothing is loaded or sent.
+  final List<Map<String, dynamic>>? seed;
 
   @override
   State<TutorPage> createState() => _TutorPageState();
@@ -111,6 +119,13 @@ class _TutorPageState extends State<TutorPage> {
   }
 
   Future<void> _load() async {
+    if (widget.seed != null) {
+      msgs = [for (final m in widget.seed!) Map<String, dynamic>.from(m)];
+      url = 'seed';
+      setState(() => ready = true);
+      _toEnd();
+      return;
+    }
     final p = await SharedPreferences.getInstance();
     try {
       final l = jsonDecode(p.getString(_key) ?? '[]');
@@ -131,6 +146,7 @@ class _TutorPageState extends State<TutorPage> {
   }
 
   Future<void> _save() async {
+    if (widget.seed != null) return;
     final list = msgs.where((m) => m['pending'] != true).toList();
     final keep = list.length > _keep ? list.sublist(list.length - _keep) : list;
     final p = await SharedPreferences.getInstance();
@@ -148,6 +164,7 @@ class _TutorPageState extends State<TutorPage> {
   }
 
   void _toEnd() => WidgetsBinding.instance.addPostFrameCallback((_) {
+    if (msgs.isEmpty && !picking) return;
     if (scroll.hasClients) scroll.jumpTo(scroll.position.maxScrollExtent);
   });
 
@@ -447,121 +464,306 @@ class _TutorPageState extends State<TutorPage> {
   }
 
   // ------------------------------------------------ UI
+  static const _gold = Color(0xFFE9C987);
+
+  void _newChat() {
+    setState(() => msgs = []);
+    _save();
+  }
+
+  void _openQuiz() {
+    if (!_needLogin()) setState(() => picking = !picking);
+    _toEnd();
+  }
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: AppBar(
-      backgroundColor: AppColors.bg,
-      foregroundColor: AppColors.green,
-      title: const Row(
-        children: [
-          CircleAvatar(
-            radius: 16,
-            backgroundColor: AppColors.green,
-            child: Icon(Icons.auto_awesome, color: Colors.white, size: 18),
-          ),
-          SizedBox(width: 8),
-          Text('المعلم الذكي', style: TextStyle(fontWeight: FontWeight.w800)),
-        ],
-      ),
-      actions: [
-        if (msgs.isNotEmpty)
-          IconButton(
-            tooltip: 'محادثة جديدة',
-            onPressed: busy
-                ? null
-                : () {
-                    setState(() => msgs = []);
-                    _save();
-                  },
-            icon: const Icon(Icons.add_comment_outlined),
-          ),
+    body: Column(
+      children: [
+        _top(),
+        Expanded(
+          child: !ready
+              ? const Center(
+                  child: CircularProgressIndicator(color: AppColors.green),
+                )
+              : off
+              ? const EmptyState(
+                  icon: Icons.auto_awesome,
+                  text: 'المعلم الذكي بعده ما مفعّل. راح يشتغل قريباً إن شاء الله.',
+                )
+              : Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 680),
+                    child: ListView(
+                      controller: scroll,
+                      padding: const EdgeInsets.fromLTRB(14, 14, 14, 12),
+                      children: [
+                        if (msgs.isEmpty) _hello(),
+                        for (final m in msgs) _bubble(m),
+                        if (picking) _picker(),
+                      ],
+                    ),
+                  ),
+                ),
+        ),
+        if (ready && !off) _composer(),
       ],
     ),
-    body: !ready
-        ? const Center(child: CircularProgressIndicator(color: AppColors.green))
-        : off
-        ? const EmptyState(
-            icon: Icons.auto_awesome,
-            text: 'المعلم الذكي بعده ما مفعّل. راح يشتغل قريباً إن شاء الله.',
-          )
-        : Column(
+  );
+
+  // Dark top: the tutor's glowing orb, its name and what it is doing.
+  Widget _top() {
+    final canPop = Navigator.of(context).canPop();
+    return Container(
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Color(0xFF0F3523), AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(26)),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x261C5B3A),
+            blurRadius: 16,
+            offset: Offset(0, 6),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(12, 8, 12, 14),
+          child: Row(
             children: [
+              if (canPop) ...[
+                _glass(
+                  Icons.arrow_back_rounded,
+                  'رجوع',
+                  () => Navigator.of(context).maybePop(),
+                ),
+                const SizedBox(width: 10),
+              ],
+              _Orb(size: 46, live: busy),
+              const SizedBox(width: 10),
               Expanded(
-                child: ListView(
-                  controller: scroll,
-                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (msgs.isEmpty) _hello(),
-                    for (final m in msgs) _bubble(m),
-                    if (picking) _picker(),
+                    const FullText(
+                      'المعلم الذكي',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Row(
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: busy ? _gold : const Color(0xFF5BD68A),
+                          ),
+                        ),
+                        const SizedBox(width: 5),
+                        Flexible(
+                          child: Text(
+                            busy
+                                ? 'يكتب جوابك…'
+                                : off
+                                ? 'بعده ما مفعّل'
+                                : 'جاهز يساعدك بأي مادة',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: .75),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
-              _composer(),
+              if (msgs.isNotEmpty)
+                _glass(
+                  Icons.add_comment_outlined,
+                  'محادثة جديدة',
+                  busy ? null : _newChat,
+                ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _glass(IconData ic, String tip, VoidCallback? onTap) => Material(
+    color: Colors.white.withValues(alpha: .12),
+    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+    child: IconButton(
+      tooltip: tip,
+      onPressed: onTap,
+      icon: Icon(ic, color: onTap == null ? Colors.white38 : Colors.white),
+    ),
   );
 
   Widget _hello() => Padding(
-    padding: const EdgeInsets.only(top: 30),
+    padding: const EdgeInsets.only(top: 10),
     child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const CircleAvatar(
-          radius: 34,
-          backgroundColor: AppColors.green,
-          child: Icon(Icons.auto_awesome, color: Colors.white, size: 34),
-        ),
-        const SizedBox(height: 12),
+        const Center(child: _Orb(size: 92, live: true)),
+        const SizedBox(height: 14),
         const Text(
           'هلا بيك، شنو نذاكر اليوم؟',
-          style: TextStyle(fontSize: 19, fontWeight: FontWeight.w800),
+          textAlign: TextAlign.center,
+          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
         ),
         const SizedBox(height: 6),
         const Text(
           'اسألني بأي مادة، أو صوّر السؤال وأحله وياك خطوة بخطوة.',
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted),
+          style: TextStyle(color: AppColors.muted, height: 1.6),
         ),
-        const SizedBox(height: 16),
-        Wrap(
-          alignment: WrapAlignment.center,
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            _starter(Icons.menu_book_outlined, 'اشرحلي درس', () {
-              input.text = 'اشرحلي ';
-              input.selection = TextSelection.collapsed(
-                offset: input.text.length,
-              );
-            }),
-            _starter(
-              Icons.photo_camera_outlined,
-              'حل سؤال بالصورة',
-              _photoMenu,
-            ),
-            _starter(Icons.checklist, 'اختبار مفاجئ', () {
-              if (!_needLogin()) setState(() => picking = !picking);
-            }),
-            _starter(
-              Icons.insights,
-              'شلون دراستي؟',
-              () => _send(
-                'شلون دراستي هالفترة؟ حاسبني بصراحة وگلي شنو لازم أسوي.',
+        const SizedBox(height: 18),
+        LayoutBuilder(
+          builder: (c, box) {
+            final w = (box.maxWidth - 10) / 2;
+            return Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [
+                for (final s in [
+                  (
+                    Icons.menu_book_rounded,
+                    'اشرحلي درس',
+                    'أي درس، بطريقة سهلة',
+                    AppColors.green,
+                    () {
+                      input.text = 'اشرحلي ';
+                      input.selection = TextSelection.collapsed(
+                        offset: input.text.length,
+                      );
+                      setState(() {});
+                    },
+                  ),
+                  (
+                    Icons.photo_camera_rounded,
+                    'حل سؤال بالصورة',
+                    'صوّره وأحله وياك',
+                    AppColors.copper,
+                    _photoMenu,
+                  ),
+                  (
+                    Icons.quiz_rounded,
+                    'اختبار مفاجئ',
+                    '5 أسئلة تختبرك',
+                    const Color(0xFF1C8FC7),
+                    _openQuiz,
+                  ),
+                  (
+                    Icons.insights_rounded,
+                    'شلون دراستي؟',
+                    'أحاسبك بصراحة',
+                    const Color(0xFFB8913F),
+                    () => _send(
+                      'شلون دراستي هالفترة؟ حاسبني بصراحة وگلي شنو لازم أسوي.',
+                    ),
+                  ),
+                ])
+                  SizedBox(
+                    width: w,
+                    child: _starter(s.$1, s.$2, s.$3, s.$4, s.$5),
+                  ),
+              ],
+            );
+          },
+        ),
+        const SizedBox(height: 14),
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.greenLight.withValues(alpha: .6),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: const Row(
+            children: [
+              Icon(
+                Icons.lock_outline_rounded,
+                color: AppColors.green,
+                size: 18,
               ),
-            ),
-          ],
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'المعلم يعرف دراستك وامتحاناتك القريبة حتى يساعدك صح، ومحادثتك تبقى على موبايلك.',
+                  style: TextStyle(
+                    color: AppColors.green,
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ],
     ),
   );
 
-  Widget _starter(IconData i, String l, VoidCallback onTap) => ActionChip(
-    avatar: Icon(i, size: 18, color: AppColors.green),
-    label: Text(l),
-    onPressed: onTap,
-    backgroundColor: AppColors.card,
-    side: const BorderSide(color: AppColors.border),
+  Widget _starter(
+    IconData i,
+    String l,
+    String sub,
+    Color c,
+    VoidCallback onTap,
+  ) => Material(
+    color: AppColors.card,
+    shape: RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(20),
+      side: const BorderSide(color: AppColors.border),
+    ),
+    clipBehavior: Clip.antiAlias,
+    child: InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: c.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: Icon(i, color: c, size: 22),
+            ),
+            const SizedBox(height: 10),
+            FullText(
+              l,
+              style: const TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 14,
+                color: AppColors.text,
+              ),
+            ),
+            const SizedBox(height: 2),
+            FullText(
+              sub,
+              style: const TextStyle(color: AppColors.muted, fontSize: 11.5),
+            ),
+          ],
+        ),
+      ),
+    ),
   );
 
   Widget _bubble(Map m) {
@@ -570,64 +772,174 @@ class _TutorPageState extends State<TutorPage> {
     final content = '${m['content'] ?? ''}';
     final thumb = m['thumb'] as String?;
     final last = identical(m, msgs.last);
-    return Align(
-      alignment: me
-          ? AlignmentDirectional.centerStart
-          : AlignmentDirectional.centerEnd,
-      child: Container(
-        constraints: BoxConstraints(
-          maxWidth: min(MediaQuery.of(context).size.width * .86, 560),
-        ),
-        margin: const EdgeInsets.only(bottom: 10),
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          color: me ? AppColors.green : AppColors.card,
-          borderRadius: BorderRadius.circular(18),
-          border: me ? null : Border.all(color: AppColors.border),
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            if (thumb != null)
-              ClipRRect(
-                borderRadius: BorderRadius.circular(12),
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 220),
-                  child: NetImage(thumb, fit: BoxFit.contain),
+    if (me) {
+      return Align(
+        alignment: AlignmentDirectional.centerStart,
+        child: Container(
+          constraints: BoxConstraints(
+            maxWidth: min(MediaQuery.of(context).size.width * .8, 520),
+          ),
+          margin: const EdgeInsets.only(bottom: 14),
+          padding: const EdgeInsets.fromLTRB(14, 10, 14, 10),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: AlignmentDirectional.topStart,
+              end: AlignmentDirectional.bottomEnd,
+              colors: [AppColors.green, AppColors.greenDark],
+            ),
+            borderRadius: BorderRadiusDirectional.only(
+              topStart: Radius.circular(6),
+              topEnd: Radius.circular(20),
+              bottomStart: Radius.circular(20),
+              bottomEnd: Radius.circular(20),
+            ),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              if (thumb != null)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: ClipRRect(
+                    borderRadius: BorderRadius.circular(12),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 220),
+                      child: NetImage(thumb, fit: BoxFit.contain),
+                    ),
+                  ),
                 ),
-              ),
-            if (m['quiz'] is Map)
-              _quizView(m)
-            else if (me)
               SelectableText(
                 content,
                 style: const TextStyle(color: Colors.white, height: 1.6),
-              )
-            else if (content.isNotEmpty)
-              MarkdownText(content)
-            else if (err == null)
-              const SizedBox(
-                width: 40,
-                child: LinearProgressIndicator(color: AppColors.green),
               ),
-            if (err != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(err, style: const TextStyle(color: AppColors.red)),
-              ),
-            if (!me &&
-                last &&
-                !busy &&
-                err == null &&
-                m['quiz'] == null &&
-                content.contains('اختبار'))
-              TextButton.icon(
-                onPressed: () => setState(() => picking = true),
-                icon: const Icon(Icons.checklist),
-                label: const Text('ابدأ اختبار مفاجئ'),
-              ),
-          ],
+            ],
+          ),
         ),
+      );
+    }
+    final quiz = m['quiz'] is Map;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              const _Orb(size: 24, live: false),
+              const SizedBox(width: 6),
+              const Text(
+                'المعلم',
+                style: TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 12.5,
+                  color: AppColors.green,
+                ),
+              ),
+              if (quiz) ...[
+                const SizedBox(width: 6),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 1,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppColors.copperLight,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: const Text(
+                    'اختبار مفاجئ',
+                    style: TextStyle(
+                      color: AppColors.copper,
+                      fontSize: 10.5,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
+            ],
+          ),
+          const SizedBox(height: 6),
+          Container(
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: const BorderRadiusDirectional.only(
+                topStart: Radius.circular(6),
+                topEnd: Radius.circular(22),
+                bottomStart: Radius.circular(22),
+                bottomEnd: Radius.circular(22),
+              ),
+              border: Border.all(
+                color: err != null
+                    ? AppColors.red.withValues(alpha: .3)
+                    : AppColors.border,
+              ),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0A2A2622),
+                  blurRadius: 12,
+                  offset: Offset(0, 4),
+                ),
+              ],
+            ),
+            clipBehavior: Clip.antiAlias,
+            child: Container(
+              decoration: const BoxDecoration(
+                border: BorderDirectional(
+                  start: BorderSide(color: _gold, width: 3),
+                ),
+              ),
+              padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  if (quiz)
+                    _quizView(m)
+                  else if (content.isNotEmpty)
+                    MarkdownText(content)
+                  else if (err == null)
+                    const _Typing(),
+                  if (err != null)
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.error_outline_rounded,
+                          color: AppColors.red,
+                          size: 18,
+                        ),
+                        const SizedBox(width: 6),
+                        Expanded(
+                          child: Text(
+                            err,
+                            style: const TextStyle(
+                              color: AppColors.red,
+                              height: 1.5,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  if (last &&
+                      !busy &&
+                      err == null &&
+                      m['quiz'] == null &&
+                      content.contains('اختبار'))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: FilledButton.tonalIcon(
+                        onPressed: () => setState(() => picking = true),
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.greenLight,
+                          foregroundColor: AppColors.green,
+                        ),
+                        icon: const Icon(Icons.quiz_rounded),
+                        label: const Text('ابدأ اختبار مفاجئ'),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -650,13 +962,40 @@ class _TutorPageState extends State<TutorPage> {
             Expanded(
               child: Text(
                 '${q['title']}',
-                style: const TextStyle(fontWeight: FontWeight.w800),
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 15,
+                ),
               ),
             ),
             Text(
               '${q['s']} · $answered/${qs.length}',
-              style: const TextStyle(color: AppColors.muted, fontSize: 12),
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+              ),
             ),
+          ],
+        ),
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            for (var k = 0; k < qs.length; k++)
+              Expanded(
+                child: Container(
+                  height: 5,
+                  margin: const EdgeInsets.symmetric(horizontal: 2),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(3),
+                    color: picks[k] == null
+                        ? (k == next ? _gold : AppColors.chip)
+                        : picks[k] == (qs[k] as Map)['answer']
+                        ? const Color(0xFF22A35A)
+                        : AppColors.red,
+                  ),
+                ),
+              ),
           ],
         ),
         for (var k = 0; k < show; k++)
@@ -667,51 +1006,50 @@ class _TutorPageState extends State<TutorPage> {
               final ans = (x['answer'] as num).toInt();
               final ch = (x['choices'] as List).map((e) => '$e').toList();
               return Padding(
-                padding: const EdgeInsets.only(top: 12),
+                padding: const EdgeInsets.only(top: 14),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     Text(
                       '${k + 1}. ${x['q']}',
                       style: const TextStyle(
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w800,
                         height: 1.5,
                       ),
                     ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 8),
                     for (var j = 0; j < ch.length; j++)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: OutlinedButton(
-                          onPressed: pick == null
-                              ? () => _answer(m, k, j)
-                              : null,
-                          style: OutlinedButton.styleFrom(
-                            alignment: AlignmentDirectional.centerStart,
-                            backgroundColor: pick == null
-                                ? null
-                                : j == ans
-                                ? const Color(0xFFDCFCE7)
-                                : j == pick
-                                ? const Color(0xFFFEE2E2)
-                                : null,
-                            disabledForegroundColor: AppColors.text,
-                            foregroundColor: AppColors.text,
-                            side: const BorderSide(color: AppColors.border),
-                          ),
-                          child: Text(
-                            '${j < _letters.length ? _letters[j] : j + 1}) ${ch[j]}',
-                          ),
-                        ),
+                      _choice(
+                        j < _letters.length ? _letters[j] : '${j + 1}',
+                        ch[j],
+                        pick == null
+                            ? 0
+                            : j == ans
+                            ? 1
+                            : j == pick
+                            ? 2
+                            : 3,
+                        pick == null ? () => _answer(m, k, j) : null,
                       ),
                     if (pick != null)
-                      Text(
-                        '${pick == ans ? 'صح.' : 'غلط.'} ${x['why'] ?? ''}',
-                        style: TextStyle(
+                      Container(
+                        margin: const EdgeInsets.only(top: 2),
+                        padding: const EdgeInsets.all(10),
+                        decoration: BoxDecoration(
                           color: pick == ans
-                              ? const Color(0xFF15803D)
-                              : AppColors.red,
-                          height: 1.5,
+                              ? const Color(0xFFE6F6EC)
+                              : AppColors.alertBg,
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          '${pick == ans ? 'صح.' : 'غلط.'} ${x['why'] ?? ''}',
+                          style: TextStyle(
+                            color: pick == ans
+                                ? const Color(0xFF15803D)
+                                : AppColors.red,
+                            height: 1.5,
+                            fontSize: 13,
+                          ),
                         ),
                       ),
                   ],
@@ -720,174 +1058,563 @@ class _TutorPageState extends State<TutorPage> {
             },
           ),
         if (next < 0) ...[
-          const Divider(height: 24),
-          Text(
-            '$right/${qs.length}',
-            textAlign: TextAlign.center,
-            style: const TextStyle(
-              fontSize: 26,
-              fontWeight: FontWeight.w800,
-              color: AppColors.green,
+          const SizedBox(height: 14),
+          Container(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                begin: AlignmentDirectional.topStart,
+                end: AlignmentDirectional.bottomEnd,
+                colors: [Color(0xFF0F3523), AppColors.green],
+              ),
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 62,
+                  height: 62,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: _gold, width: 3),
+                  ),
+                  child: Text(
+                    '$right/${qs.length}',
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                      color: _gold,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    right == qs.length
+                        ? 'ممتاز، كلها صح. استمر هيج.'
+                        : right / qs.length >= .6
+                        ? 'زين، بس راجع اللي غلطت بيهن.'
+                        : 'تحتاج مراجعة لهذا الموضوع، لا تأجلها.',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w800,
+                      height: 1.5,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          Text(
-            right == qs.length
-                ? 'ممتاز، كلها صح. استمر هيج.'
-                : right / qs.length >= .6
-                ? 'زين، بس راجع اللي غلطت بيهن.'
-                : 'تحتاج مراجعة لهذا الموضوع، لا تأجلها.',
-            textAlign: TextAlign.center,
-          ),
           if (right < qs.length)
-            TextButton.icon(
-              onPressed: busy
-                  ? null
-                  : () => _send('اشرحلي الأسئلة اللي غلطت بيها بالاختبار'),
-              icon: const Icon(Icons.lightbulb_outline),
-              label: const Text('اشرحلي غلطاتي'),
+            Padding(
+              padding: const EdgeInsets.only(top: 8),
+              child: OutlinedButton.icon(
+                onPressed: busy
+                    ? null
+                    : () => _send('اشرحلي الأسئلة اللي غلطت بيها بالاختبار'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppColors.copper,
+                  side: const BorderSide(color: AppColors.copper),
+                ),
+                icon: const Icon(Icons.lightbulb_outline),
+                label: const Text('اشرحلي غلطاتي'),
+              ),
             ),
         ],
       ],
     );
   }
 
+  // One answer: 0 = open, 1 = the right one, 2 = my wrong pick, 3 = other.
+  Widget _choice(String letter, String text, int st, VoidCallback? onTap) {
+    final bg = switch (st) {
+      1 => const Color(0xFFE6F6EC),
+      2 => const Color(0xFFFDE8E3),
+      _ => AppColors.card,
+    };
+    final edge = switch (st) {
+      1 => const Color(0xFF22A35A),
+      2 => AppColors.red,
+      _ => AppColors.border,
+    };
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 7),
+      child: Material(
+        color: bg,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: edge, width: st == 1 || st == 2 ? 1.5 : 1),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(8, 8, 12, 8),
+            child: Row(
+              children: [
+                Container(
+                  width: 28,
+                  height: 28,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: st == 1
+                        ? const Color(0xFF22A35A)
+                        : st == 2
+                        ? AppColors.red
+                        : AppColors.chip,
+                  ),
+                  child: st == 1 || st == 2
+                      ? Icon(
+                          st == 1 ? Icons.check_rounded : Icons.close_rounded,
+                          color: Colors.white,
+                          size: 16,
+                        )
+                      : Text(
+                          letter,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.green,
+                            fontSize: 13,
+                          ),
+                        ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    text,
+                    style: TextStyle(
+                      height: 1.4,
+                      color: st == 3 ? AppColors.muted : AppColors.text,
+                      fontWeight: st == 1 ? FontWeight.w800 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _picker() => Container(
     padding: const EdgeInsets.all(14),
-    margin: const EdgeInsets.only(top: 6),
-    decoration: cardDecoration(),
+    margin: const EdgeInsets.only(top: 6, bottom: 6),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: _gold.withValues(alpha: .8), width: 1.3),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x14B4622D),
+          blurRadius: 16,
+          offset: Offset(0, 6),
+        ),
+      ],
+    ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        const Text(
-          'اختبار مفاجئ',
-          style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
+        Row(
+          children: [
+            Container(
+              width: 40,
+              height: 40,
+              decoration: BoxDecoration(
+                color: const Color(0xFF1C8FC7).withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(13),
+              ),
+              child: const Icon(Icons.quiz_rounded, color: Color(0xFF1C8FC7)),
+            ),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'اختبار مفاجئ',
+                    style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+                  ),
+                  Text(
+                    'اختار المادة، وإذا تريد اكتب الموضوع. 5 أسئلة.',
+                    style: TextStyle(color: AppColors.muted, fontSize: 12),
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'إلغاء',
+              onPressed: () => setState(() => picking = false),
+              icon: const Icon(Icons.close_rounded, color: AppColors.muted),
+            ),
+          ],
         ),
-        const Text(
-          'اختار المادة، وإذا تريد اكتب الموضوع. 5 أسئلة.',
-          style: TextStyle(color: AppColors.muted),
-        ),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         TextField(
           controller: topic,
           maxLength: 120,
-          decoration: const InputDecoration(
+          decoration: InputDecoration(
             hintText: 'الموضوع (اختياري)، مثلاً: الفصل الثالث',
             counterText: '',
+            isDense: true,
+            filled: true,
+            fillColor: AppColors.chip,
+            prefixIcon: const Icon(Icons.topic_outlined),
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(14),
+              borderSide: BorderSide.none,
+            ),
           ),
         ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final s in tutorSubjects)
-              ActionChip(label: Text(s), onPressed: () => _quiz(s)),
-          ],
-        ),
-        TextButton(
-          onPressed: () => setState(() => picking = false),
-          child: const Text('إلغاء'),
+        const SizedBox(height: 12),
+        LayoutBuilder(
+          builder: (c, box) {
+            final w = (box.maxWidth - 16) / 3;
+            return Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final s in tutorSubjects)
+                  SizedBox(
+                    width: w,
+                    child: Material(
+                      color: AppColors.greenLight.withValues(alpha: .55),
+                      borderRadius: BorderRadius.circular(12),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(12),
+                        onTap: () => _quiz(s),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 10,
+                            horizontal: 4,
+                          ),
+                          child: FullText(
+                            s,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              color: AppColors.green,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ],
     ),
   );
 
+  // A floating pill: photo, quiz, the question, and send/stop.
   Widget _composer() => SafeArea(
     top: false,
-    child: Container(
-      padding: const EdgeInsets.fromLTRB(8, 6, 8, 8),
-      decoration: const BoxDecoration(
-        color: AppColors.card,
-        border: Border(top: BorderSide(color: AppColors.border)),
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (img != null)
-            Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Stack(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(10),
-                    child: SizedBox(
-                      width: 70,
-                      height: 70,
-                      child: NetImage(img!.thumb),
-                    ),
-                  ),
-                  PositionedDirectional(
-                    top: 0,
-                    end: 0,
-                    child: InkWell(
-                      onTap: () => setState(() => img = null),
-                      child: const CircleAvatar(
-                        radius: 11,
-                        backgroundColor: Colors.black54,
-                        child: Icon(Icons.close, size: 14, color: Colors.white),
+    child: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 680),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(10, 4, 10, 10),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(6, 6, 6, 6),
+            decoration: BoxDecoration(
+              color: AppColors.card,
+              borderRadius: BorderRadius.circular(28),
+              border: Border.all(color: AppColors.border),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x142A2622),
+                  blurRadius: 18,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (img != null)
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(6, 4, 6, 6),
+                      child: Stack(
+                        children: [
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(14),
+                            child: SizedBox(
+                              width: 70,
+                              height: 70,
+                              child: NetImage(img!.thumb),
+                            ),
+                          ),
+                          PositionedDirectional(
+                            top: 2,
+                            end: 2,
+                            child: InkWell(
+                              onTap: () => setState(() => img = null),
+                              child: const CircleAvatar(
+                                radius: 11,
+                                backgroundColor: Colors.black54,
+                                child: Icon(
+                                  Icons.close,
+                                  size: 14,
+                                  color: Colors.white,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ),
-                ],
-              ),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    IconButton(
+                      tooltip: 'صورة السؤال',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: busy ? null : _photoMenu,
+                      icon: const Icon(
+                        Icons.add_photo_alternate_outlined,
+                        color: AppColors.copper,
+                      ),
+                    ),
+                    IconButton(
+                      tooltip: 'اختبار مفاجئ',
+                      visualDensity: VisualDensity.compact,
+                      onPressed: busy ? null : _openQuiz,
+                      icon: Icon(
+                        Icons.quiz_outlined,
+                        color: picking
+                            ? const Color(0xFF1C8FC7)
+                            : AppColors.green,
+                      ),
+                    ),
+                    Expanded(
+                      child: TextField(
+                        controller: input,
+                        minLines: 1,
+                        maxLines: 5,
+                        textInputAction: TextInputAction.newline,
+                        onChanged: (_) => setState(() {}),
+                        decoration: const InputDecoration(
+                          hintText: 'اكتب سؤالك…',
+                          isDense: true,
+                          filled: false,
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 6,
+                            vertical: 12,
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 4),
+                    _sendButton(),
+                  ],
+                ),
+              ],
             ),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              IconButton(
-                tooltip: 'صورة السؤال',
-                onPressed: busy ? null : _photoMenu,
-                icon: const Icon(
-                  Icons.add_photo_alternate_outlined,
-                  color: AppColors.green,
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _sendButton() {
+    final can = busy || input.text.trim().isNotEmpty || img != null;
+    return Tooltip(
+      message: busy ? 'وكّف' : 'إرسال',
+      child: Material(
+        shape: const CircleBorder(),
+        clipBehavior: Clip.antiAlias,
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: can ? () => _send() : null,
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 200),
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: can
+                  ? LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: busy
+                          ? [const Color(0xFFE46A4F), AppColors.red]
+                          : [AppColors.green, AppColors.greenDark],
+                    )
+                  : null,
+              color: can ? null : AppColors.chip,
+            ),
+            child: Icon(
+              busy ? Icons.stop_rounded : Icons.send_rounded,
+              color: can ? (busy ? Colors.white : _gold) : AppColors.muted,
+              size: 21,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The tutor's face: a green orb with a gold rim and a spark. When [live]
+/// it breathes (a soft gold glow that comes and goes).
+class _Orb extends StatefulWidget {
+  const _Orb({required this.size, required this.live});
+  final double size;
+  final bool live;
+
+  @override
+  State<_Orb> createState() => _OrbState();
+}
+
+class _OrbState extends State<_Orb> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1800),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.live) _c.repeat(reverse: true);
+  }
+
+  @override
+  void didUpdateWidget(_Orb old) {
+    super.didUpdateWidget(old);
+    if (widget.live && !_c.isAnimating) {
+      _c.repeat(reverse: true);
+    } else if (!widget.live && _c.isAnimating) {
+      _c.stop();
+      _c.value = 0;
+    }
+  }
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final s = widget.size;
+    return RepaintBoundary(
+      child: AnimatedBuilder(
+        animation: _c,
+        builder: (_, _) {
+          final v = Curves.easeInOut.transform(_c.value);
+          return Container(
+            width: s,
+            height: s,
+            padding: EdgeInsets.all(s * .06),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              gradient: const LinearGradient(
+                begin: Alignment.topCenter,
+                end: Alignment.bottomCenter,
+                colors: [Color(0xFFE9C987), AppColors.copper],
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFE9C987)
+                      .withValues(alpha: .15 + .35 * v),
+                  blurRadius: s * (.2 + .3 * v),
+                  spreadRadius: s * .02 * v,
+                ),
+              ],
+            ),
+            child: Container(
+              decoration: const BoxDecoration(
+                shape: BoxShape.circle,
+                gradient: RadialGradient(
+                  center: Alignment(-.3, -.4),
+                  colors: [
+                    Color(0xFF2E8A5A),
+                    AppColors.green,
+                    Color(0xFF0F3523),
+                  ],
+                  stops: [0, .55, 1],
                 ),
               ),
-              IconButton(
-                tooltip: 'اختبار مفاجئ',
-                onPressed: busy
-                    ? null
-                    : () {
-                        if (!_needLogin()) setState(() => picking = !picking);
-                        _toEnd();
-                      },
-                icon: const Icon(Icons.checklist, color: AppColors.green),
+              child: Icon(
+                Icons.auto_awesome,
+                color: const Color(0xFFE9C987),
+                size: s * .48,
               ),
-              Expanded(
-                child: TextField(
-                  controller: input,
-                  minLines: 1,
-                  maxLines: 5,
-                  textInputAction: TextInputAction.newline,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    hintText: 'اكتب سؤالك…',
-                    filled: true,
-                    fillColor: Colors.white,
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 10,
-                    ),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(22),
-                      borderSide: const BorderSide(color: AppColors.border),
-                    ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Three dots that rise in turn while the answer is on its way.
+class _Typing extends StatefulWidget {
+  const _Typing();
+
+  @override
+  State<_Typing> createState() => _TypingState();
+}
+
+class _TypingState extends State<_Typing> with SingleTickerProviderStateMixin {
+  late final AnimationController _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      AnimatedBuilder(
+        animation: _c,
+        builder: (_, _) => Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (var i = 0; i < 3; i++)
+              Transform.translate(
+                offset: Offset(
+                  0,
+                  -4 * max(0, sin((_c.value - i * .18) * 2 * pi)),
+                ),
+                child: Container(
+                  width: 8,
+                  height: 8,
+                  margin: const EdgeInsets.symmetric(horizontal: 2.5),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: i == 1 ? AppColors.copper : AppColors.green,
                   ),
                 ),
               ),
-              const SizedBox(width: 6),
-              IconButton.filled(
-                tooltip: busy ? 'وكّف' : 'إرسال',
-                onPressed: busy || input.text.trim().isNotEmpty || img != null
-                    ? () => _send()
-                    : null,
-                style: IconButton.styleFrom(backgroundColor: AppColors.green),
-                icon: Icon(busy ? Icons.stop : Icons.send),
-              ),
-            ],
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
+      const SizedBox(width: 8),
+      const Text(
+        'المعلم يفكر…',
+        style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+      ),
+    ],
   );
 }
 
