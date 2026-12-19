@@ -140,38 +140,40 @@ class _GradesPageState extends State<GradesPage> {
     );
   }
 
+  static const _gold = Color(0xFFE9C987);
+  static const _ok = Color(0xFF16A34A);
+
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: AppBar(
-      backgroundColor: AppColors.bg,
-      foregroundColor: AppColors.green,
-      title: const Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('تطور درجاتي', style: TextStyle(fontWeight: FontWeight.w800)),
-          Text(
-            'درجاتك محفوظة بحسابك',
-            style: TextStyle(fontSize: 12, color: AppColors.muted),
-          ),
-        ],
-      ),
-    ),
     body: g == null
-        ? const Center(child: CircularProgressIndicator())
+        ? const Center(child: CircularProgressIndicator(color: AppColors.green))
         : _body(g!),
   );
 
   Widget _sec(String t, [String? small]) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 16, 2, 8),
+    padding: const EdgeInsets.fromLTRB(2, 20, 2, 10),
     child: Row(
       children: [
-        Text(
-          t,
-          style: const TextStyle(
-            fontWeight: FontWeight.w800,
-            color: AppColors.green,
-            fontSize: 15,
+        Container(
+          width: 9,
+          height: 9,
+          decoration: const BoxDecoration(
+            color: AppColors.copper,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 7),
+        Flexible(
+          child: Text(
+            t,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              fontWeight: FontWeight.w900,
+              color: AppColors.text,
+              fontSize: 15,
+            ),
           ),
         ),
         const Spacer(),
@@ -198,245 +200,842 @@ class _GradesPageState extends State<GradesPage> {
     final s = subj;
     final series = s == null ? null : g.series(s);
     return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+      padding: EdgeInsets.zero,
       children: [
-        Row(
-          children: [
-            _tile(
-              Icons.speed,
-              'المعدل',
-              avg == null ? '-' : fmtMark(avg),
-              '${lasts.length} مادة مسجّلة',
-              AppColors.green,
-            ),
-            const SizedBox(width: 8),
-            _tile(
-              Icons.emoji_events_outlined,
-              'الأقوى',
-              best == null ? '-' : fmtMark(best.v),
-              best?.s ?? 'ماكو بعد',
-              const Color(0xFF16A34A),
-            ),
-            const SizedBox(width: 8),
-            _tile(
-              Icons.warning_amber,
-              'تحتاج اهتمام',
-              weak == null ? '-' : fmtMark(weak.v),
-              weak?.s ?? 'ماكو بعد',
-              const Color(0xFFDC2626),
-            ),
-          ],
-        ),
-        _sec('المواد', '${g.subjects.length} مادة'),
-        Wrap(
-          spacing: 6,
-          runSpacing: 6,
-          children: [
-            for (final x in g.subjects)
-              ChoiceChip(
-                label: Text(x),
-                selected: x == s,
-                onSelected: (_) => setState(() => _pick(x)),
-              ),
-            ActionChip(
-              avatar: const Icon(Icons.add, size: 18),
-              label: const Text('مادة'),
-              onPressed: () => setState(() => adding = !adding),
-            ),
-          ],
-        ),
-        if (adding)
-          Padding(
-            padding: const EdgeInsets.only(top: 10),
-            child: Row(
-              children: [
-                Expanded(
-                  child: TextField(
-                    controller: addCtl,
-                    autofocus: true,
-                    maxLength: 24,
-                    onSubmitted: (_) => _add(),
-                    decoration: const InputDecoration(
-                      hintText: 'اسم المادة، مثلاً الحاسوب',
-                      counterText: '',
-                      isDense: true,
+        _top(avg, lasts.length, best, weak),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 0, 14, 30),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _sec('المواد', '${g.subjects.length} مادة'),
+                  SizedBox(
+                    height: 112,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      children: [
+                        for (final x in g.subjects) _subjectCard(g, x, x == s),
+                        _addCard(),
+                      ],
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                FilledButton(onPressed: _add, child: const Text('إضافة')),
-              ],
-            ),
-          ),
-        if (s == null || series == null)
-          const EmptyState(
-            icon: Icons.menu_book_outlined,
-            text: 'ضيف مادة حتى تبدي تسجّل درجاتك',
-          )
-        else ...[
-          const SizedBox(height: 14),
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: cardDecoration(),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text(
-                  '$s خلال السنة',
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 4),
-                _trend(series),
-                const SizedBox(height: 8),
-                AspectRatio(
-                  aspectRatio: 340 / 192,
-                  child: LayoutBuilder(
-                    builder: (c, box) => GestureDetector(
-                      onTapUp: (d) {
-                        final k = box.maxWidth / 340;
-                        int? hit;
-                        for (var i = 0; i < series.length; i++) {
-                          final v = series[i];
-                          if (v == null) continue;
-                          final o = gradeChartPoint(i, v) * k;
-                          if ((o - d.localPosition).distance < 18 * k) hit = i;
-                        }
-                        setState(() => tip = hit);
-                      },
-                      child: CustomPaint(
-                        size: Size(box.maxWidth, box.maxHeight),
-                        painter: GradeChart(series, tip),
+                  if (adding) _addBox(),
+                  if (s == null || series == null)
+                    const EmptyState(
+                      icon: Icons.menu_book_outlined,
+                      text: 'ضيف مادة حتى تبدي تسجّل درجاتك',
+                    )
+                  else ...[
+                    const SizedBox(height: 16),
+                    _chartCard(s, series),
+                    _sec('درجات $s', 'من 100'),
+                    _marks(series),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: FilledButton.icon(
+                            onPressed: _story,
+                            style: FilledButton.styleFrom(
+                              backgroundColor: AppColors.green,
+                              padding: const EdgeInsets.symmetric(vertical: 14),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                            ),
+                            icon: const Icon(
+                              Icons.auto_awesome_rounded,
+                              color: _gold,
+                            ),
+                            label: const Text('شارك تطوري كصورة'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Tooltip(
+                          message: 'حذف المادة',
+                          child: Material(
+                            color: AppColors.alertBg,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            clipBehavior: Clip.antiAlias,
+                            child: InkWell(
+                              onTap: _remove,
+                              child: const SizedBox(
+                                width: 50,
+                                height: 50,
+                                child: Icon(
+                                  Icons.delete_outline_rounded,
+                                  color: AppColors.red,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  _sec('آخر درجة بكل مادة'),
+                  if (lasts.isEmpty)
+                    const Text(
+                      'لحد هسه ما مسجّل ولا درجة',
+                      style: TextStyle(color: AppColors.muted),
+                    )
+                  else ...[
+                    Container(
+                      padding: const EdgeInsets.all(6),
+                      decoration: BoxDecoration(
+                        color: AppColors.card,
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: AppColors.border),
+                      ),
+                      child: Column(
+                        children: [
+                          for (var r = 0; r < lasts.length; r++)
+                            _rankRow(
+                              r,
+                              lasts[r].s,
+                              lasts[r].v,
+                              lasts[r].s == s,
+                            ),
+                        ],
                       ),
                     ),
-                  ),
-                ),
-              ],
-            ),
-          ),
-          _sec('درجات $s', 'من 100'),
-          GridView.count(
-            crossAxisCount: 2,
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            crossAxisSpacing: 8,
-            mainAxisSpacing: 8,
-            childAspectRatio: 3.6,
-            children: [
-              for (var i = 0; i < gradePeriods.length; i++)
-                Focus(
-                  // when the student leaves the box it shows the mark kept
-                  onFocusChange: (on) {
-                    final v = series[i];
-                    if (!on && v != null) inputs[i].text = fmtMark(v);
-                  },
-                  child: TextField(
-                    controller: inputs[i],
-                    keyboardType: const TextInputType.numberWithOptions(
-                      decimal: true,
-                    ),
-                    onChanged: (v) => _set(i, v),
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                    decoration: InputDecoration(
-                      labelText: gradePeriods[i].$2,
-                      hintText: '-',
-                      isDense: true,
-                      filled: true,
-                      fillColor: (series[i] ?? 100) < 50
-                          ? const Color(0xFFFDECEC)
-                          : Colors.white,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Expanded(
-                child: FilledButton.icon(
-                  onPressed: _story,
-                  icon: const Icon(Icons.image_outlined),
-                  label: const Text('شارك تطوري كصورة'),
-                ),
-              ),
-              const SizedBox(width: 8),
-              IconButton.outlined(
-                tooltip: 'حذف المادة',
-                onPressed: _remove,
-                color: AppColors.red,
-                icon: const Icon(Icons.delete_outline),
-              ),
-            ],
-          ),
-        ],
-        _sec('آخر درجة بكل مادة'),
-        if (lasts.isEmpty)
-          const Text(
-            'لحد هسه ما مسجّل ولا درجة',
-            style: TextStyle(color: AppColors.muted),
-          )
-        else ...[
-          for (final x in lasts)
-            InkWell(
-              borderRadius: BorderRadius.circular(10),
-              onTap: () => setState(() => _pick(x.s)),
-              child: Container(
-                padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 6),
-                decoration: BoxDecoration(
-                  color: x.s == s ? AppColors.greenLight : null,
-                  borderRadius: BorderRadius.circular(10),
-                ),
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 90,
-                      child: FullText(
-                        x.s,
-                        style: const TextStyle(fontSize: 13),
-                      ),
-                    ),
-                    Expanded(
-                      child: ClipRRect(
-                        borderRadius: BorderRadius.circular(6),
-                        child: LinearProgressIndicator(
-                          value: math.max(2, x.v) / 100,
-                          minHeight: 10,
-                          backgroundColor: AppColors.chip,
-                          color: x.v < 50 ? AppColors.red : AppColors.green,
+                    if (lasts.any((x) => x.v < 50))
+                      Container(
+                        margin: const EdgeInsets.only(top: 10),
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFDECEC),
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Row(
+                          children: [
+                            const Icon(
+                              Icons.warning_amber_rounded,
+                              color: AppColors.red,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                '${lasts.where((x) => x.v < 50).map((x) => x.s).join('، ')} تحت درجة النجاح (50)، تحتاج اهتمام أكثر',
+                                style: const TextStyle(
+                                  color: AppColors.red,
+                                  fontSize: 13,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
                       ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // Dark top: the average on a gold gauge, the strongest and the weakest.
+  Widget _top(
+    num? avg,
+    int count,
+    ({String s, num v})? best,
+    ({String s, num v})? weak,
+  ) {
+    final canPop = Navigator.of(context).canPop();
+    return Container(
+      clipBehavior: Clip.antiAlias,
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Color(0xFF0F3523), AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(30)),
+      ),
+      child: SafeArea(
+        bottom: false,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 18),
+              child: Column(
+                children: [
+                  Row(
+                    children: [
+                      if (canPop) ...[
+                        Material(
+                          color: Colors.white.withValues(alpha: .12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: IconButton(
+                            tooltip: 'رجوع',
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            icon: const Icon(
+                              Icons.arrow_back_rounded,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                      ],
+                      const Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.cloud_done_rounded,
+                                  color: _gold,
+                                  size: 13,
+                                ),
+                                SizedBox(width: 4),
+                                Flexible(
+                                  child: Text(
+                                    'درجاتك محفوظة بحسابك',
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: _gold,
+                                      fontSize: 11.5,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            Text(
+                              'تطور درجاتي',
+                              style: TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      SizedBox(
+                        width: 136,
+                        height: 92,
+                        child: CustomPaint(
+                          painter: _Gauge(avg == null ? 0 : avg / 100),
+                          child: Align(
+                            alignment: Alignment.bottomCenter,
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Text(
+                                  avg == null ? '-' : fmtMark(avg),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.05,
+                                  ),
+                                ),
+                                const Text(
+                                  'المعدل',
+                                  style: TextStyle(
+                                    color: _gold,
+                                    fontSize: 11.5,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          children: [
+                            _peak(
+                              Icons.emoji_events_rounded,
+                              'الأقوى',
+                              best,
+                              _gold,
+                            ),
+                            const SizedBox(height: 8),
+                            _peak(
+                              Icons.trending_down_rounded,
+                              'تحتاج اهتمام',
+                              weak,
+                              const Color(0xFFF2A08F),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Text(
+                      '$count مادة مسجّلة',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .65),
+                        fontSize: 11.5,
+                      ),
                     ),
-                    SizedBox(
-                      width: 42,
-                      child: Text(
-                        fmtMark(x.v),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _peak(IconData ic, String label, ({String s, num v})? x, Color c) =>
+      GestureDetector(
+        onTap: x == null ? null : () => setState(() => _pick(x.s)),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .08),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: Colors.white.withValues(alpha: .1)),
+          ),
+          child: Row(
+            children: [
+              Directionality(
+                textDirection: TextDirection.ltr,
+                child: Icon(ic, color: c, size: 20),
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    FullText(
+                      label,
+                      style: TextStyle(
+                        color: c,
+                        fontSize: 11,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                    FullText(
+                      x?.s ?? 'ماكو بعد',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ],
                 ),
               ),
+              Text(
+                x == null ? '-' : fmtMark(x.v),
+                style: TextStyle(
+                  color: c,
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+
+  Widget _subjectCard(GradeBook g, String x, bool on) {
+    final l = g.last(x);
+    final low = l != null && l.v < 50;
+    return Padding(
+      padding: const EdgeInsetsDirectional.only(end: 8),
+      child: GestureDetector(
+        onTap: () => setState(() => _pick(x)),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 200),
+          width: 92,
+          padding: const EdgeInsets.fromLTRB(6, 10, 6, 8),
+          decoration: BoxDecoration(
+            gradient: on
+                ? const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [AppColors.green, AppColors.greenDark],
+                  )
+                : null,
+            color: on ? null : AppColors.card,
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: on ? Colors.transparent : AppColors.border,
             ),
-          if (lasts.any((x) => x.v < 50))
+            boxShadow: on
+                ? const [
+                    BoxShadow(
+                      color: Color(0x331C5B3A),
+                      blurRadius: 12,
+                      offset: Offset(0, 5),
+                    ),
+                  ]
+                : null,
+          ),
+          child: Column(
+            children: [
+              SizedBox(
+                width: 50,
+                height: 50,
+                child: CustomPaint(
+                  painter: _MiniRing(
+                    l == null ? 0 : l.v / 100,
+                    low ? AppColors.red : (on ? _gold : AppColors.green),
+                    on ? Colors.white.withValues(alpha: .15) : AppColors.chip,
+                  ),
+                  child: Center(
+                    child: Text(
+                      l == null ? '-' : fmtMark(l.v),
+                      style: TextStyle(
+                        fontWeight: FontWeight.w900,
+                        fontSize: 14,
+                        color: on
+                            ? Colors.white
+                            : low
+                            ? AppColors.red
+                            : AppColors.text,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const Spacer(),
+              FullText(
+                x,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                  color: on ? Colors.white : AppColors.text,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _addCard() => GestureDetector(
+    onTap: () => setState(() => adding = !adding),
+    child: Container(
+      width: 80,
+      decoration: BoxDecoration(
+        color: AppColors.copperLight.withValues(alpha: .6),
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: AppColors.copper.withValues(alpha: .35)),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(
+            adding ? Icons.close_rounded : Icons.add_rounded,
+            color: AppColors.copper,
+            size: 28,
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'مادة',
+            style: TextStyle(
+              color: AppColors.copper,
+              fontWeight: FontWeight.w900,
+              fontSize: 13,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _addBox() => Container(
+    margin: const EdgeInsets.only(top: 12),
+    padding: const EdgeInsets.all(6),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(color: AppColors.copper.withValues(alpha: .4)),
+    ),
+    child: Row(
+      children: [
+        Expanded(
+          child: TextField(
+            controller: addCtl,
+            autofocus: true,
+            maxLength: 24,
+            onSubmitted: (_) => _add(),
+            decoration: const InputDecoration(
+              hintText: 'اسم المادة، مثلاً الحاسوب',
+              counterText: '',
+              isDense: true,
+              filled: false,
+              border: InputBorder.none,
+              enabledBorder: InputBorder.none,
+              focusedBorder: InputBorder.none,
+              prefixIcon: Icon(Icons.menu_book_rounded),
+            ),
+          ),
+        ),
+        FilledButton(
+          onPressed: _add,
+          style: FilledButton.styleFrom(
+            backgroundColor: AppColors.copper,
+            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+          ),
+          child: const Text('إضافة'),
+        ),
+      ],
+    ),
+  );
+
+  Widget _chartCard(String s, List<num?> series) => Container(
+    padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppColors.border),
+      boxShadow: const [
+        BoxShadow(
+          color: Color(0x0A2A2622),
+          blurRadius: 14,
+          offset: Offset(0, 4),
+        ),
+      ],
+    ),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
             Container(
-              margin: const EdgeInsets.only(top: 8),
-              padding: const EdgeInsets.all(10),
+              width: 36,
+              height: 36,
               decoration: BoxDecoration(
-                color: const Color(0xFFFDECEC),
+                color: AppColors.greenLight,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(
-                '${lasts.where((x) => x.v < 50).map((x) => x.s).join('، ')} تحت درجة النجاح (50)، تحتاج اهتمام أكثر',
-                style: const TextStyle(color: AppColors.red, fontSize: 13),
+              child: const Icon(
+                Icons.show_chart_rounded,
+                color: AppColors.green,
+                size: 20,
               ),
             ),
-        ],
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '$s خلال السنة',
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 15,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 10),
+        _trend(series),
+        const SizedBox(height: 8),
+        AspectRatio(
+          aspectRatio: 340 / 192,
+          child: LayoutBuilder(
+            builder: (c, box) => GestureDetector(
+              onTapUp: (d) {
+                final k = box.maxWidth / 340;
+                int? hit;
+                for (var i = 0; i < series.length; i++) {
+                  final v = series[i];
+                  if (v == null) continue;
+                  final o = gradeChartPoint(i, v) * k;
+                  if ((o - d.localPosition).distance < 18 * k) hit = i;
+                }
+                setState(() => tip = hit);
+              },
+              child: CustomPaint(
+                size: Size(box.maxWidth, box.maxHeight),
+                painter: GradeChart(series, tip),
+              ),
+            ),
+          ),
+        ),
       ],
+    ),
+  );
+
+  // The year as a path of seven stops, each with its mark box.
+  Widget _marks(List<num?> series) => Container(
+    padding: const EdgeInsets.fromLTRB(12, 6, 12, 6),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Column(
+      children: [
+        for (var i = 0; i < gradePeriods.length; i++)
+          IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: 40,
+                  child: Column(
+                    children: [
+                      Expanded(
+                        child: Container(
+                          width: 2,
+                          color: i == 0 ? Colors.transparent : AppColors.border,
+                        ),
+                      ),
+                      Container(
+                        width: 38,
+                        height: 38,
+                        alignment: Alignment.center,
+                        decoration: BoxDecoration(
+                          shape: BoxShape.circle,
+                          color: series[i] == null
+                              ? AppColors.chip
+                              : series[i]! < 50
+                              ? const Color(0xFFFDECEC)
+                              : AppColors.greenLight,
+                          border: Border.all(
+                            color: series[i] == null
+                                ? AppColors.border
+                                : series[i]! < 50
+                                ? AppColors.red
+                                : AppColors.green,
+                            width: 1.5,
+                          ),
+                        ),
+                        child: FullText(
+                          gradePeriods[i].$1,
+                          style: TextStyle(
+                            fontSize: 10.5,
+                            fontWeight: FontWeight.w900,
+                            color: series[i] == null
+                                ? AppColors.muted
+                                : series[i]! < 50
+                                ? AppColors.red
+                                : AppColors.green,
+                          ),
+                        ),
+                      ),
+                      Expanded(
+                        child: Container(
+                          width: 2,
+                          color: i == gradePeriods.length - 1
+                              ? Colors.transparent
+                              : AppColors.border,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 8),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          gradePeriods[i].$2,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 13.5,
+                          ),
+                        ),
+                        const SizedBox(height: 5),
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(4),
+                          child: LinearProgressIndicator(
+                            value: (series[i] ?? 0) / 100,
+                            minHeight: 6,
+                            backgroundColor: AppColors.chip,
+                            color: (series[i] ?? 100) < 50
+                                ? AppColors.red
+                                : AppColors.green,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                SizedBox(
+                  width: 72,
+                  child: Center(
+                    child: Focus(
+                      // when the student leaves the box it shows the mark kept
+                      onFocusChange: (on) {
+                        final v = series[i];
+                        if (!on && v != null) inputs[i].text = fmtMark(v);
+                      },
+                      child: TextField(
+                        controller: inputs[i],
+                        keyboardType: const TextInputType.numberWithOptions(
+                          decimal: true,
+                        ),
+                        onChanged: (v) => _set(i, v),
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          fontSize: 16,
+                          color: (series[i] ?? 100) < 50
+                              ? AppColors.red
+                              : AppColors.text,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: '-',
+                          isDense: true,
+                          filled: true,
+                          fillColor: (series[i] ?? 100) < 50
+                              ? const Color(0xFFFDECEC)
+                              : AppColors.bg,
+                          contentPadding: const EdgeInsets.symmetric(
+                            vertical: 11,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: AppColors.border,
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: AppColors.border,
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(12),
+                            borderSide: const BorderSide(
+                              color: AppColors.green,
+                              width: 1.6,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+
+  Widget _rankRow(int r, String x, num v, bool on) {
+    final medal = switch (r) {
+      0 => _gold,
+      1 => const Color(0xFFC9CED6),
+      2 => const Color(0xFFD9A27A),
+      _ => null,
+    };
+    return Material(
+      color: on
+          ? AppColors.greenLight.withValues(alpha: .7)
+          : Colors.transparent,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(16),
+        onTap: () => setState(() => _pick(x)),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+          child: Row(
+            children: [
+              Container(
+                width: 28,
+                height: 28,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: medal ?? AppColors.chip,
+                ),
+                child: Text(
+                  '${r + 1}',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 12,
+                    color: medal == null
+                        ? AppColors.muted
+                        : AppColors.greenDark,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              SizedBox(
+                width: 80,
+                child: FullText(
+                  x,
+                  style: const TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 6),
+              Expanded(
+                child: Container(
+                  height: 10,
+                  decoration: BoxDecoration(
+                    color: AppColors.chip,
+                    borderRadius: BorderRadius.circular(5),
+                  ),
+                  alignment: AlignmentDirectional.centerStart,
+                  child: FractionallySizedBox(
+                    widthFactor: math.max(2, v) / 100,
+                    child: Container(
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(5),
+                        gradient: LinearGradient(
+                          colors: v < 50
+                              ? [const Color(0xFFF08A5D), AppColors.red]
+                              : [const Color(0xFF2E8A5A), AppColors.green],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 42,
+                child: Text(
+                  fmtMark(v),
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: v < 50 ? AppColors.red : AppColors.text,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 
@@ -457,71 +1056,131 @@ class _GradesPageState extends State<GradesPage> {
     final d = ((b.v - a.v) * 10).round() / 10;
     final period = gradePeriods[a.i].$2;
     final color = d > 0
-        ? const Color(0xFF16A34A)
+        ? _ok
         : d < 0
         ? AppColors.red
         : AppColors.muted;
-    return Row(
-      children: [
-        Icon(
-          d > 0
-              ? Icons.trending_up
-              : d < 0
-              ? Icons.trending_down
-              : Icons.remove,
-          color: color,
-          size: 18,
+    return Align(
+      alignment: AlignmentDirectional.centerStart,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: .1),
+          borderRadius: BorderRadius.circular(12),
         ),
-        const SizedBox(width: 4),
-        Flexible(
-          child: Text(
-            d == 0
-                ? 'نفس درجة $period'
-                : '${d > 0 ? 'ارتفعت' : 'نزلت'} ${d > 0 ? '+' : ''}${fmtMark(d)} عن $period',
-            style: TextStyle(color: color, fontWeight: FontWeight.w700),
-          ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            // the arrow must not flip right-to-left: up has to look up
+            Directionality(
+              textDirection: TextDirection.ltr,
+              child: Icon(
+                d > 0
+                    ? Icons.trending_up_rounded
+                    : d < 0
+                    ? Icons.trending_down_rounded
+                    : Icons.remove_rounded,
+                color: color,
+                size: 18,
+              ),
+            ),
+            const SizedBox(width: 5),
+            Flexible(
+              child: Text(
+                d == 0
+                    ? 'نفس درجة $period'
+                    : '${d > 0 ? 'ارتفعت' : 'نزلت'} ${d > 0 ? '+' : ''}${fmtMark(d)} عن $period',
+                style: TextStyle(
+                  color: color,
+                  fontWeight: FontWeight.w800,
+                  fontSize: 13,
+                ),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
+    );
+  }
+}
+
+/// The average as a gold half circle.
+class _Gauge extends CustomPainter {
+  _Gauge(this.v);
+  final double v;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final r = math.min(s.width / 2, s.height) - 8;
+    final c = Offset(s.width / 2, s.height - 4);
+    final rect = Rect.fromCircle(center: c, radius: r);
+    final base = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 11
+      ..strokeCap = StrokeCap.round
+      ..color = Colors.white.withValues(alpha: .12);
+    canvas.drawArc(rect, math.pi, math.pi, false, base);
+    if (v > 0) {
+      canvas.drawArc(
+        rect,
+        math.pi,
+        math.pi * v.clamp(0, 1),
+        false,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = 11
+          ..strokeCap = StrokeCap.round
+          ..shader = const LinearGradient(
+            colors: [Color(0xFFB4622D), Color(0xFFE9C987)],
+          ).createShader(rect),
+      );
+    }
+    // the pass mark (50) as a small tick
+    final t = Paint()
+      ..strokeWidth = 2
+      ..color = Colors.white.withValues(alpha: .5);
+    canvas.drawLine(Offset(c.dx, c.dy - r - 9), Offset(c.dx, c.dy - r + 9), t);
+  }
+
+  @override
+  bool shouldRepaint(_Gauge old) => old.v != v;
+}
+
+/// A subject's last mark as a small ring.
+class _MiniRing extends CustomPainter {
+  _MiniRing(this.v, this.color, this.track);
+  final double v;
+  final Color color, track;
+
+  @override
+  void paint(Canvas canvas, Size s) {
+    final c = s.center(Offset.zero);
+    final r = s.shortestSide / 2 - 3;
+    canvas.drawCircle(
+      c,
+      r,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..color = track,
+    );
+    if (v <= 0) return;
+    canvas.drawArc(
+      Rect.fromCircle(center: c, radius: r),
+      -math.pi / 2,
+      2 * math.pi * v.clamp(0, 1),
+      false,
+      Paint()
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 5
+        ..strokeCap = StrokeCap.round
+        ..color = color,
     );
   }
 
-  Widget _tile(IconData ic, String label, String big, String small, Color c) =>
-      Expanded(
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: cardDecoration(radius: 14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Icon(ic, size: 14, color: c),
-                  const SizedBox(width: 3),
-                  Flexible(
-                    child: FullText(
-                      label,
-                      style: TextStyle(color: c, fontSize: 11),
-                    ),
-                  ),
-                ],
-              ),
-              Text(
-                big,
-                style: TextStyle(
-                  fontSize: 22,
-                  fontWeight: FontWeight.w900,
-                  color: c,
-                ),
-              ),
-              FullText(
-                small,
-                maxLines: 1,
-                style: const TextStyle(color: AppColors.muted, fontSize: 11),
-              ),
-            ],
-          ),
-        ),
-      );
+  @override
+  bool shouldRepaint(_MiniRing old) =>
+      old.v != v || old.color != color || old.track != track;
 }
 
 /// Where a mark sits on the website's 340×192 chart (time flows right to left).

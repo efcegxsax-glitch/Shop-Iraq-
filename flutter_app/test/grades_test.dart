@@ -93,6 +93,52 @@ void main() {
     );
   });
 
+  for (final (w, h) in [(320.0, 568.0), (390.0, 844.0)]) {
+    testWidgets('grades fit a ${w.toInt()} phone', (t) async {
+      SharedPreferences.setMockInitialValues({
+        'flutter.isp_grades': jsonEncode({
+          'subjects': [
+            'الإسلامية',
+            'العربي',
+            'الرياضيات التطبيقية والتحليلية',
+            'الفيزياء',
+          ],
+          'marks': {
+            'الفيزياء': {'p0': 62, 'p1': 45, 'p2': 88.5},
+            'العربي': {'p0': 91},
+            'الإسلامية': {'p0': 38},
+            'الرياضيات التطبيقية والتحليلية': {'p0': 100},
+          },
+        }),
+      });
+      t.view.physicalSize = Size(w * 3, h * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: GradesPage(),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('تطور درجاتي'), findsOneWidget);
+      expect(find.text('المعدل'), findsOneWidget);
+      expect(find.text('الأقوى'), findsOneWidget);
+      await t.drag(find.byType(ListView).at(1), const Offset(600, 0));
+      await t.pumpAndSettle();
+      await t.tap(find.text('مادة'));
+      await t.pumpAndSettle();
+      expect(find.text('إضافة'), findsOneWidget);
+      await t.drag(find.byType(ListView).first, const Offset(0, -3000));
+      await t.pumpAndSettle();
+      expect(find.text('آخر درجة بكل مادة'), findsOneWidget);
+      expect(find.textContaining('تحت درجة النجاح'), findsOneWidget);
+      expect(t.takeException(), isNull);
+    });
+  }
+
   test('the story picture paints', () async {
     final png = await paintPng(
       1080,
