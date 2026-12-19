@@ -63,24 +63,61 @@ class _CallLayerState extends State<CallLayer>
     },
   );
 
+  static const _gold = Color(0xFFE9C987);
+
   Widget _pill(Call c) => Positioned(
     top: MediaQuery.paddingOf(context).top + 8,
     left: 0,
     right: 0,
     child: Center(
       child: Material(
-        color: AppColors.green,
-        borderRadius: BorderRadius.circular(30),
-        elevation: 6,
+        color: Colors.transparent,
         child: InkWell(
           borderRadius: BorderRadius.circular(30),
           onTap: Calls.instance.maximize,
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+          child: Ink(
+            padding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
+            decoration: BoxDecoration(
+              gradient: const LinearGradient(
+                colors: [Color(0xFF0F3523), AppColors.green],
+              ),
+              borderRadius: BorderRadius.circular(30),
+              border: Border.all(color: _gold.withValues(alpha: .7)),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x40000000),
+                  blurRadius: 14,
+                  offset: Offset(0, 5),
+                ),
+              ],
+            ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Icon(Icons.call, color: Colors.white, size: 18),
+                AnimatedBuilder(
+                  animation: _pulse,
+                  builder: (_, child) => Container(
+                    padding: EdgeInsets.all(2 + 2 * _pulse.value),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _gold.withValues(alpha: .3 * (1 - _pulse.value)),
+                    ),
+                    child: child,
+                  ),
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: _gold,
+                    ),
+                    child: const Icon(
+                      Icons.call,
+                      color: AppColors.greenDark,
+                      size: 16,
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 8),
                 Text(
                   c.otherName,
@@ -93,7 +130,10 @@ class _CallLayerState extends State<CallLayer>
                 Text(
                   c.st == 'on' ? callClock(c.secs) : '...',
                   textDirection: TextDirection.ltr,
-                  style: const TextStyle(color: Colors.white70),
+                  style: const TextStyle(
+                    color: _gold,
+                    fontWeight: FontWeight.w800,
+                  ),
                 ),
               ],
             ),
@@ -110,18 +150,33 @@ class _CallLayerState extends State<CallLayer>
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF0E2A20), Color(0xFF15412F), Color(0xFF0B1F18)],
+          colors: [Color(0xFF0B2219), Color(0xFF15412F), Color(0xFF0A1C15)],
         ),
       ),
-      child: SafeArea(child: child),
+      child: Stack(
+        children: [
+          Positioned(top: -120, left: -80, child: _ringDeco(320, .08)),
+          Positioned(bottom: -140, right: -100, child: _ringDeco(360, .06)),
+          SafeArea(child: child),
+        ],
+      ),
+    ),
+  );
+
+  Widget _ringDeco(double d, double a) => Container(
+    width: d,
+    height: d,
+    decoration: BoxDecoration(
+      shape: BoxShape.circle,
+      border: Border.all(color: _gold.withValues(alpha: a), width: 26),
     ),
   );
 
   Widget _orb(Call? c, String name, String avatar, {bool ringing = false}) {
-    const size = 132.0;
+    const size = 128.0;
     return SizedBox(
-      width: 260,
-      height: 260,
+      width: 270,
+      height: 250,
       child: AnimatedBuilder(
         animation: _pulse,
         builder: (_, _) {
@@ -135,14 +190,12 @@ class _CallLayerState extends State<CallLayer>
                     builder: (_) {
                       final t = (_pulse.value + i / 3) % 1;
                       return Container(
-                        width: size + t * 120,
-                        height: size + t * 120,
+                        width: size + t * 130,
+                        height: size + t * 130,
                         decoration: BoxDecoration(
                           shape: BoxShape.circle,
                           border: Border.all(
-                            color: AppColors.copperLight.withValues(
-                              alpha: (1 - t) * .5,
-                            ),
+                            color: _gold.withValues(alpha: (1 - t) * .55),
                             width: 2,
                           ),
                         ),
@@ -151,18 +204,34 @@ class _CallLayerState extends State<CallLayer>
                   ),
               // the far side's voice makes the halo grow
               Container(
-                width: size + 18 + talk * 50,
-                height: size + 18 + talk * 50,
+                width: size + 22 + talk * 56,
+                height: size + 22 + talk * 56,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.green.withValues(alpha: .25 + talk * .35),
+                  gradient: RadialGradient(
+                    colors: [
+                      _gold.withValues(alpha: .18 + talk * .3),
+                      Colors.transparent,
+                    ],
+                  ),
                 ),
               ),
               Container(
-                padding: const EdgeInsets.all(3),
-                decoration: const BoxDecoration(
+                padding: const EdgeInsets.all(4),
+                decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: AppColors.copper,
+                  gradient: const LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    colors: [_gold, AppColors.copper],
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: .35),
+                      blurRadius: 24,
+                      offset: const Offset(0, 10),
+                    ),
+                  ],
                 ),
                 child: Avatar(src: avatar, name: name, size: size),
               ),
@@ -173,34 +242,32 @@ class _CallLayerState extends State<CallLayer>
     );
   }
 
-  Widget _chip(IconData ic, String t, {Color color = Colors.white24}) =>
-      Container(
-        margin: const EdgeInsets.only(top: 8),
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 5),
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(20),
-        ),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(ic, size: 15, color: Colors.white),
-            const SizedBox(width: 5),
-            Text(
-              t,
-              style: const TextStyle(color: Colors.white, fontSize: 12.5),
-            ),
-          ],
-        ),
-      );
+  Widget _chip(IconData ic, String t, {Color? color}) => Container(
+    margin: const EdgeInsets.only(top: 10),
+    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    decoration: BoxDecoration(
+      color: color ?? Colors.white.withValues(alpha: .1),
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: Colors.white.withValues(alpha: .12)),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(ic, size: 15, color: Colors.white),
+        const SizedBox(width: 5),
+        Text(t, style: const TextStyle(color: Colors.white, fontSize: 12.5)),
+      ],
+    ),
+  );
 
   Widget _round(
     IconData ic,
     String label,
     VoidCallback? f, {
-    Color color = Colors.white24,
+    Color? color,
     bool on = false,
     double level = 0,
+    double size = 64,
   }) => Column(
     mainAxisSize: MainAxisSize.min,
     children: [
@@ -209,25 +276,25 @@ class _CallLayerState extends State<CallLayer>
         children: [
           if (level > .05)
             Container(
-              width: 66 + level * 18,
-              height: 66 + level * 18,
+              width: size + level * 18,
+              height: size + level * 18,
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: .15),
+                color: _gold.withValues(alpha: .2),
               ),
             ),
           SizedBox(
-            width: 66,
-            height: 66,
+            width: size,
+            height: size,
             child: Material(
               shape: const CircleBorder(),
-              color: on ? Colors.white : color,
+              color: on ? _gold : color ?? Colors.white.withValues(alpha: .12),
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: f,
                 child: Icon(
                   ic,
-                  size: 28,
+                  size: size * .43,
                   color: on ? AppColors.greenDark : Colors.white,
                 ),
               ),
@@ -238,7 +305,11 @@ class _CallLayerState extends State<CallLayer>
       const SizedBox(height: 6),
       Text(
         label,
-        style: const TextStyle(color: Colors.white70, fontSize: 12.5),
+        style: TextStyle(
+          color: Colors.white.withValues(alpha: .8),
+          fontSize: 12.5,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     ],
   );
@@ -254,9 +325,7 @@ class _CallLayerState extends State<CallLayer>
           width: 4,
           height: 6.0 + i * 5,
           decoration: BoxDecoration(
-            color: i < q
-                ? (q == 1 ? AppColors.red : Colors.white)
-                : Colors.white24,
+            color: i < q ? (q == 1 ? AppColors.red : _gold) : Colors.white24,
             borderRadius: BorderRadius.circular(2),
           ),
         ),
@@ -286,11 +355,14 @@ class _CallLayerState extends State<CallLayer>
                 if (c.st != 'in')
                   IconButton(
                     tooltip: 'تصغير',
+                    style: IconButton.styleFrom(
+                      backgroundColor: Colors.white.withValues(alpha: .1),
+                    ),
                     onPressed: k.minimize,
                     icon: const Icon(
                       Icons.keyboard_arrow_down,
                       color: Colors.white,
-                      size: 30,
+                      size: 28,
                     ),
                   )
                 else
@@ -298,15 +370,16 @@ class _CallLayerState extends State<CallLayer>
                 Expanded(
                   child: Center(
                     child: TextButton.icon(
-                      onPressed: k.toggleCode,
-                      icon: const Icon(
-                        Icons.lock,
-                        size: 14,
-                        color: Colors.white70,
+                      style: TextButton.styleFrom(
+                        backgroundColor: Colors.white.withValues(alpha: .08),
+                        shape: const StadiumBorder(),
+                        padding: const EdgeInsets.symmetric(horizontal: 14),
                       ),
+                      onPressed: k.toggleCode,
+                      icon: const Icon(Icons.lock, size: 14, color: _gold),
                       label: const Text(
                         'مشفّرة بين الطرفين',
-                        style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                        style: TextStyle(color: Colors.white, fontSize: 12.5),
                       ),
                     ),
                   ),
@@ -319,17 +392,18 @@ class _CallLayerState extends State<CallLayer>
             GestureDetector(
               onTap: k.toggleCode,
               child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 6),
+                margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                 padding: const EdgeInsets.all(14),
                 decoration: BoxDecoration(
-                  color: Colors.white10,
-                  borderRadius: BorderRadius.circular(16),
+                  color: Colors.white.withValues(alpha: .07),
+                  borderRadius: BorderRadius.circular(20),
+                  border: Border.all(color: _gold.withValues(alpha: .4)),
                 ),
                 child: Column(
                   children: [
                     const Text(
                       'رمز الأمان',
-                      style: TextStyle(color: Colors.white70, fontSize: 12.5),
+                      style: TextStyle(color: _gold, fontSize: 12.5),
                     ),
                     const SizedBox(height: 4),
                     Text(
@@ -358,27 +432,45 @@ class _CallLayerState extends State<CallLayer>
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  const SizedBox(height: 10),
+                  const SizedBox(height: 6),
                   _orb(c, c.otherName, c.otherAvatar, ringing: ringing),
                   Text(
                     c.otherName,
+                    textAlign: TextAlign.center,
                     style: const TextStyle(
                       color: Colors.white,
-                      fontSize: 24,
-                      fontWeight: FontWeight.w800,
+                      fontSize: 26,
+                      fontWeight: FontWeight.w900,
                     ),
                   ),
-                  const SizedBox(height: 4),
-                  Text(
-                    status,
-                    textDirection: c.st == 'on'
-                        ? TextDirection.ltr
-                        : TextDirection.rtl,
-                    style: TextStyle(
-                      color: c.st == 'reconnect'
-                          ? AppColors.copperLight
-                          : Colors.white70,
-                      fontSize: 16,
+                  const SizedBox(height: 6),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: c.st == 'on'
+                          ? _gold.withValues(alpha: .16)
+                          : Colors.white.withValues(alpha: .08),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      status,
+                      textDirection: c.st == 'on'
+                          ? TextDirection.ltr
+                          : TextDirection.rtl,
+                      style: TextStyle(
+                        color: c.st == 'reconnect'
+                            ? AppColors.copperLight
+                            : c.st == 'on'
+                            ? _gold
+                            : Colors.white70,
+                        fontSize: 16,
+                        fontWeight: c.st == 'on'
+                            ? FontWeight.w900
+                            : FontWeight.w500,
+                      ),
                     ),
                   ),
                   if (c.otherMuted && c.st == 'on')
@@ -393,25 +485,43 @@ class _CallLayerState extends State<CallLayer>
                     ),
                   if (talking)
                     Container(
-                      margin: const EdgeInsets.fromLTRB(40, 18, 40, 0),
-                      padding: const EdgeInsets.all(10),
+                      margin: const EdgeInsets.fromLTRB(32, 18, 32, 0),
+                      padding: const EdgeInsets.all(12),
                       decoration: BoxDecoration(
-                        color: Colors.white10,
-                        borderRadius: BorderRadius.circular(16),
+                        gradient: LinearGradient(
+                          colors: [
+                            _gold.withValues(alpha: .16),
+                            Colors.white.withValues(alpha: .05),
+                          ],
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        border: Border.all(color: _gold.withValues(alpha: .3)),
                       ),
                       child: Row(
                         children: [
                           SizedBox(
-                            width: 38,
-                            height: 38,
-                            child: CircularProgressIndicator(
-                              value: 1 - left / callBlockS,
-                              strokeWidth: 4,
-                              color: AppColors.copperLight,
-                              backgroundColor: Colors.white12,
+                            width: 42,
+                            height: 42,
+                            child: Stack(
+                              alignment: Alignment.center,
+                              children: [
+                                SizedBox.expand(
+                                  child: CircularProgressIndicator(
+                                    value: 1 - left / callBlockS,
+                                    strokeWidth: 4,
+                                    color: _gold,
+                                    backgroundColor: Colors.white12,
+                                  ),
+                                ),
+                                const Icon(
+                                  Icons.stars_rounded,
+                                  color: _gold,
+                                  size: 18,
+                                ),
+                              ],
                             ),
                           ),
-                          const SizedBox(width: 10),
+                          const SizedBox(width: 12),
                           Expanded(
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
@@ -440,8 +550,14 @@ class _CallLayerState extends State<CallLayer>
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 26),
+          Container(
+            margin: const EdgeInsets.fromLTRB(16, 8, 16, 20),
+            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
+            decoration: BoxDecoration(
+              color: Colors.white.withValues(alpha: .07),
+              borderRadius: BorderRadius.circular(32),
+              border: Border.all(color: Colors.white.withValues(alpha: .1)),
+            ),
             child: c.st == 'in'
                 ? Row(
                     mainAxisAlignment: MainAxisAlignment.spaceEvenly,
@@ -451,6 +567,7 @@ class _CallLayerState extends State<CallLayer>
                         'رفض',
                         k.decline,
                         color: AppColors.red,
+                        size: 70,
                       ),
                       AnimatedBuilder(
                         animation: _pulse,
@@ -466,6 +583,7 @@ class _CallLayerState extends State<CallLayer>
                           'رد',
                           k.accept,
                           color: const Color(0xFF22A45D),
+                          size: 70,
                         ),
                       ),
                     ],
@@ -492,6 +610,7 @@ class _CallLayerState extends State<CallLayer>
                         'إنهاء',
                         k.hangup,
                         color: AppColors.red,
+                        size: 70,
                       ),
                     ],
                   ),
@@ -507,11 +626,27 @@ class _CallLayerState extends State<CallLayer>
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Icon(Icons.call_end, color: Colors.white54, size: 56),
-            const SizedBox(height: 14),
+            Container(
+              width: 96,
+              height: 96,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: Colors.white.withValues(alpha: .08),
+                border: Border.all(
+                  color: _gold.withValues(alpha: .4),
+                  width: 2,
+                ),
+              ),
+              child: const Icon(Icons.call_end, color: _gold, size: 44),
+            ),
+            const SizedBox(height: 16),
             Text(
               k.bye! + (k.byeSecs > 0 ? ' · ${callClock(k.byeSecs)}' : ''),
-              style: const TextStyle(color: Colors.white, fontSize: 18),
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 19,
+                fontWeight: FontWeight.w800,
+              ),
             ),
             if (k.byePts > 0)
               _chip(
