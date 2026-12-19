@@ -216,4 +216,43 @@ void main() {
       expect(t.takeException(), isNull);
     });
   }
+
+  for (final (w, h) in [(320.0, 568.0), (390.0, 844.0)]) {
+    testWidgets('focus: the new look fits a ${w.toInt()} phone', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = Size(w * 3, h * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(_app(const FocusPage()));
+      await t.pumpAndSettle();
+      expect(find.text('لا تلمس الهاتف'), findsOneWidget);
+      await t.drag(find.byType(ListView).first, const Offset(0, -900));
+      await t.pumpAndSettle();
+      expect(t.takeException(), isNull);
+      await t.ensureVisible(find.text('ابدأ 25 دقيقة تركيز'));
+      await t.pump();
+      await t.tap(find.text('ابدأ 25 دقيقة تركيز'));
+      for (var i = 0; i < 5; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.text('ركّز… الهاتف على جنب'), findsOneWidget);
+      expect(find.text('جائزتك +25 نقطة'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.ensureVisible(find.text('إنهاء الجلسة الآن'));
+      await t.pump();
+      await t.tap(find.text('إنهاء الجلسة الآن'));
+      await t.pump(const Duration(milliseconds: 300));
+      await t.tap(find.text('أنهِ الجلسة'));
+      for (var i = 0; i < 8; i++) {
+        await t.pump(const Duration(milliseconds: 200));
+      }
+      expect(find.text('انكسرت الجلسة'), findsOneWidget);
+      await t.ensureVisible(find.text('حاول مرة ثانية'));
+      await t.pump();
+      expect(t.takeException(), isNull);
+      await t.tap(find.text('رجوع').last);
+      await t.pump(const Duration(milliseconds: 400));
+      expect(find.text('لا تلمس الهاتف'), findsOneWidget);
+    });
+  }
 }

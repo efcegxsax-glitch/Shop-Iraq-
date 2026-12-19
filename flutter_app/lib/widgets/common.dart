@@ -31,7 +31,7 @@ final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
 final appNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Shown on the welcome screen, so a report says which build it came from.
-const appVersion = '1.0.11';
+const appVersion = '1.0.12';
 
 const legacySiteUrl = 'https://efcegxsax-glitch.github.io/Shop-Iraq-/';
 

@@ -1425,6 +1425,12 @@ class _FocusPageState extends State<FocusPage>
   bool starting = false;
   Map user = {};
   Timer? _t;
+  final _sc = ScrollController();
+
+  /// The countdown and the result live in the green top: show it.
+  void _toTop() {
+    if (_sc.hasClients) _sc.jumpTo(0);
+  }
 
   @override
   void initState() {
@@ -1454,6 +1460,7 @@ class _FocusPageState extends State<FocusPage>
     WidgetsBinding.instance.removeObserver(this);
     if (run != null) _stop();
     _t?.cancel();
+    _sc.dispose();
     super.dispose();
   }
 
@@ -1520,6 +1527,7 @@ class _FocusPageState extends State<FocusPage>
       run = r;
       res = null;
     });
+    _toTop();
     Mascot.instance.hold(this, 'timer');
     HapticFeedback.mediumImpact();
     _t?.cancel();
@@ -1582,6 +1590,7 @@ class _FocusPageState extends State<FocusPage>
         golden: 0,
       ),
     );
+    _toTop();
     final pts = Points.instance;
     final cm = await pts.credit(f.minutes);
     if (cm < f.minutes && mounted) {
@@ -1628,6 +1637,7 @@ class _FocusPageState extends State<FocusPage>
         golden: 0,
       ),
     );
+    _toTop();
   }
 
   @override
@@ -1681,140 +1691,498 @@ class _FocusPageState extends State<FocusPage>
   }
 
   @override
-  Widget build(BuildContext context) => PopScope(
-    canPop: run == null,
-    onPopInvokedWithResult: (did, _) async {
-      if (did) return;
-      if (await _giveUp() && context.mounted) Navigator.of(context).pop();
-    },
-    child: Scaffold(
-      appBar: _bar('وضع التركيز'),
-      body: run != null
-          ? _running()
-          : res != null
-          ? _result(res!)
-          : _setup(),
-    ),
-  );
-
-  Widget _setup() {
-    final st = stats;
-    final total = st.done + st.broken;
-    final rate = total > 0 ? (st.done * 100 / total).round() : 0;
-    Widget rule(IconData i, Color c, String t, [VoidCallback? tap]) => Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(14),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: tap,
-        child: Container(
-          padding: const EdgeInsets.all(10),
-          decoration: cardDecoration(radius: 14),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: c.withValues(alpha: .12),
-                child: Icon(i, size: 17, color: c),
-              ),
-              const SizedBox(width: 10),
-              Expanded(child: Text(t, style: const TextStyle(fontSize: 12.5))),
-            ],
-          ),
-        ),
-      ),
-    );
-    Widget statBox(int n, String l, Color c) => Expanded(
-      child: Container(
-        padding: const EdgeInsets.symmetric(vertical: 12),
-        decoration: cardDecoration(radius: 14),
-        child: Column(
+  Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
+    return PopScope(
+      canPop: run == null,
+      onPopInvokedWithResult: (did, _) async {
+        if (did) return;
+        if (await _giveUp() && context.mounted) Navigator.of(context).pop();
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.bg,
+        body: ListView(
+          controller: _sc,
+          padding: EdgeInsets.zero,
           children: [
-            Text(
-              '$n',
-              style: TextStyle(
-                fontSize: 20,
-                fontWeight: FontWeight.w900,
-                color: c,
+            _hero(top),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 34),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: run != null
+                    ? _running()
+                    : res != null
+                    ? _result(res!)
+                    : _setup(),
               ),
-            ),
-            Text(
-              l,
-              style: const TextStyle(fontSize: 11, color: AppColors.muted),
             ),
           ],
         ),
       ),
     );
-    const sec = TextStyle(fontWeight: FontWeight.w800, fontSize: 15);
-    return ListView(
-      padding: const EdgeInsets.all(14),
-      children: [
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.green, AppColors.greenDark],
+  }
+
+  Widget _ring(double d) => IgnorePointer(
+    child: Container(
+      width: d,
+      height: d,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: .08),
+          width: 22,
+        ),
+      ),
+    ),
+  );
+
+  // ----- the green top: what to do, the countdown, or how it went -----
+  Widget _hero(double top) {
+    final r = res;
+    final Widget body;
+    if (run != null) {
+      body = _clock();
+    } else if (r != null) {
+      final c = r.ok ? const Color(0xFF86EFAC) : const Color(0xFFFCA5A5);
+      body = Column(
+        children: [
+          TweenAnimationBuilder<double>(
+            tween: Tween(begin: .4, end: 1),
+            duration: const Duration(milliseconds: 600),
+            curve: Curves.elasticOut,
+            builder: (_, v, child) => Transform.scale(scale: v, child: child),
+            child: Container(
+              width: 104,
+              height: 104,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: c.withValues(alpha: .18),
+                border: Border.all(color: c.withValues(alpha: .5), width: 2),
+              ),
+              child: Center(
+                child: Container(
+                  width: 74,
+                  height: 74,
+                  decoration: BoxDecoration(color: c, shape: BoxShape.circle),
+                  child: Icon(
+                    r.ok ? Icons.check_rounded : Icons.close_rounded,
+                    size: 44,
+                    color: r.ok ? AppColors.greenDark : AppColors.red,
+                  ),
+                ),
+              ),
             ),
-            borderRadius: BorderRadius.circular(18),
           ),
-          child: const Row(
+          const SizedBox(height: 14),
+          Text(
+            r.ok ? 'أحسنت! كملت الجلسة' : 'انكسرت الجلسة',
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            r.ok
+                ? 'ركّزت ${r.minutes} دقيقة بدون ما تلمس هاتفك'
+                : '${r.reason}${r.done > 0 ? ' — ركّزت ${r.done} دقيقة من ${r.minutes}' : ''}',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: .88),
+              fontSize: 13.5,
+            ),
+          ),
+        ],
+      );
+    } else {
+      final st = stats;
+      Widget stat(IconData ic, Color ac, int v, String label) => Expanded(
+        child: Container(
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+          decoration: BoxDecoration(
+            color: Colors.white.withValues(alpha: .12),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: Colors.white.withValues(alpha: .16)),
+          ),
+          child: Column(
             children: [
-              Icon(Icons.phonelink_erase, color: Colors.white, size: 34),
-              SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'لا تلمس الهاتف',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 17,
-                      ),
-                    ),
-                    Text(
-                      'اختر مدة، ابدأ، وخلي الهاتف على جنب. إذا كملت الجلسة تكسب نقاط، وإذا طلعت من التطبيق تنكسر وتخسرها.',
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                  ],
+              Icon(ic, color: ac, size: 19),
+              const SizedBox(height: 5),
+              FullText(
+                '$v',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontSize: 17,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              FullText(
+                label,
+                style: TextStyle(
+                  color: Colors.white.withValues(alpha: .78),
+                  fontSize: 10.5,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        const Text('مدة الجلسة', style: sec),
-        const SizedBox(height: 8),
-        Row(
+      );
+      body = Column(
+        children: [
+          Container(
+            width: 92,
+            height: 92,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: .1),
+              border: Border.all(color: Colors.white.withValues(alpha: .2)),
+            ),
+            child: Center(
+              child: Container(
+                width: 66,
+                height: 66,
+                decoration: const BoxDecoration(
+                  color: Colors.white,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.phonelink_erase_rounded,
+                  color: AppColors.green,
+                  size: 34,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          const Text(
+            'لا تلمس الهاتف',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            'اختر مدة، ابدأ، وخلي الهاتف على جنب. إذا كملت الجلسة تكسب نقاط، وإذا طلعت من التطبيق تنكسر وتخسرها.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: .85),
+              fontSize: 12.5,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Row(
+            children: [
+              stat(
+                Icons.check_circle_rounded,
+                const Color(0xFF86EFAC),
+                st.done,
+                'جلسة مكتملة',
+              ),
+              const SizedBox(width: 8),
+              stat(
+                Icons.heart_broken_rounded,
+                const Color(0xFFFCA5A5),
+                st.broken,
+                'جلسة منكسرة',
+              ),
+              const SizedBox(width: 8),
+              stat(
+                Icons.timer_rounded,
+                const Color(0xFFE9C987),
+                st.minutes,
+                'دقيقة تركيز',
+              ),
+            ],
+          ),
+        ],
+      );
+    }
+    return ClipPath(
+      clipper: _HeroCurve(),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(16, top + 8, 16, 50),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF2A7A50), AppColors.green, AppColors.greenDark],
+          ),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
           children: [
-            for (final m in focusDurations)
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 3),
-                  child: Material(
-                    color: m == minutes ? AppColors.green : AppColors.card,
-                    borderRadius: BorderRadius.circular(14),
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(14),
-                      onTap: () => setState(() => minutes = m),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(14),
-                          border: Border.all(
-                            color: m == minutes
-                                ? AppColors.green
-                                : AppColors.border,
+            PositionedDirectional(top: -60, start: -70, child: _ring(200)),
+            PositionedDirectional(bottom: -40, end: -50, child: _ring(150)),
+            Column(
+              children: [
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: Material(
+                        color: Colors.white.withValues(alpha: .14),
+                        shape: const CircleBorder(),
+                        child: IconButton(
+                          tooltip: 'رجوع',
+                          onPressed: () => Navigator.of(context).maybePop(),
+                          icon: const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Colors.white,
+                            size: 22,
                           ),
                         ),
+                      ),
+                    ),
+                    const Text(
+                      'وضع التركيز',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                body,
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  /// The running session's countdown ring (white on the green top).
+  Widget _clock() {
+    final f = run!;
+    final left = math.max(0, _left);
+    final secs = (left / 1000).ceil();
+    final now = Points.instance.now();
+    final gw = goldenWindow(now);
+    final gold = f.minutes >= 25 && now >= gw.start && now < gw.end;
+    return Column(
+      children: [
+        SizedBox(
+          width: 230,
+          height: 230,
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(14),
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: Colors.white.withValues(alpha: .08),
+                  ),
+                ),
+              ),
+              CircularProgressIndicator(
+                value: 1 - left / f.dur,
+                strokeWidth: 12,
+                color: const Color(0xFFE9C987),
+                backgroundColor: Colors.white.withValues(alpha: .16),
+                strokeCap: StrokeCap.round,
+              ),
+              Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 30),
+                    child: FittedBox(
+                      child: Text(
+                        '${_p2(secs ~/ 60)}:${_p2(secs % 60)}',
+                        textDirection: TextDirection.ltr,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 50,
+                          fontWeight: FontWeight.w900,
+                          fontFeatures: [FontFeature.tabularFigures()],
+                        ),
+                      ),
+                    ),
+                  ),
+                  Text(
+                    'متبقي من ${f.minutes} دقيقة',
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: .8),
+                      fontSize: 13,
+                    ),
+                  ),
+                  if (gold)
+                    Container(
+                      margin: const EdgeInsets.only(top: 6),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE9C987),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: const Text(
+                        '×2 ذهبية',
+                        style: TextStyle(
+                          color: Color(0xFF7C4A03),
+                          fontWeight: FontWeight.w900,
+                          fontSize: 12,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          'ركّز… الهاتف على جنب',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ],
+    );
+  }
+
+  /// A white card with an icon square, a title and a line under it.
+  Widget _infoCard(
+    IconData i,
+    Color c,
+    String t, {
+    String? title,
+    VoidCallback? tap,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Material(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(18),
+      child: InkWell(
+        borderRadius: BorderRadius.circular(18),
+        onTap: tap,
+        child: Container(
+          padding: const EdgeInsets.all(12),
+          decoration: cardDecoration(radius: 18),
+          child: Row(
+            children: [
+              Container(
+                width: 38,
+                height: 38,
+                decoration: BoxDecoration(
+                  color: c.withValues(alpha: .12),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(i, size: 20, color: c),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (title != null)
+                      Text(
+                        title,
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w800,
+                          fontSize: 14,
+                        ),
+                      ),
+                    Text(
+                      t,
+                      style: TextStyle(
+                        fontSize: 12.5,
+                        color: title != null ? AppColors.muted : AppColors.text,
+                        height: 1.45,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (tap != null)
+                const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _bigBtn(String t, IconData ic, VoidCallback? on) => FilledButton.icon(
+    style: FilledButton.styleFrom(
+      backgroundColor: AppColors.green,
+      minimumSize: const Size(0, 54),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    ),
+    onPressed: on,
+    icon: Icon(ic, size: 24),
+    label: Text(
+      t,
+      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+    ),
+  );
+
+  List<Widget> _setup() {
+    final st = stats;
+    final total = st.done + st.broken;
+    final rate = total > 0 ? (st.done * 100 / total).round() : 0;
+    return [
+      _head(Icons.hourglass_bottom_rounded, 'مدة الجلسة', null),
+      Row(
+        children: [
+          for (final m in focusDurations)
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 3),
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 220),
+                  decoration: BoxDecoration(
+                    gradient: m == minutes
+                        ? const LinearGradient(
+                            begin: Alignment.topRight,
+                            end: Alignment.bottomLeft,
+                            colors: [Color(0xFF2A7A50), AppColors.greenDark],
+                          )
+                        : null,
+                    color: m == minutes ? null : AppColors.card,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(
+                      color: m == minutes ? AppColors.green : AppColors.border,
+                    ),
+                    boxShadow: m == minutes
+                        ? [
+                            BoxShadow(
+                              color: AppColors.green.withValues(alpha: .3),
+                              blurRadius: 12,
+                              offset: const Offset(0, 5),
+                            ),
+                          ]
+                        : null,
+                  ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => setState(() => minutes = m),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
                         child: Column(
                           children: [
                             Text(
                               '$m',
                               style: TextStyle(
-                                fontSize: 20,
+                                fontSize: 22,
                                 fontWeight: FontWeight.w900,
                                 color: m == minutes
                                     ? Colors.white
@@ -1830,13 +2198,14 @@ class _FocusPageState extends State<FocusPage>
                                     : AppColors.muted,
                               ),
                             ),
-                            Text(
+                            const SizedBox(height: 4),
+                            FullText(
                               '+$m نقطة',
                               style: TextStyle(
                                 fontSize: 10.5,
-                                fontWeight: FontWeight.w700,
+                                fontWeight: FontWeight.w800,
                                 color: m == minutes
-                                    ? const Color(0xFFFDE68A)
+                                    ? const Color(0xFFE9C987)
                                     : AppColors.copper,
                               ),
                             ),
@@ -1847,312 +2216,288 @@ class _FocusPageState extends State<FocusPage>
                   ),
                 ),
               ),
-          ],
-        ),
-        const SizedBox(height: 14),
-        const Text('القواعد', style: sec),
-        const SizedBox(height: 8),
-        rule(
-          Icons.logout,
-          const Color(0xFFE5484D),
-          'إذا طلعت من التطبيق أكثر من 5 ثواني تنكسر الجلسة',
-        ),
-        const SizedBox(height: 6),
-        rule(
-          Icons.lock_outline,
-          const Color(0xFFF59E0B),
-          'قفل الشاشة يكسر الجلسة — الشاشة تبقى شغالة وحدها طول الجلسة',
-        ),
-        const SizedBox(height: 6),
-        rule(
-          Icons.groups_outlined,
-          AppColors.green,
-          'تظهر بغرفة المذاكرة الجماعية حتى يشوفك زملاءك تركّز',
-          () => Navigator.of(context)
-              .push(MaterialPageRoute(builder: (_) => const StudyRoomPage())),
-        ),
-        const SizedBox(height: 6),
-        rule(
-          Icons.flag_outlined,
-          const Color(0xFFDC2626),
-          'دقائقك تنحسب لمحافظتك بحرب المحافظات، شوف الترتيب',
-          () =>
-              Navigator.of(context)
-                  .push(MaterialPageRoute(builder: (_) => const GovWarPage())),
-        ),
-        const SizedBox(height: 14),
-        FilledButton.icon(
-          style: FilledButton.styleFrom(
-            backgroundColor: AppColors.green,
-            padding: const EdgeInsets.symmetric(vertical: 14),
-          ),
-          onPressed: starting ? null : _start,
-          icon: const Icon(Icons.play_arrow),
-          label: Text(
-            'ابدأ $minutes دقيقة تركيز',
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
-          ),
-        ),
-        const SizedBox(height: 16),
-        const Text('إنجازاتك', style: sec),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            statBox(st.done, 'جلسة مكتملة', AppColors.green),
-            const SizedBox(width: 6),
-            statBox(st.broken, 'جلسة منكسرة', const Color(0xFFE5484D)),
-            const SizedBox(width: 6),
-            statBox(st.minutes, 'دقيقة تركيز', AppColors.copper),
-          ],
-        ),
-        if (total > 0) ...[
-          const SizedBox(height: 10),
-          Text(
-            'نسبة نجاحك $rate% من $total جلسة',
-            style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
-          ),
-          const SizedBox(height: 4),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: math.max(3, rate) / 100,
-              minHeight: 8,
-              color: AppColors.green,
-              backgroundColor: AppColors.border,
             ),
-          ),
         ],
-        if (!Auth.instance.signedIn)
-          const Padding(
-            padding: EdgeInsets.only(top: 10),
-            child: Text(
-              'سجّل دخولك حتى تنحسب نقاطك وإنجازاتك',
-              style: TextStyle(fontSize: 12.5, color: AppColors.muted),
-            ),
-          ),
-      ],
-    );
-  }
-
-  Widget _running() {
-    final f = run!;
-    final left = math.max(0, _left);
-    final secs = (left / 1000).ceil();
-    final gw = goldenWindow(Points.instance.now());
-    final gold =
-        f.minutes >= 25 &&
-        Points.instance.now() >= gw.start &&
-        Points.instance.now() < gw.end;
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const SizedBox(height: 10),
-        Center(
-          child: SizedBox(
-            width: 240,
-            height: 240,
-            child: Stack(
-              fit: StackFit.expand,
-              children: [
-                CircularProgressIndicator(
-                  value: 1 - left / f.dur,
-                  strokeWidth: 14,
-                  color: AppColors.green,
-                  backgroundColor: AppColors.border,
-                  strokeCap: StrokeCap.round,
-                ),
-                Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Text(
-                      '${_p2(secs ~/ 60)}:${_p2(secs % 60)}',
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(
-                        fontSize: 46,
-                        fontWeight: FontWeight.w900,
-                        fontFeatures: [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                    Text(
-                      'متبقي من ${f.minutes} دقيقة',
-                      style: const TextStyle(color: AppColors.muted),
-                    ),
-                    if (gold)
-                      const Text(
-                        '×2 ذهبية',
-                        style: TextStyle(
-                          color: Color(0xFFB45309),
-                          fontWeight: FontWeight.w900,
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 22),
-        const Text(
-          'ركّز… الهاتف على جنب',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 20, fontWeight: FontWeight.w900),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'كمّل الجلسة وتكسب ${f.minutes} نقطة. التطبيق مفتوح لحد ما يخلص الوقت.',
-          textAlign: TextAlign.center,
-          style: const TextStyle(color: AppColors.muted),
-        ),
-        const SizedBox(height: 14),
+      ),
+      const SizedBox(height: 16),
+      _bigBtn(
+        'ابدأ $minutes دقيقة تركيز',
+        Icons.play_arrow_rounded,
+        starting ? null : _start,
+      ),
+      _head(Icons.rule_rounded, 'القواعد', null),
+      _infoCard(
+        Icons.logout_rounded,
+        const Color(0xFFE5484D),
+        'إذا طلعت من التطبيق أكثر من 5 ثواني تنكسر الجلسة',
+      ),
+      _infoCard(
+        Icons.lock_outline_rounded,
+        const Color(0xFFF59E0B),
+        'قفل الشاشة يكسر الجلسة — الشاشة تبقى شغالة وحدها طول الجلسة',
+      ),
+      _infoCard(
+        Icons.groups_outlined,
+        AppColors.green,
+        'تظهر بغرفة المذاكرة الجماعية حتى يشوفك زملاءك تركّز',
+        tap: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const StudyRoomPage())),
+      ),
+      _infoCard(
+        Icons.flag_outlined,
+        const Color(0xFFDC2626),
+        'دقائقك تنحسب لمحافظتك بحرب المحافظات، شوف الترتيب',
+        tap: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute(builder: (_) => const GovWarPage())),
+      ),
+      if (total > 0) ...[
+        _head(Icons.insights_rounded, 'نسبة نجاحك', null),
         Container(
-          padding: const EdgeInsets.all(10),
-          decoration: BoxDecoration(
-            color: const Color(0xFFFEF2F2),
-            borderRadius: BorderRadius.circular(12),
-          ),
-          child: const Row(
-            mainAxisAlignment: MainAxisAlignment.center,
+          padding: const EdgeInsets.all(14),
+          decoration: cardDecoration(radius: 18),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Icon(Icons.warning_amber, color: AppColors.red, size: 18),
-              SizedBox(width: 6),
-              Flexible(
-                child: Text(
-                  'إذا طلعت من التطبيق تنكسر الجلسة',
-                  style: TextStyle(color: AppColors.red, fontSize: 12.5),
+              Row(
+                children: [
+                  Text(
+                    '$rate%',
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.green,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      'نسبة نجاحك $rate% من $total جلسة',
+                      style: const TextStyle(
+                        fontSize: 12.5,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ClipRRect(
+                borderRadius: BorderRadius.circular(6),
+                child: TweenAnimationBuilder<double>(
+                  tween: Tween(end: math.max(3, rate) / 100),
+                  duration: const Duration(milliseconds: 700),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, _) => LinearProgressIndicator(
+                    value: v,
+                    minHeight: 10,
+                    color: AppColors.green,
+                    backgroundColor: AppColors.greenLight,
+                  ),
                 ),
               ),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: AppColors.red,
-            side: const BorderSide(color: AppColors.red),
-          ),
-          onPressed: _giveUp,
-          child: const Text('إنهاء الجلسة الآن'),
-        ),
       ],
-    );
-  }
-
-  Widget _result(_FocusRes r) {
-    final st = stats;
-    final c = r.ok ? AppColors.green : AppColors.red;
-    return ListView(
-      padding: const EdgeInsets.all(20),
-      children: [
-        const SizedBox(height: 20),
-        Center(
-          child: CircleAvatar(
-            radius: 40,
-            backgroundColor: c,
-            child: Icon(
-              r.ok ? Icons.check : Icons.close,
-              size: 44,
-              color: Colors.white,
-            ),
+      if (!Auth.instance.signedIn)
+        Container(
+          margin: const EdgeInsets.only(top: 10),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: AppColors.copper.withValues(alpha: .1),
+            borderRadius: BorderRadius.circular(14),
           ),
-        ),
-        const SizedBox(height: 14),
-        Text(
-          r.ok ? 'أحسنت! كملت الجلسة' : 'انكسرت الجلسة',
-          textAlign: TextAlign.center,
-          style: const TextStyle(fontSize: 21, fontWeight: FontWeight.w900),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          r.ok
-              ? 'ركّزت ${r.minutes} دقيقة بدون ما تلمس هاتفك'
-              : '${r.reason}${r.done > 0 ? ' — ركّزت ${r.done} دقيقة من ${r.minutes}' : ''}',
-          textAlign: TextAlign.center,
-        ),
-        if (!r.ok)
-          const Text(
-            'ما تنحسب نقاط الجلسة. جرّب مرة ثانية وخلي الهاتف على جنب.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted),
-          ),
-        if (r.ok && Auth.instance.signedIn) ...[
-          const SizedBox(height: 10),
-          Center(
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-              decoration: BoxDecoration(
-                color: AppColors.copperLight,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Text(
-                '+${r.minutes + r.golden} نقطة',
-                style: const TextStyle(
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.copper,
-                  fontSize: 17,
+          child: const Row(
+            children: [
+              Icon(Icons.info_outline_rounded, color: AppColors.copper),
+              SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'سجّل دخولك حتى تنحسب نقاطك وإنجازاتك',
+                  style: TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.copper,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
               ),
-            ),
+            ],
           ),
-          if (r.golden > 0)
-            Text(
-              'منها ${r.golden} نقطة ذهبية من الساعة الذهبية',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFFB45309)),
-            ),
-          if (_gov.isNotEmpty)
-            Text(
-              '+${r.minutes} دقيقة لمحافظة $_gov بحرب المحافظات',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted, fontSize: 12.5),
-            ),
-        ],
-        if (r.ok && !Auth.instance.signedIn)
-          const Text(
-            'سجّل دخولك المرة الجاية حتى تنحسب نقاطك',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: AppColors.muted),
-          ),
-        const SizedBox(height: 18),
-        Row(
+        ),
+    ];
+  }
+
+  List<Widget> _running() {
+    final f = run!;
+    return [
+      const SizedBox(height: 18),
+      _infoCard(
+        Icons.emoji_events_rounded,
+        AppColors.copper,
+        'كمّل الجلسة وتكسب ${f.minutes} نقطة. التطبيق مفتوح لحد ما يخلص الوقت.',
+        title: 'جائزتك +${f.minutes} نقطة',
+      ),
+      Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: const Color(0xFFFEF2F2),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: AppColors.red.withValues(alpha: .2)),
+        ),
+        child: const Row(
+          mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Expanded(
-              child: FilledButton(
-                style: FilledButton.styleFrom(backgroundColor: AppColors.green),
-                onPressed: _start,
-                child: Text(r.ok ? 'جلسة ثانية' : 'حاول مرة ثانية'),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: OutlinedButton(
-                onPressed: r.ok
-                    ? () => showStorySheet(
-                        context,
-                        StoryOpts(
-                          badge: 'وضع التركيز',
-                          badgeColor: const Color(0xFF0F766E),
-                          title: 'ركّزت ${r.minutes} دقيقة بدون ما ألمس هاتفي',
-                          sub: 'كملت جلسة تركيز كاملة، وهاي إنجازاتي لحد هسه',
-                          stats: [
-                            ('${st.done}', 'جلسة مكتملة'),
-                            ('${st.minutes}', 'دقيقة تركيز'),
-                            ('+${r.minutes}', 'نقطة'),
-                          ],
-                        ),
-                      )
-                    : () => setState(() => res = null),
-                child: Text(r.ok ? 'شارك إنجازك' : 'رجوع'),
+            Icon(Icons.warning_amber_rounded, color: AppColors.red, size: 20),
+            SizedBox(width: 6),
+            Flexible(
+              child: Text(
+                'إذا طلعت من التطبيق تنكسر الجلسة',
+                style: TextStyle(
+                  color: AppColors.red,
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
             ),
           ],
         ),
-        if (r.ok)
-          TextButton(
-            onPressed: () => setState(() => res = null),
-            child: const Text('رجوع'),
+      ),
+      const SizedBox(height: 18),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.red,
+          side: const BorderSide(color: AppColors.red),
+          minimumSize: const Size(0, 50),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
           ),
-      ],
-    );
+        ),
+        onPressed: _giveUp,
+        icon: const Icon(Icons.stop_rounded),
+        label: const Text(
+          'إنهاء الجلسة الآن',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+    ];
+  }
+
+  List<Widget> _result(_FocusRes r) {
+    final st = stats;
+    final signed = Auth.instance.signedIn;
+    return [
+      const SizedBox(height: 18),
+      if (!r.ok)
+        _infoCard(
+          Icons.refresh_rounded,
+          AppColors.red,
+          'ما تنحسب نقاط الجلسة. جرّب مرة ثانية وخلي الهاتف على جنب.',
+        ),
+      if (r.ok && signed)
+        Container(
+          padding: const EdgeInsets.all(16),
+          decoration: cardDecoration(radius: 20),
+          child: Column(
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 18,
+                  vertical: 8,
+                ),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [Color(0xFFE9C987), AppColors.copper],
+                  ),
+                  borderRadius: BorderRadius.circular(30),
+                ),
+                child: Text(
+                  '+${r.minutes + r.golden} نقطة',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    color: Colors.white,
+                    fontSize: 20,
+                  ),
+                ),
+              ),
+              if (r.golden > 0)
+                Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    'منها ${r.golden} نقطة ذهبية من الساعة الذهبية',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFFB45309),
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              if (_gov.isNotEmpty)
+                Padding(
+                  padding: const EdgeInsets.only(top: 6),
+                  child: Text(
+                    '+${r.minutes} دقيقة لمحافظة $_gov بحرب المحافظات',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 12.5,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      if (r.ok && !signed)
+        _infoCard(
+          Icons.info_outline_rounded,
+          AppColors.copper,
+          'سجّل دخولك المرة الجاية حتى تنحسب نقاطك',
+        ),
+      const SizedBox(height: 16),
+      _bigBtn(
+        r.ok ? 'جلسة ثانية' : 'حاول مرة ثانية',
+        Icons.play_arrow_rounded,
+        _start,
+      ),
+      const SizedBox(height: 10),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(
+          foregroundColor: AppColors.green,
+          side: const BorderSide(color: AppColors.green),
+          minimumSize: const Size(0, 50),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+        ),
+        onPressed: r.ok
+            ? () => showStorySheet(
+                context,
+                StoryOpts(
+                  badge: 'وضع التركيز',
+                  badgeColor: const Color(0xFF0F766E),
+                  title: 'ركّزت ${r.minutes} دقيقة بدون ما ألمس هاتفي',
+                  sub: 'كملت جلسة تركيز كاملة، وهاي إنجازاتي لحد هسه',
+                  stats: [
+                    ('${st.done}', 'جلسة مكتملة'),
+                    ('${st.minutes}', 'دقيقة تركيز'),
+                    ('+${r.minutes}', 'نقطة'),
+                  ],
+                ),
+              )
+            : () => setState(() => res = null),
+        icon: Icon(r.ok ? Icons.share_rounded : Icons.arrow_forward_rounded),
+        label: Text(
+          r.ok ? 'شارك إنجازك' : 'رجوع',
+          style: const TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      if (r.ok)
+        TextButton(
+          onPressed: () => setState(() => res = null),
+          child: const Text('رجوع'),
+        ),
+    ];
   }
 }
 
