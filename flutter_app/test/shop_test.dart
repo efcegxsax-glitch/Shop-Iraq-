@@ -1,3 +1,4 @@
+import 'package:academy_app/data/auth.dart';
 import 'package:academy_app/data/shop_store.dart';
 import 'package:academy_app/screens/ini_page.dart';
 import 'package:academy_app/screens/shop_page.dart';
@@ -239,6 +240,89 @@ void main() {
       await ShopStore.instance.saveCart({});
       await t.pumpAndSettle();
       expect(find.text('السلة فارغة'), findsOneWidget);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
+  for (final w in [320.0, 390.0]) {
+    testWidgets('giveaways new design fits at $w', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = Size(w * 3, 844 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      Auth.instance.uid = 'test-uid';
+      addTearDown(() => Auth.instance.uid = null);
+      final s = ShopStore.instance;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      s.setSample(
+        inits: [
+          {
+            'id': 'g1',
+            't': 'ملزمة رياضيات السادس العلمي مجانية للكل',
+            'at': 1,
+            'goal': 50,
+            'd': 'توصل لباب البيت',
+            'place': 'كل المحافظات',
+            'end': now + 3 * 86400000,
+          },
+          {'id': 'g2', 't': 'دفتر مجاني', 'at': 2, 'goal': 10},
+          {'id': 'g3', 't': 'قديمة', 'at': 3, 'end': now - 86400000},
+        ],
+      );
+      s.joins = {
+        'g1': {
+          'a': {'at': now - 60000, 'g': 'بغداد'},
+          'test-uid': {'at': now},
+        },
+        'g2': {
+          'b': {'at': now - 120000, 'g': 'البصرة'},
+        },
+      };
+      s.req['g1'] = {
+        'st': 'new',
+        'gov': 'بغداد',
+        'dist': 'الكرخ',
+        'near': 'قرب الجامع',
+        'phone': '07701234567',
+        'msg': 'نجهزه باجر',
+      };
+      addTearDown(() {
+        s.joins = {};
+        s.req.clear();
+      });
+      await t.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: const ShopPage(tab: 'ini'),
+          ),
+        ),
+      );
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 1000));
+      expect(t.takeException(), isNull);
+      expect(find.text('الأرقام الحقيقية'), findsOneWidget);
+      expect(find.text('طلبك'), findsOneWidget);
+      expect(find.text('هدايا مفتوحة هسه'), findsOneWidget);
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(t.takeException(), isNull);
+      await t.drag(find.byType(Scrollable).first, const Offset(0, -900));
+      await t.pump(const Duration(milliseconds: 500));
+      expect(t.takeException(), isNull);
+      expect(find.text('مبادرات خلصت'), findsOneWidget);
+      await t.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await t.pump(const Duration(milliseconds: 500));
+      await t.tap(find.text('ملزمة رياضيات السادس العلمي مجانية للكل').first);
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 600));
+      expect(find.text('تذكرة طلبك'), findsOneWidget);
+      expect(find.text('الغي طلبي'), findsOneWidget);
+      expect(find.text('ملاحظة من الإدارة: نجهزه باجر'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.drag(find.byType(Scrollable).last, const Offset(0, -800));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });
   }

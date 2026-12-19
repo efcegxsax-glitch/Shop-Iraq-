@@ -99,8 +99,8 @@ Widget contactButtons() => Wrap(
 );
 
 Color _stColor(String k) => switch (k) {
-  'ok' => const Color(0xFF16A34A),
-  'go' => const Color(0xFF2563EB),
+  'ok' => AppColors.green,
+  'go' => AppColors.copper,
   'no' => AppColors.red,
   _ => const Color(0xFFB45309),
 };
@@ -136,6 +136,8 @@ class _IniTabState extends State<IniTab> {
     super.dispose();
   }
 
+  static const _gold = Color(0xFFE9C987);
+
   @override
   Widget build(BuildContext context) {
     if (!s.initsLoaded) return const Center(child: CircularProgressIndicator());
@@ -148,7 +150,7 @@ class _IniTabState extends State<IniTab> {
     return RefreshIndicator(
       onRefresh: s.refresh,
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(12, 12, 12, 30),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 30),
         children: [
           if (s.inits.isEmpty) ...[
             const SizedBox(height: 40),
@@ -159,31 +161,89 @@ class _IniTabState extends State<IniTab> {
             const SizedBox(height: 16),
             _donLine(),
           ] else ...[
-            const Text(
-              'أشياء مجانية توصلك لباب البيت',
-              style: TextStyle(color: AppColors.muted, fontSize: 12),
-            ),
-            const SizedBox(height: 8),
             _liveBox(now),
+            if (mine.isNotEmpty) _mineBox(mine),
+            if (live.isNotEmpty) ...[
+              _head(
+                Icons.redeem_rounded,
+                'هدايا مفتوحة هسه',
+                'أشياء مجانية توصلك لباب البيت',
+                live.length,
+              ),
+              for (final x in live) _card(x, now),
+            ],
             _donLine(),
             _howBox(),
-            if (mine.isNotEmpty) _mineBox(mine),
-            for (final x in live) _card(x, now),
             if (done.isNotEmpty) ...[
-              const Padding(
-                padding: EdgeInsets.symmetric(vertical: 8),
-                child: Text(
-                  'مبادرات خلصت',
-                  style: TextStyle(fontWeight: FontWeight.w800),
-                ),
+              const SizedBox(height: 6),
+              _head(
+                Icons.history_rounded,
+                'مبادرات خلصت',
+                'شكراً لكل اللي شاركوا',
+                done.length,
               ),
-              for (final x in done) _card(x, now),
+              for (final x in done) _doneRow(x),
             ],
           ],
         ],
       ),
     );
   }
+
+  Widget _head(IconData ic, String t, String sub, int n) => Padding(
+    padding: const EdgeInsets.only(bottom: 10, top: 4),
+    child: Row(
+      children: [
+        Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: AppColors.copperLight,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(ic, color: AppColors.copper, size: 19),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                t,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  fontSize: 16,
+                ),
+              ),
+              Text(
+                sub,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+              ),
+            ],
+          ),
+        ),
+        Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+          decoration: BoxDecoration(
+            color: AppColors.greenLight,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Text(
+            '$n',
+            style: const TextStyle(
+              color: AppColors.green,
+              fontWeight: FontWeight.w900,
+              fontSize: 12,
+            ),
+          ),
+        ),
+      ],
+    ),
+  );
 
   Widget _liveBox(int now) {
     final n = iniNums(s.inits, s.joins, s.stats, s.extra, DateTime.now());
@@ -201,130 +261,262 @@ class _IniTabState extends State<IniTab> {
     }
     feed.sort((a, b) => b.at.compareTo(a.at));
     final f = feed.take(8).toList();
-    Widget cell(int v, String l, IconData ic, Color c) => Expanded(
-      child: Column(
-        children: [
-          Icon(ic, color: c, size: 20),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: v.toDouble()),
-            duration: const Duration(milliseconds: 900),
-            curve: Curves.easeOutCubic,
-            builder: (_, t, _) => Text(
-              shopFmt(t.round()),
-              style: TextStyle(
-                fontWeight: FontWeight.w800,
-                fontSize: 18,
-                color: c,
+    Widget cell(int v, String l, IconData ic) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withValues(alpha: .1)),
+        ),
+        child: Column(
+          children: [
+            Icon(ic, color: _gold, size: 18),
+            const SizedBox(height: 2),
+            TweenAnimationBuilder<double>(
+              tween: Tween(begin: 0, end: v.toDouble()),
+              duration: const Duration(milliseconds: 900),
+              curve: Curves.easeOutCubic,
+              builder: (_, t, _) => FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  shopFmt(t.round()),
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                    color: Colors.white,
+                  ),
+                ),
               ),
             ),
-          ),
-          Text(
-            l,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 11, color: AppColors.muted),
-          ),
-        ],
+            Text(
+              l,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 10.5,
+                color: Colors.white.withValues(alpha: .7),
+              ),
+            ),
+          ],
+        ),
       ),
     );
     final cur = f.isEmpty ? null : f[feedI % f.length];
     return Container(
-      margin: const EdgeInsets.only(bottom: 10),
-      padding: const EdgeInsets.all(12),
-      decoration: cardDecoration(radius: 16),
-      child: Column(
+      margin: const EdgeInsets.only(bottom: 16),
+      clipBehavior: Clip.antiAlias,
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: const LinearGradient(
+          begin: AlignmentDirectional.topStart,
+          end: AlignmentDirectional.bottomEnd,
+          colors: [Color(0xFF0F3523), AppColors.greenDark, AppColors.green],
+        ),
+        boxShadow: [
+          BoxShadow(
+            color: AppColors.greenDark.withValues(alpha: .3),
+            blurRadius: 22,
+            offset: const Offset(0, 10),
+          ),
+        ],
+      ),
+      child: Stack(
         children: [
-          Row(
-            children: [
-              const Icon(
-                Icons.verified_user_outlined,
-                color: AppColors.green,
-                size: 18,
-              ),
-              const SizedBox(width: 4),
-              const Text(
-                'الأرقام الحقيقية',
-                style: TextStyle(fontWeight: FontWeight.w800),
-              ),
-              const Spacer(),
-              if (Auth.instance.signedIn)
-                Text(
-                  'اليوم ${shopFmt(n.today)} · آخر ساعة ${shopFmt(n.hour)}',
-                  style: const TextStyle(fontSize: 11, color: AppColors.muted),
-                ),
-              const SizedBox(width: 6),
-              const Icon(Icons.circle, color: AppColors.red, size: 8),
-              const Text(' مباشر', style: TextStyle(fontSize: 11)),
-            ],
+          PositionedDirectional(
+            top: -30,
+            end: -24,
+            child: Icon(
+              Icons.volunteer_activism_rounded,
+              size: 150,
+              color: Colors.white.withValues(alpha: .05),
+            ),
           ),
-          const SizedBox(height: 8),
-          Row(
-            children: [
-              cell(
-                n.asked,
-                'طلب',
-                Icons.groups_outlined,
-                const Color(0xFF2563EB),
-              ),
-              cell(
-                n.done,
-                'وصل لأصحابه',
-                Icons.inventory_rounded,
-                const Color(0xFF16A34A),
-              ),
-              cell(
-                n.prog,
-                'بالطريق والتجهيز',
-                Icons.local_shipping_outlined,
-                const Color(0xFFB45309),
-              ),
-            ],
-          ),
-          if (cur != null) ...[
-            const Divider(height: 18),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 400),
-              child: Row(
-                key: ValueKey(cur.at),
-                children: [
-                  const Icon(
-                    Icons.auto_awesome,
-                    size: 16,
-                    color: AppColors.copper,
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'طالب ${cur.g.isNotEmpty ? 'من ${cur.g} ' : ''}طلب ${cur.t}',
-                      style: const TextStyle(fontSize: 13),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: AppColors.red,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: const Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.circle, color: Colors.white, size: 7),
+                          SizedBox(width: 4),
+                          Text(
+                            'مباشر',
+                            style: TextStyle(
+                              color: Colors.white,
+                              fontSize: 10.5,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'الأرقام الحقيقية',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _gold,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 12.5,
+                        ),
+                      ),
+                    ),
+                    if (Auth.instance.signedIn)
+                      Flexible(
+                        child: Text(
+                          'اليوم ${shopFmt(n.today)} · آخر ساعة ${shopFmt(n.hour)}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 11,
+                            color: Colors.white.withValues(alpha: .7),
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+                Text.rich(
+                  TextSpan(
+                    text: 'وصّلنا ',
+                    children: [
+                      TextSpan(
+                        text: shopFmt(n.done),
+                        style: const TextStyle(color: _gold, fontSize: 30),
+                      ),
+                      const TextSpan(text: ' هدية لأصحابها'),
+                    ],
                   ),
-                  Text(
-                    iniAgo(cur.at, DateTime.now().millisecondsSinceEpoch),
-                    style: const TextStyle(
-                      fontSize: 11,
-                      color: AppColors.muted,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                    height: 1.3,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    cell(n.asked, 'طلب', Icons.groups_outlined),
+                    const SizedBox(width: 8),
+                    cell(n.done, 'وصل لأصحابه', Icons.inventory_rounded),
+                    const SizedBox(width: 8),
+                    cell(
+                      n.prog,
+                      'بالطريق والتجهيز',
+                      Icons.local_shipping_outlined,
+                    ),
+                  ],
+                ),
+                if (cur != null) ...[
+                  const SizedBox(height: 12),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 9,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: .18),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: AnimatedSwitcher(
+                      duration: const Duration(milliseconds: 400),
+                      transitionBuilder: (c, a) => FadeTransition(
+                        opacity: a,
+                        child: SlideTransition(
+                          position: Tween(
+                            begin: const Offset(0, .5),
+                            end: Offset.zero,
+                          ).animate(a),
+                          child: c,
+                        ),
+                      ),
+                      child: Row(
+                        key: ValueKey(cur.at),
+                        children: [
+                          const Icon(
+                            Icons.auto_awesome,
+                            size: 15,
+                            color: _gold,
+                          ),
+                          const SizedBox(width: 6),
+                          Expanded(
+                            child: Text(
+                              'طالب ${cur.g.isNotEmpty ? 'من ${cur.g} ' : ''}طلب ${cur.t}',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontSize: 12.5,
+                                color: Colors.white,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            iniAgo(
+                              cur.at,
+                              DateTime.now().millisecondsSinceEpoch,
+                            ),
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: Colors.white.withValues(alpha: .6),
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ],
-              ),
+              ],
             ),
-          ],
+          ),
         ],
       ),
     );
   }
 
   Widget _howBox() => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    decoration: cardDecoration(radius: 14),
+    margin: const EdgeInsets.only(bottom: 14),
+    decoration: cardDecoration(radius: 20),
+    clipBehavior: Clip.antiAlias,
     child: ExpansionTile(
       shape: const Border(),
-      leading: const Icon(Icons.info_outline),
+      collapsedShape: const Border(),
+      leading: Container(
+        width: 34,
+        height: 34,
+        decoration: BoxDecoration(
+          color: AppColors.greenLight,
+          borderRadius: BorderRadius.circular(11),
+        ),
+        child: const Icon(
+          Icons.hourglass_top_rounded,
+          color: AppColors.green,
+          size: 18,
+        ),
+      ),
       title: const Text(
         'ليش ممكن يتأخر طلبك؟',
-        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w700),
+        style: TextStyle(fontSize: 14, fontWeight: FontWeight.w800),
       ),
-      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 14),
       children: [
         const Text(
           'كل يوم يطلّع فريقنا الطلبات حسب قدرته: مرات 50 طلب، مرات 60، ومرات 100. الطلبات تمشي بالدور حسب وكت الطلب، فطبيعي ياخذ طلبك كم يوم حتى يوصل.',
@@ -350,25 +542,75 @@ class _IniTabState extends State<IniTab> {
         ? 'تريد تتبرع بملازم أو كتب؟'
         : 'تريد تتبرع بمبلغ؟';
     return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.only(bottom: 14),
       child: Material(
-        color: const Color(0xFFECFDF5),
-        borderRadius: BorderRadius.circular(14),
-        child: ListTile(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-          ),
+        color: Colors.transparent,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(22),
           onTap: () => openDonations(context),
-          leading: const Text('💚', style: TextStyle(fontSize: 22)),
-          title: Text(
-            t,
-            style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14),
-          ),
-          trailing: const Text(
-            'تبرّع ‹',
-            style: TextStyle(
-              color: AppColors.green,
-              fontWeight: FontWeight.w800,
+          child: Ink(
+            padding: const EdgeInsets.all(14),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: const LinearGradient(
+                begin: AlignmentDirectional.centerStart,
+                end: AlignmentDirectional.centerEnd,
+                colors: [AppColors.copper, Color(0xFFD08A4E)],
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Text('💚', style: TextStyle(fontSize: 22)),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        t,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 14,
+                        ),
+                      ),
+                      Text(
+                        'تبرعك يوصل لطالب محتاج',
+                        style: TextStyle(
+                          color: Colors.white.withValues(alpha: .8),
+                          fontSize: 11.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: const Text(
+                    'تبرّع ‹',
+                    style: TextStyle(
+                      color: AppColors.copper,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
@@ -377,22 +619,40 @@ class _IniTabState extends State<IniTab> {
   }
 
   Widget _mineBox(List<Map> mine) => Container(
-    margin: const EdgeInsets.only(bottom: 10),
-    padding: const EdgeInsets.all(12),
+    margin: const EdgeInsets.only(bottom: 16),
+    padding: const EdgeInsets.all(14),
     decoration: BoxDecoration(
-      color: const Color(0xFFF0FDF4),
-      border: Border.all(color: const Color(0xFFBBF7D0)),
-      borderRadius: BorderRadius.circular(16),
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(24),
+      border: Border.all(color: _gold, width: 1.5),
+      boxShadow: [
+        BoxShadow(
+          color: _gold.withValues(alpha: .25),
+          blurRadius: 18,
+          offset: const Offset(0, 6),
+        ),
+      ],
     ),
     child: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(
-          mine.length > 1 ? 'طلباتك' : 'طلبك',
-          style: const TextStyle(fontWeight: FontWeight.w800),
+        Row(
+          children: [
+            const Icon(
+              Icons.confirmation_number_rounded,
+              color: AppColors.copper,
+              size: 20,
+            ),
+            const SizedBox(width: 6),
+            Text(
+              mine.length > 1 ? 'طلباتك' : 'طلبك',
+              style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
+            ),
+          ],
         ),
+        const SizedBox(height: 4),
         for (final x in mine) _mineRow(x),
-        const SizedBox(height: 6),
+        const Divider(height: 18),
         const Text(
           'عندك استفسار؟',
           textAlign: TextAlign.center,
@@ -407,33 +667,51 @@ class _IniTabState extends State<IniTab> {
   Widget _mineRow(Map x) {
     final id = '${x['id']}', r = s.req[id], st = iniStatus(r);
     final pos = iniPos(id, s.joins, r, Auth.instance.uid);
+    final c = _stColor(st.$2);
     return InkWell(
+      borderRadius: BorderRadius.circular(14),
       onTap: () => openIni(context, id),
       child: Padding(
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            _thumb(x, 48),
-            const SizedBox(width: 8),
+            _thumb(x, 52),
+            const SizedBox(width: 10),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
                     '${x['t']}',
-                    style: const TextStyle(fontWeight: FontWeight.w700),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
                   ),
-                  if (pos > 0)
-                    Text(
-                      'دورك ${shopFmt(pos)}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: Color(0xFF2563EB),
+                  const SizedBox(height: 2),
+                  Row(
+                    children: [
+                      Container(
+                        width: 7,
+                        height: 7,
+                        decoration: BoxDecoration(
+                          color: c,
+                          shape: BoxShape.circle,
+                        ),
                       ),
-                    ),
-                  Text(
-                    st.$1,
-                    style: TextStyle(fontSize: 12, color: _stColor(st.$2)),
+                      const SizedBox(width: 5),
+                      Expanded(
+                        child: Text(
+                          st.$1,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: c,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                   if ('${r?['msg'] ?? ''}'.isNotEmpty)
                     Text(
@@ -446,12 +724,93 @@ class _IniTabState extends State<IniTab> {
                 ],
               ),
             ),
-            const Icon(Icons.chevron_left),
+            if (pos > 0)
+              Container(
+                width: 56,
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                decoration: BoxDecoration(
+                  color: AppColors.green,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Column(
+                  children: [
+                    const Text(
+                      'دورك',
+                      style: TextStyle(color: _gold, fontSize: 10),
+                    ),
+                    FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        shopFmt(pos),
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 17,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              )
+            else
+              const Icon(Icons.chevron_left, color: AppColors.muted),
           ],
         ),
       ),
     );
   }
+
+  Widget _doneRow(Map x) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    decoration: cardDecoration(radius: 18),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () => openIni(context, '${x['id']}'),
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Row(
+          children: [
+            ColorFiltered(
+              colorFilter: const ColorFilter.matrix([
+                .33, .33, .33, 0, 0, //
+                .33, .33, .33, 0, 0, //
+                .33, .33, .33, 0, 0, //
+                0, 0, 0, 1, 0,
+              ]),
+              child: _thumb(x, 48),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '${x['t']}',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.muted,
+                ),
+              ),
+            ),
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+              decoration: BoxDecoration(
+                color: AppColors.chip,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: const Text(
+                'خلصت',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.muted,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _card(Map x, int now) {
     final id = '${x['id']}', uid = Auth.instance.uid;
@@ -468,123 +827,306 @@ class _IniTabState extends State<IniTab> {
             : _n(k0['n'])) +
         _n(e['n']);
     final st = iniStatus(s.req[id]);
-    Widget meta(IconData i, String t, [bool red = false]) => Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(i, size: 13, color: red ? AppColors.red : AppColors.muted),
-        const SizedBox(width: 2),
-        Text(
-          t,
-          style: TextStyle(
-            fontSize: 11,
-            color: red ? AppColors.red : AppColors.muted,
+    final goal = _n(x['goal']);
+    Widget meta(IconData i, String t, [bool red = false]) => Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+      decoration: BoxDecoration(
+        color: red ? AppColors.alertBg : AppColors.chip,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(i, size: 13, color: red ? AppColors.red : AppColors.green),
+          const SizedBox(width: 3),
+          Text(
+            t,
+            style: TextStyle(
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              color: red ? AppColors.red : AppColors.text,
+            ),
           ),
-        ),
-      ],
+        ],
+      ),
     );
-    return Opacity(
-      opacity: over ? .6 : 1,
-      child: Container(
-        margin: const EdgeInsets.only(bottom: 10),
-        decoration: cardDecoration(radius: 16),
-        clipBehavior: Clip.antiAlias,
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      decoration: BoxDecoration(
+        color: AppColors.card,
+        borderRadius: BorderRadius.circular(26),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x14000000),
+            blurRadius: 20,
+            offset: Offset(0, 8),
+          ),
+        ],
+      ),
+      child: Material(
+        type: MaterialType.transparency,
         child: InkWell(
+          borderRadius: BorderRadius.circular(26),
           onTap: () => openIni(context, id),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Stack(
-                children: [
-                  AspectRatio(
-                    aspectRatio: 16 / 9,
-                    child: shopImg(x['img']).isEmpty
-                        ? const ColoredBox(
-                            color: Color(0xFFECFDF5),
-                            child: Icon(
-                              Icons.card_giftcard_rounded,
-                              size: 48,
-                              color: AppColors.green,
-                            ),
-                          )
-                        : NetImage(shopImg(x['img']), fit: BoxFit.cover),
-                  ),
-                  PositionedDirectional(
-                    top: 8,
-                    start: 8,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 8,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: AppColors.green,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: const Text(
-                        'مجاني · توصيل مجاني',
-                        style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
+              ClipRRect(
+                borderRadius: const BorderRadius.vertical(
+                  top: Radius.circular(26),
+                ),
+                child: AspectRatio(
+                  aspectRatio: 16 / 9,
+                  child: Stack(
+                    fit: StackFit.expand,
+                    children: [
+                      if (shopImg(x['img']).isEmpty)
+                        const ColoredBox(
+                          color: AppColors.greenLight,
+                          child: Icon(
+                            Icons.card_giftcard_rounded,
+                            size: 56,
+                            color: AppColors.green,
+                          ),
+                        )
+                      else
+                        NetImage(shopImg(x['img']), fit: BoxFit.cover),
+                      const DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            stops: [.45, 1],
+                            colors: [Colors.transparent, Color(0xCC0F3523)],
+                          ),
                         ),
                       ),
-                    ),
+                      PositionedDirectional(
+                        top: 12,
+                        start: 12,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: _gold,
+                            borderRadius: BorderRadius.circular(12),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x33000000),
+                                blurRadius: 8,
+                              ),
+                            ],
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.card_giftcard_rounded,
+                                size: 14,
+                                color: AppColors.greenDark,
+                              ),
+                              SizedBox(width: 4),
+                              Text(
+                                'مجاني · توصيل مجاني',
+                                style: TextStyle(
+                                  color: AppColors.greenDark,
+                                  fontSize: 11,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (when.isNotEmpty)
+                        PositionedDirectional(
+                          top: 12,
+                          end: 12,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 8,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.black.withValues(alpha: .5),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.schedule_rounded,
+                                  size: 13,
+                                  color: Colors.white,
+                                ),
+                                const SizedBox(width: 3),
+                                Text(
+                                  when,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      PositionedDirectional(
+                        start: 14,
+                        end: 14,
+                        bottom: 12,
+                        child: Text(
+                          '${x['t']}',
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 18,
+                            height: 1.3,
+                            shadows: [
+                              Shadow(color: Color(0x66000000), blurRadius: 8),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ],
+                ),
+              ),
+              SizedBox(
+                height: 20,
+                child: Stack(
+                  clipBehavior: Clip.none,
+                  children: [
+                    Positioned.fill(
+                      left: 18,
+                      right: 18,
+                      child: CustomPaint(painter: _Perf()),
+                    ),
+                    for (final l in [true, false])
+                      Positioned(
+                        top: 0,
+                        left: l ? -10 : null,
+                        right: l ? null : -10,
+                        child: Container(
+                          width: 20,
+                          height: 20,
+                          decoration: const BoxDecoration(
+                            color: AppColors.bg,
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
               ),
               Padding(
-                padding: const EdgeInsets.all(12),
+                padding: const EdgeInsets.fromLTRB(14, 0, 14, 14),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Text(
-                      '${x['t']}',
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 15,
-                      ),
-                    ),
-                    if ('${x['d'] ?? ''}'.isNotEmpty)
+                    if ('${x['d'] ?? ''}'.isNotEmpty) ...[
                       Text(
                         '${x['d']}',
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
-                          fontSize: 12,
+                          fontSize: 12.5,
                           color: AppColors.muted,
+                          height: 1.5,
                         ),
                       ),
-                    const SizedBox(height: 6),
+                      const SizedBox(height: 8),
+                    ],
                     Wrap(
-                      spacing: 10,
-                      runSpacing: 4,
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
                         if (asked > 0 || dn > 0)
                           meta(Icons.groups_outlined, '${shopFmt(asked)} طلب'),
                         if (dn > 0)
                           meta(Icons.inventory_rounded, '${shopFmt(dn)} وصل'),
-                        if (Auth.instance.signedIn && left != null)
-                          meta(
-                            Icons.inventory_2_outlined,
-                            left > 0 ? 'باقي ${shopFmt(left)}' : 'خلصت',
-                            left <= 5,
-                          ),
-                        if (when.isNotEmpty)
-                          meta(Icons.schedule_rounded, when, over),
                         if ('${x['place'] ?? ''}'.isNotEmpty)
                           meta(Icons.place_outlined, '${x['place']}'),
                       ],
                     ),
+                    if (Auth.instance.signedIn && left != null && goal > 0) ...[
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              left > 0 ? 'باقي ${shopFmt(left)}' : 'خلصت',
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.w800,
+                                color: left <= 5
+                                    ? AppColors.red
+                                    : AppColors.green,
+                              ),
+                            ),
+                          ),
+                          Text(
+                            'من ${shopFmt(goal)}',
+                            style: const TextStyle(
+                              fontSize: 11,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 4),
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          value: (left / goal).clamp(0, 1).toDouble(),
+                          minHeight: 7,
+                          backgroundColor: AppColors.chip,
+                          color: left <= 5 ? AppColors.red : AppColors.copper,
+                        ),
+                      ),
+                    ],
                     if (!over) ...[
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 12),
                       if (mine)
-                        Text(
-                          st.$1,
-                          style: TextStyle(
-                            color: _stColor(st.$2),
-                            fontWeight: FontWeight.w700,
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: _stColor(st.$2).withValues(alpha: .1),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle_rounded,
+                                color: _stColor(st.$2),
+                                size: 18,
+                              ),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  st.$1,
+                                  style: TextStyle(
+                                    color: _stColor(st.$2),
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         )
                       else
                         FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size.fromHeight(50),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
                           onPressed: out ? null : () => iniRequest(context, id),
                           icon: Icon(
                             out
@@ -605,14 +1147,30 @@ class _IniTabState extends State<IniTab> {
   }
 }
 
+class _Perf extends CustomPainter {
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()
+      ..color = AppColors.border
+      ..strokeWidth = 1.6;
+    final y = s.height / 2;
+    for (var x = 0.0; x < s.width; x += 10) {
+      c.drawLine(Offset(x, y), Offset(x + 5, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(_Perf old) => false;
+}
+
 Widget _thumb(Map x, double size) => ClipRRect(
-  borderRadius: BorderRadius.circular(10),
+  borderRadius: BorderRadius.circular(14),
   child: SizedBox(
     width: size,
     height: size,
     child: shopImg(x['img']).isEmpty
         ? const ColoredBox(
-            color: Color(0xFFECFDF5),
+            color: AppColors.greenLight,
             child: Icon(Icons.card_giftcard_rounded, color: AppColors.green),
           )
         : NetImage(shopImg(x['img']), fit: BoxFit.cover),
@@ -689,6 +1247,76 @@ class _IniDetailState extends State<_IniDetail> {
     }
   }
 
+  static const _gold = Color(0xFFE9C987);
+
+  Widget _info(IconData ic, String t, String v) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.all(10),
+      decoration: cardDecoration(radius: 16),
+      child: Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: AppColors.greenLight,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            child: Icon(ic, size: 17, color: AppColors.green),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  t,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontSize: 10.5,
+                    color: AppColors.muted,
+                  ),
+                ),
+                Text(
+                  v,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _badge(IconData ic, String t) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+    decoration: BoxDecoration(
+      color: _gold,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(ic, size: 14, color: AppColors.greenDark),
+        const SizedBox(width: 4),
+        Text(
+          t,
+          style: const TextStyle(
+            color: AppColors.greenDark,
+            fontSize: 11.5,
+            fontWeight: FontWeight.w900,
+          ),
+        ),
+      ],
+    ),
+  );
+
   @override
   Widget build(BuildContext context) {
     final x = s.inits.where((y) => y['id'] == widget.id).firstOrNull;
@@ -709,274 +1337,560 @@ class _IniDetailState extends State<_IniDetail> {
           in (x['proof'] is Map ? (x['proof'] as Map).values : const []))
         if (shopImg(p).isNotEmpty) shopImg(p),
     ].take(8).toList();
+    final sc = _stColor(st.$2);
+    final waiting = !RegExp(r'^(done|rejected|cancel)$')
+        .hasMatch('${r?['st'] ?? ''}');
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(),
       body: ListView(
         padding: const EdgeInsets.only(bottom: 30),
         children: [
-          if (shopImg(x['img']).isNotEmpty)
-            AspectRatio(
-              aspectRatio: 16 / 10,
-              child: NetImage(shopImg(x['img']), fit: BoxFit.cover),
-            )
-          else
-            const SizedBox(
-              height: 140,
-              child: ColoredBox(
-                color: Color(0xFFECFDF5),
-                child: Center(
-                  child: Icon(
-                    Icons.card_giftcard_rounded,
-                    size: 64,
-                    color: AppColors.green,
+          Stack(
+            children: [
+              AspectRatio(
+                aspectRatio: 16 / 12,
+                child: shopImg(x['img']).isNotEmpty
+                    ? NetImage(shopImg(x['img']), fit: BoxFit.cover)
+                    : const ColoredBox(
+                        color: AppColors.greenLight,
+                        child: Center(
+                          child: Icon(
+                            Icons.card_giftcard_rounded,
+                            size: 72,
+                            color: AppColors.green,
+                          ),
+                        ),
+                      ),
+              ),
+              const Positioned.fill(
+                child: IgnorePointer(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: [0, .3, .55, 1],
+                        colors: [
+                          Color(0x66000000),
+                          Colors.transparent,
+                          Colors.transparent,
+                          Color(0xE60F3523),
+                        ],
+                      ),
+                    ),
                   ),
                 ),
               ),
-            ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Wrap(
-                  spacing: 6,
-                  children: [
-                    Chip(
-                      avatar: Icon(Icons.card_giftcard_rounded, size: 16),
-                      label: Text('مجاني'),
+              SafeArea(
+                child: Padding(
+                  padding: const EdgeInsets.all(10),
+                  child: Material(
+                    color: Colors.black.withValues(alpha: .35),
+                    shape: const CircleBorder(),
+                    child: IconButton(
+                      tooltip: 'رجوع',
+                      onPressed: () => Navigator.of(context).maybePop(),
+                      icon: const Icon(
+                        Icons.arrow_back_rounded,
+                        color: Colors.white,
+                      ),
                     ),
-                    Chip(
-                      avatar: Icon(Icons.local_shipping_outlined, size: 16),
-                      label: Text('توصيل مجاني'),
-                    ),
-                  ],
-                ),
-                Text(
-                  '${x['t']}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 19,
                   ),
                 ),
-                const SizedBox(height: 4),
-                Wrap(
-                  spacing: 12,
+              ),
+              PositionedDirectional(
+                start: 16,
+                end: 16,
+                bottom: 34,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if ('${x['place'] ?? ''}'.isNotEmpty)
-                      Text(
-                        '📍 ${x['place']}',
-                        style: const TextStyle(color: AppColors.muted),
-                      ),
-                    if (end > 0)
-                      Text(
-                        '📅 ${_date(end)}${when.isNotEmpty ? ' · $when' : ''}',
-                        style: const TextStyle(color: AppColors.muted),
-                      ),
-                  ],
-                ),
-                if ('${x['d'] ?? ''}'.isNotEmpty) ...[
-                  const SizedBox(height: 8),
-                  Text('${x['d']}', style: const TextStyle(height: 1.6)),
-                ],
-                if (proof.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  const Text(
-                    '📷 صور من التوصيل',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    height: 90,
-                    child: ListView(
-                      scrollDirection: Axis.horizontal,
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
                       children: [
-                        for (final p in proof)
-                          Padding(
-                            padding: const EdgeInsetsDirectional.only(end: 6),
-                            child: GestureDetector(
-                              onTap: () => Navigator.of(context).push(
-                                MaterialPageRoute(
-                                  builder: (_) => Scaffold(
-                                    backgroundColor: Colors.black,
-                                    appBar: AppBar(
+                        _badge(Icons.card_giftcard_rounded, 'مجاني'),
+                        _badge(Icons.local_shipping_outlined, 'توصيل مجاني'),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      '${x['t']}',
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 22,
+                        height: 1.3,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          Transform.translate(
+            offset: const Offset(0, -22),
+            child: Container(
+              decoration: const BoxDecoration(
+                color: AppColors.bg,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+              ),
+              padding: const EdgeInsets.fromLTRB(16, 18, 16, 0),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  if ('${x['place'] ?? ''}'.isNotEmpty || end > 0) ...[
+                    Row(
+                      children: [
+                        if ('${x['place'] ?? ''}'.isNotEmpty)
+                          _info(
+                            Icons.place_outlined,
+                            'المكان',
+                            '${x['place']}',
+                          ),
+                        if ('${x['place'] ?? ''}'.isNotEmpty && end > 0)
+                          const SizedBox(width: 8),
+                        if (end > 0)
+                          _info(
+                            Icons.event_rounded,
+                            when.isNotEmpty ? when : 'ينتهي',
+                            _date(end),
+                          ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if ('${x['d'] ?? ''}'.isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: cardDecoration(radius: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Row(
+                            children: [
+                              Icon(
+                                Icons.notes_rounded,
+                                size: 18,
+                                color: AppColors.copper,
+                              ),
+                              SizedBox(width: 6),
+                              Text(
+                                'عن المبادرة',
+                                style: TextStyle(fontWeight: FontWeight.w900),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 6),
+                          Text(
+                            '${x['d']}',
+                            style: const TextStyle(height: 1.7),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (proof.isNotEmpty) ...[
+                    const Row(
+                      children: [
+                        Icon(
+                          Icons.photo_library_outlined,
+                          size: 18,
+                          color: AppColors.copper,
+                        ),
+                        SizedBox(width: 6),
+                        Text(
+                          'صور من التوصيل',
+                          style: TextStyle(fontWeight: FontWeight.w900),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 8),
+                    SizedBox(
+                      height: 104,
+                      child: ListView(
+                        scrollDirection: Axis.horizontal,
+                        children: [
+                          for (final p in proof)
+                            Padding(
+                              padding: const EdgeInsetsDirectional.only(end: 8),
+                              child: GestureDetector(
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                    builder: (_) => Scaffold(
                                       backgroundColor: Colors.black,
-                                      foregroundColor: Colors.white,
-                                    ),
-                                    body: InteractiveViewer(
-                                      child: Center(
-                                        child: NetImage(p, fit: BoxFit.contain),
+                                      appBar: AppBar(
+                                        backgroundColor: Colors.black,
+                                        foregroundColor: Colors.white,
+                                      ),
+                                      body: InteractiveViewer(
+                                        child: Center(
+                                          child: NetImage(
+                                            p,
+                                            fit: BoxFit.contain,
+                                          ),
+                                        ),
                                       ),
                                     ),
                                   ),
                                 ),
-                              ),
-                              child: ClipRRect(
-                                borderRadius: BorderRadius.circular(10),
-                                child: SizedBox(
-                                  width: 90,
-                                  height: 90,
-                                  child: NetImage(p, fit: BoxFit.cover),
+                                child: Container(
+                                  padding: const EdgeInsets.all(3),
+                                  decoration: BoxDecoration(
+                                    color: AppColors.card,
+                                    borderRadius: BorderRadius.circular(16),
+                                    border: Border.all(color: AppColors.border),
+                                  ),
+                                  child: ClipRRect(
+                                    borderRadius: BorderRadius.circular(13),
+                                    child: SizedBox(
+                                      width: 96,
+                                      height: 96,
+                                      child: NetImage(p, fit: BoxFit.cover),
+                                    ),
+                                  ),
                                 ),
                               ),
                             ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ],
-                const SizedBox(height: 14),
-                if (Auth.instance.signedIn && left != null && !mine) ...[
-                  Text(
-                    left > 0
-                        ? '${shopFmt(left)} باقي من أصل ${shopFmt(x['goal'])}'
-                        : 'خلصت الكمية',
-                    style: const TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 4),
-                  LinearProgressIndicator(
-                    value: (left / (_n(x['goal']) > 0 ? _n(x['goal']) : 1))
-                        .clamp(0, 1)
-                        .toDouble(),
-                    minHeight: 8,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  const SizedBox(height: 12),
-                ],
-                if (mine) ...[
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      color: _stColor(st.$2).withValues(alpha: .08),
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          st.$1,
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: _stColor(st.$2),
-                          ),
-                        ),
-                        if ('${r?['msg'] ?? ''}'.isNotEmpty)
-                          Text(
-                            'ملاحظة من الإدارة: ${r!['msg']}',
-                            style: const TextStyle(color: AppColors.copper),
-                          ),
-                        if (r != null) ...[
-                          Text(
-                            '${r['gov'] ?? ''} · ${r['dist'] ?? ''} · ${r['near'] ?? ''}',
-                            style: const TextStyle(fontSize: 12),
-                          ),
-                          Text(
-                            iniPhoneFmt(r['phone']),
-                            textDirection: TextDirection.ltr,
-                            style: const TextStyle(fontSize: 12),
-                          ),
                         ],
-                      ],
+                      ),
                     ),
-                  ),
-                  if (pos > 0) ...[
-                    const SizedBox(height: 10),
+                    const SizedBox(height: 12),
+                  ],
+                  if (Auth.instance.signedIn && left != null && !mine) ...[
                     Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: cardDecoration(radius: 14),
-                      child: Row(
+                      padding: const EdgeInsets.all(14),
+                      decoration: cardDecoration(radius: 20),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          Column(
+                          Row(
                             children: [
-                              const Text(
-                                'دورك',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  color: AppColors.muted,
-                                ),
+                              const Icon(
+                                Icons.inventory_2_outlined,
+                                size: 18,
+                                color: AppColors.copper,
                               ),
-                              Text(
-                                shopFmt(pos),
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.w800,
-                                  fontSize: 26,
-                                  color: Color(0xFF2563EB),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                child: Text(
+                                  left > 0
+                                      ? '${shopFmt(left)} باقي من أصل ${shopFmt(x['goal'])}'
+                                      : 'خلصت الكمية',
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w800,
+                                  ),
                                 ),
                               ),
                             ],
                           ),
-                          const SizedBox(width: 14),
-                          Expanded(
-                            child: Text(
-                              '${pos == 1 ? 'انت الأول بالدور! طلبك هو الجاي.' : 'قدامك ${shopFmt(pos - 1)} ${pos - 1 == 1 ? 'طلب' : 'طلبات'}.'}\n'
-                              'الطلبات تطلع بالدور حسب وكت الطلب، والرقم ينزل وحده كل ما يطلع طلب.',
-                              style: const TextStyle(fontSize: 12, height: 1.5),
+                          const SizedBox(height: 8),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(8),
+                            child: LinearProgressIndicator(
+                              value:
+                                  (left /
+                                          (_n(x['goal']) > 0
+                                              ? _n(x['goal'])
+                                              : 1))
+                                      .clamp(0, 1)
+                                      .toDouble(),
+                              minHeight: 9,
+                              backgroundColor: AppColors.chip,
+                              color: left <= 5
+                                  ? AppColors.red
+                                  : AppColors.copper,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    const SizedBox(height: 14),
                   ],
-                  if (!RegExp(r'^(done|rejected|cancel)$')
-                      .hasMatch('${r?['st'] ?? ''}')) ...[
-                    const SizedBox(height: 10),
-                    Text(
-                      '⏳ ${s.waitNote}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.muted,
-                        height: 1.5,
+                  if (mine) ...[
+                    Container(
+                      clipBehavior: Clip.antiAlias,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(24),
+                        gradient: const LinearGradient(
+                          begin: AlignmentDirectional.topStart,
+                          end: AlignmentDirectional.bottomEnd,
+                          colors: [Color(0xFF0F3523), AppColors.green],
+                        ),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      const Text(
+                                        'تذكرة طلبك',
+                                        style: TextStyle(
+                                          color: _gold,
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w800,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: [
+                                          Container(
+                                            width: 9,
+                                            height: 9,
+                                            decoration: BoxDecoration(
+                                              color: sc == AppColors.red
+                                                  ? AppColors.red
+                                                  : _gold,
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                          const SizedBox(width: 6),
+                                          Expanded(
+                                            child: Text(
+                                              st.$1,
+                                              style: const TextStyle(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w900,
+                                                fontSize: 16,
+                                              ),
+                                            ),
+                                          ),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (pos > 0)
+                                  Container(
+                                    width: 78,
+                                    height: 78,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: _gold,
+                                      border: Border.all(
+                                        color: Colors.white.withValues(
+                                          alpha: .4,
+                                        ),
+                                        width: 4,
+                                      ),
+                                    ),
+                                    child: Column(
+                                      mainAxisSize: MainAxisSize.min,
+                                      children: [
+                                        const Text(
+                                          'دورك',
+                                          style: TextStyle(
+                                            fontSize: 11,
+                                            color: AppColors.greenDark,
+                                          ),
+                                        ),
+                                        FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            shopFmt(pos),
+                                            style: const TextStyle(
+                                              fontWeight: FontWeight.w900,
+                                              fontSize: 24,
+                                              color: AppColors.greenDark,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                              ],
+                            ),
+                          ),
+                          if (pos > 0)
+                            Padding(
+                              padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                              child: Text(
+                                '${pos == 1 ? 'انت الأول بالدور! طلبك هو الجاي.' : 'قدامك ${shopFmt(pos - 1)} ${pos - 1 == 1 ? 'طلب' : 'طلبات'}.'}\n'
+                                'الطلبات تطلع بالدور حسب وكت الطلب، والرقم ينزل وحده كل ما يطلع طلب.',
+                                style: TextStyle(
+                                  fontSize: 12,
+                                  height: 1.5,
+                                  color: Colors.white.withValues(alpha: .8),
+                                ),
+                              ),
+                            ),
+                          if (r != null || '${r?['msg'] ?? ''}'.isNotEmpty)
+                            Container(
+                              padding: const EdgeInsets.all(14),
+                              color: Colors.black.withValues(alpha: .18),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if ('${r?['msg'] ?? ''}'.isNotEmpty) ...[
+                                    Text(
+                                      'ملاحظة من الإدارة: ${r!['msg']}',
+                                      style: const TextStyle(
+                                        color: _gold,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                  ],
+                                  if (r != null) ...[
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.home_outlined,
+                                          size: 15,
+                                          color: Colors.white.withValues(
+                                            alpha: .7,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Expanded(
+                                          child: Text(
+                                            '${r['gov'] ?? ''} · ${r['dist'] ?? ''} · ${r['near'] ?? ''}',
+                                            style: const TextStyle(
+                                              fontSize: 12,
+                                              color: Colors.white,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                    const SizedBox(height: 4),
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          Icons.phone_outlined,
+                                          size: 15,
+                                          color: Colors.white.withValues(
+                                            alpha: .7,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 6),
+                                        Text(
+                                          iniPhoneFmt(r['phone']),
+                                          textDirection: TextDirection.ltr,
+                                          style: const TextStyle(
+                                            fontSize: 12,
+                                            color: Colors.white,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ],
+                              ),
+                            ),
+                        ],
                       ),
                     ),
-                  ],
-                  if (r != null && r['st'] == 'new') ...[
-                    const SizedBox(height: 10),
-                    OutlinedButton.icon(
-                      onPressed: busy ? null : () => _cancel(x),
-                      icon: const Icon(Icons.undo_rounded),
-                      label: const Text('الغي طلبي'),
+                    if (waiting) ...[
+                      const SizedBox(height: 10),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: AppColors.copperLight,
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                        child: Text(
+                          '⏳ ${s.waitNote}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppColors.copper,
+                            height: 1.5,
+                          ),
+                        ),
+                      ),
+                    ],
+                    if (r != null && r['st'] == 'new') ...[
+                      const SizedBox(height: 10),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(46),
+                          foregroundColor: AppColors.red,
+                          side: const BorderSide(color: AppColors.red),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: busy ? null : () => _cancel(x),
+                        icon: const Icon(Icons.undo_rounded),
+                        label: const Text('الغي طلبي'),
+                      ),
+                    ],
+                    if (link.isNotEmpty) ...[
+                      const SizedBox(height: 8),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          minimumSize: const Size.fromHeight(46),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: () =>
+                            openLink(context, link, title: '${x['t']}'),
+                        icon: const Icon(Icons.chat_bubble_outline_rounded),
+                        label: const Text('رابط المبادرة'),
+                      ),
+                    ],
+                    const SizedBox(height: 14),
+                    const Text(
+                      'إذا عندك استفسار تواصل ويانا:',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: AppColors.muted),
                     ),
-                  ],
-                  if (link.isNotEmpty)
-                    OutlinedButton.icon(
-                      onPressed: () =>
-                          openLink(context, link, title: '${x['t']}'),
-                      icon: const Icon(Icons.chat_bubble_outline_rounded),
-                      label: const Text('رابط المبادرة'),
+                    const SizedBox(height: 6),
+                    contactButtons(),
+                  ] else if (over)
+                    _endNote(
+                      Icons.celebration_rounded,
+                      'هذي المبادرة خلصت. شكراً لكل اللي شاركوا.',
+                    )
+                  else if (left != null && left <= 0)
+                    _endNote(
+                      Icons.inventory_2_outlined,
+                      'خلصت الكمية. تابعنا، تنزل مبادرات ثانية قريب.',
+                    )
+                  else
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size.fromHeight(56),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      onPressed: () => iniRequest(context, id),
+                      icon: const Icon(Icons.card_giftcard_rounded),
+                      label: const Text('اطلبه مجاناً'),
                     ),
-                  const SizedBox(height: 12),
-                  const Text(
-                    'إذا عندك استفسار تواصل ويانا:',
-                    textAlign: TextAlign.center,
-                  ),
-                  const SizedBox(height: 6),
-                  contactButtons(),
-                ] else if (over)
-                  const Text(
-                    'هذي المبادرة خلصت. شكراً لكل اللي شاركوا.',
-                    textAlign: TextAlign.center,
-                  )
-                else if (left != null && left <= 0)
-                  const Text(
-                    'خلصت الكمية. تابعنا، تنزل مبادرات ثانية قريب.',
-                    textAlign: TextAlign.center,
-                  )
-                else
-                  FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size.fromHeight(52),
-                    ),
-                    onPressed: () => iniRequest(context, id),
-                    icon: const Icon(Icons.card_giftcard_rounded),
-                    label: const Text('اطلبه مجاناً'),
-                  ),
-              ],
+                ],
+              ),
             ),
           ),
         ],
       ),
     );
   }
+
+  Widget _endNote(IconData ic, String t) => Container(
+    padding: const EdgeInsets.all(16),
+    decoration: cardDecoration(radius: 20),
+    child: Column(
+      children: [
+        Icon(ic, color: AppColors.copper, size: 32),
+        const SizedBox(height: 6),
+        Text(t, textAlign: TextAlign.center),
+      ],
+    ),
+  );
 }
 
 String _date(int ms) {
