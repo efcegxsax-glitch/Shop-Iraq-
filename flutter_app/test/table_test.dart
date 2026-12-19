@@ -69,4 +69,42 @@ void main() {
     expect(saved!.cell(0, 0), isNotNull);
     await t.pumpWidget(const SizedBox());
   });
+
+  for (final (w, h) in [(320.0, 568.0), (390.0, 844.0)]) {
+    testWidgets('the new look fits a ${w.toInt()} phone', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = Size(w * 3, h * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: TablePage(),
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      for (var i = 0; i < 8; i++) {
+        await t.drag(find.byType(ListView).first, const Offset(0, -300));
+        await t.pumpAndSettle();
+      }
+      expect(t.takeException(), isNull);
+      await t.ensureVisible(find.text('احفظ ووزّع المواد تلقائياً'));
+      await t.pumpAndSettle();
+      await t.tap(find.text('احفظ ووزّع المواد تلقائياً'));
+      await t.pumpAndSettle();
+      expect(find.text('جدولي الأسبوعي'), findsOneWidget);
+      // another day from the week strip
+      await t.tap(find.text('الخميس').first);
+      await t.pumpAndSettle();
+      for (var i = 0; i < 12; i++) {
+        await t.drag(find.byType(ListView).first, const Offset(0, -300));
+        await t.pumpAndSettle();
+      }
+      expect(find.text('امسح الجدول'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
 }

@@ -5,6 +5,7 @@
 // count per subject, a reminder before each lecture, asking the tutor about
 // it, and the timetable as a picture to share or print.
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -34,6 +35,7 @@ class _TablePageState extends State<TablePage> {
   Timetable? draft;
   Timer? _t;
   final _newSub = TextEditingController();
+  int? _sel;
 
   @override
   void initState() {
@@ -73,41 +75,234 @@ class _TablePageState extends State<TablePage> {
 
   @override
   Widget build(BuildContext context) {
+    final top = MediaQuery.paddingOf(context).top;
     return Scaffold(
       backgroundColor: AppColors.bg,
-      appBar: AppBar(title: const Text('جدولي')),
       body: !loaded
           ? const Center(child: CircularProgressIndicator())
           : setup
-          ? _setup()
-          : _main(),
+          ? _setup(top)
+          : _main(top),
     );
   }
 
+  // ------------------------------------------------------------- pieces
+
+  static const _gold = Color(0xFFE9C987);
+
+  Widget _glassBtn(IconData ic, String tip, VoidCallback on) => Material(
+    color: Colors.white.withValues(alpha: .14),
+    shape: const CircleBorder(),
+    child: IconButton(
+      tooltip: tip,
+      onPressed: on,
+      icon: Icon(ic, color: Colors.white, size: 22),
+    ),
+  );
+
+  Widget _ring(double d) => IgnorePointer(
+    child: Container(
+      width: d,
+      height: d,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.all(
+          color: Colors.white.withValues(alpha: .08),
+          width: 22,
+        ),
+      ),
+    ),
+  );
+
+  /// The green curved top every new page has, with this page's insides.
+  Widget _heroBox(double top, List<Widget> children, {Widget? end}) => ClipPath(
+    clipper: _TbCurve(),
+    child: Container(
+      padding: EdgeInsets.fromLTRB(16, top + 8, 16, 50),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [Color(0xFF2A7A50), AppColors.green, AppColors.greenDark],
+        ),
+      ),
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          PositionedDirectional(top: -60, start: -70, child: _ring(200)),
+          PositionedDirectional(bottom: -40, end: -50, child: _ring(150)),
+          Column(
+            children: [
+              Stack(
+                alignment: Alignment.center,
+                children: [
+                  Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: _glassBtn(
+                      Icons.arrow_forward_rounded,
+                      'رجوع',
+                      () => Navigator.of(context).maybePop(),
+                    ),
+                  ),
+                  const Text(
+                    'جدولي',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                  if (end != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: end,
+                    ),
+                ],
+              ),
+              ...children,
+            ],
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _glassStat(IconData ic, Color ac, String v, String label) => Expanded(
+    child: Container(
+      padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.white.withValues(alpha: .16)),
+      ),
+      child: Column(
+        children: [
+          Icon(ic, color: ac, size: 19),
+          const SizedBox(height: 5),
+          FullText(
+            v,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 17,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
+          FullText(
+            label,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: .78),
+              fontSize: 10.5,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  /// A section title with its green icon square.
+  Widget _sec(IconData ic, String t, [Widget? end]) => Padding(
+    padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
+    child: Row(
+      children: [
+        Container(
+          width: 30,
+          height: 30,
+          decoration: BoxDecoration(
+            color: AppColors.greenLight,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(ic, color: AppColors.green, size: 18),
+        ),
+        const SizedBox(width: 8),
+        Expanded(
+          child: Text(
+            t,
+            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5),
+          ),
+        ),
+        ?end,
+      ],
+    ),
+  );
+
+  Widget _hint(String t) =>
+      Text(t, style: const TextStyle(fontSize: 11.5, color: AppColors.muted));
+
+  Widget _pillBtn(IconData ic, String tip, VoidCallback on) => Material(
+    color: AppColors.greenLight,
+    shape: const CircleBorder(),
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: on,
+      child: Tooltip(
+        message: tip,
+        child: SizedBox(
+          width: 34,
+          height: 34,
+          child: Icon(ic, size: 18, color: AppColors.green),
+        ),
+      ),
+    ),
+  );
+
   // ---------------------------------------------------------------- setup
 
-  Widget _card(String title, List<Widget> children, [String hint = '']) =>
-      Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.all(14),
-        decoration: cardDecoration(radius: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
+  Widget _card(
+    int step,
+    String title,
+    List<Widget> children, [
+    String hint = '',
+  ]) => Container(
+    margin: const EdgeInsets.only(top: 14),
+    padding: const EdgeInsets.all(14),
+    decoration: cardDecoration(radius: 22),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
           children: [
-            Text(
-              title,
-              style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
-            ),
-            if (hint.isNotEmpty)
-              Text(
-                hint,
-                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            Container(
+              width: 30,
+              height: 30,
+              alignment: Alignment.center,
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  colors: [AppColors.green, AppColors.greenDark],
+                ),
+                shape: BoxShape.circle,
               ),
-            const SizedBox(height: 8),
-            ...children,
+              child: Text(
+                '$step',
+                style: const TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w800,
+                      fontSize: 15.5,
+                    ),
+                  ),
+                  if (hint.isNotEmpty) _hint(hint),
+                ],
+              ),
+            ),
           ],
         ),
-      );
+        const SizedBox(height: 12),
+        ...children,
+      ],
+    ),
+  );
 
   Widget _stepper(
     String label,
@@ -115,41 +310,64 @@ class _TablePageState extends State<TablePage> {
     VoidCallback minus,
     VoidCallback plus, {
     Widget? lead,
+    IconData? icon,
   }) => Padding(
-    padding: const EdgeInsets.symmetric(vertical: 3),
+    padding: const EdgeInsets.symmetric(vertical: 4),
     child: Row(
       children: [
         ?lead,
-        Expanded(child: Text(label)),
-        IconButton.outlined(
-          visualDensity: VisualDensity.compact,
-          tooltip: 'نقّص',
-          onPressed: minus,
-          icon: const Icon(Icons.remove),
-        ),
-        SizedBox(
-          width: 52,
+        if (icon != null) ...[
+          Icon(icon, size: 19, color: AppColors.copper),
+          const SizedBox(width: 8),
+        ],
+        Expanded(
           child: Text(
-            val,
-            textAlign: TextAlign.center,
-            style: const TextStyle(fontWeight: FontWeight.w800),
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(fontWeight: FontWeight.w600),
           ),
         ),
-        IconButton.outlined(
-          visualDensity: VisualDensity.compact,
-          tooltip: 'زيد',
-          onPressed: plus,
-          icon: const Icon(Icons.add),
+        Container(
+          padding: const EdgeInsets.all(3),
+          decoration: BoxDecoration(
+            color: AppColors.bg,
+            borderRadius: BorderRadius.circular(30),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _pillBtn(Icons.remove_rounded, 'نقّص', minus),
+              SizedBox(
+                width: 48,
+                child: Text(
+                  val,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14.5,
+                  ),
+                ),
+              ),
+              _pillBtn(Icons.add_rounded, 'زيد', plus),
+            ],
+          ),
         ),
       ],
     ),
   );
 
-  Widget _setup() {
+  Widget _setup(double top) {
     final x = draft ??= (d ?? Timetable.blank()).copy();
     final s = x.set;
     void up(void Function() f) => setState(f);
     const st = ['غير مفعّل', 'دوام', 'عطلة'];
+    const stIc = [
+      Icons.remove_circle_outline_rounded,
+      Icons.school_rounded,
+      Icons.beach_access_rounded,
+    ];
     final total = x.subs.fold<int>(
       0,
       (a, e) => a + ((e['k'] as num?)?.toInt() ?? 0),
@@ -159,200 +377,411 @@ class _TablePageState extends State<TablePage> {
     final n = (s['n'] as num).toInt(),
         len = (s['len'] as num).toInt(),
         gap = (s['gap'] as num).toInt();
+    final over = total > cap;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 30),
+      padding: EdgeInsets.zero,
       children: [
-        Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0F766E), Color(0xFF134E4A)],
+        _heroBox(top, [
+          const SizedBox(height: 14),
+          Container(
+            width: 84,
+            height: 84,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white.withValues(alpha: .1),
+              border: Border.all(color: Colors.white.withValues(alpha: .2)),
             ),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: const Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'سوّي جدولك الدراسي',
-                style: TextStyle(
+            child: Center(
+              child: Container(
+                width: 60,
+                height: 60,
+                decoration: const BoxDecoration(
                   color: Colors.white,
-                  fontWeight: FontWeight.w800,
-                  fontSize: 18,
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.calendar_view_week_rounded,
+                  color: AppColors.green,
+                  size: 32,
                 ),
               ),
-              SizedBox(height: 4),
-              Text(
-                'اختار أيام الدوام والعطلة، عدد المحاضرات، وكم محاضرة لكل مادة، والتطبيق يوزّعها عليك وتكدر تعدّل بعدها.',
-                style: TextStyle(color: Colors.white70, height: 1.5),
-              ),
-            ],
+            ),
           ),
-        ),
-        _card('1. أيام الأسبوع', [
-          Wrap(
-            spacing: 6,
-            runSpacing: 6,
-            children: [
-              for (final g in tbOrder)
-                InkWell(
-                  borderRadius: BorderRadius.circular(12),
-                  onTap: () => up(() => x.setDay(g, (x.day(g) + 1) % 3)),
-                  child: Container(
-                    width: 84,
-                    padding: const EdgeInsets.symmetric(vertical: 8),
-                    decoration: BoxDecoration(
-                      color: [
-                        AppColors.card,
-                        const Color(0xFFCCFBF1),
-                        const Color(0xFFE2E8F0),
-                      ][x.day(g)],
-                      border: Border.all(
-                        color: [
-                          AppColors.border,
-                          const Color(0xFF0F766E),
-                          const Color(0xFF64748B),
-                        ][x.day(g)],
-                      ),
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Column(
-                      children: [
-                        Text(
-                          tbNames[g],
-                          style: const TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                        Text(
-                          st[x.day(g)],
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppColors.muted,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
+          const SizedBox(height: 12),
+          const Text(
+            'سوّي جدولك الدراسي',
+            style: TextStyle(
+              color: Colors.white,
+              fontSize: 21,
+              fontWeight: FontWeight.w900,
+            ),
           ),
-        ], 'اضغط اليوم يتبدل: غير مفعّل، دوام، عطلة.'),
-        _card('2. المحاضرات', [
-          _stepper(
-            'عدد المحاضرات باليوم',
-            '$n',
-            () => setSet('n', (n - 1).clamp(1, 10)),
-            () => setSet('n', (n + 1).clamp(1, 10)),
+          const SizedBox(height: 4),
+          Text(
+            'اختار أيام الدوام والعطلة، عدد المحاضرات، وكم محاضرة لكل مادة، والتطبيق يوزّعها عليك وتكدر تعدّل بعدها.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Colors.white.withValues(alpha: .85),
+              fontSize: 12.5,
+              height: 1.5,
+            ),
           ),
-          _stepper(
-            'مدة المحاضرة',
-            '$len د',
-            () => setSet('len', (len - 5).clamp(20, 120)),
-            () => setSet('len', (len + 5).clamp(20, 120)),
-          ),
-          _stepper(
-            'الاستراحة بين المحاضرات',
-            '$gap د',
-            () => setSet('gap', (gap - 5).clamp(0, 30)),
-            () => setSet('gap', (gap + 5).clamp(0, 30)),
-          ),
+          const SizedBox(height: 14),
           Row(
             children: [
-              const Expanded(child: Text('بداية أول محاضرة')),
-              OutlinedButton(
-                onPressed: () async {
-                  final m = tbMins(s['start']);
-                  final t = await showTimePicker(
-                    context: context,
-                    initialTime: TimeOfDay(hour: m ~/ 60, minute: m % 60),
-                  );
-                  if (t != null) {
-                    setSet2(x, 'start', tbHhmm(t.hour * 60 + t.minute));
-                  }
-                },
-                child: Text('${s['start']}', textDirection: TextDirection.ltr),
+              _glassStat(
+                Icons.school_rounded,
+                const Color(0xFF86EFAC),
+                '${x.workDays.length}',
+                'أيام دوام',
+              ),
+              const SizedBox(width: 8),
+              _glassStat(
+                Icons.view_agenda_rounded,
+                _gold,
+                '$n',
+                'محاضرة باليوم',
+              ),
+              const SizedBox(width: 8),
+              _glassStat(
+                Icons.menu_book_rounded,
+                const Color(0xFF7DD3FC),
+                '${x.subs.length}',
+                'مادة',
               ),
             ],
           ),
         ]),
-        _card('3. المواد وعدد محاضراتها بالأسبوع', [
-          for (var i = 0; i < x.subs.length; i++)
-            Row(
-              children: [
-                Expanded(
-                  child: _stepper(
-                    '${x.subs[i]['n']}',
-                    '${x.subs[i]['k']}',
-                    () => up(() => _subK(x, i, -1)),
-                    () => up(() => _subK(x, i, 1)),
-                    lead: Container(
-                      width: 12,
-                      height: 12,
-                      margin: const EdgeInsetsDirectional.only(end: 8),
-                      decoration: BoxDecoration(
-                        color: tbColor(x.subs[i]['c']),
-                        shape: BoxShape.circle,
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 34),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _card(1, 'أيام الأسبوع', [
+                GridView.count(
+                  crossAxisCount: 4,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  mainAxisSpacing: 8,
+                  crossAxisSpacing: 8,
+                  childAspectRatio: .95,
+                  padding: EdgeInsets.zero,
+                  children: [
+                    for (final g in tbOrder)
+                      _dayToggle(
+                        tbNames[g],
+                        st[x.day(g)],
+                        stIc[x.day(g)],
+                        x.day(g),
+                        () => up(() => x.setDay(g, (x.day(g) + 1) % 3)),
+                      ),
+                  ],
+                ),
+              ], 'اضغط اليوم يتبدل: غير مفعّل، دوام، عطلة.'),
+              _card(2, 'المحاضرات', [
+                _stepper(
+                  'عدد المحاضرات باليوم',
+                  '$n',
+                  () => setSet('n', (n - 1).clamp(1, 10)),
+                  () => setSet('n', (n + 1).clamp(1, 10)),
+                  icon: Icons.view_agenda_outlined,
+                ),
+                _stepper(
+                  'مدة المحاضرة',
+                  '$len د',
+                  () => setSet('len', (len - 5).clamp(20, 120)),
+                  () => setSet('len', (len + 5).clamp(20, 120)),
+                  icon: Icons.timelapse_rounded,
+                ),
+                _stepper(
+                  'الاستراحة بين المحاضرات',
+                  '$gap د',
+                  () => setSet('gap', (gap - 5).clamp(0, 30)),
+                  () => setSet('gap', (gap + 5).clamp(0, 30)),
+                  icon: Icons.free_breakfast_outlined,
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.alarm_rounded,
+                      size: 19,
+                      color: AppColors.copper,
+                    ),
+                    const SizedBox(width: 8),
+                    const Expanded(
+                      child: Text(
+                        'بداية أول محاضرة',
+                        style: TextStyle(fontWeight: FontWeight.w600),
                       ),
                     ),
+                    Material(
+                      color: AppColors.greenLight,
+                      borderRadius: BorderRadius.circular(30),
+                      child: InkWell(
+                        borderRadius: BorderRadius.circular(30),
+                        onTap: () async {
+                          final m = tbMins(s['start']);
+                          final t = await showTimePicker(
+                            context: context,
+                            initialTime: TimeOfDay(
+                              hour: m ~/ 60,
+                              minute: m % 60,
+                            ),
+                          );
+                          if (t != null) {
+                            setSet2(x, 'start', tbHhmm(t.hour * 60 + t.minute));
+                          }
+                        },
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 9,
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const Icon(
+                                Icons.schedule_rounded,
+                                size: 17,
+                                color: AppColors.green,
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '${s['start']}',
+                                textDirection: TextDirection.ltr,
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  color: AppColors.green,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ]),
+              _card(3, 'المواد وعدد محاضراتها بالأسبوع', [
+                for (var i = 0; i < x.subs.length; i++)
+                  Row(
+                    children: [
+                      Expanded(
+                        child: _stepper(
+                          '${x.subs[i]['n']}',
+                          '${x.subs[i]['k']}',
+                          () => up(() => _subK(x, i, -1)),
+                          () => up(() => _subK(x, i, 1)),
+                          lead: Container(
+                            width: 10,
+                            height: 26,
+                            margin: const EdgeInsetsDirectional.only(end: 10),
+                            decoration: BoxDecoration(
+                              color: tbColor(x.subs[i]['c']),
+                              borderRadius: BorderRadius.circular(6),
+                            ),
+                          ),
+                        ),
+                      ),
+                      IconButton(
+                        tooltip: 'حذف',
+                        visualDensity: VisualDensity.compact,
+                        onPressed: () =>
+                            up(() => x.subs = [...x.subs]..removeAt(i)),
+                        icon: const Icon(
+                          Icons.close_rounded,
+                          color: AppColors.red,
+                          size: 20,
+                        ),
+                      ),
+                    ],
+                  ),
+                const SizedBox(height: 6),
+                Row(
+                  children: [
+                    Expanded(
+                      child: TextField(
+                        controller: _newSub,
+                        maxLength: 30,
+                        onSubmitted: (_) => _addSub(x),
+                        decoration: InputDecoration(
+                          hintText: 'مادة جديدة',
+                          isDense: true,
+                          counterText: '',
+                          filled: true,
+                          fillColor: AppColors.bg,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: AppColors.border,
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: AppColors.border,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: AppColors.green,
+                        minimumSize: const Size(0, 46),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: () => _addSub(x),
+                      icon: const Icon(Icons.add_rounded, size: 19),
+                      label: const Text('إضافة'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: cap == 0 ? 0 : (total / cap).clamp(0, 1).toDouble(),
+                    minHeight: 8,
+                    color: over ? AppColors.red : AppColors.green,
+                    backgroundColor: AppColors.greenLight,
                   ),
                 ),
-                IconButton(
-                  tooltip: 'حذف',
-                  onPressed: () => up(() => x.subs = [...x.subs]..removeAt(i)),
-                  icon: const Icon(Icons.close, color: AppColors.red),
+                const SizedBox(height: 6),
+                Text(
+                  'المجموع $total محاضرة، والمتاح $cap${over ? ' (راح تتقلّص شوية حتى تكفي)' : ''}',
+                  style: TextStyle(
+                    color: over ? AppColors.red : AppColors.muted,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12.5,
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 18),
+              FilledButton.icon(
+                style: FilledButton.styleFrom(
+                  backgroundColor: AppColors.green,
+                  minimumSize: const Size.fromHeight(54),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                onPressed: () => _build(true),
+                icon: const Icon(Icons.auto_awesome_rounded),
+                label: const Text(
+                  'احفظ ووزّع المواد تلقائياً',
+                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
+                ),
+              ),
+              if (d != null) ...[
+                const SizedBox(height: 10),
+                OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppColors.green,
+                    side: const BorderSide(color: AppColors.green),
+                    minimumSize: const Size.fromHeight(50),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                  onPressed: () => _build(false),
+                  child: const Text(
+                    'احفظ بدون ما أغيّر توزيعي',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+                TextButton(
+                  onPressed: () => setState(() {
+                    setup = false;
+                    draft = null;
+                  }),
+                  child: const Text('إلغاء'),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _dayToggle(
+    String name,
+    String state,
+    IconData ic,
+    int v,
+    VoidCallback on,
+  ) {
+    final fg = v == 1
+        ? Colors.white
+        : v == 2
+        ? AppColors.copper
+        : AppColors.muted;
+    return AnimatedContainer(
+      duration: const Duration(milliseconds: 220),
+      decoration: BoxDecoration(
+        gradient: v == 1
+            ? const LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [Color(0xFF2A7A50), AppColors.greenDark],
+              )
+            : null,
+        color: v == 2
+            ? AppColors.copper.withValues(alpha: .1)
+            : v == 0
+            ? AppColors.bg
+            : null,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(
+          color: v == 1
+              ? AppColors.green
+              : v == 2
+              ? AppColors.copper.withValues(alpha: .4)
+              : AppColors.border,
+        ),
+      ),
+      child: Material(
+        type: MaterialType.transparency,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(16),
+          onTap: on,
+          child: Padding(
+            padding: const EdgeInsets.all(4),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Icon(ic, color: fg, size: 20),
+                const SizedBox(height: 4),
+                FullText(
+                  name,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12.5,
+                    color: v == 1 ? Colors.white : AppColors.text,
+                  ),
+                ),
+                FullText(
+                  state,
+                  style: TextStyle(
+                    fontSize: 10,
+                    color: v == 1 ? Colors.white70 : fg,
+                    fontWeight: FontWeight.w600,
+                  ),
                 ),
               ],
             ),
-          Row(
-            children: [
-              Expanded(
-                child: TextField(
-                  controller: _newSub,
-                  maxLength: 30,
-                  onSubmitted: (_) => _addSub(x),
-                  decoration: const InputDecoration(
-                    hintText: 'مادة جديدة',
-                    isDense: true,
-                    counterText: '',
-                  ),
-                ),
-              ),
-              const SizedBox(width: 8),
-              FilledButton.tonal(
-                onPressed: () => _addSub(x),
-                child: const Text('إضافة'),
-              ),
-            ],
           ),
-          const SizedBox(height: 8),
-          Text(
-            'المجموع $total محاضرة، والمتاح $cap${total > cap ? ' (راح تتقلّص شوية حتى تكفي)' : ''}',
-            style: TextStyle(
-              color: total > cap ? AppColors.red : AppColors.muted,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ]),
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
-          onPressed: () => _build(true),
-          child: const Text('احفظ ووزّع المواد تلقائياً'),
         ),
-        if (d != null) ...[
-          const SizedBox(height: 8),
-          OutlinedButton(
-            onPressed: () => _build(false),
-            child: const Text('احفظ بدون ما أغيّر توزيعي'),
-          ),
-          TextButton(
-            onPressed: () => setState(() {
-              setup = false;
-              draft = null;
-            }),
-            child: const Text('إلغاء'),
-          ),
-        ],
-      ],
+      ),
     );
   }
 
@@ -442,18 +871,19 @@ class _TablePageState extends State<TablePage> {
 
   // ---------------------------------------------------------------- main
 
-  Widget _main() {
+  String _fmtLeft(int m) => m >= 60
+      ? '${m ~/ 60} ساعة${m % 60 > 0 ? ' و${m % 60} دقيقة' : ''}'
+      : '$m دقيقة';
+
+  Widget _main(double top) {
     final x = d!;
     final now = DateTime.now(), g = now.weekday % 7;
     final today = cellsOf(
       x,
       g,
     ).where((c) => c != null && x.sub(c['s']) != null).length;
-    String line;
-    String fmt(int m) => m >= 60
-        ? '${m ~/ 60} ساعة${m % 60 > 0 ? ' و${m % 60} دقيقة' : ''}'
-        : '$m دقيقة';
     final cur = tbNow(x, now);
+    final String line;
     if (x.day(g) == 2) {
       line = 'اليوم عطلة، ارتاح وراجع شوية';
     } else if (x.day(g) != 1) {
@@ -461,9 +891,10 @@ class _TablePageState extends State<TablePage> {
     } else if (today == 0) {
       line = 'ماكو محاضرات اليوم';
     } else if (cur != null && cur.now) {
-      line = 'هسه محاضرة ${cur.s!['n']}، تخلص بعد ${fmt(cur.left)}';
+      line = 'هسه محاضرة ${cur.s!['n']}، تخلص بعد ${_fmtLeft(cur.left)}';
     } else if (cur != null && !cur.done) {
-      line = 'الجاية ${cur.s!['n']} الساعة ${cur.at}، بعد ${fmt(cur.left)}';
+      line =
+          'الجاية ${cur.s!['n']} الساعة ${cur.at}، بعد ${_fmtLeft(cur.left)}';
     } else {
       line = 'خلصت محاضرات اليوم، وقت المراجعة';
     }
@@ -477,190 +908,1023 @@ class _TablePageState extends State<TablePage> {
         }
       }
     }
-    final rem = x.rem;
-    Widget act(IconData i, String t, VoidCallback on, {Color? c}) =>
-        OutlinedButton.icon(
-          style: OutlinedButton.styleFrom(foregroundColor: c),
-          onPressed: on,
-          icon: Icon(i, size: 18),
-          label: Text(t),
-        );
+    final shown = x.shownDays;
+    var sel = _sel;
+    if (sel == null || !shown.contains(sel)) {
+      sel = shown.contains(g)
+          ? g
+          : (x.workDays.isNotEmpty
+                ? x.workDays.first
+                : (shown.isEmpty ? g : shown.first));
+    }
     return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 12, 12, 30),
+      padding: EdgeInsets.zero,
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [Color(0xFF0F766E), Color(0xFF134E4A)],
+        _heroBox(
+          top,
+          [
+            const SizedBox(height: 12),
+            _live(x, g, cur, line, today),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _glassStat(
+                  Icons.today_rounded,
+                  _gold,
+                  '$today',
+                  'محاضرة اليوم',
+                ),
+                const SizedBox(width: 8),
+                _glassStat(
+                  Icons.date_range_rounded,
+                  const Color(0xFF86EFAC),
+                  '$total',
+                  'بالأسبوع',
+                ),
+                const SizedBox(width: 8),
+                _glassStat(
+                  Icons.menu_book_rounded,
+                  const Color(0xFF7DD3FC),
+                  '${x.subs.length}',
+                  'مادة',
+                ),
+              ],
             ),
-            borderRadius: BorderRadius.circular(18),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(tbNames[g], style: const TextStyle(color: Colors.white70)),
-              Text.rich(
-                TextSpan(
-                  children: [
-                    TextSpan(
-                      text: '$today',
-                      style: const TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const TextSpan(text: ' محاضرة اليوم'),
-                  ],
-                ),
-                style: const TextStyle(color: Colors.white),
-              ),
-              Text(
-                line,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
+          ],
+          end: _glassBtn(
+            Icons.tune_rounded,
+            'الأيام والمواد',
+            () => setState(() {
+              setup = true;
+              draft = null;
+            }),
           ),
         ),
-        Container(
-          padding: const EdgeInsets.all(10),
-          margin: const EdgeInsets.only(bottom: 12),
-          decoration: cardDecoration(radius: 16),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 34),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      'جدولي الأسبوعي',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w800,
-                        fontSize: 16,
-                      ),
-                    ),
+              _strip(x, shown, sel, g),
+              _sec(
+                Icons.view_timeline_rounded,
+                sel == g ? 'محاضرات اليوم' : 'محاضرات ${tbNames[sel]}',
+                IconButton(
+                  tooltip: 'خيارات اليوم',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: () => _dayMenu(x, sel!),
+                  icon: const Icon(
+                    Icons.more_horiz_rounded,
+                    color: AppColors.muted,
                   ),
-                  Text(
-                    'اضغط أي خانة تعدّلها',
-                    style: TextStyle(fontSize: 11, color: AppColors.muted),
+                ),
+              ),
+              _timeline(x, sel, sel == g ? cur : null, sel == g ? now : null),
+              _sec(
+                Icons.grid_view_rounded,
+                'جدولي الأسبوعي',
+                _hint('اضغط أي خانة تعدّلها'),
+              ),
+              Container(
+                padding: const EdgeInsets.all(10),
+                decoration: cardDecoration(radius: 22),
+                child: _grid(x, cur),
+              ),
+              _sec(Icons.pie_chart_outline_rounded, 'محاضرات الأسبوع ($total)'),
+              _subjects(x, placed),
+              _sec(Icons.notifications_active_outlined, 'تنبيه قبل المحاضرة'),
+              _reminder(x.rem),
+              const SizedBox(height: 20),
+              _tutorBtn(),
+              const SizedBox(height: 10),
+              GridView.count(
+                crossAxisCount: 2,
+                shrinkWrap: true,
+                physics: const NeverScrollableScrollPhysics(),
+                padding: EdgeInsets.zero,
+                mainAxisSpacing: 10,
+                crossAxisSpacing: 10,
+                childAspectRatio: 2.3,
+                children: [
+                  _tile(
+                    Icons.image_outlined,
+                    'حفظ كصورة / طباعة',
+                    AppColors.green,
+                    () => _image(x),
+                  ),
+                  _tile(
+                    Icons.tune_rounded,
+                    'الأيام والمواد',
+                    AppColors.copper,
+                    () => setState(() {
+                      setup = true;
+                      draft = null;
+                    }),
+                  ),
+                  _tile(
+                    Icons.auto_fix_high_rounded,
+                    'وزّع من جديد',
+                    const Color(0xFF7C3AED),
+                    () => _redo(x),
+                  ),
+                  _tile(
+                    Icons.delete_outline_rounded,
+                    'امسح الجدول',
+                    AppColors.red,
+                    _clear,
                   ),
                 ],
               ),
-              const SizedBox(height: 8),
-              _grid(x, cur),
             ],
           ),
-        ),
-        _card('محاضرات الأسبوع ($total)', [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final s in x.subs)
-                Container(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 10,
-                    vertical: 6,
-                  ),
-                  decoration: BoxDecoration(
-                    color: tbColor(s['c']).withValues(alpha: .1),
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Text.rich(
-                    TextSpan(
-                      children: [
-                        TextSpan(text: '${s['n']}  '),
-                        TextSpan(
-                          text: '${placed[s['id']] ?? 0}',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w800,
-                            color: tbColor(s['c']),
-                          ),
-                        ),
-                        if ((s['k'] as num? ?? 0) > 0 &&
-                            s['k'] != (placed[s['id']] ?? 0))
-                          TextSpan(
-                            text: '/${s['k']}',
-                            style: const TextStyle(
-                              fontSize: 11,
-                              color: AppColors.muted,
-                            ),
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ]),
-        _card('تنبيه قبل المحاضرة', [
-          Material(
-            type: MaterialType.transparency,
-            child: SwitchListTile(
-              contentPadding: EdgeInsets.zero,
-              value: rem['on'] == true,
-              title: Text(
-                rem['on'] == true
-                    ? 'نبّهني قبل المحاضرة بـ'
-                    : 'يطلعلك تنبيه قبل كل محاضرة بالجدول.',
-              ),
-              onChanged: (v) => _rem('on', v),
-            ),
-          ),
-          if (rem['on'] == true) ...[
-            Wrap(
-              spacing: 6,
-              children: [
-                for (final m in [5, 10, 15, 30])
-                  ChoiceChip(
-                    label: Text('$m د'),
-                    selected: rem['before'] == m,
-                    onSelected: (_) => _rem('before', m),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            const Text(
-              'التنبيه يطلع داخل التطبيق وهو مفتوح.',
-              style: TextStyle(fontSize: 12, color: AppColors.muted),
-            ),
-          ],
-        ]),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            FilledButton.icon(
-              onPressed: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => const TutorPage(
-                    initialText: 'شوف جدولي وكلي هلكد محاضرة آخذ اليوم وباچر وبالأسبوع، وشنو أراجع قبلها',
-                  ),
-                ),
-              ),
-              icon: const Icon(Icons.auto_awesome, size: 18),
-              label: const Text('اسأل المعلم عن جدولي'),
-            ),
-            act(Icons.image_outlined, 'حفظ كصورة / طباعة', () => _image(x)),
-            act(
-              Icons.tune_rounded,
-              'الأيام والمواد',
-              () => setState(() {
-                setup = true;
-                draft = null;
-              }),
-            ),
-            act(Icons.auto_fix_high_rounded, 'وزّع من جديد', () => _redo(x)),
-            act(Icons.delete_outline, 'امسح الجدول', _clear, c: AppColors.red),
-          ],
         ),
       ],
     );
   }
+
+  /// The glass card on the green top: the lecture now (with how much of it
+  /// is gone), the next one (with the wait), or how the day stands.
+  Widget _live(Timetable x, int g, TbNow? cur, String line, int today) {
+    final has = cur != null && !cur.done && cur.s != null;
+    final col = has ? tbColor(cur.s!['c']) : _gold;
+    var prog = 0.0;
+    var range = '';
+    if (has) {
+      final t = x.times[cur.p];
+      final a = tbMins(t[0]), b = tbMins(t[1]);
+      range = '${t[0]} - ${t[1]}';
+      if (cur.now && b > a) prog = 1 - cur.left / (b - a);
+    }
+    final note = has ? '${x.cell(cur.day, cur.p)?['t'] ?? ''}'.trim() : '';
+    final label = !has
+        ? tbNames[g]
+        : cur.now
+        ? 'هسه بالمحاضرة'
+        : 'المحاضرة الجاية';
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: Colors.white.withValues(alpha: .18)),
+      ),
+      child: Row(
+        children: [
+          SizedBox(
+            width: 86,
+            height: 86,
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                TweenAnimationBuilder<double>(
+                  tween: Tween(end: has && cur.now ? prog : (has ? 0 : 1)),
+                  duration: const Duration(milliseconds: 900),
+                  curve: Curves.easeOutCubic,
+                  builder: (_, v, _) => CircularProgressIndicator(
+                    value: v,
+                    strokeWidth: 7,
+                    strokeCap: StrokeCap.round,
+                    color: has && cur.now ? _gold : Colors.white24,
+                    backgroundColor: Colors.white.withValues(alpha: .14),
+                  ),
+                ),
+                Center(
+                  child: has
+                      ? Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              cur.left >= 60
+                                  ? '${cur.left ~/ 60}:${'${cur.left % 60}'.padLeft(2, '0')}'
+                                  : '${cur.left}',
+                              textDirection: TextDirection.ltr,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 22,
+                                fontWeight: FontWeight.w900,
+                                height: 1.1,
+                              ),
+                            ),
+                            Text(
+                              cur.left >= 60 ? 'ساعة' : 'دقيقة',
+                              style: TextStyle(
+                                color: Colors.white.withValues(alpha: .75),
+                                fontSize: 10.5,
+                              ),
+                            ),
+                          ],
+                        )
+                      : Icon(
+                          x.day(g) == 2
+                              ? Icons.beach_access_rounded
+                              : today > 0
+                              ? Icons.task_alt_rounded
+                              : Icons.event_available_rounded,
+                          color: _gold,
+                          size: 34,
+                        ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 9,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: has && cur.now
+                        ? _gold
+                        : Colors.white.withValues(alpha: .16),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      if (has && cur.now) ...[
+                        const _LiveDot(),
+                        const SizedBox(width: 5),
+                      ],
+                      Text(
+                        label,
+                        style: TextStyle(
+                          color: has && cur.now
+                              ? AppColors.greenDark
+                              : Colors.white,
+                          fontSize: 11,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 6),
+                if (has) ...[
+                  Row(
+                    children: [
+                      Container(
+                        width: 10,
+                        height: 10,
+                        decoration: BoxDecoration(
+                          color: col,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: Colors.white, width: 1.5),
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Expanded(
+                        child: Text(
+                          '${cur.s!['n']}',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 20,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  Text(
+                    '$range${note.isEmpty ? '' : ' · $note'}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Colors.white.withValues(alpha: .8),
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                ],
+                Text(
+                  !has
+                      ? line
+                      : cur.now
+                      ? 'تخلص بعد ${_fmtLeft(cur.left)}'
+                      : 'تبدي بعد ${_fmtLeft(cur.left)}',
+                  maxLines: 2,
+                  style: TextStyle(
+                    color: has ? _gold : Colors.white,
+                    fontSize: has ? 12 : 14.5,
+                    fontWeight: FontWeight.w700,
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// The week as a row of day buttons.
+  Widget _strip(Timetable x, List<int> shown, int sel, int g) {
+    int count(int d) =>
+        cellsOf(x, d).where((c) => c != null && x.sub(c['s']) != null).length;
+    return SizedBox(
+      height: 92,
+      child: ListView(
+        scrollDirection: Axis.horizontal,
+        clipBehavior: Clip.none,
+        padding: const EdgeInsets.only(top: 14, bottom: 12),
+        children: [
+          for (final dd in shown)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 220),
+                width: 70,
+                decoration: BoxDecoration(
+                  gradient: dd == sel
+                      ? const LinearGradient(
+                          begin: Alignment.topRight,
+                          end: Alignment.bottomLeft,
+                          colors: [Color(0xFF2A7A50), AppColors.greenDark],
+                        )
+                      : null,
+                  color: dd == sel ? null : AppColors.card,
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: dd == sel
+                        ? AppColors.green
+                        : dd == g
+                        ? AppColors.copper
+                        : AppColors.border,
+                    width: dd == g && dd != sel ? 1.6 : 1,
+                  ),
+                  boxShadow: dd == sel
+                      ? [
+                          BoxShadow(
+                            color: AppColors.green.withValues(alpha: .28),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ]
+                      : null,
+                ),
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(18),
+                    onTap: () => setState(() => _sel = dd),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        FullText(
+                          tbNames[dd],
+                          style: TextStyle(
+                            fontWeight: FontWeight.w800,
+                            fontSize: 12.5,
+                            color: dd == sel ? Colors.white : AppColors.text,
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        x.day(dd) == 2
+                            ? Icon(
+                                Icons.beach_access_rounded,
+                                size: 16,
+                                color: dd == sel ? _gold : AppColors.copper,
+                              )
+                            : Text(
+                                '${count(dd)}',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 15,
+                                  color: dd == sel ? _gold : AppColors.green,
+                                ),
+                              ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  /// One day as a timeline: time, a rail with a dot, and the lecture.
+  Widget _timeline(Timetable x, int g, TbNow? cur, DateTime? now) {
+    if (x.day(g) == 2) {
+      return Container(
+        padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 16),
+        decoration: BoxDecoration(
+          color: AppColors.copper.withValues(alpha: .08),
+          borderRadius: BorderRadius.circular(22),
+          border: Border.all(color: AppColors.copper.withValues(alpha: .25)),
+        ),
+        child: const Column(
+          children: [
+            Icon(Icons.beach_access_rounded, color: AppColors.copper, size: 40),
+            SizedBox(height: 8),
+            Text(
+              'عطلة',
+              style: TextStyle(
+                fontWeight: FontWeight.w900,
+                fontSize: 18,
+                color: AppColors.copper,
+              ),
+            ),
+            Text(
+              'ارتاح وراجع شوية',
+              style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+            ),
+          ],
+        ),
+      );
+    }
+    final t = x.times;
+    final m = now == null ? -1 : now.hour * 60 + now.minute;
+    return Column(
+      children: [
+        for (var p = 0; p < t.length; p++)
+          _slot(
+            x,
+            g,
+            p,
+            on: cur != null && cur.now && cur.p == p,
+            next: cur != null && !cur.now && !cur.done && cur.p == p,
+            past: m >= 0 && m >= tbMins(t[p][1]),
+            prog: cur != null && cur.now && cur.p == p
+                ? 1 - cur.left / math.max(1, tbMins(t[p][1]) - tbMins(t[p][0]))
+                : 0,
+            first: p == 0,
+            last: p == t.length - 1,
+          ),
+      ],
+    );
+  }
+
+  Widget _slot(
+    Timetable x,
+    int g,
+    int p, {
+    required bool on,
+    required bool next,
+    required bool past,
+    required double prog,
+    required bool first,
+    required bool last,
+  }) {
+    final c = x.cell(g, p), s = c == null ? null : x.sub(c['s']);
+    final col = s == null ? AppColors.border : tbColor(s['c']);
+    final note = '${c?['t'] ?? ''}'.trim();
+    final tm = x.times[p];
+    const h = 82.0;
+    return SizedBox(
+      height: h,
+      child: Row(
+        children: [
+          SizedBox(
+            width: 50,
+            child: InkWell(
+              borderRadius: BorderRadius.circular(10),
+              onTap: () => _period(x, p),
+              child: Column(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Text(
+                    tm[0],
+                    textDirection: TextDirection.ltr,
+                    style: TextStyle(
+                      fontWeight: FontWeight.w900,
+                      fontSize: 13.5,
+                      color: on ? AppColors.copper : AppColors.text,
+                    ),
+                  ),
+                  Text(
+                    tm[1],
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          SizedBox(
+            width: 26,
+            child: Column(
+              children: [
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    color: first ? Colors.transparent : AppColors.border,
+                  ),
+                ),
+                Container(
+                  width: on ? 18 : 14,
+                  height: on ? 18 : 14,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: on
+                        ? AppColors.copper
+                        : s == null
+                        ? AppColors.card
+                        : col,
+                    border: Border.all(
+                      color: on
+                          ? AppColors.copper.withValues(alpha: .3)
+                          : s == null
+                          ? AppColors.border
+                          : Colors.white,
+                      width: on ? 4 : 2.5,
+                    ),
+                    boxShadow: s == null
+                        ? null
+                        : [
+                            BoxShadow(
+                              color: (on ? AppColors.copper : col).withValues(
+                                alpha: .35,
+                              ),
+                              blurRadius: 6,
+                            ),
+                          ],
+                  ),
+                ),
+                Expanded(
+                  child: Container(
+                    width: 2,
+                    color: last ? Colors.transparent : AppColors.border,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 6),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 5),
+              child: AnimatedOpacity(
+                duration: const Duration(milliseconds: 300),
+                opacity: past && !on ? .55 : 1,
+                child: Container(
+                  height: h - 10,
+                  decoration: s == null
+                      ? BoxDecoration(
+                          color: AppColors.card.withValues(alpha: .6),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(color: AppColors.border),
+                        )
+                      : BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: AlignmentDirectional.centerStart,
+                            end: AlignmentDirectional.centerEnd,
+                            colors: [
+                              col.withValues(alpha: .16),
+                              AppColors.card,
+                            ],
+                          ),
+                          borderRadius: BorderRadius.circular(18),
+                          border: Border.all(
+                            color: on
+                                ? AppColors.copper
+                                : col.withValues(alpha: .28),
+                            width: on ? 1.8 : 1,
+                          ),
+                          boxShadow: on
+                              ? [
+                                  BoxShadow(
+                                    color: AppColors.copper.withValues(
+                                      alpha: .25,
+                                    ),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 4),
+                                  ),
+                                ]
+                              : null,
+                        ),
+                  child: Material(
+                    type: MaterialType.transparency,
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(18),
+                      onTap: () => _editCell(x, g, p),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: s == null
+                            ? const Row(
+                                children: [
+                                  Icon(
+                                    Icons.add_circle_outline_rounded,
+                                    color: AppColors.muted,
+                                    size: 20,
+                                  ),
+                                  SizedBox(width: 8),
+                                  Expanded(
+                                    child: Text(
+                                      'فارغة، اضغط حتى تضيف مادة',
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: AppColors.muted,
+                                        fontSize: 12.5,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              )
+                            : Row(
+                                children: [
+                                  Container(
+                                    width: 36,
+                                    height: 36,
+                                    alignment: Alignment.center,
+                                    decoration: BoxDecoration(
+                                      color: col,
+                                      borderRadius: BorderRadius.circular(12),
+                                    ),
+                                    child: Text(
+                                      '${p + 1}',
+                                      style: const TextStyle(
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                  ),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                    child: Column(
+                                      mainAxisAlignment:
+                                          MainAxisAlignment.center,
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Text(
+                                          '${s['n']}',
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w800,
+                                            fontSize: 14.5,
+                                          ),
+                                        ),
+                                        if (on)
+                                          Padding(
+                                            padding: const EdgeInsets.only(
+                                              top: 5,
+                                            ),
+                                            child: ClipRRect(
+                                              borderRadius:
+                                                  BorderRadius.circular(4),
+                                              child: LinearProgressIndicator(
+                                                value: prog.clamp(0, 1),
+                                                minHeight: 5,
+                                                color: AppColors.copper,
+                                                backgroundColor: AppColors
+                                                    .copper
+                                                    .withValues(alpha: .15),
+                                              ),
+                                            ),
+                                          )
+                                        else if (note.isNotEmpty)
+                                          Text(
+                                            note,
+                                            maxLines: 1,
+                                            overflow: TextOverflow.ellipsis,
+                                            style: const TextStyle(
+                                              fontSize: 11.5,
+                                              color: AppColors.muted,
+                                            ),
+                                          ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (on)
+                                    _badge('الآن', AppColors.copper)
+                                  else if (next)
+                                    _badge('الجاية', AppColors.green)
+                                  else if (past)
+                                    const Icon(
+                                      Icons.check_circle_rounded,
+                                      color: AppColors.green,
+                                      size: 20,
+                                    ),
+                                ],
+                              ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _badge(String t, Color c) => Container(
+    margin: const EdgeInsetsDirectional.only(start: 6),
+    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
+    decoration: BoxDecoration(
+      color: c,
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      t,
+      style: const TextStyle(
+        color: Colors.white,
+        fontSize: 11,
+        fontWeight: FontWeight.w900,
+      ),
+    ),
+  );
+
+  /// Each subject: how many of its lectures are in the week.
+  Widget _subjects(Timetable x, Map<String, int> placed) {
+    final mx = x.subs.fold<int>(1, (a, s) {
+      final k = math.max((s['k'] as num?)?.toInt() ?? 0, placed[s['id']] ?? 0);
+      return math.max(a, k);
+    });
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 12, 14, 6),
+      decoration: cardDecoration(radius: 22),
+      child: Column(
+        children: [
+          for (final s in x.subs)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 10),
+              child: Row(
+                children: [
+                  Container(
+                    width: 10,
+                    height: 10,
+                    decoration: BoxDecoration(
+                      color: tbColor(s['c']),
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 92,
+                    child: Text(
+                      '${s['n']}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w700,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                  Expanded(
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(6),
+                      child: TweenAnimationBuilder<double>(
+                        tween: Tween(end: (placed[s['id']] ?? 0) / mx),
+                        duration: const Duration(milliseconds: 700),
+                        curve: Curves.easeOutCubic,
+                        builder: (_, v, _) => LinearProgressIndicator(
+                          value: v,
+                          minHeight: 9,
+                          color: tbColor(s['c']),
+                          backgroundColor: tbColor(s['c'])
+                              .withValues(alpha: .12),
+                        ),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 40,
+                    child: Text.rich(
+                      TextSpan(
+                        children: [
+                          TextSpan(
+                            text: '${placed[s['id']] ?? 0}',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              color: tbColor(s['c']),
+                            ),
+                          ),
+                          if ((s['k'] as num? ?? 0) > 0 &&
+                              s['k'] != (placed[s['id']] ?? 0))
+                            TextSpan(
+                              text: '/${s['k']}',
+                              style: const TextStyle(
+                                fontSize: 11,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                        ],
+                      ),
+                      textAlign: TextAlign.end,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+
+  Widget _reminder(Map<String, dynamic> rem) {
+    final on = rem['on'] == true;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: cardDecoration(radius: 22),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: on
+                      ? AppColors.copper.withValues(alpha: .14)
+                      : AppColors.bg,
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: Icon(
+                  on
+                      ? Icons.notifications_active_rounded
+                      : Icons.notifications_off_outlined,
+                  color: on ? AppColors.copper : AppColors.muted,
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  on
+                      ? 'نبّهني قبل المحاضرة بـ'
+                      : 'يطلعلك تنبيه قبل كل محاضرة بالجدول.',
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w700,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ),
+              Switch(
+                value: on,
+                activeTrackColor: AppColors.green,
+                onChanged: (v) => _rem('on', v),
+              ),
+            ],
+          ),
+          if (on) ...[
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                for (final m in [5, 10, 15, 30])
+                  Expanded(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 3),
+                      child: Material(
+                        color: rem['before'] == m
+                            ? AppColors.green
+                            : AppColors.bg,
+                        borderRadius: BorderRadius.circular(14),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(14),
+                          onTap: () => _rem('before', m),
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            child: Text(
+                              '$m د',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontWeight: FontWeight.w900,
+                                color: rem['before'] == m
+                                    ? Colors.white
+                                    : AppColors.text,
+                              ),
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            _hint('التنبيه يطلع داخل التطبيق وهو مفتوح.'),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _tutorBtn() => DecoratedBox(
+    decoration: BoxDecoration(
+      gradient: const LinearGradient(
+        begin: Alignment.topRight,
+        end: Alignment.bottomLeft,
+        colors: [Color(0xFF2A7A50), AppColors.greenDark],
+      ),
+      borderRadius: BorderRadius.circular(20),
+      boxShadow: [
+        BoxShadow(
+          color: AppColors.green.withValues(alpha: .3),
+          blurRadius: 14,
+          offset: const Offset(0, 6),
+        ),
+      ],
+    ),
+    child: Material(
+      type: MaterialType.transparency,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(20),
+        onTap: () => Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (_) => const TutorPage(
+              initialText: 'شوف جدولي وكلي هلكد محاضرة آخذ اليوم وباچر وبالأسبوع، وشنو أراجع قبلها',
+            ),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: _gold.withValues(alpha: .2),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(Icons.auto_awesome, color: _gold),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'اسأل المعلم عن جدولي',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 15,
+                      ),
+                    ),
+                    Text(
+                      'يكلك شنو تراجع قبل كل محاضرة',
+                      style: TextStyle(
+                        color: Colors.white.withValues(alpha: .75),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_left_rounded, color: Colors.white),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _tile(IconData ic, String t, Color c, VoidCallback on) => Material(
+    color: AppColors.card,
+    borderRadius: BorderRadius.circular(18),
+    child: InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: on,
+      child: Ink(
+        decoration: cardDecoration(radius: 18),
+        padding: const EdgeInsets.symmetric(horizontal: 10),
+        child: Row(
+          children: [
+            Container(
+              width: 36,
+              height: 36,
+              decoration: BoxDecoration(
+                color: c.withValues(alpha: .12),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(ic, color: c, size: 19),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                t,
+                maxLines: 2,
+                style: TextStyle(
+                  fontWeight: FontWeight.w800,
+                  fontSize: 12.5,
+                  color: c == AppColors.red ? AppColors.red : AppColors.text,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    ),
+  );
 
   Widget _grid(Timetable x, TbNow? cur) {
     final cols = x.shownDays, t = x.times, today = DateTime.now().weekday % 7;
@@ -675,14 +1939,19 @@ class _TablePageState extends State<TablePage> {
               const SizedBox(width: pw, height: 34),
               for (var p = 0; p < t.length; p++)
                 InkWell(
+                  borderRadius: BorderRadius.circular(12),
                   onTap: () => _period(x, p),
                   child: Container(
                     width: pw,
                     height: ch,
                     margin: const EdgeInsets.all(2),
                     decoration: BoxDecoration(
-                      color: const Color(0xFF134E4A),
-                      borderRadius: BorderRadius.circular(10),
+                      gradient: const LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [AppColors.green, AppColors.greenDark],
+                      ),
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Column(
                       mainAxisAlignment: MainAxisAlignment.center,
@@ -690,22 +1959,23 @@ class _TablePageState extends State<TablePage> {
                         Text(
                           '${p + 1}',
                           style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.w800,
+                            color: _gold,
+                            fontWeight: FontWeight.w900,
                           ),
                         ),
                         Text(
                           t[p][0],
                           style: const TextStyle(
-                            color: Colors.white70,
+                            color: Colors.white,
                             fontSize: 10,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
                           t[p][1],
                           style: const TextStyle(
                             color: Colors.white70,
-                            fontSize: 10,
+                            fontSize: 9.5,
                           ),
                         ),
                       ],
@@ -718,6 +1988,7 @@ class _TablePageState extends State<TablePage> {
             Column(
               children: [
                 InkWell(
+                  borderRadius: BorderRadius.circular(12),
                   onTap: () => _dayMenu(x, g),
                   child: Container(
                     width: cw,
@@ -726,17 +1997,21 @@ class _TablePageState extends State<TablePage> {
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
                       color: x.day(g) == 2
-                          ? const Color(0xFF64748B)
+                          ? AppColors.copper.withValues(alpha: .14)
                           : g == today
                           ? AppColors.copper
-                          : const Color(0xFF0F766E),
-                      borderRadius: BorderRadius.circular(10),
+                          : AppColors.greenLight,
+                      borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
                       tbNames[g],
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
+                      style: TextStyle(
+                        color: x.day(g) == 2
+                            ? AppColors.copper
+                            : g == today
+                            ? Colors.white
+                            : AppColors.green,
+                        fontWeight: FontWeight.w800,
                         fontSize: 12,
                       ),
                     ),
@@ -749,15 +2024,28 @@ class _TablePageState extends State<TablePage> {
                     margin: const EdgeInsets.all(2),
                     alignment: Alignment.center,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFE2E8F0),
-                      borderRadius: BorderRadius.circular(10),
-                    ),
-                    child: const Text(
-                      'عطلة',
-                      style: TextStyle(
-                        color: Color(0xFF64748B),
-                        fontWeight: FontWeight.w800,
+                      color: AppColors.copper.withValues(alpha: .07),
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(
+                        color: AppColors.copper.withValues(alpha: .2),
                       ),
+                    ),
+                    child: const Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          Icons.beach_access_rounded,
+                          color: AppColors.copper,
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'عطلة',
+                          style: TextStyle(
+                            color: AppColors.copper,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                      ],
                     ),
                   )
                 else
@@ -781,6 +2069,7 @@ class _TablePageState extends State<TablePage> {
     final c = x.cell(g, p), s = c == null ? null : x.sub(c['s']);
     final col = s == null ? null : tbColor(s['c']);
     return InkWell(
+      borderRadius: BorderRadius.circular(12),
       onTap: () => _editCell(x, g, p),
       child: Container(
         width: w,
@@ -789,20 +2078,34 @@ class _TablePageState extends State<TablePage> {
         padding: const EdgeInsets.all(3),
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: col?.withValues(alpha: .14) ?? const Color(0xFFF1F5F3),
-          border: Border(
-            top: BorderSide(color: col ?? Colors.transparent, width: 4),
-          ),
-          borderRadius: BorderRadius.circular(10),
+          gradient: col == null
+              ? null
+              : LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    col.withValues(alpha: .24),
+                    col.withValues(alpha: .08),
+                  ],
+                ),
+          color: col == null ? AppColors.bg : null,
+          border: on
+              ? Border.all(color: AppColors.copper, width: 2)
+              : Border(
+                  top: BorderSide(color: col ?? Colors.transparent, width: 4),
+                ),
+          borderRadius: BorderRadius.circular(12),
           boxShadow: on
-              ? [const BoxShadow(color: AppColors.copper, spreadRadius: 2)]
+              ? [
+                  BoxShadow(
+                    color: AppColors.copper.withValues(alpha: .35),
+                    blurRadius: 10,
+                  ),
+                ]
               : null,
         ),
         child: s == null
-            ? const Text(
-                '+',
-                style: TextStyle(color: AppColors.muted, fontSize: 18),
-              )
+            ? const Icon(Icons.add_rounded, color: AppColors.border, size: 20)
             : Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -1040,6 +2343,52 @@ class _TablePageState extends State<TablePage> {
       ),
     );
   }
+}
+
+class _TbCurve extends CustomClipper<Path> {
+  @override
+  Path getClip(Size s) => Path()
+    ..lineTo(0, s.height - 34)
+    ..quadraticBezierTo(s.width / 2, s.height + 8, s.width, s.height - 34)
+    ..lineTo(s.width, 0)
+    ..close();
+
+  @override
+  bool shouldReclip(_TbCurve oldClipper) => false;
+}
+
+/// A small dot that softly breathes (the lecture is on now).
+class _LiveDot extends StatefulWidget {
+  const _LiveDot();
+  @override
+  State<_LiveDot> createState() => _LiveDotState();
+}
+
+class _LiveDotState extends State<_LiveDot>
+    with SingleTickerProviderStateMixin {
+  late final _c = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 1100),
+  )..repeat(reverse: true, count: 8);
+
+  @override
+  void dispose() {
+    _c.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: Tween(begin: .35, end: 1.0).animate(_c),
+    child: Container(
+      width: 7,
+      height: 7,
+      decoration: const BoxDecoration(
+        color: AppColors.red,
+        shape: BoxShape.circle,
+      ),
+    ),
+  );
 }
 
 /// The timetable as a picture (website tbImage, the same sizes and colours).
