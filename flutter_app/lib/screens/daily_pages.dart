@@ -59,6 +59,32 @@ Widget _signIn(BuildContext context, String text) => Center(
   ),
 );
 
+/// A section title with a small green icon square (the new pages' style).
+Widget _head(IconData ic, String t, Widget? end) => Padding(
+  padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
+  child: Row(
+    children: [
+      Container(
+        width: 30,
+        height: 30,
+        decoration: BoxDecoration(
+          color: AppColors.greenLight,
+          borderRadius: BorderRadius.circular(10),
+        ),
+        child: Icon(ic, color: AppColors.green, size: 18),
+      ),
+      const SizedBox(width: 8),
+      Expanded(
+        child: Text(
+          t,
+          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5),
+        ),
+      ),
+      ?end,
+    ],
+  ),
+);
+
 // ============================ مهامي اليومية ============================
 
 class DayTask {
@@ -362,7 +388,7 @@ class _TasksPageState extends State<TasksPage> {
         ? 'عاشت إيدك! خلصت كل مهامك'
         : 'باقيلك ${total - done} من $total، كمّل';
     return ClipPath(
-      clipper: _TaskCurve(),
+      clipper: _HeroCurve(),
       child: Container(
         padding: EdgeInsets.fromLTRB(16, top + 8, 16, 50),
         decoration: const BoxDecoration(
@@ -493,31 +519,6 @@ class _TasksPageState extends State<TasksPage> {
       ),
     );
   }
-
-  Widget _head(IconData ic, String t, Widget? end) => Padding(
-    padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
-    child: Row(
-      children: [
-        Container(
-          width: 30,
-          height: 30,
-          decoration: BoxDecoration(
-            color: AppColors.greenLight,
-            borderRadius: BorderRadius.circular(10),
-          ),
-          child: Icon(ic, color: AppColors.green, size: 18),
-        ),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            t,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16.5),
-          ),
-        ),
-        ?end,
-      ],
-    ),
-  );
 
   Widget _count(int n, Color c) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
@@ -794,7 +795,7 @@ class _TasksPageState extends State<TasksPage> {
   }
 }
 
-class _TaskCurve extends CustomClipper<Path> {
+class _HeroCurve extends CustomClipper<Path> {
   @override
   Path getClip(Size s) => Path()
     ..lineTo(0, s.height - 34)
@@ -803,7 +804,7 @@ class _TaskCurve extends CustomClipper<Path> {
     ..close();
 
   @override
-  bool shouldReclip(_TaskCurve oldClipper) => false;
+  bool shouldReclip(_HeroCurve oldClipper) => false;
 }
 
 // ============================ التقويم الشهري ============================
@@ -848,7 +849,10 @@ const calMonths = [
 }
 
 class CalendarPage extends StatefulWidget {
-  const CalendarPage({super.key});
+  /// Ready activity (tests and previews) instead of loading it.
+  @visibleForTesting
+  final Map? seed;
+  const CalendarPage({super.key, this.seed});
   @override
   State<CalendarPage> createState() => _CalendarPageState();
 }
@@ -861,7 +865,12 @@ class _CalendarPageState extends State<CalendarPage> {
   @override
   void initState() {
     super.initState();
-    _load();
+    if (widget.seed case final m?) {
+      act = m;
+      loading = false;
+    } else {
+      _load();
+    }
   }
 
   Future<void> _load() async {
@@ -876,205 +885,499 @@ class _CalendarPageState extends State<CalendarPage> {
 
   @override
   Widget build(BuildContext context) {
-    if (!Auth.instance.signedIn) {
-      return Scaffold(
-        appBar: _bar('التقويم الشهري'),
-        body: _signIn(context, 'سجّل دخولك حتى تشوف تقويم أدائك'),
-      );
-    }
+    final top = MediaQuery.paddingOf(context).top;
+    final signed = Auth.instance.signedIn;
     final now = DateTime.now();
     final t = DateTime(now.year, now.month + off, 1);
     final m = calMonth(act, t.year, t.month);
-    final today = '${now.year}-${_p2(now.month)}-${_p2(now.day)}';
-    final start = t.weekday % 7; // Sunday first, like the website
-    final mx = math.max(1, m.perDay.fold(0, math.max));
-    Widget stat(int n, String l) => Expanded(
-      child: Column(
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      body: ListView(
+        padding: EdgeInsets.zero,
         children: [
-          Text(
-            '$n',
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w900,
-              color: AppColors.green,
+          _hero(top, signed, t, m),
+          if (!signed)
+            SizedBox(
+              height: 300,
+              child: _signIn(context, 'سجّل دخولك حتى تشوف تقويم أدائك'),
+            )
+          else if (loading)
+            const Padding(
+              padding: EdgeInsets.all(40),
+              child: Center(child: CircularProgressIndicator()),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 34),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  _head(Icons.calendar_month_rounded, 'أيام الشهر', _legend()),
+                  _grid(t, m, now),
+                  _head(Icons.insights_rounded, 'نقاطك بكل يوم', _best(m)),
+                  _chart(t, m, now),
+                ],
+              ),
             ),
+        ],
+      ),
+    );
+  }
+
+  // ----- the green top: the month, its arrows and four numbers -----
+  Widget _hero(
+    double top,
+    bool signed,
+    DateTime t,
+    ({int pts, int ses, int tasks, int days, List<int> perDay}) m,
+  ) {
+    Widget glassBtn(IconData ic, String tip, VoidCallback on) => Material(
+      color: Colors.white.withValues(alpha: .14),
+      shape: const CircleBorder(),
+      child: IconButton(
+        tooltip: tip,
+        onPressed: on,
+        icon: Icon(ic, color: Colors.white, size: 22),
+      ),
+    );
+    Widget ring(double d) => IgnorePointer(
+      child: Container(
+        width: d,
+        height: d,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          border: Border.all(
+            color: Colors.white.withValues(alpha: .08),
+            width: 22,
           ),
+        ),
+      ),
+    );
+    Widget stat(IconData ic, Color ac, int v, String label) => Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 4),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: .12),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: Colors.white.withValues(alpha: .16)),
+        ),
+        child: Column(
+          children: [
+            Icon(ic, color: ac, size: 19),
+            const SizedBox(height: 5),
+            FullText(
+              '$v',
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            FullText(
+              label,
+              style: TextStyle(
+                color: Colors.white.withValues(alpha: .78),
+                fontSize: 10.5,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    return ClipPath(
+      clipper: _HeroCurve(),
+      child: Container(
+        padding: EdgeInsets.fromLTRB(16, top + 8, 16, 50),
+        decoration: const BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topRight,
+            end: Alignment.bottomLeft,
+            colors: [Color(0xFF2A7A50), AppColors.green, AppColors.greenDark],
+          ),
+        ),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            PositionedDirectional(top: -60, start: -70, child: ring(200)),
+            PositionedDirectional(bottom: -40, end: -50, child: ring(150)),
+            Column(
+              children: [
+                Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: glassBtn(
+                        Icons.arrow_forward_rounded,
+                        'رجوع',
+                        () => Navigator.of(context).maybePop(),
+                      ),
+                    ),
+                    const Text(
+                      'التقويم الشهري',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 18,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    glassBtn(
+                      Icons.chevron_right_rounded,
+                      'الشهر السابق',
+                      () => setState(() => off--),
+                    ),
+                    Expanded(
+                      child: Column(
+                        children: [
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 250),
+                            child: FullText(
+                              '${calMonths[t.month - 1]} ${t.year}',
+                              key: ValueKey(off),
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontSize: 24,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            off == 0
+                                ? 'هذا الشهر'
+                                : off < 0
+                                ? 'قبل ${-off} ${-off == 1 ? 'شهر' : 'أشهر'}'
+                                : 'بعد $off ${off == 1 ? 'شهر' : 'أشهر'}',
+                            style: TextStyle(
+                              color: Colors.white.withValues(alpha: .8),
+                              fontSize: 12.5,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    glassBtn(
+                      Icons.chevron_left_rounded,
+                      'الشهر الجاي',
+                      () => setState(() => off++),
+                    ),
+                  ],
+                ),
+                if (off != 0)
+                  TextButton.icon(
+                    onPressed: () => setState(() => off = 0),
+                    style: TextButton.styleFrom(
+                      foregroundColor: const Color(0xFFE9C987),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    icon: const Icon(Icons.today_rounded, size: 17),
+                    label: const Text(
+                      'ارجع لهذا الشهر',
+                      style: TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  )
+                else
+                  const SizedBox(height: 14),
+                Row(
+                  children: [
+                    stat(
+                      Icons.star_rounded,
+                      const Color(0xFFE9C987),
+                      m.pts,
+                      'نقطة',
+                    ),
+                    const SizedBox(width: 8),
+                    stat(
+                      Icons.menu_book_rounded,
+                      const Color(0xFF7DD3FC),
+                      m.ses,
+                      'جلسة مذاكرة',
+                    ),
+                    const SizedBox(width: 8),
+                    stat(
+                      Icons.task_alt_rounded,
+                      const Color(0xFF86EFAC),
+                      m.tasks,
+                      'مهمة منجزة',
+                    ),
+                    const SizedBox(width: 8),
+                    stat(
+                      Icons.local_fire_department_rounded,
+                      const Color(0xFFFCA5A5),
+                      m.days,
+                      'يوم نشاط',
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _legend() => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Text('أقل', style: TextStyle(fontSize: 11, color: AppColors.muted)),
+      const SizedBox(width: 4),
+      for (final a in const [.15, .4, .7, 1.0])
+        Container(
+          width: 12,
+          height: 12,
+          margin: const EdgeInsets.symmetric(horizontal: 1.5),
+          decoration: BoxDecoration(
+            color: AppColors.green.withValues(alpha: a),
+            borderRadius: BorderRadius.circular(4),
+          ),
+        ),
+      const SizedBox(width: 4),
+      const Text(
+        'أكثر',
+        style: TextStyle(fontSize: 11, color: AppColors.muted),
+      ),
+    ],
+  );
+
+  Widget? _best(({int pts, int ses, int tasks, int days, List<int> perDay}) m) {
+    final mx = m.perDay.fold(0, math.max);
+    if (mx == 0) return null;
+    final d = m.perDay.indexOf(mx) + 1;
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+      decoration: BoxDecoration(
+        color: AppColors.copper.withValues(alpha: .12),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(
+            Icons.emoji_events_rounded,
+            size: 14,
+            color: AppColors.copper,
+          ),
+          const SizedBox(width: 4),
           Text(
-            l,
-            style: const TextStyle(fontSize: 10.5, color: AppColors.muted),
+            'أحسن يوم: $d',
+            style: const TextStyle(
+              color: AppColors.copper,
+              fontWeight: FontWeight.w800,
+              fontSize: 12,
+            ),
           ),
         ],
       ),
     );
-    return Scaffold(
-      appBar: _bar('التقويم الشهري'),
-      body: loading
-          ? const Center(child: CircularProgressIndicator())
-          : ListView(
-              padding: const EdgeInsets.all(14),
+  }
+
+  // ----- the month as a grid: the busier the day, the greener -----
+  Widget _grid(
+    DateTime t,
+    ({int pts, int ses, int tasks, int days, List<int> perDay}) m,
+    DateTime now,
+  ) {
+    final today = '${now.year}-${_p2(now.month)}-${_p2(now.day)}';
+    final start = t.weekday % 7; // Sunday first, like the website
+    final mx = math.max(1, m.perDay.fold(0, math.max));
+    return Container(
+      padding: const EdgeInsets.fromLTRB(10, 10, 10, 12),
+      decoration: cardDecoration(radius: 22),
+      child: Column(
+        children: [
+          Container(
+            padding: const EdgeInsets.symmetric(vertical: 7),
+            decoration: BoxDecoration(
+              color: AppColors.greenLight,
+              borderRadius: BorderRadius.circular(12),
+            ),
+            child: Row(
               children: [
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => setState(() => off--),
-                      icon: const Icon(Icons.chevron_right),
-                    ),
-                    Expanded(
-                      child: Text(
-                        '${calMonths[t.month - 1]} ${t.year}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                        ),
+                for (final d in const [
+                  'أحد',
+                  'اثنين',
+                  'ثلاثاء',
+                  'أربعاء',
+                  'خميس',
+                  'جمعة',
+                  'سبت',
+                ])
+                  Expanded(
+                    child: FullText(
+                      d,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 10.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.green,
                       ),
                     ),
-                    IconButton(
-                      onPressed: () => setState(() => off++),
-                      icon: const Icon(Icons.chevron_left),
-                    ),
-                  ],
-                ),
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: cardDecoration(radius: 16),
-                  child: Column(
-                    children: [
-                      Row(
-                        children: [
-                          for (final d in const [
-                            'أحد',
-                            'اثنين',
-                            'ثلاثاء',
-                            'أربعاء',
-                            'خميس',
-                            'جمعة',
-                            'سبت',
-                          ])
-                            Expanded(
-                              child: Text(
-                                d,
-                                textAlign: TextAlign.center,
-                                style: const TextStyle(
-                                  fontSize: 10.5,
-                                  color: AppColors.muted,
-                                ),
-                              ),
-                            ),
-                        ],
-                      ),
-                      const SizedBox(height: 6),
-                      GridView.count(
-                        crossAxisCount: 7,
-                        shrinkWrap: true,
-                        physics: const NeverScrollableScrollPhysics(),
-                        mainAxisSpacing: 4,
-                        crossAxisSpacing: 4,
-                        children: [
-                          for (var i = 0; i < start; i++) const SizedBox(),
-                          for (var d = 1; d <= m.perDay.length; d++)
-                            _day(t, d, today),
-                        ],
-                      ),
-                    ],
                   ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: cardDecoration(radius: 16),
-                  child: Row(
-                    children: [
-                      stat(m.pts, 'نقطة هذا الشهر'),
-                      stat(m.ses, 'جلسة مذاكرة'),
-                      stat(m.tasks, 'مهمة منجزة'),
-                      stat(m.days, 'يوم نشاط'),
-                    ],
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Container(
-                  height: 120,
-                  padding: const EdgeInsets.fromLTRB(10, 12, 10, 8),
-                  decoration: cardDecoration(radius: 16),
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      for (final p in m.perDay)
-                        Expanded(
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(horizontal: .8),
-                            height: 100 * (p > 0 ? math.max(.06, p / mx) : .03),
-                            decoration: BoxDecoration(
-                              color: p > 0 ? AppColors.green : AppColors.border,
-                              borderRadius: const BorderRadius.vertical(
-                                top: Radius.circular(2),
-                              ),
-                            ),
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-                const Padding(
-                  padding: EdgeInsets.only(top: 6),
-                  child: Text(
-                    'نقاطك بكل يوم من الشهر',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 11, color: AppColors.muted),
-                  ),
-                ),
               ],
             ),
+          ),
+          const SizedBox(height: 8),
+          GridView.count(
+            crossAxisCount: 7,
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            mainAxisSpacing: 5,
+            crossAxisSpacing: 5,
+            children: [
+              for (var i = 0; i < start; i++) const SizedBox(),
+              for (var d = 1; d <= m.perDay.length; d++)
+                _day(t, d, today, m.perDay[d - 1] / mx),
+            ],
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _day(DateTime t, int d, String today) {
+  Widget _day(DateTime t, int d, String today, double level) {
     final key = '${t.year}-${_p2(t.month)}-${_p2(d)}';
     final a = act[key];
     final p = a is Map ? _n(a['points']) : 0;
     final s = a is Map ? _n(a['studySessions']) : 0;
     final k = a is Map ? _n(a['tasksDone']) : 0;
     final on = p > 0 || s > 0 || k > 0;
-    return InkWell(
-      borderRadius: BorderRadius.circular(10),
-      onTap: () => _toast(
-        context,
-        on
-            ? '$key: $p نقطة • $s جلسة مذاكرة • $k مهمة منجزة'
-            : '$key: لا يوجد نشاط مسجل بهذا اليوم',
+    final isToday = key == today;
+    // 4 shades like the legend; a day with only sessions/tasks gets the first.
+    final shade = !on
+        ? 0.0
+        : level > .75
+        ? 1.0
+        : level > .45
+        ? .7
+        : level > .15
+        ? .4
+        : .15;
+    final dark = shade >= .7;
+    return Material(
+      color: on ? AppColors.green.withValues(alpha: shade) : AppColors.bg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(11),
+        side: isToday
+            ? const BorderSide(color: AppColors.copper, width: 2)
+            : BorderSide.none,
       ),
-      child: Container(
-        decoration: BoxDecoration(
-          color: on ? AppColors.chip : null,
-          borderRadius: BorderRadius.circular(10),
-          border: key == today
-              ? Border.all(color: AppColors.green, width: 2)
-              : null,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(11),
+        onTap: () => _toast(
+          context,
+          on
+              ? '$key: $p نقطة • $s جلسة مذاكرة • $k مهمة منجزة'
+              : '$key: لا يوجد نشاط مسجل بهذا اليوم',
         ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Text(
-              '$d',
-              style: TextStyle(
-                fontSize: 12,
-                fontWeight: FontWeight.w700,
-                color: key == today ? AppColors.text : AppColors.muted,
-              ),
+        child: Center(
+          child: Text(
+            '$d',
+            style: TextStyle(
+              fontSize: 12.5,
+              fontWeight: on || isToday ? FontWeight.w800 : FontWeight.w600,
+              color: dark
+                  ? Colors.white
+                  : isToday
+                  ? AppColors.copper
+                  : on
+                  ? AppColors.greenDark
+                  : AppColors.muted,
             ),
-            if (on)
-              Container(
-                width: 6,
-                height: 6,
-                margin: const EdgeInsets.only(top: 2),
-                decoration: const BoxDecoration(
-                  color: AppColors.green,
-                  shape: BoxShape.circle,
-                ),
-              ),
-          ],
+          ),
         ),
+      ),
+    );
+  }
+
+  // ----- the points of each day as bars (today copper) -----
+  Widget _chart(
+    DateTime t,
+    ({int pts, int ses, int tasks, int days, List<int> perDay}) m,
+    DateTime now,
+  ) {
+    final mx = math.max(1, m.perDay.fold(0, math.max));
+    final thisMonth = t.year == now.year && t.month == now.month;
+    return Container(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 10),
+      decoration: cardDecoration(radius: 22),
+      child: Column(
+        children: [
+          SizedBox(
+            height: 110,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (var i = 0; i < m.perDay.length; i++)
+                  Expanded(
+                    child: TweenAnimationBuilder<double>(
+                      key: ValueKey('$off-$i'),
+                      tween: Tween(
+                        begin: 0,
+                        end: m.perDay[i] > 0
+                            ? math.max(.06, m.perDay[i] / mx)
+                            : .03,
+                      ),
+                      duration: Duration(milliseconds: 500 + i * 12),
+                      curve: Curves.easeOutCubic,
+                      builder: (_, v, _) => Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 1),
+                        height: 110 * v,
+                        decoration: BoxDecoration(
+                          gradient: m.perDay[i] > 0
+                              ? LinearGradient(
+                                  begin: Alignment.bottomCenter,
+                                  end: Alignment.topCenter,
+                                  colors: thisMonth && i + 1 == now.day
+                                      ? const [
+                                          AppColors.copper,
+                                          Color(0xFFE9C987),
+                                        ]
+                                      : const [
+                                          AppColors.greenDark,
+                                          AppColors.green,
+                                        ],
+                                )
+                              : null,
+                          color: m.perDay[i] > 0 ? null : AppColors.border,
+                          borderRadius: const BorderRadius.vertical(
+                            top: Radius.circular(4),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          const Divider(height: 14),
+          Row(
+            children: [
+              for (final d in const [1, 10, 20])
+                Expanded(
+                  child: Text(
+                    '$d',
+                    style: const TextStyle(
+                      fontSize: 11,
+                      color: AppColors.muted,
+                    ),
+                  ),
+                ),
+              Text(
+                '${m.perDay.length}',
+                style: const TextStyle(fontSize: 11, color: AppColors.muted),
+              ),
+            ],
+          ),
+        ],
       ),
     );
   }

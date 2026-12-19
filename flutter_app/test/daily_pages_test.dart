@@ -168,4 +168,52 @@ void main() {
       s.tasks = [];
     });
   }
+
+  for (final (w, h) in [(320.0, 568.0), (390.0, 844.0)]) {
+    testWidgets('calendar: the new look fits a ${w.toInt()} phone', (t) async {
+      t.view.physicalSize = Size(w * 3, h * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(_app(const CalendarPage()));
+      await t.pumpAndSettle();
+      expect(find.text('سجّل دخول'), findsOneWidget);
+      expect(t.takeException(), isNull);
+
+      final n = DateTime.now();
+      String k(int d) =>
+          '${n.year}-${'${n.month}'.padLeft(2, '0')}-'
+          '${'$d'.padLeft(2, '0')}';
+      Auth.instance.uid = 'test-uid';
+      addTearDown(() => Auth.instance.uid = null);
+      await t.pumpWidget(
+        _app(
+          CalendarPage(
+            key: const ValueKey(2),
+            seed: {
+              k(1): {'points': 40, 'studySessions': 2, 'tasksDone': 1},
+              k(3): {'points': 90},
+              k(5): {'tasksDone': 3},
+            },
+          ),
+        ),
+      );
+      await t.pumpAndSettle();
+      expect(find.text('التقويم الشهري'), findsOneWidget);
+      expect(find.text('130'), findsOneWidget);
+      expect(find.text('أحسن يوم: 3'), findsOneWidget);
+      await t.tap(find.byTooltip('الشهر السابق'));
+      await t.pumpAndSettle();
+      expect(find.text('ارجع لهذا الشهر'), findsOneWidget);
+      expect(find.text('0'), findsNWidgets(4));
+      await t.tap(find.text('ارجع لهذا الشهر'));
+      await t.pumpAndSettle();
+      await t.drag(find.byType(ListView).first, const Offset(0, -600));
+      await t.pumpAndSettle();
+      await t.tap(find.text('3').last);
+      await t.pump();
+      expect(find.textContaining('90 نقطة'), findsOneWidget);
+      await t.pumpAndSettle(const Duration(seconds: 5));
+      expect(t.takeException(), isNull);
+    });
+  }
 }
