@@ -1,3 +1,6 @@
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:academy_app/data/auth.dart';
+
 import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
@@ -10,6 +13,7 @@ import 'package:academy_app/screens/duel_page.dart';
 import 'package:academy_app/screens/moodmap_page.dart';
 import 'package:academy_app/screens/rewards_page.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:material_ui/material_ui.dart';
 
 void main() {
   test('rewards: numbers, pictures, the list and the waiting days', () {
@@ -281,4 +285,72 @@ void main() {
       expect(text.substring(offs[i]).startsWith('${i + 1} 0 obj'), isTrue);
     }
   });
+
+  for (final w in [320.0, 390.0]) {
+    for (final signed in [true, false]) {
+      testWidgets('rewards new design at $w (signed $signed)', (t) async {
+        SharedPreferences.setMockInitialValues({});
+        t.view.physicalSize = Size(w * 3, 844 * 3);
+        t.view.devicePixelRatio = 3;
+        addTearDown(t.view.reset);
+        Auth.instance.uid = signed ? 'test-uid' : null;
+        addTearDown(() => Auth.instance.uid = null);
+        await t.pumpWidget(
+          MaterialApp(
+            home: Directionality(
+              textDirection: TextDirection.rtl,
+              child: RewardsPage(
+                seed: {
+                  'points': 1200,
+                  'items': {
+                    'a': {
+                      'n': 'دفتر ملاحظات فخم جداً للطلاب',
+                      'c': 500,
+                      'd': 'وصف',
+                    },
+                    'b': {'n': 'سماعات', 'c': 3000},
+                    'c': {'n': 'كوب', 'c': 800, 'left': 0},
+                  },
+                  'orders': [
+                    {
+                      'id': 'o1',
+                      'it': 'a',
+                      'c': 500,
+                      'st': 'sent',
+                      'msg': 'باجر توصل',
+                    },
+                    {'id': 'o2', 'it': 'b', 'c': 3000, 'st': 'rejected'},
+                  ],
+                },
+              ),
+            ),
+          ),
+        );
+        await t.pump();
+        expect(t.takeException(), isNull);
+        expect(find.text('طريق الجوائز'), findsOneWidget);
+        if (signed) {
+          expect(find.textContaining('الجائزة الجاية: سماعات'), findsOneWidget);
+          expect(find.text('اطلبها'), findsOneWidget);
+          expect(find.text('خلصت الكمية'), findsOneWidget);
+          expect(find.text('باقيلك 1,800 نقطة'), findsOneWidget);
+          await t.tap(find.text('جاهزة إلك').last);
+          await t.pump();
+          expect(find.text('سماعات'), findsNothing);
+          expect(t.takeException(), isNull);
+          await t.tap(find.text('كل الجوائز'));
+          await t.pump();
+        } else {
+          expect(find.text('سجل دخول وابدي تجمع'), findsOneWidget);
+          expect(find.text('سجل دخول حتى تطلب'), findsNWidgets(3));
+        }
+        await t.drag(find.byType(Scrollable).first, const Offset(0, -1500));
+        await t.pump();
+        expect(t.takeException(), isNull);
+        if (signed) {
+          expect(find.text('ملاحظة من الإدارة: باجر توصل'), findsOneWidget);
+        }
+      });
+    }
+  }
 }
