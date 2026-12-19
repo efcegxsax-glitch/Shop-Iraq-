@@ -441,6 +441,10 @@ Future<void> showMascotSettings([BuildContext? context]) async {
     context: ctx,
     isScrollControlled: true,
     backgroundColor: AppColors.bg,
+    clipBehavior: Clip.antiAlias,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(30)),
+    ),
     builder: (_) => const _McSettingsSheet(),
   );
   m.release(id);
@@ -468,127 +472,289 @@ class _McSettingsSheetState extends State<_McSettingsSheet> {
     if (chat || on) m.chatTick();
   }
 
-  Widget _tg(String l, String d, bool v, void Function(bool) f) =>
-      SwitchListTile(
-        contentPadding: EdgeInsets.zero,
-        activeThumbColor: Colors.white,
-        activeTrackColor: const Color(0xFF16A34A),
-        title: Text(l, style: const TextStyle(fontWeight: FontWeight.w800)),
-        subtitle: Text(d, style: const TextStyle(fontSize: 12)),
-        value: v,
-        onChanged: f,
-      );
+  static const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);
+
+  Widget _tg(
+    IconData ic,
+    String l,
+    String d,
+    bool v,
+    void Function(bool) f,
+  ) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsetsDirectional.fromSTEB(10, 6, 4, 6),
+    decoration: BoxDecoration(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(18),
+      border: Border.all(
+        color: v ? AppColors.green.withValues(alpha: .35) : AppColors.border,
+      ),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 38,
+          height: 38,
+          decoration: BoxDecoration(
+            color: v ? AppColors.greenLight : AppColors.chip,
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Icon(
+            ic,
+            size: 20,
+            color: v ? AppColors.green : AppColors.muted,
+          ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                l,
+                style: const TextStyle(
+                  fontWeight: FontWeight.w900,
+                  color: _ink,
+                ),
+              ),
+              Text(
+                d,
+                style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+              ),
+            ],
+          ),
+        ),
+        Switch(
+          activeThumbColor: Colors.white,
+          activeTrackColor: AppColors.green,
+          value: v,
+          onChanged: f,
+        ),
+      ],
+    ),
+  );
 
   @override
   Widget build(BuildContext context) => SafeArea(
+    top: false,
     child: SingleChildScrollView(
-      padding: const EdgeInsets.fromLTRB(18, 10, 18, 18),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Row(
-            children: [
-              const Owl(mood: 'happy', width: 46),
-              const SizedBox(width: 10),
-              const Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
+          Container(
+            padding: const EdgeInsets.fromLTRB(18, 10, 8, 18),
+            decoration: const BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment.topRight,
+                end: Alignment.bottomLeft,
+                colors: [_ink, AppColors.greenDark, AppColors.green],
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 76,
+                  height: 76,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    color: _gold,
+                    boxShadow: [
+                      BoxShadow(
+                        color: _gold.withValues(alpha: .5),
+                        blurRadius: 18,
+                      ),
+                    ],
+                  ),
+                  child: const Owl(mood: 'happy', width: 60),
+                ),
+                const SizedBox(width: 12),
+                const Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'أبو الهمّة',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontWeight: FontWeight.w900,
+                          fontSize: 21,
+                        ),
+                      ),
+                      SizedBox(height: 2),
+                      Text(
+                        'مرشدك اللي يحثك على الدراسة',
+                        style: TextStyle(color: _gold, fontSize: 12.5),
+                      ),
+                    ],
+                  ),
+                ),
+                IconButton(
+                  tooltip: 'سد',
+                  onPressed: () => Navigator.pop(context),
+                  icon: const Icon(Icons.close, color: Colors.white),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                _tg(
+                  Icons.power_settings_new_rounded,
+                  'تشغيل أبو الهمّة',
+                  'يطلع ويحجي وياك من وقت لوقت',
+                  s.on,
+                  (v) => _flag(() => s.on = v, on: true),
+                ),
+                _tg(
+                  Icons.vibration_rounded,
+                  'يطلع إذا هزّيت الموبايل',
+                  'هز الهاتف وشوف شنو يكول',
+                  s.shake,
+                  (v) => _flag(() => s.shake = v),
+                ),
+                _tg(
+                  Icons.chat_bubble_outline_rounded,
+                  'يراقب الدردشة',
+                  'يعاتبك إذا طوّلت دردشة، ويوقف المحادثة مؤقتاً ويرجعك للدراسة',
+                  s.chat,
+                  (v) => _flag(() => s.chat = v, chat: true),
+                ),
+                _tg(
+                  Icons.auto_awesome_rounded,
+                  'حركات مفاجئة وسوالف',
+                  'يطلع من طرف الشاشة، يراقبك ويلبد ويسولف. مسكه لو تريد',
+                  s.stunts,
+                  (v) => _flag(() => s.stunts = v),
+                ),
+                _tg(
+                  Icons.record_voice_over_outlined,
+                  'صوت (يقرا الكلام)',
+                  'يعتمد على صوت عربي بهاتفك',
+                  s.voice,
+                  (v) => _flag(() => s.voice = v),
+                ),
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(2, 8, 2, 8),
+                  child: Text(
+                    'شكد يطلع؟',
+                    style: TextStyle(fontWeight: FontWeight.w900, color: _ink),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: AppColors.chip,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Row(
+                    children: [
+                      for (final (k, l) in const [
+                        ('rare', 'قليل'),
+                        ('normal', 'عادي'),
+                        ('often', 'كثير'),
+                      ])
+                        Expanded(
+                          child: GestureDetector(
+                            onTap: () {
+                              final m = Mascot.instance;
+                              _flag(() => s.freq = k);
+                              m.ignored = 0;
+                              m.next = 0;
+                            },
+                            child: AnimatedContainer(
+                              duration: const Duration(milliseconds: 200),
+                              padding: const EdgeInsets.symmetric(vertical: 10),
+                              decoration: BoxDecoration(
+                                color: s.freq == k ? _ink : Colors.transparent,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Text(
+                                l,
+                                textAlign: TextAlign.center,
+                                style: TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                  color: s.freq == k ? _gold : AppColors.text,
+                                ),
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Container(
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.copperLight,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Row(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Icon(
+                        Icons.nightlight_round,
+                        size: 18,
+                        color: AppColors.copper,
+                      ),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'ما يطلع وانت تدرس أو تحجي أو تكتب، وما يزعجك بالليل. وإذا تتجاهله يقلل نفسه. المكالمات ما تنوقف أبداً. وتكدر تطفّي مراقبة الدردشة من فوق.',
+                          style: TextStyle(
+                            color: AppColors.text,
+                            fontSize: 12.5,
+                            height: 1.6,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Row(
                   children: [
-                    Text(
-                      'أبو الهمّة',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 17,
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _ink,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                        ),
+                        onPressed: () => Navigator.pop(context, 'test'),
+                        icon: const Icon(
+                          Icons.play_arrow_rounded,
+                          color: _gold,
+                        ),
+                        label: const Text('جرّبه هسه'),
                       ),
                     ),
-                    Text(
-                      'مرشدك اللي يحثك على الدراسة',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12.5),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: _gold,
+                          foregroundColor: _ink,
+                          padding: const EdgeInsets.symmetric(vertical: 13),
+                        ),
+                        onPressed: () => Navigator.pop(context, 'stunt'),
+                        icon: const Icon(Icons.auto_awesome_rounded),
+                        label: const Text(
+                          'فاجئني بحركة',
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
                     ),
                   ],
                 ),
-              ),
-              IconButton(
-                onPressed: () => Navigator.pop(context),
-                icon: const Icon(Icons.close),
-              ),
-            ],
-          ),
-          const Divider(),
-          _tg(
-            'تشغيل أبو الهمّة',
-            'يطلع ويحجي وياك من وقت لوقت',
-            s.on,
-            (v) => _flag(() => s.on = v, on: true),
-          ),
-          _tg(
-            'يطلع إذا هزّيت الموبايل',
-            'هز الهاتف وشوف شنو يكول',
-            s.shake,
-            (v) => _flag(() => s.shake = v),
-          ),
-          _tg(
-            'يراقب الدردشة',
-            'يعاتبك إذا طوّلت دردشة، ويوقف المحادثة مؤقتاً ويرجعك للدراسة',
-            s.chat,
-            (v) => _flag(() => s.chat = v, chat: true),
-          ),
-          _tg(
-            'حركات مفاجئة وسوالف',
-            'يطلع من طرف الشاشة، يراقبك ويلبد ويسولف. مسكه لو تريد',
-            s.stunts,
-            (v) => _flag(() => s.stunts = v),
-          ),
-          _tg(
-            'صوت (يقرا الكلام)',
-            'يعتمد على صوت عربي بهاتفك',
-            s.voice,
-            (v) => _flag(() => s.voice = v),
-          ),
-          const Padding(
-            padding: EdgeInsets.fromLTRB(0, 10, 0, 6),
-            child: Text(
-              'شكد يطلع؟',
-              style: TextStyle(fontWeight: FontWeight.w800),
+              ],
             ),
-          ),
-          SegmentedButton<String>(
-            segments: const [
-              ButtonSegment(value: 'rare', label: Text('قليل')),
-              ButtonSegment(value: 'normal', label: Text('عادي')),
-              ButtonSegment(value: 'often', label: Text('كثير')),
-            ],
-            selected: {s.freq},
-            showSelectedIcon: false,
-            onSelectionChanged: (v) {
-              final m = Mascot.instance;
-              _flag(() => s.freq = v.first);
-              m.ignored = 0;
-              m.next = 0;
-            },
-          ),
-          const SizedBox(height: 12),
-          const Text(
-            'ما يطلع وانت تدرس أو تحجي أو تكتب، وما يزعجك بالليل. وإذا تتجاهله يقلل نفسه. المكالمات ما تنوقف أبداً. وتكدر تطفّي مراقبة الدردشة من فوق.',
-            style: TextStyle(
-              color: AppColors.muted,
-              fontSize: 12.5,
-              height: 1.6,
-            ),
-          ),
-          const SizedBox(height: 12),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, 'test'),
-            child: const Text('جرّبه هسه'),
-          ),
-          const SizedBox(height: 8),
-          FilledButton(
-            style: FilledButton.styleFrom(
-              backgroundColor: const Color(0xFF7C3AED),
-            ),
-            onPressed: () => Navigator.pop(context, 'stunt'),
-            child: const Text('فاجئني بحركة'),
           ),
         ],
       ),

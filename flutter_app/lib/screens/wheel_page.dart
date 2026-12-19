@@ -437,106 +437,223 @@ class _WheelPageState extends State<WheelPage>
       busy: busy,
       spin: spin,
     );
+    const ink = Color(0xFF0E3522), gold = Color(0xFFE9C987);
+    final pad = MediaQuery.paddingOf(context).top;
     return Scaffold(
-      backgroundColor: const Color(0xFF07040F),
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF07040F),
-        foregroundColor: Colors.white,
-        title: const Text(
-          'عجلة الحظ',
-          style: TextStyle(fontWeight: FontWeight.w800),
+      backgroundColor: const Color(0xFF071C11),
+      body: DecoratedBox(
+        decoration: const BoxDecoration(
+          gradient: RadialGradient(
+            center: Alignment(0, -.45),
+            radius: 1.1,
+            colors: [Color(0xFF1C5B3A), Color(0xFF0E3522), Color(0xFF071C11)],
+            stops: [0, .45, 1],
+          ),
         ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 30),
-        children: [
-          Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 400),
-              child: AspectRatio(
-                aspectRatio: 1,
-                child: CustomPaint(
-                  painter: WheelPainter(
-                    th: th,
-                    flap: flap,
-                    t: clock,
-                    mode: win != null
-                        ? 'win'
-                        : mode.isNotEmpty
-                        ? 'run'
-                        : 'idle',
-                    win: win,
-                    conf: conf,
+        child: ListView(
+          padding: EdgeInsets.fromLTRB(16, pad + 6, 16, 30),
+          children: [
+            Row(
+              children: [
+                IconButton(
+                  tooltip: 'رجوع',
+                  onPressed: () => Navigator.maybePop(context),
+                  icon: const Icon(
+                    Icons.arrow_back_rounded,
+                    color: Colors.white,
+                  ),
+                ),
+                const Icon(Icons.casino_rounded, color: gold, size: 22),
+                const SizedBox(width: 6),
+                const Expanded(
+                  child: Text(
+                    'عجلة الحظ',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 19,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 10,
+                    vertical: 5,
+                  ),
+                  decoration: BoxDecoration(
+                    color: gold.withValues(alpha: .14),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: gold.withValues(alpha: .5)),
+                  ),
+                  child: const Text(
+                    'لفة كل يوم',
+                    style: TextStyle(
+                      color: gold,
+                      fontSize: 11.5,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 400),
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: CustomPaint(
+                    painter: WheelPainter(
+                      th: th,
+                      flap: flap,
+                      t: clock,
+                      mode: win != null
+                          ? 'win'
+                          : mode.isNotEmpty
+                          ? 'run'
+                          : 'idle',
+                      win: win,
+                      conf: conf,
+                    ),
                   ),
                 ),
               ),
             ),
-          ),
-          const SizedBox(height: 10),
-          Row(
-            children: [
-              Text(ui.txt, style: const TextStyle(color: Colors.white70)),
-              const Spacer(),
-              Text(
-                '$m / $need د',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w800,
+            const SizedBox(height: 12),
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .07),
+                        borderRadius: BorderRadius.circular(22),
+                        border: Border.all(color: Colors.white24),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Container(
+                                width: 34,
+                                height: 34,
+                                decoration: BoxDecoration(
+                                  color: gold.withValues(alpha: .15),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: const Icon(
+                                  Icons.timer_outlined,
+                                  size: 18,
+                                  color: gold,
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  ui.txt,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              Text(
+                                '$m / $need د',
+                                style: const TextStyle(
+                                  color: gold,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          ClipRRect(
+                            borderRadius: BorderRadius.circular(6),
+                            child: LinearProgressIndicator(
+                              value: need == 0 ? 0 : m / need,
+                              minHeight: 9,
+                              backgroundColor: Colors.white12,
+                              color: gold,
+                            ),
+                          ),
+                          const SizedBox(height: 14),
+                          DecoratedBox(
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(30),
+                              boxShadow: ui.on
+                                  ? [
+                                      BoxShadow(
+                                        color: gold.withValues(alpha: .5),
+                                        blurRadius: 22,
+                                      ),
+                                    ]
+                                  : null,
+                            ),
+                            child: SizedBox(
+                              height: 54,
+                              child: FilledButton(
+                                style: FilledButton.styleFrom(
+                                  backgroundColor: gold,
+                                  foregroundColor: ink,
+                                  disabledBackgroundColor: Colors.white12,
+                                  disabledForegroundColor: Colors.white60,
+                                  textStyle: const TextStyle(
+                                    fontFamily: 'Tajawal',
+                                    fontWeight: FontWeight.w900,
+                                    fontSize: 17,
+                                  ),
+                                ),
+                                onPressed: ui.on ? _spin : null,
+                                child: Text(ui.btn),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 10,
+                        horizontal: 8,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withValues(alpha: .2),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: const Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 16,
+                        runSpacing: 6,
+                        children: [
+                          _Odd(Color(0xFFE11D48), '10'),
+                          _Odd(Color(0xFF2563EB), '100'),
+                          _Odd(Color(0xFFF59E0B), '1000'),
+                          _Odd(Color(0xFF7C3AED), 'رصيد'),
+                        ],
+                      ),
+                    ),
+                    if (spin != null && !busy) ...[
+                      const SizedBox(height: 14),
+                      _won(spin!),
+                    ],
+                    const SizedBox(height: 14),
+                    const Text(
+                      'لفة وحدة كل يوم بعد ما تدرس بالتطبيق. النقاط تنضاف لحسابك مباشرة.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(color: Colors.white54, fontSize: 12),
+                    ),
+                  ],
                 ),
               ),
-            ],
-          ),
-          const SizedBox(height: 6),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: need == 0 ? 0 : m / need,
-              minHeight: 8,
-              backgroundColor: Colors.white12,
-              color: const Color(0xFFF59E0B),
             ),
-          ),
-          const SizedBox(height: 14),
-          SizedBox(
-            height: 52,
-            child: FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: const Color(0xFFF59E0B),
-                foregroundColor: const Color(0xFF1A0F35),
-                disabledBackgroundColor: Colors.white12,
-                disabledForegroundColor: Colors.white60,
-                textStyle: const TextStyle(
-                  fontFamily: 'Tajawal',
-                  fontWeight: FontWeight.w900,
-                  fontSize: 17,
-                ),
-              ),
-              onPressed: ui.on ? _spin : null,
-              child: Text(ui.btn),
-            ),
-          ),
-          const SizedBox(height: 12),
-          const Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 14,
-            children: [
-              _Odd(Color(0xFFE11D48), '10'),
-              _Odd(Color(0xFF2563EB), '100'),
-              _Odd(Color(0xFFF59E0B), '1000'),
-              _Odd(Color(0xFF7C3AED), 'رصيد'),
-            ],
-          ),
-          if (spin != null && !busy) ...[
-            const SizedBox(height: 14),
-            _won(spin!),
           ],
-          const SizedBox(height: 14),
-          const Text(
-            'لفة وحدة كل يوم بعد ما تدرس بالتطبيق. النقاط تنضاف لحسابك مباشرة.',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: Colors.white54, fontSize: 12),
-          ),
-        ],
+        ),
       ),
     );
   }
@@ -546,9 +663,9 @@ class _WheelPageState extends State<WheelPage>
     Widget box(List<Widget> c, {bool big = false}) => Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: big ? const Color(0x33F59E0B) : Colors.white10,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: const Color(0x55FDE68A)),
+        color: big ? const Color(0x33E9C987) : Colors.white10,
+        borderRadius: BorderRadius.circular(22),
+        border: Border.all(color: const Color(0x66E9C987)),
       ),
       child: Column(children: c),
     );
@@ -595,8 +712,8 @@ class _WheelPageState extends State<WheelPage>
           onSelectionChanged: (v) => setState(() => net = v.first),
           style: SegmentedButton.styleFrom(
             foregroundColor: Colors.white,
-            selectedForegroundColor: const Color(0xFF1A0F35),
-            selectedBackgroundColor: const Color(0xFFF59E0B),
+            selectedForegroundColor: const Color(0xFF0E3522),
+            selectedBackgroundColor: const Color(0xFFE9C987),
           ),
         ),
         const SizedBox(height: 8),
@@ -613,7 +730,14 @@ class _WheelPageState extends State<WheelPage>
           ),
         ),
         const SizedBox(height: 8),
-        FilledButton(onPressed: _card, child: const Text('أرسل')),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: const Color(0xFFE9C987),
+            foregroundColor: const Color(0xFF0E3522),
+          ),
+          onPressed: _card,
+          child: const Text('أرسل'),
+        ),
       ], big: true);
     }
     final pts = s['pts'] is num ? (s['pts'] as num).toInt() : 0;
@@ -656,9 +780,24 @@ class _Odd extends StatelessWidget {
   Widget build(BuildContext context) => Row(
     mainAxisSize: MainAxisSize.min,
     children: [
-      CircleAvatar(radius: 5, backgroundColor: c),
-      const SizedBox(width: 4),
-      Text(t, style: const TextStyle(color: Colors.white70, fontSize: 12)),
+      Container(
+        width: 12,
+        height: 12,
+        decoration: BoxDecoration(
+          color: c,
+          shape: BoxShape.circle,
+          border: Border.all(color: Colors.white54, width: 1.5),
+        ),
+      ),
+      const SizedBox(width: 5),
+      Text(
+        t,
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12.5,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
     ],
   );
 }
@@ -824,9 +963,9 @@ class WheelPainter extends CustomPainter {
           Offset(cx, cy - rr * .4),
           wd * .8,
           [
-            const Color(0xFF3B1D6E),
-            const Color(0xFF1A0F35),
-            const Color(0xFF07040F),
+            const Color(0xFF2A7350),
+            const Color(0xFF154A2F),
+            const Color(0xFF071C11),
           ],
           [0, .55, 1],
         ),

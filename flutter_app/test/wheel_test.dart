@@ -124,4 +124,29 @@ void main() {
     expect(find.byType(CustomPaint), findsWidgets);
     await t.pumpWidget(const SizedBox());
   });
+
+  for (final w in [320.0, 390.0]) {
+    testWidgets('new wheel design fits at $w', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = Size(w * 3, 700 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: WheelPage(),
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text('عجلة الحظ'), findsOneWidget);
+      expect(find.byTooltip('رجوع'), findsOneWidget);
+      await t.drag(find.byType(ListView).first, const Offset(0, -900));
+      await t.pump(const Duration(milliseconds: 300));
+      expect(find.text('رصيد'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
 }

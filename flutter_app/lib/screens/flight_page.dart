@@ -25,7 +25,9 @@ const _stat = {
   'landing': ('هبوط', Color(0xFF8B5CF6)),
   'done': ('وصلت', Color(0xFF22C55E)),
 };
-const _sky = Color(0xFF0EA5E9), _ink = Color(0xFF0F172A);
+const _sky = Color(0xFF1C5B3A),
+    _ink = Color(0xFF0E3522),
+    _gold = Color(0xFFE9C987);
 
 class FlightPage extends StatefulWidget {
   const FlightPage({super.key, @visibleForTesting this.skipGate = false});
@@ -639,24 +641,90 @@ class _FlightPageState extends State<FlightPage>
   Widget build(BuildContext context) {
     if (view == 'gate') {
       return Scaffold(
-        appBar: AppBar(title: const Text('رحلة الطالب الجوية')),
-        body: Center(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.flight_rounded, size: 56, color: _sky),
-              const SizedBox(height: 12),
-              const Text(
-                'سجّل دخولك حتى تبدأ رحلتك',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-              ),
-              const SizedBox(height: 14),
-              FilledButton(
-                onPressed: () => Navigator.of(context)
-                    .push(MaterialPageRoute(builder: (_) => const LoginPage())),
-                child: const Text('تسجيل الدخول'),
-              ),
-            ],
+        body: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [_ink, Color(0xFF154A2F), _sky],
+            ),
+          ),
+          child: SafeArea(
+            child: Column(
+              children: [
+                Align(
+                  alignment: AlignmentDirectional.centerStart,
+                  child: IconButton(
+                    tooltip: 'رجوع',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                ),
+                const Text(
+                  'رحلة الطالب الجوية',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 19,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                Expanded(
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 110,
+                          height: 110,
+                          decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Colors.white.withValues(alpha: .08),
+                            border: Border.all(color: _gold, width: 2),
+                          ),
+                          child: const Icon(
+                            Icons.flight_rounded,
+                            size: 56,
+                            color: _gold,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'سجّل دخولك حتى تبدأ رحلتك',
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w900,
+                            fontSize: 17,
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        FilledButton(
+                          style: FilledButton.styleFrom(
+                            backgroundColor: _gold,
+                            foregroundColor: _ink,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 28,
+                              vertical: 13,
+                            ),
+                          ),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute(
+                              builder: (_) => const LoginPage(),
+                            ),
+                          ),
+                          child: const Text(
+                            'تسجيل الدخول',
+                            style: TextStyle(fontWeight: FontWeight.w900),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -671,7 +739,7 @@ class _FlightPageState extends State<FlightPage>
         if (!did) _back();
       },
       child: Scaffold(
-        backgroundColor: const Color(0xFF0B1220),
+        backgroundColor: const Color(0xFF0E3522),
         resizeToAvoidBottomInset: false,
         body: Stack(
           children: [
@@ -763,7 +831,7 @@ class _FlightPageState extends State<FlightPage>
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: (dark ? const Color(0xFF0F172A) : Colors.white).withValues(
+        color: (dark ? const Color(0xFF0E3522) : Colors.white).withValues(
           alpha: .9,
         ),
         borderRadius: BorderRadius.circular(14),
@@ -772,13 +840,27 @@ class _FlightPageState extends State<FlightPage>
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            'رحلة الطالب الجوية',
-            style: TextStyle(
-              fontWeight: FontWeight.w800,
-              fontSize: 14,
-              color: dark ? Colors.white : _ink,
-            ),
+          Row(
+            children: [
+              Icon(
+                Icons.flight_takeoff_rounded,
+                size: 15,
+                color: dark ? _gold : AppColors.copper,
+              ),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  'رحلة الطالب الجوية',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 14,
+                    color: dark ? Colors.white : _ink,
+                  ),
+                ),
+              ),
+            ],
           ),
           FullText(
             sub,
@@ -995,7 +1077,7 @@ class _FlightPageState extends State<FlightPage>
                       height: 5,
                       child: DecoratedBox(
                         decoration: BoxDecoration(
-                          color: Color(0xFFCBD5E1),
+                          color: Color(0xFFD9D1C6),
                           borderRadius: BorderRadius.all(Radius.circular(3)),
                         ),
                       ),
@@ -1055,35 +1137,74 @@ class _FlightPageState extends State<FlightPage>
         done.fold<num>(0, (a, x) => a + ((x['du'] as num?) ?? 0)) / 60000;
     final bs = flBadges([for (final x in hist) FlightStore.rec(x)]);
     return [
-      Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: _sky.withValues(alpha: .12),
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: const Icon(Icons.flight_rounded, color: _sky, size: 30),
-          ),
-          const SizedBox(width: 12),
-          const Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  'خلّي دراستك رحلة',
-                  style: TextStyle(fontWeight: FontWeight.w800, fontSize: 17),
-                ),
-                SizedBox(height: 2),
-                Text(
-                  'اختار من وين لوين وكم ساعة، وشوف طيارتك تطير على الخريطة الحقيقية وانت تدرس.',
-                  style: TextStyle(fontSize: 12.5, color: AppColors.muted),
-                ),
-              ],
+      PhysicalShape(
+        clipper: const _PassClip(),
+        color: _ink,
+        elevation: 3,
+        shadowColor: const Color(0x440E3522),
+        child: Container(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 14),
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topRight,
+              end: Alignment.bottomLeft,
+              colors: [_ink, Color(0xFF154A2F), _sky],
             ),
           ),
-        ],
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 3,
+                    ),
+                    decoration: BoxDecoration(
+                      color: _gold,
+                      borderRadius: BorderRadius.circular(6),
+                    ),
+                    child: const Text(
+                      'BOARDING PASS',
+                      style: TextStyle(
+                        color: _ink,
+                        fontSize: 9.5,
+                        letterSpacing: 1,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                  const Spacer(),
+                  const Icon(Icons.flight_rounded, color: _gold, size: 24),
+                ],
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'خلّي دراستك رحلة',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontWeight: FontWeight.w900,
+                  fontSize: 19,
+                ),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'اختار من وين لوين وكم ساعة، وشوف طيارتك تطير على الخريطة الحقيقية وانت تدرس.',
+                style: TextStyle(
+                  fontSize: 12.5,
+                  color: Colors.white70,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 12),
+              const SizedBox(
+                height: 14,
+                child: CustomPaint(painter: _Dashes()),
+              ),
+            ],
+          ),
+        ),
       ),
       const SizedBox(height: 14),
       _go(Icons.flight_takeoff_rounded, 'ابدأ رحلة جديدة', _new),
@@ -1117,7 +1238,16 @@ class _FlightPageState extends State<FlightPage>
         ('${mins.round()}', 'دقيقة'),
       ]),
       const SizedBox(height: 14),
-      const Text('الأوسمة', style: TextStyle(fontWeight: FontWeight.w800)),
+      const Row(
+        children: [
+          Icon(Icons.military_tech_rounded, color: AppColors.copper, size: 20),
+          SizedBox(width: 6),
+          Text(
+            'الأوسمة',
+            style: TextStyle(fontWeight: FontWeight.w900, color: _ink),
+          ),
+        ],
+      ),
       const SizedBox(height: 8),
       GridView.count(
         crossAxisCount: 3,
@@ -1140,10 +1270,10 @@ class _FlightPageState extends State<FlightPage>
     child: Container(
       padding: const EdgeInsets.all(8),
       decoration: BoxDecoration(
-        color: b.ok ? const Color(0xFFECFDF5) : const Color(0xFFF1F5F9),
+        color: b.ok ? const Color(0xFFECFDF5) : const Color(0xFFF2EEE8),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: b.ok ? const Color(0xFF86EFAC) : const Color(0xFFE2E8F0),
+          color: b.ok ? const Color(0xFF86EFAC) : const Color(0xFFECE6DE),
         ),
       ),
       child: Column(
@@ -1151,7 +1281,7 @@ class _FlightPageState extends State<FlightPage>
         children: [
           Icon(
             b.ok ? Icons.verified_rounded : Icons.lock_outline_rounded,
-            color: b.ok ? const Color(0xFF16A34A) : const Color(0xFF94A3B8),
+            color: b.ok ? const Color(0xFF16A34A) : const Color(0xFFA99E92),
           ),
           const SizedBox(height: 4),
           FullText(
@@ -1166,7 +1296,7 @@ class _FlightPageState extends State<FlightPage>
             child: LinearProgressIndicator(
               value: b.v,
               minHeight: 4,
-              backgroundColor: const Color(0xFFE2E8F0),
+              backgroundColor: const Color(0xFFECE6DE),
               color: b.ok ? const Color(0xFF22C55E) : _sky,
             ),
           ),
@@ -1343,10 +1473,10 @@ class _FlightPageState extends State<FlightPage>
           decoration: BoxDecoration(
             color: p != null
                 ? _sky.withValues(alpha: .08)
-                : const Color(0xFFF1F5F9),
+                : const Color(0xFFF2EEE8),
             borderRadius: BorderRadius.circular(12),
             border: Border.all(
-              color: p != null ? _sky : const Color(0xFFE2E8F0),
+              color: p != null ? _sky : const Color(0xFFECE6DE),
             ),
           ),
           child: Row(
@@ -1440,7 +1570,7 @@ class _FlightPageState extends State<FlightPage>
         color: mode == m ? _sky.withValues(alpha: .1) : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(14),
         border: Border.all(
-          color: mode == m ? _sky : const Color(0xFFE2E8F0),
+          color: mode == m ? _sky : const Color(0xFFECE6DE),
           width: mode == m ? 2 : 1,
         ),
       ),
@@ -1517,7 +1647,7 @@ class _FlightPageState extends State<FlightPage>
               child: LinearProgressIndicator(
                 value: hs.x,
                 minHeight: 9,
-                backgroundColor: const Color(0xFFE2E8F0),
+                backgroundColor: const Color(0xFFECE6DE),
                 color: _sky,
               ),
             ),
@@ -1548,7 +1678,7 @@ class _FlightPageState extends State<FlightPage>
       Container(
         padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
-          color: const Color(0xFF0F172A),
+          color: const Color(0xFF0E3522),
           borderRadius: BorderRadius.circular(14),
         ),
         child: Column(
@@ -1756,7 +1886,7 @@ class _FlightPageState extends State<FlightPage>
       decoration: BoxDecoration(
         color: ok ? Colors.white : const Color(0xFFF8FAFC),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: const Color(0xFFE2E8F0)),
+        border: Border.all(color: const Color(0xFFECE6DE)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1828,11 +1958,12 @@ class _FlightPageState extends State<FlightPage>
   );
 
   Widget _go(IconData i, String t, VoidCallback? f) => SizedBox(
-    height: 50,
+    height: 52,
     child: FilledButton.icon(
       style: FilledButton.styleFrom(
-        backgroundColor: _sky,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        backgroundColor: _gold,
+        foregroundColor: _ink,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       onPressed: f,
       icon: Icon(i),
@@ -1855,9 +1986,9 @@ class _FlightPageState extends State<FlightPage>
     child: Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: on ? _sky.withValues(alpha: .1) : const Color(0xFFF1F5F9),
+        color: on ? _sky.withValues(alpha: .1) : const Color(0xFFF2EEE8),
         borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: on ? _sky : const Color(0xFFE2E8F0)),
+        border: Border.all(color: on ? _sky : const Color(0xFFECE6DE)),
       ),
       child: Row(
         children: [
@@ -1884,8 +2015,9 @@ class _FlightPageState extends State<FlightPage>
             margin: const EdgeInsets.symmetric(horizontal: 3),
             padding: const EdgeInsets.symmetric(vertical: 10),
             decoration: BoxDecoration(
-              color: const Color(0xFFF1F5F9),
-              borderRadius: BorderRadius.circular(12),
+              color: const Color(0xFFF7F5F1),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: const Color(0xFFECE6DE)),
             ),
             child: Column(
               children: [
@@ -1893,8 +2025,9 @@ class _FlightPageState extends State<FlightPage>
                   v,
                   maxLines: 1,
                   style: const TextStyle(
-                    fontWeight: FontWeight.w800,
-                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                    fontSize: 18,
+                    color: _ink,
                   ),
                 ),
                 Text(
@@ -1911,7 +2044,7 @@ class _FlightPageState extends State<FlightPage>
   Widget _box(String t, String v, {bool ltr = false}) => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
     decoration: BoxDecoration(
-      color: const Color(0xFFF1F5F9),
+      color: const Color(0xFFF2EEE8),
       borderRadius: BorderRadius.circular(12),
     ),
     child: Column(
@@ -2006,4 +2139,44 @@ class _PlaneThumb extends CustomPainter {
   );
   @override
   bool shouldRepaint(covariant _PlaneThumb old) => old.sty != sty;
+}
+
+/// A boarding pass: rounded, with a bite out of each side.
+class _PassClip extends CustomClipper<Path> {
+  const _PassClip();
+
+  @override
+  Path getClip(Size s) {
+    final y = s.height - 22;
+    return Path.combine(
+      PathOperation.difference,
+      Path()..addRRect(
+        RRect.fromRectAndRadius(Offset.zero & s, const Radius.circular(20)),
+      ),
+      Path()
+        ..addOval(Rect.fromCircle(center: Offset(0, y), radius: 10))
+        ..addOval(Rect.fromCircle(center: Offset(s.width, y), radius: 10)),
+    );
+  }
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> old) => false;
+}
+
+class _Dashes extends CustomPainter {
+  const _Dashes();
+
+  @override
+  void paint(Canvas c, Size s) {
+    final p = Paint()
+      ..color = Colors.white38
+      ..strokeWidth = 1.5;
+    final y = s.height / 2 + 1;
+    for (var x = 8.0; x < s.width - 8; x += 10) {
+      c.drawLine(Offset(x, y), Offset(x + 5, y), p);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }

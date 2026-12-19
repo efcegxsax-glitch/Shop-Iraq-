@@ -33,12 +33,6 @@ void _toast(BuildContext context, String t) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text(t)));
 
-AppBar _bar(String t) => AppBar(
-  backgroundColor: AppColors.bg,
-  foregroundColor: AppColors.green,
-  title: Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
-);
-
 Widget _sec(String t, [String? small]) => Padding(
   padding: const EdgeInsets.only(top: 16, bottom: 8),
   child: Row(
@@ -2015,7 +2009,11 @@ String _left(int ms) {
 }
 
 class AuctionPage extends StatefulWidget {
-  const AuctionPage({super.key});
+  const AuctionPage({super.key, this.seed});
+
+  /// Tests: the auction, its bids and my points, no network / timers.
+  @visibleForTesting
+  final ({Map? cur, Map? bids, int pts})? seed;
   @override
   State<AuctionPage> createState() => _AuctionPageState();
 }
@@ -2034,6 +2032,14 @@ class _AuctionPageState extends State<AuctionPage> {
   @override
   void initState() {
     super.initState();
+    final sd = widget.seed;
+    if (sd != null) {
+      cur = sd.cur;
+      bids = sd.bids;
+      myPts = sd.pts;
+      loading = false;
+      return;
+    }
     _load();
     _poll = Timer.periodic(const Duration(seconds: 4), (_) => _load());
     _clock = Timer.periodic(const Duration(seconds: 1), (_) {
@@ -2049,6 +2055,7 @@ class _AuctionPageState extends State<AuctionPage> {
   }
 
   Future<void> _load() async {
+    if (widget.seed != null) return;
     try {
       final c = await Rtdb.instance.getFresh('auction/current');
       final ok =
@@ -2237,16 +2244,219 @@ class _AuctionPageState extends State<AuctionPage> {
     final s = auState(cur, bids);
     final c = s.a;
     return Scaffold(
-      appBar: _bar('مزاد النقاط'),
+      backgroundColor: AppColors.bg,
       body: loading
           ? const Center(child: CircularProgressIndicator())
           : c == null
-          ? EmptyState(
-              icon: Icons.gavel,
-              text:
-                  'ماكو مزاد هسه\nكل أسبوع تنعرض جائزة جديدة، جمّع نقاطك من جلسات التركيز وترقب المزاد الجاي.${a.signedIn ? '\nنقاطك هسه: ${_fmt(myPts)}' : ''}',
+          ? ListView(
+              padding: EdgeInsets.zero,
+              children: [
+                _head(null, s, false, null, false, 0),
+                const SizedBox(height: 24),
+                EmptyState(
+                  icon: Icons.gavel,
+                  text:
+                      'ماكو مزاد هسه\nكل أسبوع تنعرض جائزة جديدة، جمّع نقاطك من جلسات التركيز وترقب المزاد الجاي.${a.signedIn ? '\nنقاطك هسه: ${_fmt(myPts)}' : ''}',
+                ),
+              ],
             )
           : RefreshIndicator(onRefresh: _load, child: _body(s, c)),
+    );
+  }
+
+  static const _aInk = Color(0xFF0E3522), _aGold = Color(0xFFE9C987);
+
+  Widget _head(Map? c, AuState s, bool ended, Map? top, bool isMe, int now) {
+    final pad = MediaQuery.paddingOf(context).top;
+    final left = c == null ? 0 : _n(c['endsAt']).toInt() - now;
+    return Container(
+      padding: EdgeInsets.fromLTRB(8, pad + 6, 14, 20),
+      decoration: BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: ended
+              ? const [Color(0xFF3A3A3A), Color(0xFF555555)]
+              : const [_aInk, AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: Stack(
+        children: [
+          const PositionedDirectional(
+            end: -6,
+            top: 40,
+            child: SizedBox(
+              width: 96,
+              height: 96,
+              child: CustomPaint(painter: _Gavel()),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'رجوع',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'مزاد النقاط',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              if (c != null) ...[
+                const SizedBox(height: 6),
+                Padding(
+                  padding: const EdgeInsetsDirectional.only(start: 8, end: 96),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: _aGold.withValues(alpha: .16),
+                          borderRadius: BorderRadius.circular(20),
+                        ),
+                        child: const Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.gavel, color: _aGold, size: 14),
+                            SizedBox(width: 4),
+                            Text(
+                              'مزاد الأسبوع',
+                              style: TextStyle(
+                                color: _aGold,
+                                fontWeight: FontWeight.w800,
+                                fontSize: 12,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        '${c['title'] ?? ''}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 21,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      if ('${c['desc'] ?? ''}'.isNotEmpty)
+                        Text(
+                          '${c['desc']}',
+                          style: const TextStyle(color: Colors.white70),
+                        ),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  margin: const EdgeInsetsDirectional.only(start: 6),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: .08),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: Colors.white24),
+                  ),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              ended ? 'المزايدة الفائزة' : 'أعلى مزايدة',
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 12,
+                              ),
+                            ),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                top != null
+                                    ? '${_fmt(_n(top['amount']))} نقطة'
+                                    : '-',
+                                style: const TextStyle(
+                                  color: _aGold,
+                                  fontSize: 26,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                            ),
+                            Text(
+                              top != null
+                                  ? (isMe ? 'إنت' : auName(top['name']))
+                                  : 'محد زايد بعد، البداية من ${s.minNext} نقطة',
+                              style: const TextStyle(color: Colors.white),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 8,
+                        ),
+                        decoration: BoxDecoration(
+                          color: Colors.black.withValues(alpha: .25),
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        child: Column(
+                          children: [
+                            Icon(
+                              ended ? Icons.flag_rounded : Icons.timer_outlined,
+                              color: _aGold,
+                              size: 18,
+                            ),
+                            const SizedBox(height: 2),
+                            Text(
+                              ended ? 'انتهى المزاد' : 'ينتهي بعد',
+                              style: const TextStyle(
+                                color: Colors.white70,
+                                fontSize: 11,
+                              ),
+                            ),
+                            if (!ended)
+                              Text(
+                                _left(left),
+                                textDirection: TextDirection.ltr,
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 14,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ],
+      ),
     );
   }
 
@@ -2261,7 +2471,7 @@ class _AuctionPageState extends State<AuctionPage> {
       for (final b in logMap.values)
         if (b is Map && _n(b['amount']) > 0) b,
     ]..sort((x, y) => _n(y['at']).compareTo(_n(x['at'])));
-    const gold = Color(0xFFF59E0B);
+    const gold = AppColors.copper;
     Widget rule(IconData i, String t) => Padding(
       padding: const EdgeInsets.only(top: 6),
       child: Row(
@@ -2279,194 +2489,208 @@ class _AuctionPageState extends State<AuctionPage> {
       ),
     );
     return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 10, 14, 24),
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
-        Container(
-          padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              colors: ended
-                  ? const [Color(0xFF6B7280), Color(0xFF374151)]
-                  : const [Color(0xFFF59E0B), Color(0xFFB45309)],
-            ),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
+        _head(c, s, ended, top, isMe, now),
+        Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 620),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  const Icon(Icons.gavel, color: Colors.white, size: 16),
-                  const SizedBox(width: 4),
-                  const Text(
-                    'مزاد الأسبوع',
-                    style: TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const Spacer(),
-                  Text(
-                    ended
-                        ? 'انتهى المزاد'
-                        : 'ينتهي بعد ${_left(_n(c['endsAt']).toInt() - now)}',
-                    style: const TextStyle(color: Colors.white, fontSize: 12.5),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 8),
-              Text(
-                '${c['title'] ?? ''}',
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 21,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              if ('${c['desc'] ?? ''}'.isNotEmpty)
-                Text(
-                  '${c['desc']}',
-                  style: const TextStyle(color: Colors.white70),
-                ),
-              const SizedBox(height: 12),
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: Colors.white24,
-                  borderRadius: BorderRadius.circular(14),
-                ),
-                child: Column(
-                  children: [
-                    Text(
-                      ended ? 'المزايدة الفائزة' : 'أعلى مزايدة',
-                      style: const TextStyle(
-                        color: Colors.white70,
-                        fontSize: 12,
-                      ),
-                    ),
-                    Text(
-                      top != null ? '${_fmt(_n(top['amount']))} نقطة' : '-',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                      ),
-                    ),
-                    Text(
-                      top != null
-                          ? (isMe ? 'إنت' : auName(top['name']))
-                          : 'محد زايد بعد، البداية من ${s.minNext} نقطة',
-                      style: const TextStyle(color: Colors.white),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 12),
-        if (ended)
-          Container(
-            padding: const EdgeInsets.all(16),
-            decoration: cardDecoration(radius: 18),
-            child: Column(
-              children: [
-                Icon(
-                  top == null ? Icons.block : Icons.emoji_events,
-                  size: 40,
-                  color: isMe ? gold : AppColors.muted,
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  top == null
-                      ? 'انتهى المزاد بدون مزايدات'
-                      : isMe
-                      ? 'مبروك! فزت بالمزاد'
-                      : 'الفائز: ${auName(top['name'])}',
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
-                  ),
-                ),
-                Text(
-                  top == null
-                      ? 'ترقب المزاد الجاي'
-                      : isMe
-                      ? 'الإدارة راح تتواصل وياك حتى تستلم الجائزة'
-                      : 'فاز بـ ${_fmt(_n(top['amount']))} نقطة. حظ أوفر بالمزاد الجاي',
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(color: AppColors.muted),
-                ),
-              ],
-            ),
-          )
-        else
-          Container(
-            padding: const EdgeInsets.all(14),
-            decoration: cardDecoration(radius: 18),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    const Text(
-                      'نقاطك',
-                      style: TextStyle(color: AppColors.muted),
-                    ),
-                    const SizedBox(width: 8),
-                    Text(
-                      _fmt(myPts),
-                      style: const TextStyle(
-                        fontWeight: FontWeight.w900,
-                        fontSize: 17,
-                      ),
-                    ),
-                    const Spacer(),
-                    if (isMe)
-                      Text(
-                        '+ ${_fmt(_n(top['amount']))} محجوزة بالمزاد',
-                        style: const TextStyle(fontSize: 11.5, color: gold),
-                      ),
-                  ],
-                ),
-                if (isMe)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 6),
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.workspace_premium, color: gold, size: 18),
-                        SizedBox(width: 4),
-                        Text(
-                          'إنت الأعلى هسه',
-                          style: TextStyle(
-                            color: gold,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    IconButton.filledTonal(
-                      onPressed: () => _adjust(s, -1),
-                      icon: const Icon(Icons.remove),
-                    ),
-                    Expanded(
+                  const SizedBox(height: 12),
+                  if (ended)
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: cardDecoration(radius: 18),
                       child: Column(
                         children: [
+                          Icon(
+                            top == null ? Icons.block : Icons.emoji_events,
+                            size: 40,
+                            color: isMe ? gold : AppColors.muted,
+                          ),
+                          const SizedBox(height: 6),
                           Text(
-                            '$amount',
+                            top == null
+                                ? 'انتهى المزاد بدون مزايدات'
+                                : isMe
+                                ? 'مبروك! فزت بالمزاد'
+                                : 'الفائز: ${auName(top['name'])}',
                             style: const TextStyle(
-                              fontSize: 30,
                               fontWeight: FontWeight.w900,
+                              fontSize: 16,
                             ),
                           ),
                           Text(
-                            'أقل مزايدة ${s.minNext}',
-                            style: const TextStyle(
+                            top == null
+                                ? 'ترقب المزاد الجاي'
+                                : isMe
+                                ? 'الإدارة راح تتواصل وياك حتى تستلم الجائزة'
+                                : 'فاز بـ ${_fmt(_n(top['amount']))} نقطة. حظ أوفر بالمزاد الجاي',
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(color: AppColors.muted),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    Container(
+                      padding: const EdgeInsets.all(14),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        border: Border.all(color: AppColors.border),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x120E3522),
+                            blurRadius: 16,
+                            offset: Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              const Text(
+                                'نقاطك',
+                                style: TextStyle(color: AppColors.muted),
+                              ),
+                              const SizedBox(width: 8),
+                              Text(
+                                _fmt(myPts),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 17,
+                                ),
+                              ),
+                              const Spacer(),
+                              if (isMe)
+                                Text(
+                                  '+ ${_fmt(_n(top['amount']))} محجوزة بالمزاد',
+                                  style: const TextStyle(
+                                    fontSize: 11.5,
+                                    color: gold,
+                                  ),
+                                ),
+                            ],
+                          ),
+                          if (isMe)
+                            const Padding(
+                              padding: EdgeInsets.only(top: 6),
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.workspace_premium,
+                                    color: gold,
+                                    size: 18,
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'إنت الأعلى هسه',
+                                    style: TextStyle(
+                                      color: gold,
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          const SizedBox(height: 10),
+                          Row(
+                            children: [
+                              IconButton.filled(
+                                style: IconButton.styleFrom(
+                                  backgroundColor: AppColors.greenLight,
+                                  foregroundColor: AppColors.green,
+                                  minimumSize: const Size(46, 46),
+                                ),
+                                onPressed: () => _adjust(s, -1),
+                                icon: const Icon(Icons.remove),
+                              ),
+                              Expanded(
+                                child: Column(
+                                  children: [
+                                    Text(
+                                      '$amount',
+                                      style: const TextStyle(
+                                        color: _aInk,
+                                        fontSize: 32,
+                                        fontWeight: FontWeight.w900,
+                                      ),
+                                    ),
+                                    Text(
+                                      'أقل مزايدة ${s.minNext}',
+                                      style: const TextStyle(
+                                        fontSize: 11.5,
+                                        color: AppColors.muted,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                              IconButton.filled(
+                                style: IconButton.styleFrom(
+                                  backgroundColor: _aInk,
+                                  foregroundColor: _aGold,
+                                  minimumSize: const Size(46, 46),
+                                ),
+                                onPressed: () => _adjust(s, 1),
+                                icon: const Icon(Icons.add),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              for (final k in const [1, 5, 10])
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                      horizontal: 4,
+                                    ),
+                                    child: OutlinedButton(
+                                      style: OutlinedButton.styleFrom(
+                                        foregroundColor: AppColors.green,
+                                        padding: EdgeInsets.zero,
+                                      ),
+                                      onPressed: () => _adjust(s, k),
+                                      child: Text('+${k * s.step}'),
+                                    ),
+                                  ),
+                                ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          SizedBox(
+                            width: double.infinity,
+                            child: FilledButton.icon(
+                              style: FilledButton.styleFrom(
+                                backgroundColor: _aGold,
+                                foregroundColor: _aInk,
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 14,
+                                ),
+                              ),
+                              onPressed: busy ? null : _bid,
+                              icon: const Icon(Icons.gavel),
+                              label: Text(
+                                'زايد بـ $amount نقطة',
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 6),
+                          const Text(
+                            'نقاطك تنحجز، وإذا أحد زايد أعلى منك ترجعلك كاملة.',
+                            style: TextStyle(
                               fontSize: 11.5,
                               color: AppColors.muted,
                             ),
@@ -2474,85 +2698,95 @@ class _AuctionPageState extends State<AuctionPage> {
                         ],
                       ),
                     ),
-                    IconButton.filledTonal(
-                      onPressed: () => _adjust(s, 1),
-                      icon: const Icon(Icons.add),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    for (final k in const [1, 5, 10])
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        child: OutlinedButton(
-                          onPressed: () => _adjust(s, k),
-                          child: Text('+${k * s.step}'),
+                  if (log.isNotEmpty) ...[
+                    _sec('آخر المزايدات', '${logMap.length} مزايدة'),
+                    for (final b in log.take(8))
+                      ListTile(
+                        dense: true,
+                        leading: const Icon(Icons.gavel, color: gold),
+                        title: Text(
+                          b['uid'] == a.uid ? 'إنت' : auName(b['name']),
+                          style: const TextStyle(fontWeight: FontWeight.w700),
+                        ),
+                        subtitle: Text(
+                          timeAgo(
+                            DateTime.fromMillisecondsSinceEpoch(
+                              _n(b['at']).toInt(),
+                            ),
+                          ),
+                        ),
+                        trailing: Text(
+                          _fmt(_n(b['amount'])),
+                          style: const TextStyle(fontWeight: FontWeight.w900),
                         ),
                       ),
                   ],
-                ),
-                const SizedBox(height: 10),
-                SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: gold,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
-                    ),
-                    onPressed: busy ? null : _bid,
-                    icon: const Icon(Icons.gavel),
-                    label: Text(
-                      'زايد بـ $amount نقطة',
-                      style: const TextStyle(fontWeight: FontWeight.w800),
-                    ),
+                  const SizedBox(height: 12),
+                  rule(
+                    Icons.lock_outline,
+                    'لما تزايد تنحجز نقاطك، وإذا أحد زايد أعلى منك ترجعلك كاملة',
                   ),
-                ),
-                const SizedBox(height: 6),
-                const Text(
-                  'نقاطك تنحجز، وإذا أحد زايد أعلى منك ترجعلك كاملة.',
-                  style: TextStyle(fontSize: 11.5, color: AppColors.muted),
-                ),
-              ],
+                  rule(
+                    Icons.schedule,
+                    'إذا انحطت مزايدة بآخر دقيقتين، ينمدد المزاد دقيقتين حتى محد يخطف بآخر ثانية',
+                  ),
+                  rule(
+                    Icons.emoji_events_outlined,
+                    'أعلى مزايد لما يخلص الوقت ياخذ الجائزة، ونقاطه تنصرف',
+                  ),
+                ],
+              ),
             ),
           ),
-        if (log.isNotEmpty) ...[
-          _sec('آخر المزايدات', '${logMap.length} مزايدة'),
-          for (final b in log.take(8))
-            ListTile(
-              dense: true,
-              leading: const Icon(Icons.gavel, color: gold),
-              title: Text(
-                b['uid'] == a.uid ? 'إنت' : auName(b['name']),
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
-              subtitle: Text(
-                timeAgo(
-                  DateTime.fromMillisecondsSinceEpoch(_n(b['at']).toInt()),
-                ),
-              ),
-              trailing: Text(
-                _fmt(_n(b['amount'])),
-                style: const TextStyle(fontWeight: FontWeight.w900),
-              ),
-            ),
-        ],
-        const SizedBox(height: 12),
-        rule(
-          Icons.lock_outline,
-          'لما تزايد تنحجز نقاطك، وإذا أحد زايد أعلى منك ترجعلك كاملة',
-        ),
-        rule(
-          Icons.schedule,
-          'إذا انحطت مزايدة بآخر دقيقتين، ينمدد المزاد دقيقتين حتى محد يخطف بآخر ثانية',
-        ),
-        rule(
-          Icons.emoji_events_outlined,
-          'أعلى مزايد لما يخلص الوقت ياخذ الجائزة، ونقاطه تنصرف',
         ),
       ],
     );
   }
+}
+
+class _Gavel extends CustomPainter {
+  const _Gavel();
+
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width, h = s.height;
+    const gold = Color(0xFFE9C987), deep = Color(0xFFC9A257);
+    c.drawCircle(
+      Offset(w * .5, h * .5),
+      w * .48,
+      Paint()..color = gold.withValues(alpha: .1),
+    );
+    c.save();
+    c.translate(w * .5, h * .45);
+    c.rotate(-.6);
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromCenter(center: Offset.zero, width: w * .5, height: h * .22),
+        const Radius.circular(6),
+      ),
+      Paint()..color = gold,
+    );
+    c.drawRect(
+      Rect.fromCenter(center: Offset.zero, width: w * .08, height: h * .24),
+      Paint()..color = deep,
+    );
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(-w * .04, h * .1, w * .08, h * .42),
+        const Radius.circular(4),
+      ),
+      Paint()..color = deep,
+    );
+    c.restore();
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * .1, h * .82, w * .5, h * .1),
+        const Radius.circular(4),
+      ),
+      Paint()..color = gold.withValues(alpha: .7),
+    );
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }

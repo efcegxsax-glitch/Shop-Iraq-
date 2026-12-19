@@ -214,4 +214,29 @@ void main() {
     await t.pumpAndSettle();
     expect(m.has('settings'), false);
   });
+
+  for (final w in [320.0, 390.0]) {
+    testWidgets('new settings sheet fits at $w', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.devicePixelRatio = 3;
+      t.view.physicalSize = Size(w * 3, 700 * 3);
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        MaterialApp(
+          navigatorKey: appNavigatorKey,
+          builder: (c, child) =>
+              Directionality(textDirection: TextDirection.rtl, child: child!),
+          home: const Scaffold(body: SizedBox()),
+        ),
+      );
+      Mascot.instance.s = McSettings();
+      showMascotSettings();
+      await t.pumpAndSettle();
+      expect(find.text('أبو الهمّة'), findsOneWidget);
+      expect(find.text('فاجئني بحركة'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      Navigator.of(t.element(find.text('جرّبه هسه'))).pop();
+      await t.pumpAndSettle();
+    });
+  }
 }

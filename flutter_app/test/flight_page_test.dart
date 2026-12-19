@@ -60,4 +60,38 @@ void main() {
     // leave cleanly (the ticker and the timers stop)
     await t.pumpWidget(const SizedBox());
   });
+
+  for (final w in [320.0, 390.0]) {
+    testWidgets('new flight home fits at $w', (t) async {
+      SharedPreferences.setMockInitialValues({});
+      t.view.physicalSize = Size(w * 3, 700 * 3);
+      t.view.devicePixelRatio = 3;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: FlightPage(skipGate: true),
+          ),
+        ),
+      );
+      await t.pump(const Duration(milliseconds: 500));
+      expect(find.text('BOARDING PASS'), findsOneWidget);
+      expect(find.text('ابدأ رحلة جديدة'), findsOneWidget);
+      expect(t.takeException(), isNull);
+      await t.pumpWidget(const SizedBox());
+    });
+  }
+
+  testWidgets('the gate asks a guest to sign in', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    t.view.physicalSize = const Size(320 * 3, 700 * 3);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(const MaterialApp(home: FlightPage()));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.text('سجّل دخولك حتى تبدأ رحلتك'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
 }

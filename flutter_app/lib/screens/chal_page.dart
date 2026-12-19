@@ -509,37 +509,153 @@ Future<void> _restart(BuildContext context, ChalStore s, Map c) async {
 }
 
 class ChalPage extends StatefulWidget {
-  const ChalPage({super.key});
+  const ChalPage({super.key, this.store});
+
+  /// Tests: a ready store, not loaded or timed.
+  @visibleForTesting
+  final ChalStore? store;
   @override
   State<ChalPage> createState() => _ChalPageState();
 }
 
 class _ChalPageState extends State<ChalPage> {
-  final s = ChalStore();
+  late final ChalStore s = widget.store ?? ChalStore();
 
   @override
   void initState() {
     super.initState();
-    s.start();
+    if (widget.store == null) s.start();
   }
 
   @override
   void dispose() {
-    s.dispose();
+    if (widget.store == null) s.dispose();
     super.dispose();
+  }
+
+  static const _ink = Color(0xFF0E3522), _gold = Color(0xFFE9C987);
+
+  Widget _top(int live, int past) {
+    final pad = MediaQuery.paddingOf(context).top;
+    return Container(
+      padding: EdgeInsets.fromLTRB(8, pad + 6, 14, 18),
+      decoration: const BoxDecoration(
+        gradient: LinearGradient(
+          begin: Alignment.topRight,
+          end: Alignment.bottomLeft,
+          colors: [_ink, AppColors.greenDark, AppColors.green],
+        ),
+        borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+      ),
+      child: Stack(
+        children: [
+          const PositionedDirectional(
+            end: 0,
+            top: 46,
+            child: SizedBox(
+              width: 110,
+              height: 110,
+              child: CustomPaint(painter: _Trophy()),
+            ),
+          ),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  IconButton(
+                    tooltip: 'رجوع',
+                    onPressed: () => Navigator.maybePop(context),
+                    icon: const Icon(
+                      Icons.arrow_back_rounded,
+                      color: Colors.white,
+                    ),
+                  ),
+                  const Expanded(
+                    child: Text(
+                      'التحديات',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 19,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 6),
+              Padding(
+                padding: const EdgeInsetsDirectional.only(start: 8, end: 118),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'اربح جوائز بالدراسة',
+                      style: TextStyle(
+                        color: _gold,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 21,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'انضم لتحدي، ادرس بالتطبيق، والجائزة توصلك لباب البيت مجاناً.',
+                      style: TextStyle(
+                        color: Colors.white70,
+                        fontSize: 13,
+                        height: 1.5,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Wrap(
+                      spacing: 6,
+                      runSpacing: 6,
+                      children: [
+                        for (final (n, l, ic) in [
+                          (live, 'شغالة', Icons.local_fire_department_rounded),
+                          (past, 'خلصت', Icons.flag_rounded),
+                        ])
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 10,
+                              vertical: 5,
+                            ),
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .1),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.white24),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Icon(ic, size: 14, color: _gold),
+                                const SizedBox(width: 4),
+                                Text(
+                                  '$n $l',
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bg,
-    appBar: AppBar(
-      backgroundColor: AppColors.bg,
-      foregroundColor: AppColors.green,
-      title: const Text(
-        'التحديات',
-        style: TextStyle(fontWeight: FontWeight.w800),
-      ),
-    ),
     body: ListenableBuilder(
       listenable: s,
       builder: (context, _) {
@@ -559,114 +675,129 @@ class _ChalPageState extends State<ChalPage> {
         return RefreshIndicator(
           onRefresh: s.load,
           child: ListView(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 30),
+            padding: const EdgeInsets.only(bottom: 30),
             children: [
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  gradient: const LinearGradient(
-                    colors: [Color(0xFFF97316), Color(0xFFDB2777)],
-                  ),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: const Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'اربح جوائز بالدراسة',
-                      style: TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w900,
-                        fontSize: 18,
-                      ),
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      'انضم لتحدي، ادرس بالتطبيق، والجائزة توصلك لباب البيت مجاناً.',
-                      style: TextStyle(color: Colors.white, fontSize: 13),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 10),
-              if (s.wins.isNotEmpty) WinnersTicker(wins: s.wins),
-              if (!Auth.instance.signedIn) ...[
-                const SizedBox(height: 10),
-                OutlinedButton.icon(
-                  onPressed: () => Navigator.of(context)
-                      .push(
-                        MaterialPageRoute(builder: (_) => const LoginPage()),
-                      )
-                      .then((_) => s.load()),
-                  icon: const Icon(Icons.login),
-                  label: const Text('سجّل دخولك حتى تنضم'),
-                ),
-              ],
-              if (mineDone > 0) ...[
-                const SizedBox(height: 10),
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: const Color(0xFFFEF3C7),
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.celebration, color: Color(0xFFD97706)),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          'كملت ${mineDone == 1 ? 'تحدي' : '$mineDone تحديات'}! افتحه واستلم جائزتك',
-                          style: const TextStyle(fontWeight: FontWeight.w800),
+              _top(live.length, past.length),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 660),
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        if (s.wins.isNotEmpty) WinnersTicker(wins: s.wins),
+                        if (!Auth.instance.signedIn) ...[
+                          const SizedBox(height: 10),
+                          OutlinedButton.icon(
+                            onPressed: () => Navigator.of(context)
+                                .push(
+                                  MaterialPageRoute(
+                                    builder: (_) => const LoginPage(),
+                                  ),
+                                )
+                                .then((_) => s.load()),
+                            icon: const Icon(Icons.login),
+                            label: const Text('سجّل دخولك حتى تنضم'),
+                          ),
+                        ],
+                        if (mineDone > 0) ...[
+                          const SizedBox(height: 10),
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFF4DD),
+                              borderRadius: BorderRadius.circular(18),
+                              border: Border.all(color: _gold, width: 1.5),
+                            ),
+                            child: Row(
+                              children: [
+                                const Icon(
+                                  Icons.celebration,
+                                  color: AppColors.copper,
+                                ),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    'كملت ${mineDone == 1 ? 'تحدي' : '$mineDone تحديات'}! افتحه واستلم جائزتك',
+                                    style: const TextStyle(
+                                      fontWeight: FontWeight.w800,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                        const SizedBox(height: 12),
+                        if (live.isEmpty)
+                          const EmptyState(
+                            icon: Icons.hourglass_empty,
+                            text: 'ماكو تحدي هسه\nأول ما ننزل تحدي جديد راح تشوفه هنا.',
+                          )
+                        else
+                          for (final c in live) _ChalCard(s: s, c: c),
+                        if (past.isNotEmpty) ...[
+                          const Padding(
+                            padding: EdgeInsets.fromLTRB(2, 16, 2, 10),
+                            child: Row(
+                              children: [
+                                Icon(
+                                  Icons.flag_rounded,
+                                  size: 18,
+                                  color: AppColors.muted,
+                                ),
+                                SizedBox(width: 6),
+                                Text(
+                                  'تحديات خلصت',
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w900,
+                                    color: AppColors.muted,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          for (final c in past.take(6)) _ChalCard(s: s, c: c),
+                        ],
+                        const SizedBox(height: 8),
+                        Material(
+                          color: AppColors.card,
+                          clipBehavior: Clip.antiAlias,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(20),
+                            side: const BorderSide(color: AppColors.border),
+                          ),
+                          child: const ExpansionTile(
+                            leading: Icon(
+                              Icons.info_outline,
+                              color: AppColors.copper,
+                            ),
+                            shape: Border(),
+                            collapsedShape: Border(),
+                            title: Text(
+                              'شلون تشتغل؟',
+                              style: TextStyle(fontWeight: FontWeight.w800),
+                            ),
+                            childrenPadding: EdgeInsets.fromLTRB(16, 0, 16, 14),
+                            expandedCrossAxisAlignment:
+                                CrossAxisAlignment.start,
+                            children: [
+                              Text('1. اضغط "انضم" على التحدي.'),
+                              SizedBox(height: 4),
+                              Text(
+                                '2. ادرس بالتطبيق (المؤقت، الشجرة...) والدقائق تنحسب وحدها.',
+                              ),
+                              SizedBox(height: 4),
+                              Text(
+                                '3. من تكمّل يطلع زر "استلم جائزتك"، نراجع دراستك ونوصلها إلك.',
+                              ),
+                            ],
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-              const SizedBox(height: 12),
-              if (live.isEmpty)
-                const EmptyState(
-                  icon: Icons.hourglass_empty,
-                  text: 'ماكو تحدي هسه\nأول ما ننزل تحدي جديد راح تشوفه هنا.',
-                )
-              else
-                for (final c in live) _ChalCard(s: s, c: c),
-              if (past.isNotEmpty) ...[
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(2, 14, 2, 8),
-                  child: Text(
-                    'تحديات خلصت',
-                    style: TextStyle(
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.muted,
+                      ],
                     ),
                   ),
-                ),
-                for (final c in past.take(6)) _ChalCard(s: s, c: c),
-              ],
-              const SizedBox(height: 8),
-              Container(
-                decoration: cardDecoration(),
-                child: const ExpansionTile(
-                  leading: Icon(Icons.info_outline),
-                  title: Text(
-                    'شلون تشتغل؟',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  childrenPadding: EdgeInsets.fromLTRB(16, 0, 16, 14),
-                  expandedCrossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('1. اضغط "انضم" على التحدي.'),
-                    SizedBox(height: 4),
-                    Text(
-                      '2. ادرس بالتطبيق (المؤقت، الشجرة...) والدقائق تنحسب وحدها.',
-                    ),
-                    SizedBox(height: 4),
-                    Text(
-                      '3. من تكمّل يطلع زر "استلم جائزتك"، نراجع دراستك ونوصلها إلك.',
-                    ),
-                  ],
                 ),
               ),
             ],
@@ -705,7 +836,7 @@ class _WinnersTickerState extends State<WinnersTicker>
       padding: const EdgeInsets.symmetric(horizontal: 10),
       alignment: Alignment.center,
       decoration: const BoxDecoration(
-        color: Color(0xFFF59E0B),
+        color: Color(0xFFB4622D),
         borderRadius: BorderRadiusDirectional.horizontal(
           start: Radius.circular(14),
         ),
@@ -736,7 +867,7 @@ class _WinnersTickerState extends State<WinnersTicker>
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final x in w) ...[
-            const Icon(Icons.emoji_events, size: 16, color: Color(0xFFF59E0B)),
+            const Icon(Icons.emoji_events, size: 16, color: Color(0xFFB4622D)),
             const SizedBox(width: 4),
             Text.rich(
               TextSpan(
@@ -881,11 +1012,18 @@ class _ChalCard extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 12),
         decoration: BoxDecoration(
           color: AppColors.card,
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: p.done && p.joined ? th[0] : AppColors.border,
             width: p.done && p.joined ? 2 : 1,
           ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x120E3522),
+              blurRadius: 16,
+              offset: Offset(0, 6),
+            ),
+          ],
         ),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
@@ -959,15 +1097,46 @@ class _ChalCard extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    const Text(
-                      'الجائزة',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                    Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF4DD),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: const Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.card_giftcard,
+                                size: 13,
+                                color: AppColors.copper,
+                              ),
+                              SizedBox(width: 3),
+                              Text(
+                                'الجائزة',
+                                style: TextStyle(
+                                  color: AppColors.copper,
+                                  fontSize: 11.5,
+                                  fontWeight: FontWeight.w800,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
+                    const SizedBox(height: 4),
                     Text(
                       '${c['p']}',
                       style: const TextStyle(
                         fontWeight: FontWeight.w900,
                         fontSize: 18,
+                        color: Color(0xFF0E3522),
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -1712,4 +1881,71 @@ class _ChalDetailState extends State<ChalDetail> {
       ],
     );
   }
+}
+
+class _Trophy extends CustomPainter {
+  const _Trophy();
+
+  @override
+  void paint(Canvas c, Size s) {
+    final w = s.width, h = s.height;
+    const gold = Color(0xFFE9C987), deep = Color(0xFFC9A257);
+    c.drawCircle(
+      Offset(w / 2, h * .42),
+      w * .5,
+      Paint()
+        ..shader =
+            RadialGradient(
+              colors: [gold.withValues(alpha: .35), gold.withValues(alpha: 0)],
+            ).createShader(
+              Rect.fromCircle(center: Offset(w / 2, h * .42), radius: w * .5),
+            ),
+    );
+    final handle = Paint()
+      ..color = deep
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7;
+    c.drawArc(
+      Rect.fromCenter(center: Offset(w * .3, h * .36), width: 30, height: 34),
+      1.4,
+      3.4,
+      false,
+      handle,
+    );
+    c.drawArc(
+      Rect.fromCenter(center: Offset(w * .7, h * .36), width: 30, height: 34),
+      -1.65,
+      3.4,
+      false,
+      handle,
+    );
+    final cup = Path()
+      ..moveTo(w * .28, h * .18)
+      ..lineTo(w * .72, h * .18)
+      ..quadraticBezierTo(w * .72, h * .6, w / 2, h * .62)
+      ..quadraticBezierTo(w * .28, h * .6, w * .28, h * .18)
+      ..close();
+    c.drawPath(cup, Paint()..color = gold);
+    c.drawRect(
+      Rect.fromLTWH(w * .46, h * .6, w * .08, h * .14),
+      Paint()..color = deep,
+    );
+    c.drawRRect(
+      RRect.fromRectAndRadius(
+        Rect.fromLTWH(w * .32, h * .74, w * .36, h * .1),
+        const Radius.circular(4),
+      ),
+      Paint()..color = gold,
+    );
+    final star = Path();
+    for (var i = 0; i < 10; i++) {
+      final r = i.isEven ? 10.0 : 4.5, a = -math.pi / 2 + i * math.pi / 5;
+      final o = Offset(w / 2 + r * math.cos(a), h * .36 + r * math.sin(a));
+      i == 0 ? star.moveTo(o.dx, o.dy) : star.lineTo(o.dx, o.dy);
+    }
+    c.drawPath(star..close(), Paint()..color = const Color(0xFF0E3522));
+  }
+
+  @override
+  bool shouldRepaint(covariant CustomPainter old) => false;
 }
