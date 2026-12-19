@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
@@ -5,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ban.dart';
 import 'rtdb.dart';
 import 'stages.dart';
 import 'social/popup_io.dart'
@@ -285,7 +287,10 @@ class Auth extends ChangeNotifier {
         pub('deviceMulti/$id'),
         Rtdb.instance.get('siteConfig'),
       ]).timeout(const Duration(seconds: 8));
-      if (r[0] != null) return 'هذا الجهاز محظور من المنصة';
+      if (BanWatch.isOn(r[0])) {
+        unawaited(BanWatch.instance.show(BanWatch.infoOf(r[0])));
+        return 'هذا الجهاز محظور من المنصة';
+      }
       final f = r[3] is Map ? (r[3] as Map)['features'] : null;
       final one = !(f is Map && f['oneAccount'] == false);
       if (r[1] != null && r[2] == null && one) {
@@ -751,15 +756,20 @@ class Auth extends ChangeNotifier {
         Rtdb.instance.get('siteConfig'),
       ]);
       final ban = r[0], dban = r[1], owner = r[2], multi = r[3], cfg = r[4];
-      if (ban != null || dban != null) {
-        final reason = '${((ban ?? dban) as Map?)?['reason'] ?? ''}';
-        if (ban != null && dban == null) {
+      // a timed ban (until) ends by itself
+      final onU = BanWatch.isOn(ban), onD = BanWatch.isOn(dban);
+      if (onU || onD) {
+        final b = BanWatch.infoOf(onU ? ban : dban);
+        final reason = b.reason;
+        if (onU && dban == null) {
           await _put('bannedDevices/$id', token, {
             'uid': uid,
             'reason': reason.length > 200 ? reason.substring(0, 200) : reason,
             'at': {'.sv': 'timestamp'},
+            if (b.timed) 'until': b.until,
           });
         }
+        unawaited(BanWatch.instance.show(b));
         return 'هذا الحساب محظور${reason.isEmpty ? '' : ': $reason'}';
       }
       final features = cfg is Map ? cfg['features'] : null;

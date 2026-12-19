@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'data/app_data.dart';
 import 'data/auth.dart';
+import 'data/ban.dart';
 import 'data/calls.dart';
 import 'data/mods.dart';
 import 'data/nutrition.dart';
@@ -19,6 +20,7 @@ import 'screens/auth_pages.dart';
 import 'screens/news_pages.dart';
 import 'screens/section_pages.dart';
 import 'screens/table_page.dart';
+import 'widgets/ban_layer.dart';
 import 'widgets/call_layer.dart';
 import 'widgets/common.dart';
 import 'widgets/mascot.dart';
@@ -43,7 +45,8 @@ void main() {
     SystemChrome.setSystemUIOverlayStyle(appSystemBars);
     SystemChrome.setPreferredOrientations([DeviceOrientation.portraitUp]);
   }
-  Auth.instance.restore();
+  // a ban is checked once the saved session is back
+  Auth.instance.restore().then((_) => BanWatch.instance.start());
   AppData.instance.start();
   StudyClock.instance.start();
   TimetableStore.instance.startReminders(_lectureNote);
@@ -129,7 +132,9 @@ class AkadmyApp extends StatelessWidget {
       builder: (context, child) => Directionality(
         textDirection: TextDirection.rtl,
         child: FitText(
-          child: CallLayer(child: MascotLayer(child: child!)),
+          child: BanLayer(
+            child: CallLayer(child: MascotLayer(child: child!)),
+          ),
         ),
       ),
       home: const StartGate(child: HomeShell()),

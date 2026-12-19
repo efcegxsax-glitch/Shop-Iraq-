@@ -4423,6 +4423,7 @@ body.vt-writing .vt-fab { display: none; }
 /* ---------- ban screen and "this phone has another account" (app._wall) ---------- */
 .ban-wall { position: fixed; inset: 0; z-index: 2147483000; display: flex; align-items: center; justify-content: center; padding: 24px; background: radial-gradient(120% 90% at 50% 0%, #1E293B, #0F172A); color: #fff; text-align: center; animation: banIn .4s ease; }
 .ban-wall.red { background: radial-gradient(120% 90% at 50% 10%, #DC2626, #7F1D1D 60%, #450A0A); }
+.ban-wall.red .ban-ic { animation: banPulse 2.4s ease-in-out infinite; }
 body.is-banned { overflow: hidden; }
 @keyframes banIn { from { opacity: 0; } }
 .ban-in { max-width: 360px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
