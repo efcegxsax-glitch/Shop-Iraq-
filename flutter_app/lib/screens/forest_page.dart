@@ -1,5 +1,8 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:math' as math;
+
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:material_ui/material_ui.dart';
 
@@ -10,6 +13,7 @@ import '../data/points.dart';
 import '../data/rtdb.dart';
 import '../screens/moodmap_page.dart' show IraqGeo;
 import '../widgets/common.dart';
+import '../widgets/embed/g3d.dart';
 import '../widgets/iraq_map.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show filterBadWords;
@@ -64,6 +68,13 @@ class _ForestPageState extends State<ForestPage>
   int _seen = DateTime.now().millisecondsSinceEpoch;
   int _lastAt = -1;
 
+  // the 3D forest (forest3d.html): null where there is none, then the flat
+  // map is drawn; until it says it runs, the flat map stays on top of it
+  final _link = G3dLink();
+  Widget? _scene;
+  bool _live = false;
+  String _sent = '';
+
   @override
   String get sessionKey => 'isp_forest_session';
   @override
@@ -79,7 +90,15 @@ class _ForestPageState extends State<ForestPage>
   @override
   void initState() {
     super.initState();
-    initSession().then((_) => layer.mine = myGov);
+    _scene = g3dView(
+      src: kIsWeb ? 'forest3d.html' : '${appSiteUrl}forest3d.html',
+      link: _link,
+      onMsg: _sceneMsg,
+    );
+    initSession().then((_) {
+      layer.mine = myGov;
+      if (mounted) setState(() {});
+    });
     _load();
     _poll = Timer.periodic(const Duration(seconds: 10), (_) => _load());
     _botT = Timer.periodic(const Duration(seconds: 5), (_) => _botEvents());
@@ -141,6 +160,7 @@ class _ForestPageState extends State<ForestPage>
     try {
       wx = await loadIraqWeather(centers);
       layer.wx = wx;
+      _sayWx();
       if (mounted) setState(() {});
     } catch (_) {}
   }
@@ -174,13 +194,108 @@ class _ForestPageState extends State<ForestPage>
     setState(() => pick = (g.isEmpty || g == pick) ? '' : g);
     layer.sel = pick;
     layer.selAt = layer.now;
-    if (pick.isNotEmpty) map.flyTo(pick);
+    _say({'t': 'sel', 'g': pick});
+    if (pick.isNotEmpty) _fly(pick);
+  }
+
+  // ---------- the 3D forest ----------
+
+  void _sceneMsg(Map m) {
+    if (!mounted) return;
+    if (m['t'] == 'ok') {
+      setState(() => _live = true);
+      _sync();
+    } else if (m['t'] == 'fail') {
+      setState(() {
+        _live = false;
+        _scene = null;
+      });
+    } else if (m['t'] == 'tap') {
+      final g = '${m['g'] ?? ''}';
+      if (g.isEmpty && pick.isEmpty) return;
+      _pick(g);
+    }
+  }
+
+  void _say(Map<String, Object> m) {
+    if (_live) _link.send(m);
+  }
+
+  void _fly(String g, [double zoom = 2.6]) =>
+      _live ? _say({'t': 'fly', 'g': g, 'z': zoom}) : map.flyTo(g, zoom);
+
+  void _home() => _live ? _say({'t': 'home'}) : map.home();
+
+  /// The forest's counts, the students studying now and the golden trees.
+  void _sayData(Map<String, ({int t, int m})> govs, Map<String, int> live) {
+    if (!_live) return;
+    final m = {
+      't': 'data',
+      'govs': {for (final e in govs.entries) e.key: e.value.t},
+      'live': live,
+      'gold': {
+        for (final e in gold.entries)
+          '${e.key}': [
+            if (e.value is Map)
+              for (final k in (e.value as Map).entries)
+                if (k.value == true) int.tryParse('${k.key}') ?? -1,
+            if (e.value is List)
+              for (final (i, v) in (e.value as List).indexed)
+                if (v == true) i,
+          ],
+      },
+      'mine': myGov,
+    };
+    final k = jsonEncode(m);
+    if (k == _sent) return;
+    _sent = k;
+    _link.send(m);
+  }
+
+  void _sayWx() => _say({
+    't': 'wx',
+    'wx': {
+      for (final e in wx.entries)
+        e.key: {
+          'code': e.value.code,
+          'cc': e.value.cc,
+          'ws': e.value.ws,
+          'wd': e.value.wd,
+          'dust': e.value.dust,
+          'pm': e.value.pm,
+        },
+    },
+  });
+
+  /// Everything the scene should show now (after it loads).
+  void _sync() {
+    _sent = '';
+    final now = DateTime.now().millisecondsSinceEpoch;
+    final sim = _sim;
+    final live = liveCounts(liveRaw, now);
+    sim.live.forEach((g, n) => live[g] = (live[g] ?? 0) + n);
+    _sayData(frGovData(govsRaw, sim), live);
+    _sayWx();
+    _say({'t': 'sel', 'g': pick});
+    final s = layer.sess;
+    if (s != null && (s.state == 'grow' || layer.now - s.t < 8)) {
+      _say({'t': 'plant', 'g': s.g, 'idx': s.idx});
+      _say({'t': 'grow', 'p': layer.grow});
+      if (s.state != 'grow') {
+        _say({'t': 'finish', 'ok': s.state == 'done', 'golden': s.gold});
+      }
+    } else if (pick.isNotEmpty) {
+      _fly(pick);
+    }
   }
 
   // ---------- session ----------
 
   @override
-  void onTickRun(LiveRun r, double p) => layer.grow = p;
+  void onTickRun(LiveRun r, double p) {
+    layer.grow = p;
+    _say({'t': 'grow', 'p': p});
+  }
 
   Future<void> _start() async {
     await startRun();
@@ -188,12 +303,18 @@ class _ForestPageState extends State<ForestPage>
     if (r == null) return;
     _pick('');
     layer.plant(r.g);
-    map.flyTo(r.g, 3.2);
+    if (_live) {
+      _say({'t': 'plant', 'g': r.g, 'idx': layer.sess?.idx ?? 0});
+    } else {
+      map.flyTo(r.g, 3.2);
+    }
   }
 
   @override
   Future<void> onWin(LiveRun r, int cm) async {
-    layer.finish(true, goldenNow(r.start));
+    final golden = goldenNow(r.start);
+    layer.finish(true, golden);
+    _say({'t': 'finish', 'ok': true, 'golden': golden});
     final a = Auth.instance;
     await bumpStats({'forestTrees': 1, 'forestMinutes': cm});
     final saved = await a.transact('forest/govs/${r.g}', (cur) {
@@ -218,16 +339,17 @@ class _ForestPageState extends State<ForestPage>
     });
     _load();
     Timer(const Duration(milliseconds: 4200), () {
-      if (mounted && pick.isEmpty) map.home();
+      if (mounted && pick.isEmpty) _home();
     });
   }
 
   @override
   void onLose(LiveRun r) {
     layer.finish(false, false);
+    _say({'t': 'finish', 'ok': false, 'golden': false});
     bumpStats({'forestDead': 1});
     Timer(const Duration(seconds: 3), () {
-      if (mounted && pick.isEmpty) map.home();
+      if (mounted && pick.isEmpty) _home();
     });
   }
 
@@ -260,6 +382,7 @@ class _ForestPageState extends State<ForestPage>
       ..live = live
       ..gold = gold
       ..mine = myGov;
+    _sayData(govs, live);
     final r = run;
     return PopScope(
       canPop: r == null,
@@ -284,7 +407,14 @@ class _ForestPageState extends State<ForestPage>
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('غابة العراق'),
+              const Text(
+                'غابة العراق',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
               Text(
                 '$trees شجرة · $studying يدرسون هسه',
                 style: const TextStyle(fontSize: 12, color: Colors.white70),
@@ -318,16 +448,18 @@ class _ForestPageState extends State<ForestPage>
                 Expanded(
                   child: Stack(
                     children: [
-                      Positioned.fill(
-                        child: IraqMap(
-                          layer: layer,
-                          controller: map,
-                          onTap: _pick,
-                          shade: const Color(0x80050E09),
-                          zoom: 1.3,
-                          label: (g, z) => _label(g, z, govs, live),
+                      if (_scene != null) Positioned.fill(child: _scene!),
+                      if (!_live)
+                        Positioned.fill(
+                          child: IraqMap(
+                            layer: layer,
+                            controller: map,
+                            onTap: _pick,
+                            shade: const Color(0x80050E09),
+                            zoom: 1.3,
+                            label: (g, z) => _label(g, z, govs, live),
+                          ),
                         ),
-                      ),
                       Positioned(
                         top: 10,
                         right: 10,
@@ -343,9 +475,8 @@ class _ForestPageState extends State<ForestPage>
                             if (myGov.isNotEmpty)
                               IconButton.filledTonal(
                                 tooltip: 'محافظتي',
-                                onPressed: () => pick == myGov
-                                    ? map.flyTo(myGov)
-                                    : _pick(myGov),
+                                onPressed: () =>
+                                    pick == myGov ? _fly(myGov) : _pick(myGov),
                                 icon: const Icon(Icons.my_location),
                               ),
                           ],

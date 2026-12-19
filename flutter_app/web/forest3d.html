@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>غابة العراق 3D</title>
+<!-- غابة العراق for the Flutter app: Iraq in 3D with the students' trees (forest3d/scene.js), an iframe on the web
+     and a WebView on phones. The app keeps the data and runs the session; it tells the scene what to show:
+       in:  {t:'data', govs:{g:t}, live:{g:n}, gold:{g:[i…]}, mine, sel}, {t:'wx', wx:{g:{code,cc,ws,wd,dust,pm}}},
+            {t:'sel', g}, {t:'fly', g, z}, {t:'home'}, {t:'plant', g, idx}, {t:'grow', p}, {t:'finish', ok, golden}
+       out: {t:'ok'} (the scene runs), {t:'fail', e} (no 3D here: the app draws the flat map), {t:'tap', g} -->
+<script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js"}}</script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#06100b;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+#r{position:fixed;inset:0;touch-action:none}
+#r canvas{display:block;touch-action:none}
+#ld{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;color:#86efac;font:600 14px system-ui,sans-serif;transition:opacity .8s;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="r"></div>
+<div id="ld">🌳</div>
+<script type="module">
+const q = new URLSearchParams(location.search);
+const base = new URL(q.get('b') || './', location.href).href;
+const out = (m) => {
+    const s = JSON.stringify(m);
+    try { if (window.G3D && window.G3D.postMessage) window.G3D.postMessage(s); } catch (e) {}
+    try { if (window.parent !== window) window.parent.postMessage({ g3d: s }, '*'); } catch (e) {}
+};
+let fr = null;
+const early = [];
+function handle(m) {
+    if (!m) return;
+    if (!fr) { early.push(m); return; }
+    if (m.t === 'data') fr.data(m);
+    else if (m.t === 'wx') fr.weather(m.wx);
+    else if (m.t === 'sel') fr.select(m.g || '');
+    else if (m.t === 'fly') fr.fly(m.g, +m.z || 2.6);
+    else if (m.t === 'home') fr.home();
+    else if (m.t === 'plant') fr.plant(m.g, +m.idx || 0);
+    else if (m.t === 'grow') fr.grow(+m.p || 0);
+    else if (m.t === 'finish') fr.finish(!!m.ok, !!m.golden);
+}
+window.g3d = (s) => { try { handle(JSON.parse(s)); } catch (e) {} };
+window.addEventListener('message', (e) => { if (e.source === window.parent && e.data && typeof e.data.g3dIn === 'string') window.g3d(e.data.g3dIn); });
+try {
+    const c = document.createElement('canvas');
+    if (!(c.getContext('webgl2'))) throw new Error('webgl2');
+    const mod = await import(new URL('forest3d/scene.js?v=' + (q.get('v') || '1'), base).href);
+    const f = new mod.Forest(document.getElementById('r'));
+    await f.ready;
+    f.onTap((g) => out({ t: 'tap', g }));
+    f.setDaytime(new Date());
+    setInterval(() => f.setDaytime(new Date()), 60000);
+    f.start(() => !document.hidden);
+    fr = f;
+    window.forest = f;
+    early.splice(0).forEach(handle);
+    document.getElementById('ld').style.opacity = 0;
+    out({ t: 'ok' });
+} catch (e) {
+    out({ t: 'fail', e: String(e && e.message || e) });
+}
+</script>
+</body>
+</html>
