@@ -26,18 +26,29 @@ const shanStreetMax = 8;
 const shanStale = 3 * 60000;
 const shanStreetKey = 'shan_street';
 
+/// The least time between two "started building" notifications of mine.
+const shanPushGap = 30 * 60000;
+
 /// One person in the street.
 class ShanMate {
   final String uid, name;
   final int all, at;
   final bool on;
+
+  /// The week of [wb] (shanWeek) and the bricks laid in it.
+  final int w, wb;
   const ShanMate({
     required this.uid,
     required this.name,
     required this.all,
     required this.on,
     required this.at,
+    this.w = 0,
+    this.wb = 0,
   });
+
+  /// Bricks laid in the week of [now].
+  int weekAt(int now) => w == shanWeek(now) ? wb : 0;
 
   /// Building right now: said so, and heard from lately.
   bool workingAt(int now) => on && now - at < shanStale;
@@ -62,12 +73,22 @@ List<ShanMate> shanMates(Map members) {
         all: _n(v['all']).clamp(0, 1000000),
         on: v['on'] == true,
         at: _n(v['at']),
+        w: _n(v['w']),
+        wb: _n(v['wb']).clamp(0, 100000),
       ),
     );
   }
   out.sort((a, b) => b.all != a.all ? b.all - a.all : a.uid.compareTo(b.uid));
   return out;
 }
+
+/// This week's ranking: the most bricks this week first (ties: the most
+/// bricks ever).
+List<ShanMate> shanWeekRank(List<ShanMate> mates, int now) =>
+    [...mates]..sort((a, b) {
+      final d = b.weekAt(now) - a.weekAt(now);
+      return d != 0 ? d : b.all - a.all;
+    });
 
 /// The neighbours to draw around my house: those building now first, then
 /// the most bricks; at most [max].
@@ -148,21 +169,45 @@ class ShanStreet extends ChangeNotifier {
   }
 
   /// My row: my bricks and whether I am building now.
-  Future<void> beat({required int all, required bool on}) async {
-    final row = {
+  Future<void> beat({
+    required int all,
+    required bool on,
+    int week = 0,
+    int weekBricks = 0,
+  }) async {
+    final wasOn = members[me] is Map && (members[me] as Map)['on'] == true;
+    final row = <String, Object?>{
       'all': all.clamp(0, 1000000),
       'on': on,
       'at': _seeded ? now : {'.sv': 'timestamp'},
     };
-    sent.add(row);
+    final wk = {'w': week, 'wb': weekBricks.clamp(0, 100000)};
+    sent.add({...row, ...wk});
     if (_seeded) {
       final m = members[me];
-      if (m is Map) members[me] = {...m, ...row};
+      if (m is Map) members[me] = {...m, ...row, ...wk};
       notifyListeners();
       return;
     }
     if (!inside) return;
-    await Auth.instance.patchAs('shanStreets/$sid/members/$me', row);
+    final a = Auth.instance;
+    if (!await a.patchAs('shanStreets/$sid/members/$me', row)) return;
+    // the week on its own write: a database without these fields yet
+    // refuses only this one
+    if (week > 0) unawaited(a.patchAs('shanStreets/$sid/members/$me', wk));
+    if (on && !wasOn) unawaited(_tellStreet());
+  }
+
+  /// Started building: a notification to the others in the street (the
+  /// server checks I really build now; at most once in [shanPushGap]).
+  Future<void> _tellStreet() async {
+    if (mates.length < 2) return;
+    final p = await SharedPreferences.getInstance();
+    final last = p.getInt('shan_push_at') ?? 0;
+    final t = DateTime.now().millisecondsSinceEpoch;
+    if (t - last < shanPushGap) return;
+    await p.setInt('shan_push_at', t);
+    await Auth.instance.notifyPush('shan', sid, 0);
   }
 
   /// The host takes someone out of the street.

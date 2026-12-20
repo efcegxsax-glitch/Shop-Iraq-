@@ -21,6 +21,7 @@ import 'data/timetable.dart';
 import 'screens/daily_pages.dart';
 import 'screens/food_page.dart';
 import 'screens/home_page.dart';
+import 'screens/shan_page.dart';
 import 'screens/auth_pages.dart';
 import 'screens/chat_pages.dart';
 import 'screens/resources_page.dart';
@@ -117,6 +118,8 @@ Future<void> _openFromPush(({String go, String id, String ch}) to) async {
       open(const HolidaysPage(pushed: true));
     case 'table':
       open(const TablePage());
+    case 'shan':
+      open(const ShanPage());
     case 'news':
       var n = AppData.instance.newsById(to.id);
       if (n == null && RegExp(r'^\d{6,16}$').hasMatch(to.id)) {

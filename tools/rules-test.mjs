@@ -110,6 +110,12 @@ await no('street with someone else as host', set(ref(db('u2'), 'shanStreets/7543
 await no('street name too long', set(ref(db('u1'), 'shanStreets/954321'), { ...ss1, meta: { ...ss1.meta, name: 'x'.repeat(31) } }));
 await ok('join a friend street', set(ref(db('u2'), 'shanStreets/654321/members/u2'), { n: 'سارة', all: 70, on: true, at: now }));
 await ok('neighbour updates own row', update(ref(db('u2'), 'shanStreets/654321/members/u2'), { all: 71, on: true, at: now }));
+await ok('neighbour writes the week bricks', update(ref(db('u2'), 'shanStreets/654321/members/u2'), { w: 20802, wb: 14 }));
+await no('week bricks out of range', update(ref(db('u2'), 'shanStreets/654321/members/u2'), { wb: -3 }));
+await no('week as text', update(ref(db('u2'), 'shanStreets/654321/members/u2'), { w: 'x' }));
+await ok('switch off street notifications', set(ref(db('u2'), 'pushPrefs/u2/shan'), false));
+await no('street notifications switch as text', set(ref(db('u2'), 'pushPrefs/u2/shan'), 'off'));
+await no('switch off someone else street notifications', set(ref(db('u3'), 'pushPrefs/u2/shan'), false));
 await no('write someone else row', set(ref(db('u2'), 'shanStreets/654321/members/u1'), { n: 'x', all: 999, on: true, at: now }));
 await no('row with bricks out of range', set(ref(db('u2'), 'shanStreets/654321/members/u2'), { n: 'سارة', all: -1, on: true, at: now }));
 await no('row with a text on flag', set(ref(db('u2'), 'shanStreets/654321/members/u2'), { n: 'سارة', all: 1, on: 'yes', at: now }));

@@ -506,7 +506,57 @@ async function dbGet(env, path, token) {
         return r.ok ? await r.json() : null;
     } catch { return null; }
 }
+// ---------- شارع الشناشيل: a neighbour started building ----------
+// The app asks when the student starts building in a shared street. The Worker reads the street with the caller's own
+// sign-in and only pushes when the caller really lives there and is building right now (their own row says on, written
+// in the last 3 minutes). It goes to the other neighbours who are not building themselves and did not switch it off
+// (pushPrefs/{uid}/shan === false), at most once in 30 minutes for each student and street.
+const SHAN_GAP = 30 * 60;
+async function shanPush(env, uid, token, body, headers) {
+    const sid = typeof body.to === 'string' ? body.to : '';
+    if (!/^[0-9]{6}$/.test(sid)) return json(400, { error: 'bad' }, headers);
+    if (!env.ONESIGNAL_REST_API_KEY || !env.ONESIGNAL_APP_ID) return json(503, { error: 'no_key' }, headers);
+    if (env.PER_NOTIFY) {
+        const { success } = await env.PER_NOTIFY.limit({ key: uid + ':shan' });
+        if (!success) return json(429, { error: 'slow_down' }, headers);
+    }
+    // once in 30 minutes (a cache entry for the student and street)
+    const seenKey = new Request('https://shan.push/' + sid + '/' + uid);
+    try { if (await caches.default.match(seenKey)) return json(200, { ok: true, skipped: 'soon' }, headers); } catch {}
+    const st = await dbGet(env, 'shanStreets/' + sid, token);
+    const now = Date.now();
+    const members = st && typeof st.members === 'object' && st.members ? st.members : null;
+    const meRow = members && members[uid];
+    if (!meRow || meRow.on !== true || !(now - Number(meRow.at || 0) < 180000)) return json(409, { error: 'not_building' }, headers);
+    const to = [];
+    for (const [k, v] of Object.entries(members).slice(0, 12)) {
+        if (k === uid || !UID_RE.test(k) || !v || typeof v !== 'object') continue;
+        if (v.on === true && now - Number(v.at || 0) < 180000) continue; // building already: no need
+        const pp = await dbGet(env, 'pushPrefs/' + k + '/shan', token);
+        if (pp === false) continue;
+        to.push(k);
+    }
+    try { await caches.default.put(seenKey, new Response('1', { headers: { 'Cache-Control': 'max-age=' + SHAN_GAP } })); } catch {}
+    if (!to.length) return json(200, { ok: true, skipped: 'nobody' }, headers);
+    const name = str(meRow.n, 40) || 'جارك';
+    const street = str(st.meta && st.meta.name, 30) || 'شارعكم';
+    const title = '🏘️ ' + street;
+    const text = name + ' بدا يبني بيته هسه 🔨 تعال ابني وياه';
+    const r = await fetch('https://api.onesignal.com/notifications?c=push', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Key ' + env.ONESIGNAL_REST_API_KEY },
+        body: JSON.stringify({
+            app_id: env.ONESIGNAL_APP_ID, target_channel: 'push', include_aliases: { external_id: to },
+            headings: { en: title, ar: title }, contents: { en: text, ar: text },
+            ...PUSH_LOOK(env), data: { kind: 'shan', sid, from: uid }, ttl: 1800,
+            collapse_id: 'shan-' + sid, web_push_topic: 'shan-' + sid,
+        }),
+    });
+    if (!r.ok) console.error('shan notify', r.status, (await r.text().catch(() => '')).slice(0, 200));
+    return json(r.ok ? 200 : 502, { ok: r.ok, n: to.length }, headers);
+}
+
 async function notifyPush(env, uid, token, body, headers, origin) {
+    if (body.kind === 'shan') return shanPush(env, uid, token, body, headers);
     const kind = body.kind === 'call' ? 'call' : body.kind === 'msg' ? 'msg' : '';
     const to = typeof body.to === 'string' ? body.to : '';
     if (!kind || !UID_RE.test(to) || to === uid) return json(400, { error: 'bad' }, headers);

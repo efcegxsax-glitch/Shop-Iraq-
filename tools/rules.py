@@ -688,7 +688,7 @@ rules = {
     # which phone notifications a student switched off (msg / call): the server reads it before it pushes a message or a call
     # msg / call = switched off; mu = friends whose messages are muted (no phone notification); qh = quiet hours for messages (Iraq time, from hour f to hour t)
     "pushPrefs": {".read": SIGNED, "$uid": {".write": ors(OWNER, ADMIN),
-        "msg": {".validate": "newData.isBoolean()"}, "call": {".validate": "newData.isBoolean()"},
+        "msg": {".validate": "newData.isBoolean()"}, "call": {".validate": "newData.isBoolean()"}, "shan": {".validate": "newData.isBoolean()"},
         "mu": {"$o": {".validate": "$o.matches(/^[A-Za-z0-9]{2,40}$/) && newData.val() === true"}},
         "qh": {".validate": "newData.hasChildren(['f', 't'])", "f": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 23"}, "t": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 23"}, "$o": {".validate": False}},
         "$other": {".validate": False}}},
@@ -1588,8 +1588,10 @@ rules = {
                 ".validate": "!newData.exists() || (" + ands("newData.hasChildren(['n', 'all', 'on', 'at'])", s_max("newData.child('n')", 40),
                                                             "newData.child('all').isNumber() && newData.child('all').val() >= 0 && newData.child('all').val() <= 1000000",
                                                             "newData.child('on').isBoolean()",
-                                                            "newData.child('at').isNumber() && newData.child('at').val() <= now + 60000") + ")",
-                "$other": {".validate": "$other == 'n' || $other == 'all' || $other == 'on' || $other == 'at'"},
+                                                            "newData.child('at').isNumber() && newData.child('at').val() <= now + 60000",
+                                                            "(!newData.child('w').exists() || (newData.child('w').isNumber() && newData.child('w').val() >= 0 && newData.child('w').val() <= 100000))",
+                                                            "(!newData.child('wb').exists() || (newData.child('wb').isNumber() && newData.child('wb').val() >= 0 && newData.child('wb').val() <= 100000))") + ")",
+                "$other": {".validate": "$other == 'n' || $other == 'all' || $other == 'on' || $other == 'at' || $other == 'w' || $other == 'wb'"},
             }},
         },
     },

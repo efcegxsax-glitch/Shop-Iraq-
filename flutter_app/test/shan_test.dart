@@ -140,6 +140,62 @@ void main() {
     });
   }
 
+  test('the week starts on Saturday (Baghdad time)', () {
+    int at(int d, int h) =>
+        DateTime.utc(2026, 12, d, h).millisecondsSinceEpoch - 3 * 3600000;
+    // Saturday 19 Dec 2026 to Friday 25 Dec: one week
+    expect(shanWeek(at(19, 0)), shanWeek(at(25, 23)));
+    expect(shanWeek(at(26, 0)), shanWeek(at(19, 0)) + 7);
+    expect(shanWeek(at(18, 23)), shanWeek(at(19, 0)) - 7);
+  });
+
+  test(
+    'this week\'s bricks: counted, kept, and a new week starts at 0',
+    () async {
+      SharedPreferences.setMockInitialValues({});
+      var now = DateTime(2026, 12, 24, 10).millisecondsSinceEpoch; // Thursday
+      final t = ShanTimer(clock: () => now, sync: false);
+      await t.load();
+      await t.start();
+      now += 31 * min;
+      t.debugTick();
+      expect(t.thisWeek, 3);
+      await t.finish();
+      final t2 = ShanTimer(clock: () => now, sync: false);
+      await t2.load();
+      expect(t2.thisWeek, 3);
+      now += 2 * 86400000; // Saturday
+      expect(t2.thisWeek, 0);
+      await t2.start();
+      now += 10 * min;
+      t2.debugTick();
+      expect(t2.thisWeek, 1);
+      await t2.finish();
+      t.dispose();
+      t2.dispose();
+    },
+  );
+
+  test('the week ranking', () {
+    const now = 1798000000000;
+    final w = shanWeek(now);
+    final mates = shanMates({
+      'a': {
+        'n': 'علي',
+        'all': 300,
+        'on': false,
+        'at': now,
+        'w': w - 7,
+        'wb': 90,
+      },
+      'b': {'n': 'سارة', 'all': 20, 'on': false, 'at': now, 'w': w, 'wb': 12},
+      'c': {'n': 'زيد', 'all': 50, 'on': false, 'at': now, 'w': w, 'wb': 4},
+    });
+    // last week's 90 bricks do not count this week
+    expect(shanWeekRank(mates, now).map((m) => m.uid), ['b', 'c', 'a']);
+    expect(mates.firstWhere((m) => m.uid == 'a').weekAt(now), 0);
+  });
+
   test('the street: who lives there, who is building now', () {
     const now = 10000000;
     final mates = shanMates({
@@ -208,6 +264,7 @@ void main() {
       now += 11 * min;
       await tester.pump(const Duration(seconds: 1));
       expect(st.sent.last['all'], 1);
+      expect(st.sent.last['wb'], 1);
       await tester.tap(find.byKey(const Key('shan-pause')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(st.sent.last['on'], isFalse);
@@ -216,7 +273,10 @@ void main() {
       await tester.tap(find.byKey(const Key('shan-street-pill')));
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.text('654321'), findsOneWidget);
-      expect(find.textContaining('سارة علي'), findsOneWidget);
+      expect(find.byKey(const Key('shan-week-rank')), findsOneWidget);
+      expect(find.text('ترتيب هالأسبوع'), findsOneWidget);
+      expect(find.text('1 🧱'), findsOneWidget);
+      expect(find.textContaining('سارة علي'), findsNWidgets(2));
       expect(find.text('🔨 يبني هسه'), findsOneWidget);
       expect(find.textContaining('أنا (أنت)'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('shan-street-leave')));

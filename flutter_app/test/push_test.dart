@@ -54,6 +54,13 @@ void main() {
       ch: '',
     ));
     expect(pushTarget({'go': 'holiday'})?.go, 'holiday');
+    expect(pushTarget({'kind': 'shan', 'sid': '654321'}), (
+      go: 'shan',
+      id: '654321',
+      ch: '',
+    ));
+    expect(pushIsOff({'kind': 'shan'}, {'shan'}, {}), isTrue);
+    expect(pushIsOff({'kind': 'shan'}, {}, {}), isFalse);
     expect(pushTarget({'go': 'evil'}), isNull);
     expect(pushTarget({}), isNull);
   });
@@ -62,7 +69,7 @@ void main() {
     expect(pushGovCodes.length, 19);
     expect(pushGovCodes['بغداد'], 'baghdad');
     expect(pushGovCodes['ذي قار'], 'dhiqar');
-    expect(pushKinds.length, 14);
+    expect(pushKinds.length, 15);
   });
 
   testWidgets('the settings page switches kinds off and keeps them', (t) async {

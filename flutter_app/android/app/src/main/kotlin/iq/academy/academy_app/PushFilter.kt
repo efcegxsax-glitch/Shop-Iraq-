@@ -28,7 +28,7 @@ class PushFilter : INotificationServiceExtension {
             val tgOff = p.getString("flutter.isp_pn_tgoff", ",") ?: ","
             fun on(k: String) = !off.contains(",$k,")
             val kind = d.optString("kind", "")
-            if (kind == "msg" || kind == "call") return !on(kind)
+            if (kind == "msg" || kind == "call" || kind == "shan") return !on(kind)
             val cat = d.optString("cat", "").lowercase()
             if (cat.isNotEmpty() && !on(cat)) return true
             if (d.has("nb") && !on("tgnews")) return true

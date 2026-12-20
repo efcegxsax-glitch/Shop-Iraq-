@@ -40,6 +40,7 @@ const pushKinds = [
   PushKind('lec', 'تذكير المحاضرات', 'قبل موعد محاضرتك بجدولك'),
   PushKind('msg', 'رسائل الأصدقاء', 'لما يراسلك صديق'),
   PushKind('call', 'المكالمات', 'لما أحد يتصل بيك'),
+  PushKind('shan', 'شارع الشناشيل', 'لما جارك بالشارع يبدي يبني بيته'),
 ];
 
 /// The governorate codes of the push tag `gov` (the website's GOV_CODES).
@@ -83,7 +84,7 @@ const _offTagKinds = [
 bool pushIsOff(Map d, Set<String> off, Set<String> tgOff) {
   bool on(String k) => !off.contains(k);
   final kind = '${d['kind'] ?? ''}';
-  if (kind == 'msg' || kind == 'call') return !on(kind);
+  if (kind == 'msg' || kind == 'call' || kind == 'shan') return !on(kind);
   final cat = '${d['cat'] ?? ''}'.toLowerCase();
   if (cat.isNotEmpty && pushKinds.any((k) => k.key == cat) && !on(cat)) {
     return true;
@@ -108,6 +109,7 @@ bool pushIsOff(Map d, Set<String> off, Set<String> tgOff) {
         ? null
         : (go: 'chat', id: from, ch: '${x['fromName'] ?? ''}');
   }
+  if (kind == 'shan') return (go: 'shan', id: '${x['sid'] ?? ''}', ch: '');
   final tube = x['tube'];
   if (tube is String && RegExp(r'^[A-Za-z0-9_-]{11}$').hasMatch(tube)) {
     return (go: 'tube', id: tube, ch: '${x['ch'] ?? ''}');
@@ -293,7 +295,7 @@ class Push extends ChangeNotifier {
   Map<String, dynamic> _npref(int at) {
     final p = {
       for (final k in off)
-        if (k != 'coach') k: false,
+        if (k != 'coach' && k != 'shan') k: false,
     };
     final th = tgOff.join(',');
     return {
@@ -378,6 +380,15 @@ class Push extends ChangeNotifier {
       if (p.getString('isp_pn_sig') != sig &&
           await Auth.instance.patchAs('pushPrefs/$uid', o)) {
         await p.setString('isp_pn_sig', sig);
+      }
+      // the street's switch on its own write (a database without it yet
+      // refuses only this one)
+      final sh = '$uid${isOn('shan')}';
+      if (p.getString('isp_pn_shan') != sh &&
+          await Auth.instance.patchAs('pushPrefs/$uid', {
+            'shan': isOn('shan') ? null : false,
+          })) {
+        await p.setString('isp_pn_shan', sh);
       }
     }
     if (!supported || !_started) return;

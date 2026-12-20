@@ -25,6 +25,14 @@ import 'points.dart';
 const shanBrickMins = 10, shanHouse = 60, shanMaxMins = 240;
 const shanDayCap = 40, shanHouseBonus = 15;
 const shanRunKey = 'shan_run', shanKey = 'shan_all', shanDayKey = 'shan_day';
+const shanWeekKey = 'shan_week';
+
+/// The week of [ms] (Baghdad time, from Saturday): the number of its
+/// Saturday's day since 1970.
+int shanWeek(int ms) {
+  final d = (ms + 3 * 3600000) ~/ 86400000;
+  return d - (d + 5) % 7;
+}
 
 /// The houses, in turn.
 typedef ShanStyle = ({
@@ -164,6 +172,12 @@ class ShanTimer extends ChangeNotifier {
   String day = '';
   int dayPts = 0;
 
+  /// The bricks laid this week ([week] is shanWeek of its days).
+  int week = 0, weekBricks = 0;
+
+  /// This week's bricks as of now (0 once a new week starts).
+  int get thisWeek => week == shanWeek(now) ? weekBricks : 0;
+
   /// A house just finished (to celebrate once): its number.
   int? finished;
 
@@ -209,6 +223,13 @@ class ShanTimer extends ChangeNotifier {
       day = _today;
       dayPts = 0;
     }
+    try {
+      final w = jsonDecode(p.getString(shanWeekKey) ?? 'null');
+      if (w is Map) {
+        week = _n(w['w']).toInt();
+        weekBricks = _n(w['b']).toInt();
+      }
+    } catch (_) {}
     if (run != null) {
       _settle();
       _tick ??= Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
@@ -317,6 +338,12 @@ class ShanTimer extends ChangeNotifier {
       final before = all ~/ shanHouse;
       r.laid += due;
       all = r.base + r.laid;
+      final w = shanWeek(now);
+      if (week != w) {
+        week = w;
+        weekBricks = 0;
+      }
+      weekBricks += due;
       houses = all ~/ shanHouse - before;
       if (houses > 0) finished = all ~/ shanHouse;
       pay = math.min(due, math.max(0, shanDayCap - dayPts));
@@ -372,6 +399,7 @@ class ShanTimer extends ChangeNotifier {
         ? await p.remove(shanRunKey)
         : await p.setString(shanRunKey, jsonEncode(r.toJson()));
     await p.setString(shanDayKey, jsonEncode({'d': day, 'pts': dayPts}));
+    await p.setString(shanWeekKey, jsonEncode({'w': week, 'b': weekBricks}));
   }
 
   @override

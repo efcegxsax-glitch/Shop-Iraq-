@@ -125,7 +125,14 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
     final now = (timer.all, _building);
     if (!force && now == _sent) return;
     _sent = now;
-    unawaited(s.beat(all: now.$1, on: now.$2));
+    unawaited(
+      s.beat(
+        all: now.$1,
+        on: now.$2,
+        week: shanWeek(timer.now),
+        weekBricks: timer.thisWeek,
+      ),
+    );
   }
 
   @override
@@ -956,6 +963,8 @@ class _StreetSheetState extends State<_StreetSheet> {
           style: const TextStyle(color: Color(0xFF7A5A3A), fontSize: 12.5),
         ),
         const SizedBox(height: 8),
+        _rank(s, now),
+        const SizedBox(height: 10),
         for (final m in mates) _mate(s, m, now),
         const SizedBox(height: 8),
         TextButton.icon(
@@ -968,6 +977,125 @@ class _StreetSheetState extends State<_StreetSheet> {
         const Divider(height: 24),
         page._myHouses(),
       ],
+    );
+  }
+
+  /// This week's ranking: who laid the most bricks since Saturday.
+  Widget _rank(ShanStreet s, int now) {
+    int week(ShanMate m) => m.uid == s.me ? page.timer.thisWeek : m.weekAt(now);
+    final rank = [...s.mates]
+      ..sort((a, b) {
+        final d = week(b) - week(a);
+        return d != 0 ? d : b.all - a.all;
+      });
+    final top = week(rank.first);
+    const medals = ['🥇', '🥈', '🥉'];
+    return Container(
+      key: const Key('shan-week-rank'),
+      padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFFFF0CF), Color(0xFFFBE0B4)],
+        ),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFE6B866)),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Row(
+            children: [
+              Text('🏆', style: TextStyle(fontSize: 18)),
+              SizedBox(width: 6),
+              Expanded(
+                child: Text(
+                  'ترتيب هالأسبوع',
+                  style: TextStyle(
+                    fontFamily: _font,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                    color: _ink,
+                  ),
+                ),
+              ),
+              Text(
+                'يبدي من السبت',
+                style: TextStyle(color: Color(0xFF9A7A5A), fontSize: 11.5),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          if (top == 0)
+            const Padding(
+              padding: EdgeInsets.symmetric(vertical: 6),
+              child: Text(
+                'بعد محد حط طابوقة هالأسبوع، كون الأول 💪',
+                textAlign: TextAlign.center,
+                style: TextStyle(color: Color(0xFF7A5A3A), fontSize: 12.5),
+              ),
+            )
+          else
+            for (var i = 0; i < rank.length; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 28,
+                      child: Text(
+                        i < 3 && week(rank[i]) > 0 ? medals[i] : '${i + 1}',
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w800,
+                          color: Color(0xFF9A7A5A),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        rank[i].uid == s.me ? 'أنت' : rank[i].name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: _ink,
+                          fontWeight: rank[i].uid == s.me
+                              ? FontWeight.w800
+                              : FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    SizedBox(
+                      width: 70,
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(4),
+                        child: LinearProgressIndicator(
+                          value: top == 0 ? 0 : week(rank[i]) / top,
+                          minHeight: 5,
+                          backgroundColor: const Color(0x33C0622B),
+                          color: _clay,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 58,
+                      child: Text(
+                        '${week(rank[i])} 🧱',
+                        textAlign: TextAlign.end,
+                        style: const TextStyle(
+                          color: _clay,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+        ],
+      ),
     );
   }
 
