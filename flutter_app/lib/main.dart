@@ -11,13 +11,19 @@ import 'data/auth.dart';
 import 'data/ban.dart';
 import 'data/calls.dart';
 import 'data/mods.dart';
+import 'data/models.dart';
 import 'data/nutrition.dart';
+import 'data/push.dart';
+import 'data/rtdb.dart';
 import 'data/study_clock.dart';
 import 'data/timetable.dart';
 import 'screens/daily_pages.dart';
 import 'screens/food_page.dart';
 import 'screens/home_page.dart';
 import 'screens/auth_pages.dart';
+import 'screens/chat_pages.dart';
+import 'screens/resources_page.dart';
+import 'screens/teachers_page.dart';
 import 'screens/news_pages.dart';
 import 'screens/section_pages.dart';
 import 'screens/table_page.dart';
@@ -68,7 +74,43 @@ void main() {
   ModStore.instance.start();
   Calls.instance.start();
   TaskStore.instance.startReminders(_taskNote);
+  // phone notifications (OneSignal, like the website); a tapped one opens its page
+  Push.instance.onOpen = _openFromPush;
+  Push.instance.start();
   runApp(const AkadmyApp());
+  WidgetsBinding.instance.addPostFrameCallback((_) => Push.instance.ready());
+}
+
+/// A tapped notification lands where it is about (the website's _pushOpen).
+Future<void> _openFromPush(({String go, String id, String ch}) to) async {
+  final nav = appNavigatorKey.currentState;
+  if (nav == null) return;
+  void open(Widget page) => nav.push(MaterialPageRoute(builder: (_) => page));
+  switch (to.go) {
+    case 'chat':
+      open(ChatThreadPage(otherUid: to.id, otherName: to.ch, otherAvatar: ''));
+    case 'tube' || 'tg':
+      open(const TeachersPage());
+    case 'res':
+      open(const ResourcesPage());
+    case 'holiday':
+      open(const HolidaysPage(pushed: true));
+    case 'table':
+      open(const TablePage());
+    case 'news':
+      var n = AppData.instance.newsById(to.id);
+      if (n == null && RegExp(r'^\d{6,16}$').hasMatch(to.id)) {
+        final v = await Rtdb.instance.get('news/${to.id}');
+        if (v is Map) n = News.fromJson(to.id, v);
+      }
+      if (n != null) {
+        open(NewsDetailsPage(item: n));
+      } else {
+        appMessengerKey.currentState?.showSnackBar(
+          const SnackBar(content: Text('ما لكيت هذا الخبر')),
+        );
+      }
+  }
 }
 
 /// A lecture is about to start (جدولي's reminder, while the app is open).

@@ -68,3 +68,9 @@ kotlin {
 flutter {
     source = "../.."
 }
+
+// The push filter (PushFilter.kt) sees OneSignal's own classes: the same
+// version the onesignal_flutter plugin uses.
+dependencies {
+    implementation("com.onesignal:OneSignal:5.11.2")
+}

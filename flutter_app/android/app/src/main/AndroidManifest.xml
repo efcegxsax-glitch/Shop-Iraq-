@@ -43,6 +43,10 @@
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
+        <!-- pushes of a kind the student switched off are dropped before they show -->
+        <meta-data android:name="com.onesignal.NotificationServiceExtension" android:value="iq.academy.academy_app.PushFilter" />
+        <!-- the app's green behind the small white icon -->
+        <meta-data android:name="com.onesignal.NotificationAccentColor.DEFAULT" android:value="FF1C5B3A" />
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

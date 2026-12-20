@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../data/push.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/rtdb.dart';
@@ -1695,6 +1696,8 @@ class _TeachersPageState extends State<TeachersPage> {
     Future<void> save() async {
       final p = await SharedPreferences.getInstance();
       await p.setString('isp_tg_hide', jsonEncode(tgHid.toList()));
+      // the hidden channels send no phone notification either
+      await Push.instance.tgChanged();
     }
 
     showModalBottomSheet(

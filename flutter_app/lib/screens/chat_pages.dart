@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/push.dart';
 import '../data/auth.dart';
 import '../data/calls.dart';
 import '../data/models.dart';
@@ -794,6 +795,8 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   @override
   void initState() {
     super.initState();
+    // this friend's messages need no phone notification while the chat is open
+    Push.instance.chatOpen = widget.otherUid;
     final sd = widget.seed;
     if (sd != null) {
       for (final m in sd) {
@@ -809,6 +812,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
 
   @override
   void dispose() {
+    if (Push.instance.chatOpen == widget.otherUid) {
+      Push.instance.chatOpen = null;
+    }
     _poll?.cancel();
     _input.dispose();
     _scroll.dispose();

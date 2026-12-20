@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/app_data.dart';
 import '../data/models.dart';
+import '../data/push.dart';
 import '../widgets/common.dart';
 import 'news_pages.dart';
 
@@ -52,6 +53,13 @@ class _NotificationsPageState extends State<NotificationsPage> {
           style: TextStyle(fontWeight: FontWeight.w800),
         ),
         actions: [
+          IconButton(
+            tooltip: 'إعدادات الإشعارات',
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const PushSettingsPage())),
+            icon: const Icon(Icons.tune),
+          ),
           IconButton(
             tooltip: 'تعليم الكل مقروء',
             onPressed: () => data.markNotifsRead(data.notifications),
@@ -383,4 +391,165 @@ class _NotificationsPageState extends State<NotificationsPage> {
     );
     if (ok == true) data.deleteNotifs(data.notifications);
   }
+}
+
+/// إعدادات الإشعارات: whether the phone may show them at all, and every kind
+/// the student can switch off (the website's openNotifPreferences). The
+/// choice follows the account (npref/{uid}), like on the website.
+class PushSettingsPage extends StatelessWidget {
+  const PushSettingsPage({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final push = Push.instance;
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(
+        backgroundColor: AppColors.bg,
+        foregroundColor: AppColors.green,
+        title: const Text(
+          'إعدادات الإشعارات',
+          style: TextStyle(fontWeight: FontWeight.w800),
+        ),
+      ),
+      body: ListenableBuilder(
+        listenable: push,
+        builder: (context, _) {
+          final allOn = pushKinds.every((k) => push.isOn(k.key));
+          return ListView(
+            padding: const EdgeInsets.fromLTRB(14, 6, 14, 30),
+            children: [
+              if (push.supported) _PhoneCard(allowed: push.allowed),
+              if (!push.supported)
+                const _Note(
+                  'إشعارات الموبايل تشتغل من تطبيق أكاديمي على الأندرويد. '
+                  'اختياراتك هنا تنحفظ بحسابك وتمشي على كل أجهزتك.',
+                ),
+              const SizedBox(height: 10),
+              Container(
+                decoration: cardDecoration(),
+                clipBehavior: Clip.antiAlias,
+                child: Material(
+                  type: MaterialType.transparency,
+                  child: Column(
+                    children: [
+                      SwitchListTile(
+                        value: allOn,
+                        activeThumbColor: AppColors.green,
+                        title: const Text(
+                          'كل الإشعارات',
+                          style: TextStyle(fontWeight: FontWeight.w800),
+                        ),
+                        subtitle: Text(
+                          allOn ? 'كلها شغالة' : 'شغّلها كلها مرة وحدة',
+                        ),
+                        onChanged: (v) => push.set(null, v),
+                      ),
+                      for (final k in pushKinds) ...[
+                        const Divider(height: 1, color: AppColors.border),
+                        SwitchListTile(
+                          key: ValueKey('pn_${k.key}'),
+                          value: push.isOn(k.key),
+                          activeThumbColor: AppColors.green,
+                          title: Text(
+                            k.title,
+                            style: const TextStyle(fontWeight: FontWeight.w700),
+                          ),
+                          subtitle: Text(
+                            k.sub,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                          onChanged: (v) => push.set(k.key, v),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _PhoneCard extends StatelessWidget {
+  final bool? allowed;
+  const _PhoneCard({required this.allowed});
+
+  @override
+  Widget build(BuildContext context) {
+    final ok = allowed == true;
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: cardDecoration(),
+      child: Row(
+        children: [
+          Container(
+            width: 46,
+            height: 46,
+            decoration: BoxDecoration(
+              color: ok ? AppColors.greenLight : AppColors.alertBg,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Icon(
+              ok ? Icons.notifications_active : Icons.notifications_off,
+              color: ok ? AppColors.green : AppColors.red,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  ok ? 'الإشعارات مفعّلة' : 'الإشعارات مطفية بالتلفون',
+                  style: const TextStyle(fontWeight: FontWeight.w800),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  ok
+                      ? 'توصلك حتى لو التطبيق مسدود'
+                      : 'فعّلها حتى يوصلك خبر العطلة والرسائل وانت طالع',
+                  style: const TextStyle(
+                    fontSize: 12.5,
+                    color: AppColors.muted,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          if (!ok)
+            FilledButton(
+              style: FilledButton.styleFrom(backgroundColor: AppColors.green),
+              onPressed: () => Push.instance.ask(settings: allowed == false),
+              child: const Text('فعّلها'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _Note extends StatelessWidget {
+  final String text;
+  const _Note(this.text);
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.all(14),
+    decoration: cardDecoration(),
+    child: Text(
+      text,
+      style: const TextStyle(
+        fontSize: 13.5,
+        color: AppColors.muted,
+        height: 1.5,
+      ),
+    ),
+  );
 }
