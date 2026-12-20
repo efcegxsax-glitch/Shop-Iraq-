@@ -272,6 +272,7 @@ RM_HOST = "(auth != null && root.child('rmRooms/' + $rid + '/meta/host').val() =
 RM_MEMBER = "root.child('rmRooms/' + $rid + '/members/' + auth.uid).exists()"
 TR_HOST = "(auth != null && root.child('trains/' + $tid + '/meta/host').val() == auth.uid)"
 TR_MEMBER = "root.child('trains/' + $tid + '/members/' + auth.uid).exists()"
+SS_HOST = "(auth != null && root.child('shanStreets/' + $sid + '/meta/host').val() == auth.uid)"
 signed_admin = {".read": SIGNED, ".write": ADMIN}
 # a moderator (mods/{uid}, set by the admin panel): switched on, and holding this one permission
 def MODP(perm):
@@ -1561,6 +1562,34 @@ rules = {
                                                             "newData.child('at').isNumber() && newData.child('at').val() <= now + 60000",
                                                             "(!newData.child('m').exists() || (newData.child('m').isNumber() && newData.child('m').val() >= 0 && newData.child('m').val() <= 1000))") + ")",
                 "$other": {".validate": "$other == 'n' || $other == 'car' || $other == 'st' || $other == 'at' || $other == 'm'"},
+            }},
+        },
+    },
+    # ----- شارع الشناشيل: friends build their houses side by side. The host makes the street; each neighbour writes
+    # only their own row (name, bricks, building now); an empty street can be taken away by anyone (the app keeps
+    # a street to 8 people) -----
+    "shanStreets": {
+        "$sid": {
+            ".read": SIGNED,
+            ".validate": "$sid.matches(/^[0-9]{6}$/)",
+            ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.child('meta/host').val() == auth.uid", "newData.child('members/' + auth.uid).exists()"),
+                          ands(SS_HOST, "!newData.exists()"),
+                          ands(SIGNED, "data.exists()", "!newData.exists()", "!data.child('members').exists()")),
+            "meta": {
+                ".write": SS_HOST,
+                ".validate": ands("newData.child('host').val() == (data.exists() ? data.child('host').val() : auth.uid)",
+                                  "newData.child('name').isString() && newData.child('name').val().length >= 1 && newData.child('name').val().length <= 30",
+                                  "newData.child('at').isNumber()"),
+                "$other": {".validate": "$other == 'host' || $other == 'name' || $other == 'at'"},
+            },
+            "members": {"$uid": {
+                ".write": ors(ADMIN, ands(OWNER, "root.child('shanStreets/' + $sid + '/meta').exists()"),
+                              ands(SS_HOST, "!newData.exists()")),
+                ".validate": "!newData.exists() || (" + ands("newData.hasChildren(['n', 'all', 'on', 'at'])", s_max("newData.child('n')", 40),
+                                                            "newData.child('all').isNumber() && newData.child('all').val() >= 0 && newData.child('all').val() <= 1000000",
+                                                            "newData.child('on').isBoolean()",
+                                                            "newData.child('at').isNumber() && newData.child('at').val() <= now + 60000") + ")",
+                "$other": {".validate": "$other == 'n' || $other == 'all' || $other == 'on' || $other == 'at'"},
             }},
         },
     },
