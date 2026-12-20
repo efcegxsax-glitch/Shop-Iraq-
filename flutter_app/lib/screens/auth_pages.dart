@@ -842,87 +842,92 @@ class _WelcomePageState extends State<WelcomePage> {
                   ),
                 ),
               ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(20, 0, 20, pad.bottom + 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      'ابدأ رحلتك الدراسية',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: z(23),
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.text,
-                        height: 1.2,
-                      ),
-                    ),
-                    SizedBox(height: z(5)),
-                    Center(
-                      child: Container(
-                        width: 36,
-                        height: 3.5,
-                        decoration: BoxDecoration(
-                          color: AppColors.green,
-                          borderRadius: BorderRadius.circular(3),
+              Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: Padding(
+                    padding: EdgeInsets.fromLTRB(20, 0, 20, pad.bottom + 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(
+                          'ابدأ رحلتك الدراسية',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontSize: z(23),
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.text,
+                            height: 1.2,
+                          ),
                         ),
-                      ),
-                    ),
-                    SizedBox(height: z(5)),
-                    if (!tiny)
-                      Text(
-                        register
-                            ? 'سوّي حسابك بثواني وابدأ تدرس ويانا'
-                            : 'سوّي حسابك بثواني، أو ادخل بحسابك القديم',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: AppColors.muted,
-                          fontSize: z(13.5),
+                        SizedBox(height: z(5)),
+                        Center(
+                          child: Container(
+                            width: 36,
+                            height: 3.5,
+                            decoration: BoxDecoration(
+                              color: AppColors.green,
+                              borderRadius: BorderRadius.circular(3),
+                            ),
+                          ),
                         ),
-                      ),
-                    SizedBox(height: z(12)),
-                    _ModeSwitch(
-                      register: register,
-                      height: z(48),
-                      onPick: (r) => setState(() => register = r),
+                        SizedBox(height: z(5)),
+                        if (!tiny)
+                          Text(
+                            register
+                                ? 'سوّي حسابك بثواني وابدأ تدرس ويانا'
+                                : 'سوّي حسابك بثواني، أو ادخل بحسابك القديم',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: z(13.5),
+                            ),
+                          ),
+                        SizedBox(height: z(12)),
+                        _ModeSwitch(
+                          register: register,
+                          height: z(48),
+                          onPick: (r) => setState(() => register = r),
+                        ),
+                        SizedBox(height: z(12)),
+                        SocialButtons(full: true, height: z(48), gap: z(9)),
+                        Padding(
+                          padding: EdgeInsets.symmetric(vertical: z(8)),
+                          child: orLine('أو', vertical: 0),
+                        ),
+                        _Btn(
+                          register
+                              ? 'التسجيل بواسطة البريد الإلكتروني'
+                              : 'الدخول بواسطة البريد الإلكتروني',
+                          () => _open(register),
+                          light: true,
+                          busy: checking,
+                          height: z(48),
+                          icon: Icons.mail_outline_rounded,
+                        ),
+                        SizedBox(height: z(12)),
+                        _Btn(
+                          register ? 'إنشاء حساب جديد' : 'تسجيل الدخول',
+                          () => _open(register),
+                          busy: checking,
+                          height: z(50),
+                          icon: Icons.arrow_forward_ios_rounded,
+                          trailingIcon: true,
+                        ),
+                        SizedBox(height: z(10)),
+                        const _Terms(),
+                        const SizedBox(height: 2),
+                        Text(
+                          'الإصدار $appVersion',
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 10,
+                          ),
+                        ),
+                      ],
                     ),
-                    SizedBox(height: z(12)),
-                    SocialButtons(full: true, height: z(48), gap: z(9)),
-                    Padding(
-                      padding: EdgeInsets.symmetric(vertical: z(8)),
-                      child: orLine('أو', vertical: 0),
-                    ),
-                    _Btn(
-                      register
-                          ? 'التسجيل بواسطة البريد الإلكتروني'
-                          : 'الدخول بواسطة البريد الإلكتروني',
-                      () => _open(register),
-                      light: true,
-                      busy: checking,
-                      height: z(48),
-                      icon: Icons.mail_outline_rounded,
-                    ),
-                    SizedBox(height: z(12)),
-                    _Btn(
-                      register ? 'إنشاء حساب جديد' : 'تسجيل الدخول',
-                      () => _open(register),
-                      busy: checking,
-                      height: z(50),
-                      icon: Icons.arrow_forward_ios_rounded,
-                      trailingIcon: true,
-                    ),
-                    SizedBox(height: z(10)),
-                    const _Terms(),
-                    const SizedBox(height: 2),
-                    Text(
-                      'الإصدار $appVersion',
-                      textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 10,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
             ],

@@ -31,6 +31,7 @@ import 'screens/table_page.dart';
 import 'widgets/ban_layer.dart';
 import 'widgets/call_layer.dart';
 import 'widgets/common.dart';
+import 'widgets/tablet_scale.dart';
 import 'widgets/mascot.dart';
 import 'widgets/mascot_layer.dart';
 
@@ -207,11 +208,13 @@ class AkadmyApp extends StatelessWidget {
       scaffoldMessengerKey: appMessengerKey,
       navigatorKey: appNavigatorKey,
       theme: appTheme(),
-      builder: (context, child) => Directionality(
-        textDirection: TextDirection.rtl,
-        child: FitText(
-          child: BanLayer(
-            child: CallLayer(child: MascotLayer(child: child!)),
+      builder: (context, child) => TabletScale(
+        child: Directionality(
+          textDirection: TextDirection.rtl,
+          child: FitText(
+            child: BanLayer(
+              child: CallLayer(child: MascotLayer(child: child!)),
+            ),
           ),
         ),
       ),
