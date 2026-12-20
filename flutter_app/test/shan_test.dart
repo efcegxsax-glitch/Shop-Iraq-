@@ -1,4 +1,5 @@
 import 'package:academy_app/data/shan.dart';
+import 'package:academy_app/data/shan_street.dart';
 import 'package:academy_app/screens/shan_page.dart';
 import 'package:academy_app/widgets/shan_scene.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -131,9 +132,104 @@ void main() {
       // the street
       await tester.tap(find.byKey(const Key('shan-street')));
       await tester.pump(const Duration(milliseconds: 600));
-      expect(find.text('شارعي'), findsOneWidget);
+      expect(find.text('شارع الأصدقاء'), findsOneWidget);
+      expect(find.text('بيوتي'), findsOneWidget);
+      expect(find.byKey(const Key('shan-street-new')), findsOneWidget);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox());
+    });
+  }
+
+  test('the street: who lives there, who is building now', () {
+    const now = 10000000;
+    final mates = shanMates({
+      'a': {'n': 'علي حسن', 'all': 70, 'on': true, 'at': now - 60000},
+      'b': {'n': 'سارة', 'all': 130, 'on': true, 'at': now - 5 * 60000},
+      'c': {'n': '', 'all': 5, 'on': false, 'at': now},
+      'x': 'junk',
+    });
+    expect(mates.map((m) => m.uid), ['b', 'a', 'c']);
+    expect(mates[2].name, 'طالب');
+    expect(mates[1].workingAt(now), isTrue);
+    // said so, but not heard from in 5 minutes: not building any more
+    expect(mates[0].workingAt(now), isFalse);
+    expect(mates[1].house, 1);
+    expect(mates[1].progress, closeTo(10 / shanHouse, 1e-9));
+    final n = shanNeighbors(mates, 'c', now);
+    expect(n.first, (name: 'علي', all: 70, working: true));
+    expect(n.length, 2);
+    expect(shanNeighbors(mates, 'c', now, max: 1).length, 1);
+  });
+
+  for (final size in const [Size(320, 568), Size(390, 844)]) {
+    testWidgets('a shared street: friends build live (${size.width.toInt()})', (
+      tester,
+    ) async {
+      SharedPreferences.setMockInitialValues({});
+      ShanScene.debugHour = 21;
+      tester.view.physicalSize = size * 2;
+      tester.view.devicePixelRatio = 2;
+      addTearDown(tester.view.reset);
+      var now = DateTime(2026, 12, 21, 10).millisecondsSinceEpoch;
+      final st = ShanStreet(
+        '654321',
+        clock: () => now,
+        meUid: 'me',
+        seed: {
+          'meta': {'host': 'me', 'name': 'شارع الأصدقاء', 'at': now},
+          'members': {
+            'me': {'n': 'أنا', 'all': 0, 'on': false, 'at': now},
+            'f1': {'n': 'سارة علي', 'all': 75, 'on': true, 'at': now},
+            'f2': {'n': 'زيد', 'all': 30, 'on': false, 'at': now},
+          },
+        },
+      );
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Directionality(
+            textDirection: TextDirection.rtl,
+            child: ShanPage(clock: () => now, offline: true, street: st),
+          ),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(
+        find.text('🏘️ شارع الأصدقاء · 3 بيوت · 🔨 1 يبنون هسه'),
+        findsOneWidget,
+      );
+      final scene = tester.widget<ShanScene>(find.byType(ShanScene).first);
+      expect(scene.neighbors.first, (name: 'سارة', all: 75, working: true));
+      expect(st.sent.last['on'], isFalse);
+      // I start: the street sees me building
+      await tester.tap(find.byKey(const Key('shan-start')));
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(st.sent.last['on'], isTrue);
+      expect(find.textContaining('🔨 2 يبنون هسه'), findsOneWidget);
+      now += 11 * min;
+      await tester.pump(const Duration(seconds: 1));
+      expect(st.sent.last['all'], 1);
+      await tester.tap(find.byKey(const Key('shan-pause')));
+      await tester.pump(const Duration(milliseconds: 300));
+      expect(st.sent.last['on'], isFalse);
+      // the sheet: the number, the neighbours, and leaving
+      st.members['f1'] = {'n': 'سارة علي', 'all': 76, 'on': true, 'at': now};
+      await tester.tap(find.byKey(const Key('shan-street-pill')));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.text('654321'), findsOneWidget);
+      expect(find.textContaining('سارة علي'), findsOneWidget);
+      expect(find.text('🔨 يبني هسه'), findsOneWidget);
+      expect(find.textContaining('أنا (أنت)'), findsOneWidget);
+      await tester.ensureVisible(find.byKey(const Key('shan-street-leave')));
+      await tester.pump(const Duration(milliseconds: 300));
+      await tester.tap(find.byKey(const Key('shan-street-leave')));
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.tap(find.byKey(const Key('shan-leave-yes')));
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byKey(const Key('shan-street-new')), findsOneWidget);
+      expect(find.byKey(const Key('shan-street-pill')), findsNothing);
+      expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox());
+      st.dispose();
     });
   }
 }

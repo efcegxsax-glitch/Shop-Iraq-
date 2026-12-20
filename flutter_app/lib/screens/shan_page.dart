@@ -1,10 +1,15 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../data/auth.dart';
 import '../data/shan.dart';
+import '../data/shan_street.dart';
 import '../widgets/shan_scene.dart';
+import 'account_pages.dart';
+import 'chat_pages.dart' show MyProfile;
 
 // شناشيل (in the المؤقتات group of المزيد): study and an old Iraqi house
 // goes up, a brick every 10 minutes; finished houses make your street.
@@ -20,7 +25,10 @@ class ShanPage extends StatefulWidget {
   /// For tests: the timer's clock, and no account.
   final int Function()? clock;
   final bool offline;
-  const ShanPage({super.key, this.clock, this.offline = false});
+
+  /// For tests: a street already open.
+  final ShanStreet? street;
+  const ShanPage({super.key, this.clock, this.offline = false, this.street});
   @override
   State<ShanPage> createState() => _ShanPageState();
 }
@@ -32,20 +40,92 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
   );
   bool _celebrating = false;
 
+  /// The shared street I live in (null: my own street only).
+  ShanStreet? street;
+  Timer? _beat;
+  (int, bool)? _sent;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     timer.addListener(_changed);
     unawaited(timer.load());
+    if (widget.street != null) {
+      _use(widget.street!);
+    } else if (!widget.offline) {
+      unawaited(
+        ShanStreet.mine().then((sid) {
+          if (sid != null && mounted && street == null) _use(ShanStreet(sid));
+        }),
+      );
+    }
+    // the heartbeat: friends see me building while it keeps coming
+    _beat = Timer.periodic(const Duration(seconds: 60), (_) {
+      if (_building) _sync(force: true);
+    });
   }
 
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
     timer.removeListener(_changed);
+    _beat?.cancel();
+    final s = street;
+    if (s != null) {
+      s.removeListener(_streetChanged);
+      if (widget.street == null) s.dispose();
+    }
     timer.dispose();
     super.dispose();
+  }
+
+  bool get _building {
+    final r = timer.run;
+    return r != null && r.running && !timer.full;
+  }
+
+  void _use(ShanStreet s) {
+    street = s;
+    _sent = null;
+    s.addListener(_streetChanged);
+    s.start();
+    if (mounted) setState(() {});
+  }
+
+  void _drop() {
+    final s = street;
+    if (s == null) return;
+    s.removeListener(_streetChanged);
+    if (widget.street == null) s.dispose();
+    street = null;
+    if (mounted) setState(() {});
+  }
+
+  void _streetChanged() {
+    final s = street;
+    if (s == null || !mounted) return;
+    if (s.gone || (s.loaded && !s.inside)) {
+      final gone = s.gone;
+      _drop();
+      unawaited(ShanStreet.remember(null));
+      ScaffoldMessenger.maybeOf(context)?.showSnackBar(
+        SnackBar(content: Text(gone ? 'الشارع انتهى' : 'طلعت من الشارع')),
+      );
+      return;
+    }
+    _sync();
+    setState(() {});
+  }
+
+  /// Tells the street my bricks and whether I build, when they change.
+  void _sync({bool force = false}) {
+    final s = street;
+    if (s == null || !s.loaded || !s.inside) return;
+    final now = (timer.all, _building);
+    if (!force && now == _sent) return;
+    _sent = now;
+    unawaited(s.beat(all: now.$1, on: now.$2));
   }
 
   @override
@@ -55,6 +135,7 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
 
   void _changed() {
     if (!mounted) return;
+    _sync();
     setState(() {});
     final f = timer.finished;
     if (f != null && !_celebrating) {
@@ -135,69 +216,79 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
     backgroundColor: _paper,
     showDragHandle: true,
     isScrollControlled: true,
-    builder: (c) => SafeArea(
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
+    builder: (c) => _StreetSheet(page: this),
+  );
+
+  Future<String> _myName() async {
+    final u = await MyProfile.get();
+    final n = '${u['fullName'] ?? ''}'.trim();
+    return n.isEmpty ? 'طالب' : n.split(RegExp(r'\s+')).take(2).join(' ');
+  }
+
+  Future<bool> _signedIn() async {
+    if (Auth.instance.signedIn) return true;
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const LoginPage()));
+    return Auth.instance.signedIn;
+  }
+
+  Widget _myHouses() => Column(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      const Text(
+        'بيوتي',
+        style: TextStyle(
+          fontFamily: _font,
+          fontSize: 20,
+          fontWeight: FontWeight.w800,
+          color: _ink,
+        ),
+      ),
+      const SizedBox(height: 4),
+      Text(
+        timer.house == 0
+            ? 'بعدك ما خلصت بيت، أول بيت يطلع هنا'
+            : 'خلصت ${timer.house} ${timer.house == 1 ? 'بيت' : 'بيوت'} · ${timer.all} طابوقة · ${timer.all * shanBrickMins ~/ 60} ساعة دراسة',
+        textAlign: TextAlign.center,
+        style: const TextStyle(color: Color(0xFF7A5A3A)),
+      ),
+      const SizedBox(height: 12),
+      SizedBox(
+        height: 150,
+        child: ListView(
+          scrollDirection: Axis.horizontal,
           children: [
-            const Text(
-              'شارعي',
-              style: TextStyle(
-                fontFamily: _font,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-                color: _ink,
-              ),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              timer.house == 0
-                  ? 'بعدك ما خلصت بيت، أول بيت يطلع هنا'
-                  : 'خلصت ${timer.house} ${timer.house == 1 ? 'بيت' : 'بيوت'} · ${timer.all} طابوقة · ${timer.all * shanBrickMins ~/ 60} ساعة دراسة',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Color(0xFF7A5A3A)),
-            ),
-            const SizedBox(height: 12),
-            SizedBox(
-              height: 150,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (var i = 0; i <= timer.house; i++)
-                    Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      child: Column(
-                        children: [
-                          ClipRRect(
-                            borderRadius: BorderRadius.circular(12),
-                            child: SizedBox(
-                              width: 110,
-                              height: 118,
-                              child: ShanScene(
-                                house: i,
-                                progress: i < timer.house ? 1 : timer.progress,
-                                finished: 0,
-                                working: false,
-                                laid: 0,
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 4),
-                          Text(
-                            i < timer.house ? shanStyleOf(i).name : 'تبنيه هسه',
-                            style: const TextStyle(fontSize: 11, color: _ink),
-                          ),
-                        ],
+            for (var i = 0; i <= timer.house; i++)
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+                child: Column(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: SizedBox(
+                        width: 110,
+                        height: 118,
+                        child: ShanScene(
+                          house: i,
+                          progress: i < timer.house ? 1 : timer.progress,
+                          finished: 0,
+                          working: false,
+                          laid: 0,
+                        ),
                       ),
                     ),
-                ],
+                    const SizedBox(height: 4),
+                    Text(
+                      i < timer.house ? shanStyleOf(i).name : 'تبنيه هسه',
+                      style: const TextStyle(fontSize: 11, color: _ink),
+                    ),
+                  ],
+                ),
               ),
-            ),
           ],
         ),
       ),
-    ),
+    ],
   );
 
   void _info() => showModalBottomSheet<void>(
@@ -270,76 +361,17 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
               working: r != null && r.running && !timer.full,
               laid: timer.all,
               bottom: r == null ? 200 : 300,
+              neighbors: street?.neighbors ?? const [],
             ),
           ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  _glass(
-                    IconButton(
-                      onPressed: () => Navigator.maybePop(context),
-                      icon: const Icon(Icons.arrow_back, color: _ink),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  Expanded(
-                    child: _glass(
-                      Padding(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const Text(
-                              'شناشيل',
-                              style: TextStyle(
-                                fontFamily: _font,
-                                fontSize: 20,
-                                fontWeight: FontWeight.w800,
-                                color: _ink,
-                              ),
-                            ),
-                            Text(
-                              '${st.name} · ${timer.inHouse}/$shanHouse طابوقة',
-                              key: const Key('shan-house'),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(
-                                color: Color(0xFF7A4A1A),
-                                fontSize: 12.5,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  _glass(
-                    IconButton(
-                      key: const Key('shan-street'),
-                      tooltip: 'شارعي',
-                      onPressed: _street,
-                      icon: const Icon(
-                        Icons.holiday_village_rounded,
-                        color: _ink,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  _glass(
-                    IconButton(
-                      tooltip: 'شلون يشتغل؟',
-                      onPressed: _info,
-                      icon: const Icon(Icons.help_outline_rounded, color: _ink),
-                    ),
-                  ),
+                  _topBar(st),
+                  if (street != null && street!.loaded) _streetPill(street!),
                 ],
               ),
             ),
@@ -349,6 +381,98 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
       ),
     );
   }
+
+  Widget _streetPill(ShanStreet s) {
+    final w = s.working;
+    return Padding(
+      padding: const EdgeInsets.only(top: 6),
+      child: Material(
+        color: w > 0 ? const Color(0xF2FFE2B0) : const Color(0xCCFFF8EC),
+        borderRadius: BorderRadius.circular(20),
+        child: InkWell(
+          key: const Key('shan-street-pill'),
+          borderRadius: BorderRadius.circular(20),
+          onTap: _street,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+            child: Text(
+              '🏘️ ${s.name} · ${s.mates.length} بيوت'
+              '${w > 0 ? ' · 🔨 $w يبنون هسه' : ''}',
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: _ink,
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _topBar(ShanStyle st) => Row(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      _glass(
+        IconButton(
+          onPressed: () => Navigator.maybePop(context),
+          icon: const Icon(Icons.arrow_back, color: _ink),
+        ),
+      ),
+      const SizedBox(width: 6),
+      Expanded(
+        child: _glass(
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'شناشيل',
+                  style: TextStyle(
+                    fontFamily: _font,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w800,
+                    color: _ink,
+                  ),
+                ),
+                Text(
+                  '${st.name} · ${timer.inHouse}/$shanHouse طابوقة',
+                  key: const Key('shan-house'),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF7A4A1A),
+                    fontSize: 12.5,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+      const SizedBox(width: 6),
+      _glass(
+        IconButton(
+          key: const Key('shan-street'),
+          tooltip: 'شارعي',
+          onPressed: _street,
+          icon: const Icon(Icons.holiday_village_rounded, color: _ink),
+        ),
+      ),
+      const SizedBox(width: 6),
+      _glass(
+        IconButton(
+          tooltip: 'شلون يشتغل؟',
+          onPressed: _info,
+          icon: const Icon(Icons.help_outline_rounded, color: _ink),
+        ),
+      ),
+    ],
+  );
 
   Widget _glass(Widget child) => DecoratedBox(
     decoration: BoxDecoration(
@@ -571,6 +695,370 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
           ],
         ),
       ],
+    );
+  }
+}
+
+/// The street sheet: make a street or move into a friend's, then see who
+/// lives there, who is building now, share the number, or leave.
+class _StreetSheet extends StatefulWidget {
+  final _ShanPageState page;
+  const _StreetSheet({required this.page});
+  @override
+  State<_StreetSheet> createState() => _StreetSheetState();
+}
+
+class _StreetSheetState extends State<_StreetSheet> {
+  final code = TextEditingController();
+  bool busy = false;
+  String? error;
+
+  _ShanPageState get page => widget.page;
+
+  @override
+  void dispose() {
+    code.dispose();
+    super.dispose();
+  }
+
+  Future<void> _create() async {
+    if (busy || !await page._signedIn()) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    final name = await page._myName();
+    final sid = await ShanStreet.create(
+      'شارع ${name.split(' ').first}',
+      name,
+      page.timer.all,
+    );
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (sid == null) {
+      setState(() => error = 'ما انسوى الشارع، تأكد من النت');
+      return;
+    }
+    page._use(ShanStreet(sid));
+    setState(() {});
+  }
+
+  Future<void> _join() async {
+    final sid = code.text.replaceAll(RegExp(r'\D'), '');
+    if (busy || !await page._signedIn()) return;
+    setState(() {
+      busy = true;
+      error = null;
+    });
+    final why = await ShanStreet.join(
+      sid,
+      await page._myName(),
+      page.timer.all,
+    );
+    if (!mounted) return;
+    setState(() => busy = false);
+    if (why != null) {
+      setState(() => error = why);
+      return;
+    }
+    code.clear();
+    page._use(ShanStreet(sid));
+    setState(() {});
+  }
+
+  Future<void> _leave(ShanStreet s) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('تطلع من الشارع؟'),
+        content: const Text(
+          'بيتك وطابوقك يبقون إلك، بس أصدقائك ما يشوفوك تبني ويّاهم.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('أبقى'),
+          ),
+          TextButton(
+            key: const Key('shan-leave-yes'),
+            onPressed: () => Navigator.pop(c, true),
+            child: const Text('أطلع'),
+          ),
+        ],
+      ),
+    );
+    if (ok != true) return;
+    page._drop();
+    await s.leave();
+    if (mounted) setState(() {});
+  }
+
+  Future<void> _share(ShanStreet s) => SharePlus.instance.share(
+    ShareParams(
+      text:
+          'تعال ابني بيتك بشارعي «${s.name}» بأكاديمي 🏘️\n'
+          'رقم الشارع: ${s.sid}\n'
+          'افتح شناشيل ← زر الشارع واكتب الرقم.',
+    ),
+  );
+
+  @override
+  Widget build(BuildContext context) {
+    final s = page.street;
+    return SafeArea(
+      child: SingleChildScrollView(
+        padding: EdgeInsets.fromLTRB(
+          16,
+          0,
+          16,
+          16 + MediaQuery.viewInsetsOf(context).bottom,
+        ),
+        child: s == null
+            ? _lobby()
+            : ListenableBuilder(listenable: s, builder: (_, _) => _inside(s)),
+      ),
+    );
+  }
+
+  Widget _title(String t) => Text(
+    t,
+    textAlign: TextAlign.center,
+    style: const TextStyle(
+      fontFamily: _font,
+      fontSize: 20,
+      fontWeight: FontWeight.w800,
+      color: _ink,
+    ),
+  );
+
+  Widget _lobby() => Column(
+    mainAxisSize: MainAxisSize.min,
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      _title('شارع الأصدقاء'),
+      const SizedBox(height: 4),
+      const Text(
+        'سوّي شارع وادعي أصدقائك، كل واحد يبني بيته جنب الثاني. '
+        'من يدرس أحد، الكل يشوفه يبني هسه 🔨',
+        textAlign: TextAlign.center,
+        style: TextStyle(color: Color(0xFF7A5A3A), height: 1.6),
+      ),
+      const SizedBox(height: 12),
+      FilledButton.icon(
+        key: const Key('shan-street-new'),
+        style: FilledButton.styleFrom(
+          backgroundColor: _clay,
+          minimumSize: const Size.fromHeight(48),
+        ),
+        onPressed: busy ? null : _create,
+        icon: const Icon(Icons.add_home_work_rounded),
+        label: const Text('سوّي شارع جديد'),
+      ),
+      const SizedBox(height: 10),
+      Row(
+        children: [
+          Expanded(
+            child: TextField(
+              key: const Key('shan-street-code'),
+              controller: code,
+              keyboardType: TextInputType.number,
+              maxLength: 6,
+              textAlign: TextAlign.center,
+              inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+              decoration: const InputDecoration(
+                counterText: '',
+                hintText: 'رقم شارع صديقك',
+                isDense: true,
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          OutlinedButton(
+            key: const Key('shan-street-join'),
+            style: OutlinedButton.styleFrom(
+              foregroundColor: _ink,
+              minimumSize: const Size(84, 48),
+            ),
+            onPressed: busy ? null : _join,
+            child: const Text('ادخل'),
+          ),
+        ],
+      ),
+      if (busy)
+        const Padding(
+          padding: EdgeInsets.only(top: 10),
+          child: Center(child: CircularProgressIndicator()),
+        ),
+      if (error != null)
+        Padding(
+          padding: const EdgeInsets.only(top: 8),
+          child: Text(
+            error!,
+            textAlign: TextAlign.center,
+            style: const TextStyle(color: Color(0xFFC0392B)),
+          ),
+        ),
+      const Divider(height: 28),
+      page._myHouses(),
+    ],
+  );
+
+  Widget _inside(ShanStreet s) {
+    final now = s.now;
+    final mates = s.mates;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _title(s.name),
+        const SizedBox(height: 6),
+        Wrap(
+          alignment: WrapAlignment.center,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            Text(
+              'رقم الشارع: ',
+              style: TextStyle(color: Colors.brown.shade400),
+            ),
+            SelectableText(
+              s.sid,
+              key: const Key('shan-street-sid'),
+              style: const TextStyle(
+                fontFamily: _font,
+                fontSize: 22,
+                fontWeight: FontWeight.w800,
+                color: _clay,
+                letterSpacing: 2,
+              ),
+            ),
+            IconButton(
+              tooltip: 'انسخ',
+              onPressed: () {
+                Clipboard.setData(ClipboardData(text: s.sid));
+                ScaffoldMessenger.maybeOf(
+                  context,
+                )?.showSnackBar(const SnackBar(content: Text('تم نسخ الرقم')));
+              },
+              icon: const Icon(Icons.copy_rounded, size: 20),
+            ),
+            IconButton(
+              tooltip: 'شارك',
+              onPressed: () => _share(s),
+              icon: const Icon(Icons.share_rounded, size: 20),
+            ),
+          ],
+        ),
+        Text(
+          '${mates.length} من $shanStreetMax بيوت'
+          '${s.working > 0 ? ' · ${s.working} يبنون هسه' : ''}',
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: Color(0xFF7A5A3A), fontSize: 12.5),
+        ),
+        const SizedBox(height: 8),
+        for (final m in mates) _mate(s, m, now),
+        const SizedBox(height: 8),
+        TextButton.icon(
+          key: const Key('shan-street-leave'),
+          style: TextButton.styleFrom(foregroundColor: const Color(0xFFB03A2E)),
+          onPressed: () => _leave(s),
+          icon: const Icon(Icons.logout_rounded),
+          label: const Text('اطلع من الشارع'),
+        ),
+        const Divider(height: 24),
+        page._myHouses(),
+      ],
+    );
+  }
+
+  Widget _mate(ShanStreet s, ShanMate m, int now) {
+    final me = m.uid == s.me;
+    final w = me ? page._building : m.workingAt(now);
+    final all = me ? page.timer.all : m.all;
+    final p = (all % shanHouse) / shanHouse;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.fromLTRB(10, 8, 10, 8),
+      decoration: BoxDecoration(
+        color: w ? const Color(0xFFFFEBC8) : Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(
+          color: w ? const Color(0xFFE6A54A) : const Color(0xFFEAD9BC),
+        ),
+      ),
+      child: Row(
+        children: [
+          ClipRRect(
+            borderRadius: BorderRadius.circular(10),
+            child: SizedBox(
+              width: 52,
+              height: 52,
+              child: ShanScene(
+                house: all ~/ shanHouse,
+                progress: p,
+                finished: 0,
+                working: w,
+                laid: 0,
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${m.name}${me ? ' (أنت)' : ''}'
+                  '${m.uid == s.meta['host'] ? ' · صاحب الشارع' : ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: _ink,
+                    fontWeight: FontWeight.w800,
+                  ),
+                ),
+                Text(
+                  '${shanStyleOf(all ~/ shanHouse).name} · ${all % shanHouse}/$shanHouse'
+                  '${all >= shanHouse ? ' · خلّص ${all ~/ shanHouse}' : ''}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF7A5A3A),
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(
+                    value: p,
+                    minHeight: 5,
+                    backgroundColor: const Color(0xFFECDCC0),
+                    color: _clay,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (w)
+            const Text(
+              '🔨 يبني هسه',
+              style: TextStyle(
+                color: _clay,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            )
+          else if (s.isHost && !me)
+            IconButton(
+              tooltip: 'طلّعه من الشارع',
+              visualDensity: VisualDensity.compact,
+              onPressed: () => s.remove(m.uid),
+              icon: const Icon(Icons.person_remove_alt_1_outlined, size: 20),
+            ),
+        ],
+      ),
     );
   }
 }

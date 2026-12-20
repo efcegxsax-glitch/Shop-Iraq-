@@ -26,6 +26,10 @@ class ShanScene extends StatefulWidget {
 
   /// Room the panel takes at the bottom.
   final double bottom;
+
+  /// Friends in a shared street: their houses stand around mine, with a
+  /// name over each (empty: my own finished houses stand there).
+  final List<ShanNeighbor> neighbors;
   const ShanScene({
     super.key,
     required this.house,
@@ -34,6 +38,7 @@ class ShanScene extends StatefulWidget {
     required this.working,
     required this.laid,
     this.bottom = 0,
+    this.neighbors = const [],
   });
 
   /// For tests and pictures: the hour of the sky (null: the real hour).
@@ -88,6 +93,7 @@ class _ShanSceneState extends State<ShanScene>
         laidAt: () => _laidAt,
         hour: _hour,
         bottom: widget.bottom,
+        neighbors: widget.neighbors,
       ),
     ),
   );
@@ -279,6 +285,7 @@ class ShanPainter extends CustomPainter {
   final double progress, hour, bottom;
   final bool working;
   final double Function() laidAt;
+  final List<ShanNeighbor> neighbors;
   ShanPainter({
     required this.t,
     required this.house,
@@ -288,6 +295,7 @@ class ShanPainter extends CustomPainter {
     required this.laidAt,
     required this.hour,
     this.bottom = 0,
+    this.neighbors = const [],
   }) : super(repaint: t);
 
   double _h01(int a, int b) {
@@ -299,37 +307,72 @@ class ShanPainter extends CustomPainter {
   void paint(Canvas c, Size s) {
     final time = t.value;
     final sky = shanSky(hour);
-    final top = 70.0, bot = math.max(top + 200, s.height - bottom);
+    // a small picture (a list, a card) has no bar on top nor panel below
+    final small = s.height < 300;
+    final top = small ? 4.0 : 70.0;
+    final bot = small
+        ? s.height - bottom
+        : math.max(top + 200, s.height - bottom);
     final avail = bot - top;
-    final ground = top + avail * .88;
+    final ground = top + avail * (small ? .9 : .88);
+    final street = neighbors.isNotEmpty;
     _sky(c, s, sky, ground, time);
     _skyline(c, s, sky, ground);
     _street(c, s, sky, ground);
 
-    final scale = math.min(s.width * .56, avail * .62);
+    // in a shared street my house steps back a little to leave room
+    final scale = street
+        ? math.min(s.width * .42, avail * .52)
+        : math.min(s.width * .56, avail * (small ? .7 : .62));
     final cx = s.width / 2;
 
-    // the street: finished houses on both sides, a little back
-    final n = math.min(finished, 4);
-    for (var i = 0; i < n; i++) {
-      final idx = finished - 1 - i; // newest nearest
+    // the street: friends' houses (a shared street) or my finished ones,
+    // on both sides, a little back
+    final n = street ? math.min(neighbors.length, 4) : math.min(finished, 4);
+    final tags = <(Offset, String, bool)>[];
+    for (var i = n - 1; i >= 0; i--) {
       final side = i.isEven ? -1 : 1;
       final step = i ~/ 2 + 1;
       final sc = scale * (.66 - step * .06);
       final x =
           cx + side * (scale * .5 + sc * .55 + (step - 1) * sc * 1.05) - sc / 2;
-      _house(
-        c,
-        Offset(x, ground - scale * .05 * step),
-        sc,
-        shanStyleOf(idx),
-        1,
-        sky,
-        time,
-        far: .35 + step * .12,
-      );
+      final o = Offset(x, ground - scale * .05 * step);
+      if (street) {
+        final nb = neighbors[i];
+        final p = (nb.all % shanHouse) / shanHouse;
+        final building = p > 0 || nb.working;
+        _house(
+          c,
+          o,
+          sc,
+          shanStyleOf(building ? nb.all ~/ shanHouse : nb.all ~/ shanHouse - 1),
+          building ? p : (nb.all >= shanHouse ? 1 : 0),
+          sky,
+          time,
+          far: .2 + step * .1,
+          crew: building,
+          work: nb.working,
+        );
+        final h = building ? _height(p) : (nb.all >= shanHouse ? 1.3 : .1);
+        tags.add((
+          Offset(x + sc * .5, o.dy - sc * h - 18),
+          nb.name,
+          nb.working,
+        ));
+      } else {
+        _house(
+          c,
+          o,
+          sc,
+          shanStyleOf(finished - 1 - i), // newest nearest
+          1,
+          sky,
+          time,
+          far: .35 + step * .12,
+        );
+      }
     }
-    if (finished == 0) {
+    if (!street && finished == 0) {
       // empty plots for the street to come
       for (final side in const [-1, 1]) {
         final x0 = cx + side * scale * .62;
@@ -363,14 +406,89 @@ class ShanPainter extends CustomPainter {
       sky,
       time,
       me: true,
+      work: working,
     );
-    _palm(
-      c,
-      Offset(cx - scale * .78, ground + scale * .02),
-      scale * 1.05,
-      sky,
-      time,
+    if (!street && !small) {
+      _palm(
+        c,
+        Offset(cx - scale * .78, ground + scale * .02),
+        scale * 1.05,
+        sky,
+        time,
+      );
+    }
+    for (final (at, name, w) in tags) {
+      _tag(c, at, name, w, time);
+    }
+    if (street) {
+      _tag(
+        c,
+        Offset(cx, ground - scale * _height(progress) - 18),
+        'بيتك',
+        working,
+        time,
+      );
+    }
+  }
+
+  /// How tall a house stands (in house widths) at [p] built, with its
+  /// scaffold.
+  static double _height(double p) {
+    if (p >= 1) return 1.3;
+    final g0 = (p / .40).clamp(0.0, 1.0);
+    final g1 = ((p - .40) / .22).clamp(0.0, 1.0);
+    final wall = g0 < 1 ? .5 * g0 : .5 + .5 * g1;
+    return math.min(1.12, wall + .2) + .06;
+  }
+
+  /// A name over a friend's house; a hammer while they build.
+  void _tag(Canvas c, Offset at, String name, bool working, double time) {
+    final tp = TextPainter(
+      text: TextSpan(
+        text: working ? '🔨 $name' : name,
+        style: const TextStyle(
+          fontFamily: 'Tajawal',
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+          color: Color(0xFF3B2412),
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+      maxLines: 1,
+      ellipsis: '…',
+    )..layout(maxWidth: 110);
+    final bob = working ? math.sin(time * 3) * 2 : 0.0;
+    final r = RRect.fromRectAndRadius(
+      Rect.fromCenter(
+        center: at + Offset(0, bob),
+        width: tp.width + 16,
+        height: tp.height + 6,
+      ),
+      const Radius.circular(10),
     );
+    if (working) {
+      c.drawRRect(
+        r.inflate(3),
+        Paint()
+          ..color = const Color(0x88FFB347)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6),
+      );
+    }
+    c.drawRRect(
+      r,
+      Paint()
+        ..color = working ? const Color(0xFFFFE2B0) : const Color(0xE6FFF8EC),
+    );
+    c.drawPath(
+      Path()
+        ..moveTo(r.center.dx - 5, r.bottom)
+        ..lineTo(r.center.dx + 5, r.bottom)
+        ..lineTo(r.center.dx, r.bottom + 5)
+        ..close(),
+      Paint()
+        ..color = working ? const Color(0xFFFFE2B0) : const Color(0xE6FFF8EC),
+    );
+    tp.paint(c, Offset(r.left + 8, r.top + 3));
   }
 
   // ---------------------------------------------------------------- sky
@@ -637,6 +755,8 @@ class ShanPainter extends CustomPainter {
     double time, {
     bool me = false,
     double far = 0,
+    bool crew = false,
+    bool work = false,
   }) {
     // the house's own points: x across, y up, z out toward me
     Offset P(double x, double y, [double z = 0]) =>
@@ -874,7 +994,9 @@ class ShanPainter extends CustomPainter {
       );
     }
 
-    if (me && !done) _scaffold(c, P, s, st, wallTop, time);
+    if ((me || crew) && !done) {
+      _scaffold(c, P, s, st, wallTop, time, work: work, drop: me);
+    }
   }
 
   /// The outline of what is still to build.
@@ -1301,8 +1423,11 @@ class ShanPainter extends CustomPainter {
     double s,
     ShanStyle st,
     double wallTop,
-    double time,
-  ) {
+    double time, {
+    bool work = false,
+    bool drop = false,
+  }) {
+    final working = work;
     final wood = Paint()
       ..color = const Color(0xFF7A5230)
       ..strokeWidth = math.max(2, s * .012)
@@ -1353,7 +1478,7 @@ class ShanPainter extends CustomPainter {
       );
     }
     // the brick just laid: it drops into place with a puff of dust
-    final since = t.value - laidAt();
+    final since = drop ? t.value - laidAt() : -1.0;
     if (since >= 0 && since < 1.4) {
       final f = (since / .5).clamp(0.0, 1.0);
       final land = P(.5 + _h01(laidAt().floor(), 1) * .3 - .15, wallTop);
@@ -1400,5 +1525,14 @@ class ShanPainter extends CustomPainter {
       o.finished != finished ||
       o.working != working ||
       o.hour != hour ||
-      o.bottom != bottom;
+      o.bottom != bottom ||
+      !_same(o.neighbors, neighbors);
+
+  static bool _same(List<ShanNeighbor> a, List<ShanNeighbor> b) {
+    if (a.length != b.length) return false;
+    for (var i = 0; i < a.length; i++) {
+      if (a[i] != b[i]) return false;
+    }
+    return true;
+  }
 }

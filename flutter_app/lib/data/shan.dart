@@ -77,6 +77,10 @@ const shanStyles = <ShanStyle>[
 
 ShanStyle shanStyleOf(int house) => shanStyles[house % shanStyles.length];
 
+/// A friend's house in a shared street: a short name, their bricks, and
+/// whether they are building right now.
+typedef ShanNeighbor = ({String name, int all, bool working});
+
 /// The parts of a house, as a share of its bricks.
 const shanStages = [
   (0.0, 'الأساس والطابق الأرضي'),
