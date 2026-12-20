@@ -1,7 +1,9 @@
 import 'dart:async';
 import 'dart:math' as math;
 
-import 'package:flutter/scheduler.dart';
+import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:latlong2/latlong.dart' as ll;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -35,6 +37,8 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
   final live = GlowLive();
   final scene = GlowSceneController();
   String gov = '';
+  (double, double)? gps;
+  bool locating = false;
   Timer? _poll;
 
   @override
@@ -145,16 +149,73 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
     final p = await SharedPreferences.getInstance();
     await p.setString(glowGovKey, g);
     setState(() => gov = g);
-    scene.focus(g);
+    final c = glowCities[g];
+    if (c != null) scene.focus(c, 8);
   }
 
   Future<void> _start() async {
+    if (gps == null && !widget.offline) await _locate(quiet: true);
     if (gov.isEmpty) {
       await _chooseGov();
       if (gov.isEmpty) return;
     }
-    await timer.start(gov);
-    scene.focus(gov);
+    await timer.start(gov, ll: gps);
+    final m = _me;
+    if (m != null) scene.focus(m, 8.5);
+  }
+
+  /// My spot: the real GPS when allowed, else my governorate's city.
+  (double, double)? get _me =>
+      timer.run?.ll ?? gps ?? glowCities[timer.run?.gov ?? gov];
+
+  /// Asks the phone where I am (real GPS); inside Iraq it also finds my
+  /// governorate on the map's borders.
+  Future<void> _locate({bool quiet = false}) async {
+    if (locating) return;
+    setState(() => locating = true);
+    void say(String t) {
+      if (quiet || !mounted) return;
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(SnackBar(content: Text(t)));
+    }
+
+    try {
+      var perm = await Geolocator.checkPermission();
+      if (perm == LocationPermission.denied) {
+        perm = await Geolocator.requestPermission();
+      }
+      if (perm == LocationPermission.denied ||
+          perm == LocationPermission.deniedForever) {
+        say('اسمح للتطبيق يعرف موقعك حتى يطلع ضوّك بمكانك الحقيقي');
+        return;
+      }
+      final p = await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 12),
+        ),
+      );
+      final here = glowLL([p.latitude, p.longitude]);
+      if (here == null) {
+        say('موقعك برّه العراق، ضوّك يطلع بمدينة محافظتك');
+        return;
+      }
+      final g = govAt(await loadIraqGeo(), here.$1, here.$2);
+      final pr = await SharedPreferences.getInstance();
+      if (g.isNotEmpty) await pr.setString(glowGovKey, g);
+      if (!mounted) return;
+      setState(() {
+        gps = here;
+        if (g.isNotEmpty) gov = g;
+      });
+      if (timer.run == null) scene.focus(here, 8.5);
+      say(g.isEmpty ? 'حددت موقعك' : 'حددت موقعك: $g 📍');
+    } catch (_) {
+      say('ما كدرت أحدد موقعك');
+    } finally {
+      if (mounted) setState(() => locating = false);
+    }
   }
 
   Future<void> _finish() async {
@@ -280,17 +341,21 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
           Positioned.fill(
             child: GlowScene(
               controller: scene,
+              dots: live.dots,
               counts: c,
               mine: r?.gov ?? gov,
+              me: r == null && gps == null ? null : _me,
               on: r != null && r.running && !timer.full,
               level: lvl,
               bottom: r == null ? 215 : 290,
+              tiles: !widget.offline,
             ),
           ),
           SafeArea(
             child: Padding(
               padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   IconButton(
                     onPressed: () => Navigator.maybePop(context),
@@ -298,6 +363,7 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
                   ),
                   Expanded(
                     child: Column(
+                      mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
@@ -414,9 +480,25 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
                   ),
                 ),
               ),
-              const Text(
-                'تغيير',
-                style: TextStyle(color: Color(0xFF7FD4FF), fontSize: 13),
+              TextButton.icon(
+                key: const Key('glow-gps'),
+                style: TextButton.styleFrom(
+                  foregroundColor: const Color(0xFF7FD4FF),
+                  visualDensity: VisualDensity.compact,
+                ),
+                onPressed: locating || widget.offline ? null : _locate,
+                icon: Icon(
+                  gps == null
+                      ? Icons.my_location_rounded
+                      : Icons.gps_fixed_rounded,
+                  size: 18,
+                ),
+                label: Text(gps == null ? 'حدد موقعي' : 'موقعي محدد'),
+              ),
+              const Icon(
+                Icons.edit_location_alt_outlined,
+                color: Color(0xFF7FD4FF),
+                size: 18,
               ),
             ],
           ),
@@ -561,530 +643,425 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
   }
 }
 
-// ===================================================================== scene
+// ===================================================================== map
 
 class GlowSceneController {
   _GlowSceneState? _s;
-  void focus(String gov) => _s?._focus(gov);
+  void focus((double, double) p, [double zoom = 9]) => _s?._focus(p, zoom);
 }
 
-/// Iraq at night as a raised block of land under the stars, tilted toward
-/// you; drag to turn it. Lit governorates glow by how many study there.
+/// The real map of Iraq at night: NASA's Black Marble (the real lights of
+/// the cities seen from space) when far, and the real satellite picture
+/// made dark when close. A light for everyone studying right now, at the
+/// spot they shared (rounded) or near their governorate's city.
 class GlowScene extends StatefulWidget {
+  final List<GlowDot> dots;
   final Map<String, int> counts;
   final String mine;
+
+  /// My light (real GPS when allowed, else my city); null when off.
+  final (double, double)? me;
   final bool on;
   final int level;
 
   /// Room the panel takes at the bottom.
   final double bottom;
+  final bool tiles;
   final GlowSceneController? controller;
   const GlowScene({
-    this.bottom = 0,
     super.key,
+    required this.dots,
     required this.counts,
     required this.mine,
+    required this.me,
     required this.on,
     required this.level,
+    this.bottom = 0,
+    this.tiles = true,
     this.controller,
   });
   @override
   State<GlowScene> createState() => _GlowSceneState();
 }
 
+/// Iraq, a little wider than its borders.
+final _iraq = LatLngBounds(
+  const ll.LatLng(28.9, 38.7),
+  const ll.LatLng(37.5, 48.8),
+);
+
+/// The satellite picture at night: dark, a little blue.
+const _nightMatrix = ColorFilter.matrix([
+  .30, .05, 0, 0, 0, //
+  .03, .32, .05, 0, 0,
+  0, .06, .45, 0, 8,
+  0, 0, 0, 1, 0,
+]);
+
 class _GlowSceneState extends State<GlowScene>
     with SingleTickerProviderStateMixin {
-  GlowShape? shape;
-  final t = ValueNotifier(0.0);
-  late final Ticker _tick;
-  double yaw = 0, pitch = .98, _yawTo = 0;
+  final map = MapController();
+  late final AnimationController blink = AnimationController(
+    vsync: this,
+    duration: const Duration(seconds: 3),
+  )..repeat();
+  Map<String, List<List<ll.LatLng>>> rings = {};
+  double zoom = 5;
+  bool ready = false;
 
   @override
   void initState() {
     super.initState();
     widget.controller?._s = this;
     loadIraqGeo().then((g) {
-      if (mounted) setState(() => shape = GlowShape.of(g));
+      if (!mounted) return;
+      setState(() => rings = _rings(g));
     }, onError: (_) {});
-    _tick = createTicker((d) {
-      t.value = d.inMicroseconds / 1e6;
-      yaw += (_yawTo - yaw) * .08;
-    })..start();
   }
 
   @override
   void didUpdateWidget(GlowScene o) {
     super.didUpdateWidget(o);
     widget.controller?._s = this;
+    if (o.bottom != widget.bottom && ready && zoom < 6.5) _home();
   }
 
   @override
   void dispose() {
-    _tick.dispose();
-    t.dispose();
+    blink.dispose();
+    map.dispose();
     super.dispose();
   }
 
-  /// Turns the map a little so [gov] faces you.
-  void _focus(String gov) {
-    final c = shape?.centers[gov];
-    if (c == null) return;
-    _yawTo = (-c.dx * .5).clamp(-.45, .45);
+  Map<String, List<List<ll.LatLng>>> _rings(IraqGeo g) => {
+    for (final e in g.g.entries)
+      e.key: [
+        for (final r in e.value.r)
+          [
+            for (var i = 0; i + 1 < r.length; i += 2)
+              ll.LatLng(
+                (g.b[2] + r[i + 1] / 100).toDouble(),
+                (g.b[0] + r[i] / 100).toDouble(),
+              ),
+          ],
+      ],
+  };
+
+  EdgeInsets get _pad => EdgeInsets.fromLTRB(12, 86, 12, widget.bottom + 12);
+
+  void _home() {
+    try {
+      map.fitCamera(CameraFit.bounds(bounds: _iraq, padding: _pad));
+    } catch (_) {}
+  }
+
+  void _focus((double, double) p, double z) {
+    if (!ready) return;
+    try {
+      map.move(ll.LatLng(p.$1, p.$2), z);
+    } catch (_) {}
   }
 
   @override
-  Widget build(BuildContext context) => GestureDetector(
-    onPanUpdate: (d) {
-      _yawTo = (_yawTo - d.delta.dx * .006).clamp(-.8, .8);
-      pitch = (pitch + d.delta.dy * .004).clamp(.55, 1.15);
-    },
-    child: RepaintBoundary(
-      child: CustomPaint(
-        size: Size.infinite,
-        painter: GlowPainter(
-          t: t,
-          shape: shape,
-          counts: widget.counts,
-          mine: widget.mine,
-          on: widget.on,
-          level: widget.level,
-          bottom: widget.bottom,
-          view: () => (yaw, pitch),
+  Widget build(BuildContext context) {
+    final named =
+        (widget.counts.keys.toList()
+              ..sort((a, b) => widget.counts[b]!.compareTo(widget.counts[a]!)))
+            .take(zoom < 6 ? 6 : 19)
+            .toSet();
+    if (widget.mine.isNotEmpty) named.add(widget.mine);
+    final dotSize = (6 + (zoom - 5) * 2.2).clamp(6, 18).toDouble();
+    return Stack(
+      children: [
+        FlutterMap(
+          mapController: map,
+          options: MapOptions(
+            initialCameraFit: CameraFit.bounds(bounds: _iraq, padding: _pad),
+            backgroundColor: const Color(0xFF02040A),
+            minZoom: 4.5,
+            maxZoom: 15,
+            interactionOptions: const InteractionOptions(
+              flags: InteractiveFlag.all & ~InteractiveFlag.rotate,
+            ),
+            onMapReady: () => ready = true,
+            onPositionChanged: (c, _) {
+              if ((c.zoom - zoom).abs() > .25) setState(() => zoom = c.zoom);
+            },
+          ),
+          children: [
+            if (widget.tiles)
+              TileLayer(
+                urlTemplate: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+                userAgentPackageName: 'iq.akadmy.app',
+                maxNativeZoom: 18,
+                tileBuilder: (c, w, t) =>
+                    ColorFiltered(colorFilter: _nightMatrix, child: w),
+              ),
+            if (widget.tiles && zoom < 9.5)
+              Opacity(
+                // the city lights fade out as you come close
+                opacity: ((9.5 - zoom) / 1.5).clamp(0, 1).toDouble(),
+                child: TileLayer(
+                  urlTemplate: 'https://gibs.earthdata.nasa.gov/wmts/epsg3857/best/VIIRS_Black_Marble/default/2016-01-01/GoogleMapsCompatible_Level8/{z}/{y}/{x}.png',
+                  userAgentPackageName: 'iq.akadmy.app',
+                  maxNativeZoom: 8,
+                ),
+              ),
+            if (zoom < 9)
+              PolygonLayer(
+                polygons: [
+                  for (final e in rings.entries)
+                    for (final r in e.value)
+                      Polygon(
+                        points: r,
+                        color: e.key == widget.mine && widget.on
+                            ? const Color(0x22FFB648)
+                            : null,
+                        borderColor: e.key == widget.mine
+                            ? const Color(0xAAFFB648)
+                            : const Color(0x55A8C8FF),
+                        borderStrokeWidth: e.key == widget.mine ? 1.6 : .9,
+                      ),
+                ],
+              ),
+            MarkerLayer(
+              markers: [
+                for (var i = 0; i < widget.dots.length; i++)
+                  Marker(
+                    point: ll.LatLng(widget.dots[i].lat, widget.dots[i].lon),
+                    width: dotSize * 2.4,
+                    height: dotSize * 2.4,
+                    child: _Light(blink: blink, phase: i * .37, size: dotSize),
+                  ),
+                for (final g in named)
+                  if (glowCities[g] != null)
+                    Marker(
+                      point: ll.LatLng(glowCities[g]!.$1, glowCities[g]!.$2),
+                      width: 120,
+                      height: 22,
+                      child: Transform.translate(
+                        offset: const Offset(0, 20),
+                        child: _label(g, widget.counts[g] ?? 0),
+                      ),
+                    ),
+                if (widget.me != null)
+                  Marker(
+                    point: ll.LatLng(widget.me!.$1, widget.me!.$2),
+                    width: 90,
+                    height: 90,
+                    child: IgnorePointer(
+                      child: _Beacon(
+                        blink: blink,
+                        on: widget.on,
+                        color: glowLevels[widget.level].$3,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+            const Align(
+              alignment: Alignment.topLeft,
+              child: Padding(
+                padding: EdgeInsets.only(top: 80, left: 8),
+                child: Text(
+                  'NASA Black Marble · Esri',
+                  style: TextStyle(color: Colors.white38, fontSize: 9),
+                ),
+              ),
+            ),
+          ],
+        ),
+        Positioned(
+          left: 10,
+          bottom: widget.bottom + 18,
+          child: Column(
+            children: [
+              _round(Icons.add, () => _zoomBy(1)),
+              const SizedBox(height: 6),
+              _round(Icons.remove, () => _zoomBy(-1)),
+              const SizedBox(height: 6),
+              _round(Icons.fit_screen_rounded, _home, key: 'glow-home'),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  void _zoomBy(double d) {
+    if (!ready) return;
+    try {
+      map.move(map.camera.center, (map.camera.zoom + d).clamp(4.5, 15));
+    } catch (_) {}
+  }
+
+  Widget _round(IconData i, VoidCallback f, {String? key}) => Material(
+    key: key == null ? null : Key(key),
+    color: const Color(0xCC0B1230),
+    shape: const CircleBorder(side: BorderSide(color: Color(0x3348A8FF))),
+    child: InkWell(
+      customBorder: const CircleBorder(),
+      onTap: f,
+      child: Padding(
+        padding: const EdgeInsets.all(8),
+        child: Icon(i, color: Colors.white70, size: 20),
+      ),
+    ),
+  );
+
+  Widget _label(String g, int n) => Center(
+    child: Container(
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 1),
+      decoration: BoxDecoration(
+        color: const Color(0x99050914),
+        borderRadius: BorderRadius.circular(9),
+      ),
+      child: Text(
+        n > 0 ? '$g · $n' : g,
+        maxLines: 1,
+        style: TextStyle(
+          fontFamily: _font,
+          fontSize: 11,
+          fontWeight: FontWeight.w700,
+          color: g == widget.mine ? const Color(0xFFFFE0A8) : Colors.white70,
         ),
       ),
     ),
   );
 }
 
-/// The governorates as flat outlines, centred on 0 and scaled to ±1.
-class GlowShape {
-  final Map<String, List<List<Offset>>> rings;
-  final Map<String, Offset> centers;
-  final List<List<Offset>> all;
-  GlowShape(this.rings, this.centers)
-    : all = [for (final r in rings.values) ...r];
+/// One student studying: a warm light that breathes.
+class _Light extends StatelessWidget {
+  final Animation<double> blink;
+  final double phase, size;
+  const _Light({required this.blink, required this.phase, required this.size});
 
-  static GlowShape of(IraqGeo g) {
-    final k = math.cos(33.3 * math.pi / 180);
-    final cx = g.sx / 2, cy = g.sy / 2;
-    final half = math.max(g.sx * k, g.sy) / 2;
-    Offset p(num ix, num iy) =>
-        Offset((ix / 100 - cx) * k / half, (iy / 100 - cy) / half);
-    return GlowShape(
-      {
-        for (final e in g.g.entries)
-          e.key: [
-            for (final r in e.value.r)
-              [for (var i = 0; i + 1 < r.length; i += 2) p(r[i], r[i + 1])],
-          ],
+  @override
+  Widget build(BuildContext context) => IgnorePointer(
+    child: AnimatedBuilder(
+      animation: blink,
+      builder: (_, _) {
+        final a = .6 + .4 * math.sin((blink.value + phase) * 2 * math.pi);
+        return Center(
+          child: Container(
+            width: size,
+            height: size,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: Color.lerp(
+                const Color(0xFFFFB648),
+                const Color(0xFFFFF2C8),
+                a,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: const Color(0xFFFFA530).withValues(alpha: .55 * a),
+                  blurRadius: size * 1.1,
+                  spreadRadius: size * .35,
+                ),
+              ],
+            ),
+          ),
+        );
       },
-      {for (final e in g.g.entries) e.key: p(e.value.c[0], e.value.c[1])},
-    );
-  }
+    ),
+  );
 }
 
-class GlowPainter extends CustomPainter {
-  final ValueNotifier<double> t;
-  final GlowShape? shape;
-  final Map<String, int> counts;
-  final String mine;
+/// Me: rings of light spreading from where I study (a small candle when
+/// paused).
+class _Beacon extends StatelessWidget {
+  final Animation<double> blink;
   final bool on;
-  final int level;
-  final double bottom;
-  final (double, double) Function() view;
-  GlowPainter({
-    this.bottom = 0,
-    required this.t,
-    required this.shape,
-    required this.counts,
-    required this.mine,
-    required this.on,
-    required this.level,
-    required this.view,
-  }) : super(repaint: t);
+  final Color color;
+  const _Beacon({required this.blink, required this.on, required this.color});
 
-  static const _h = .075;
-  static final _labels = <String, TextPainter>{};
+  @override
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: blink,
+    builder: (_, _) =>
+        CustomPaint(painter: _BeaconPainter(blink.value, on, color)),
+  );
+}
 
-  late Size _s;
-  late double _rad, _cx, _cy, _cosY, _sinY, _cosP, _sinP;
-
-  /// Map (x north-up, y) at height z → the screen.
-  Offset _pt(double x, double y, double z) {
-    final xr = x * _cosY - y * _sinY, yr = x * _sinY + y * _cosY;
-    final v = yr * _cosP + z * _sinP, d = yr * _sinP - z * _cosP;
-    final k = 2.8 / (2.8 + d);
-    return Offset(_cx + xr * k * _rad, _cy - v * k * _rad);
-  }
-
-  Path _path(List<List<Offset>> rings, double z) {
-    final p = Path();
-    for (final r in rings) {
-      for (var i = 0; i < r.length; i++) {
-        final o = _pt(r[i].dx, r[i].dy, z);
-        i == 0 ? p.moveTo(o.dx, o.dy) : p.lineTo(o.dx, o.dy);
-      }
-      p.close();
-    }
-    return p;
-  }
-
-  double _hash(int a, int b) {
-    final x = math.sin(a * 127.1 + b * 311.7) * 43758.5453;
-    return x - x.floorToDouble();
-  }
+class _BeaconPainter extends CustomPainter {
+  final double t;
+  final bool on;
+  final Color color;
+  _BeaconPainter(this.t, this.on, this.color);
 
   @override
   void paint(Canvas c, Size s) {
-    final time = t.value;
-    _s = s;
-    _sky(c, time);
-    final sh = shape;
-    if (sh == null) return;
-    final (yaw0, pitch) = view();
-    final yaw = yaw0 + math.sin(time * .18) * .05;
-    _cosY = math.cos(yaw);
-    _sinY = math.sin(yaw);
-    _cosP = math.cos(pitch);
-    _sinP = math.sin(pitch);
-    // fit the land in the space above the panel, whichever way it turns
-    _rad = 1;
-    _cx = _cy = 0;
-    var b = Rect.zero;
-    var first = true;
-    for (final r in sh.all) {
-      for (var i = 0; i < r.length; i += 3) {
-        for (final z in const [0.0, _h]) {
-          final q = _pt(r[i].dx, r[i].dy, z);
-          b = first
-              ? Rect.fromLTWH(q.dx, q.dy, 0, 0)
-              : b.expandToInclude(Rect.fromLTWH(q.dx, q.dy, 0, 0));
-          first = false;
-        }
+    final o = s.center(Offset.zero);
+    final r = s.shortestSide / 2;
+    if (on) {
+      for (var k = 0; k < 3; k++) {
+        final f = (t + k / 3) % 1;
+        c.drawCircle(
+          o,
+          r * (.2 + .8 * f),
+          Paint()
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 2.2
+            ..color = color.withValues(alpha: (1 - f) * .9),
+        );
       }
     }
-    const y0 = 70.0;
-    final y1 = math.max(y0 + 120, s.height - bottom);
-    _rad = math.min((s.width - 24) / b.width, (y1 - y0) / b.height);
-    _cx = s.width / 2 - b.center.dx * _rad;
-    _cy = (y0 + y1) / 2 - b.center.dy * _rad;
-
-    // the land: a shadow, then the cliffs built up layer by layer
-    c.drawPath(
-      _path(sh.all, 0).shift(Offset(0, _rad * .05)),
+    c.drawCircle(
+      o,
+      r * .42,
       Paint()
-        ..color = const Color(0xAA000000)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 18),
+        ..shader = RadialGradient(
+          colors: [
+            color.withValues(alpha: on ? .8 : .35),
+            color.withValues(alpha: 0),
+          ],
+        ).createShader(Rect.fromCircle(center: o, radius: r * .42)),
     );
-    const layers = 7;
-    for (var i = 0; i < layers; i++) {
-      final z = _h * i / layers;
-      c.drawPath(
-        _path(sh.all, z),
-        Paint()
-          ..color = Color.lerp(
-            const Color(0xFF07102A),
-            const Color(0xFF1E3B7E),
-            i / layers,
-          )!,
-      );
-    }
-
-    // the top: each governorate, warmer the more study there
-    final top = <String, Path>{};
-    for (final e in sh.rings.entries) {
-      final p = top[e.key] = _path(e.value, _h);
-      final n = counts[e.key] ?? 0;
-      final heat = math.min(1.0, n / 10) * .5 + (on && e.key == mine ? .3 : 0);
-      c.drawPath(
-        p,
-        Paint()
-          ..color = Color.lerp(
-            const Color(0xFF101C40),
-            const Color(0xFF5A3A12),
-            heat,
-          )!,
-      );
-    }
-    final border = Paint()
-      ..style = PaintingStyle.stroke
-      ..strokeWidth = .8
-      ..color = const Color(0x445B8CFF);
-    for (final p in top.values) {
-      c.drawPath(p, border);
-    }
-    c.drawPath(
-      _path(sh.all, _h),
+    c.drawCircle(
+      o,
+      r * .13,
+      Paint()..color = on ? Colors.white : color.withValues(alpha: .7),
+    );
+    c.drawCircle(
+      o,
+      r * .13,
       Paint()
         ..style = PaintingStyle.stroke
-        ..strokeWidth = 1.6
-        ..color = const Color(0x8836C5FF)
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5),
-    );
-    if (mine.isNotEmpty && top[mine] != null) {
-      c.drawPath(
-        top[mine]!,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 2
-          ..color = _amber.withValues(alpha: on ? .9 : .45),
-      );
-    }
-
-    // the lights: far ones first
-    final govs = sh.centers.keys.toList()
-      ..sort((a, b) {
-        double d(String g) {
-          final o = sh.centers[g]!;
-          return o.dx * _sinY + o.dy * _cosY;
-        }
-
-        return d(b).compareTo(d(a));
-      });
-    for (var gi = 0; gi < govs.length; gi++) {
-      final g = govs[gi];
-      final n = counts[g] ?? 0;
-      final me = on && g == mine;
-      if (n == 0 && !me) continue;
-      _lights(c, sh, g, iraqGovernorates.indexOf(g), n, me, time);
-    }
-    if (mine.isNotEmpty && sh.centers[mine] != null) {
-      _beacon(c, sh.centers[mine]!, time);
-    }
-    // names: the busiest few, and mine
-    final named =
-        (govs.where((g) => (counts[g] ?? 0) > 0).toList()
-              ..sort((a, b) => counts[b]!.compareTo(counts[a]!)))
-            .take(6)
-            .toSet();
-    if (mine.isNotEmpty) named.add(mine);
-    for (final g in govs) {
-      if (!named.contains(g)) continue;
-      final n = counts[g] ?? 0;
-      final o = sh.centers[g]!;
-      final at = _pt(o.dx, o.dy, _h) + const Offset(0, 9);
-      final txt = n > 0 ? '$g · $n' : g;
-      final tp = _labels.putIfAbsent(
-        txt,
-        () => TextPainter(
-          text: TextSpan(
-            text: txt,
-            style: TextStyle(
-              fontFamily: _font,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              color: g == mine ? const Color(0xFFFFE0A8) : Colors.white70,
-              shadows: const [Shadow(color: Colors.black, blurRadius: 4)],
-            ),
-          ),
-          textDirection: TextDirection.rtl,
-        )..layout(),
-      );
-      tp.paint(c, at - Offset(tp.width / 2, 0));
-    }
-  }
-
-  void _sky(Canvas c, double time) {
-    final s = _s;
-    c.drawRect(
-      Offset.zero & s,
-      Paint()
-        ..shader = const LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF03060F), Color(0xFF0A1433), Color(0xFF1A1946)],
-          stops: [0, .6, 1],
-        ).createShader(Offset.zero & s),
-    );
-    final star = Paint();
-    for (var i = 0; i < 110; i++) {
-      final x = _hash(i, 1) * s.width, y = _hash(i, 2) * s.height * .75;
-      final tw =
-          .35 + .65 * (.5 + .5 * math.sin(time * (1 + _hash(i, 3) * 2) + i));
-      star.color = Colors.white.withValues(alpha: tw * (.3 + _hash(i, 4) * .6));
-      c.drawCircle(Offset(x, y), .6 + _hash(i, 5) * 1.1, star);
-    }
-    // a shooting star now and then
-    final k = (time / 9).floor(), f = time / 9 - k;
-    if (f < .12) {
-      final a = Offset(_hash(k, 7) * s.width, _hash(k, 8) * s.height * .3);
-      final b = a + Offset(-90 * f / .12, 40 * f / .12);
-      c.drawLine(
-        a,
-        b,
-        Paint()
-          ..strokeWidth = 1.6
-          ..shader = LinearGradient(
-            colors: [Colors.white.withValues(alpha: 0), Colors.white],
-          ).createShader(Rect.fromPoints(a, b)),
-      );
-    }
-    // the moon
-    final m = Offset(s.width * .16, s.height * .13);
-    final r = math.min(s.width, s.height) * .05;
-    c.drawCircle(
-      m,
-      r * 2.4,
-      Paint()
-        ..shader = RadialGradient(
-          colors: [const Color(0x33FFF3C4), const Color(0x00FFF3C4)],
-        ).createShader(Rect.fromCircle(center: m, radius: r * 2.4)),
-    );
-    c.saveLayer(Rect.fromCircle(center: m, radius: r * 1.2), Paint());
-    c.drawCircle(m, r, Paint()..color = const Color(0xFFFFF1C9));
-    c.drawCircle(
-      m + Offset(r * .45, -r * .2),
-      r * .92,
-      Paint()..blendMode = BlendMode.dstOut,
-    );
-    c.restore();
-  }
-
-  void _lights(
-    Canvas c,
-    GlowShape sh,
-    String g,
-    int gi,
-    int n,
-    bool me,
-    double time,
-  ) {
-    final o = sh.centers[g]!;
-    final at = _pt(o.dx, o.dy, _h);
-    final power = math.log(1 + n + (me ? 2 : 0));
-    final rad = _rad * (.045 + .03 * power);
-    c.drawCircle(
-      at,
-      rad,
-      Paint()
-        ..blendMode = BlendMode.plus
-        ..shader = RadialGradient(
-          colors: [
-            const Color(0xE0FFB648),
-            const Color(0x55FF8A2A),
-            const Color(0x00FF8A2A),
-          ],
-          stops: const [0, .45, 1],
-        ).createShader(Rect.fromCircle(center: at, radius: rad)),
-    );
-    // the windows of houses where someone studies
-    final dots = math.min(40, n * 3 + (me ? 4 : 0));
-    final dot = Paint()..blendMode = BlendMode.plus;
-    for (var i = 0; i < dots; i++) {
-      final a = _hash(gi, i * 2) * math.pi * 2;
-      final d = math.sqrt(_hash(gi, i * 2 + 1)) * (.025 + .012 * power);
-      final p = _pt(o.dx + math.cos(a) * d, o.dy + math.sin(a) * d, _h);
-      final tw = .55 + .45 * math.sin(time * (1.5 + _hash(gi, i + 40)) + i);
-      dot.color = Color.lerp(
-        const Color(0xFFFFE6A8),
-        const Color(0xFFFFA040),
-        _hash(gi, i + 90),
-      )!.withValues(alpha: tw);
-      c.drawCircle(p, 1.8, dot);
-    }
-    // sparks going up, one more for each few students
-    final sparks = math.min(6, 1 + n ~/ 3);
-    for (var i = 0; i < sparks; i++) {
-      final f = (time * .35 + _hash(gi, i + 200)) % 1;
-      final dx = (_hash(gi, i + 300) - .5) * .04;
-      final p = _pt(o.dx + dx, o.dy, _h + f * .28);
-      c.drawCircle(
-        p,
-        1.6 * (1 - f) + .4,
-        Paint()
-          ..blendMode = BlendMode.plus
-          ..color = const Color(0xFFFFC870).withValues(alpha: (1 - f) * .8),
-      );
-    }
-  }
-
-  /// My light: a column of light from my governorate, taller with my level.
-  void _beacon(Canvas c, Offset o, double time) {
-    final base = _pt(o.dx, o.dy, _h);
-    final col = glowLevels[level].$3;
-    if (!on) {
-      // paused: a small candle
-      c.drawCircle(
-        base,
-        _rad * .02,
-        Paint()
-          ..blendMode = BlendMode.plus
-          ..color = col.withValues(alpha: .35 + .15 * math.sin(time * 3)),
-      );
-      return;
-    }
-    final topZ = _h + .32 + level * .1;
-    final tip = _pt(o.dx, o.dy, topZ);
-    final w = _rad * .018;
-    final rect = Rect.fromPoints(tip, base).inflate(w * 2);
-    final beam = Path()
-      ..moveTo(base.dx - w, base.dy)
-      ..lineTo(tip.dx - w * .25, tip.dy)
-      ..lineTo(tip.dx + w * .25, tip.dy)
-      ..lineTo(base.dx + w, base.dy)
-      ..close();
-    c.drawPath(
-      beam,
-      Paint()
-        ..blendMode = BlendMode.plus
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 6)
-        ..shader = LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: [col.withValues(alpha: .95), col.withValues(alpha: 0)],
-        ).createShader(rect),
-    );
-    c.drawPath(
-      beam,
-      Paint()
-        ..blendMode = BlendMode.plus
-        ..shader = LinearGradient(
-          begin: Alignment.bottomCenter,
-          end: Alignment.topCenter,
-          colors: [
-            Colors.white.withValues(alpha: .8),
-            col.withValues(alpha: 0),
-          ],
-        ).createShader(rect),
-    );
-    // rings of light spreading on the ground
-    for (var k = 0; k < 2; k++) {
-      final f = (time * .5 + k * .5) % 1;
-      final p = Path();
-      for (var i = 0; i <= 36; i++) {
-        final a = i / 36 * math.pi * 2;
-        final q = _pt(
-          o.dx + math.cos(a) * f * .12,
-          o.dy + math.sin(a) * f * .12,
-          _h,
-        );
-        i == 0 ? p.moveTo(q.dx, q.dy) : p.lineTo(q.dx, q.dy);
-      }
-      c.drawPath(
-        p,
-        Paint()
-          ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6
-          ..blendMode = BlendMode.plus
-          ..color = col.withValues(alpha: (1 - f) * .8),
-      );
-    }
-    c.drawCircle(
-      tip,
-      w * 1.4 + math.sin(time * 4) * w * .3,
-      Paint()
-        ..blendMode = BlendMode.plus
-        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4)
-        ..color = Colors.white.withValues(alpha: .9),
+        ..strokeWidth = 2
+        ..color = color,
     );
   }
 
   @override
-  bool shouldRepaint(GlowPainter o) =>
-      o.shape != shape ||
-      o.counts.toString() != counts.toString() ||
-      o.mine != mine ||
-      o.on != on ||
-      o.level != level ||
-      o.bottom != bottom;
+  bool shouldRepaint(_BeaconPainter o) =>
+      o.t != t || o.on != on || o.color != color;
+}
+
+/// The governorate a point is in (the map's borders), or ''.
+String govAt(IraqGeo g, double lat, double lon) {
+  final x = (lon - g.b[0]) * 100, y = (lat - g.b[2]) * 100;
+  for (final e in g.g.entries) {
+    for (final r in e.value.r) {
+      var inside = false;
+      for (var i = 0, j = r.length - 2; i + 1 < r.length; j = i, i += 2) {
+        final xi = r[i], yi = r[i + 1], xj = r[j], yj = r[j + 1];
+        if ((yi > y) != (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) {
+          inside = !inside;
+        }
+      }
+      if (inside) {
+        // حلبجة has no borders of its own in the file (it is drawn inside
+        // السليمانية): near its city, it is حلبجة
+        final h = glowCities['حلبجة']!;
+        if (e.key == 'السليمانية' &&
+            (lat - h.$1).abs() < .2 &&
+            (lon - h.$2).abs() < .25) {
+          return 'حلبجة';
+        }
+        return e.key;
+      }
+    }
+  }
+  return '';
 }

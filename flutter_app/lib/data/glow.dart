@@ -72,7 +72,11 @@ class GlowRun {
   int? runAt;
   int paid, logged, got;
   bool first;
+
+  /// Where I study, rounded to about 5 km ([glowRound]); null without GPS.
+  final (double, double)? ll;
   GlowRun({
+    this.ll,
     required this.start,
     required this.gov,
     this.acc = 0,
@@ -98,6 +102,7 @@ class GlowRun {
     'logged': logged,
     'got': got,
     'first': first,
+    if (ll != null) 'll': [ll!.$1, ll!.$2],
   };
 
   static GlowRun? fromJson(Object? j) {
@@ -111,6 +116,7 @@ class GlowRun {
       logged: _n(j['logged']).toInt(),
       got: _n(j['got']).toInt(),
       first: j['first'] == true,
+      ll: glowLL(j['ll']),
     );
   }
 }
@@ -172,11 +178,16 @@ class GlowTimer extends ChangeNotifier {
   int get todayMins =>
       dayMins + (run == null ? 0 : elapsed ~/ 60000) - (run?.logged ?? 0);
 
-  Future<void> start(String gov) async {
+  Future<void> start(String gov, {(double, double)? ll}) async {
     if (run != null) return;
     if (day != _today) _newDay();
     final t = now;
-    run = GlowRun(start: t, gov: gov, runAt: t);
+    run = GlowRun(
+      start: t,
+      gov: gov,
+      runAt: t,
+      ll: ll == null ? null : (glowRound(ll.$1), glowRound(ll.$2)),
+    );
     last = null;
     await _save();
     _startTimers();
@@ -319,7 +330,12 @@ class GlowTimer extends ChangeNotifier {
       return;
     }
     try {
-      await Points.instance.sessionLock(now + 3 * 60000, r.gov);
+      await a.putAs('focusLive/${a.uid}', {
+        'gov': r.gov,
+        'until': now + 3 * 60000,
+        'dev': await a.deviceId(),
+        if (r.ll != null) 'll': [r.ll!.$1, r.ll!.$2],
+      });
     } catch (_) {}
   }
 
@@ -336,10 +352,63 @@ class GlowTimer extends ChangeNotifier {
   }
 }
 
+/// Locations are shared rounded to 0.05° (about 5 km), never exact.
+double glowRound(double v) => (v * 20).round() / 20;
+
+/// A [lat, lon] inside Iraq (with a margin), or null.
+(double, double)? glowLL(Object? v) {
+  if (v is! List || v.length != 2 || v[0] is! num || v[1] is! num) return null;
+  final lat = (v[0] as num).toDouble(), lon = (v[1] as num).toDouble();
+  if (lat < 28.5 || lat > 38 || lon < 38 || lon > 49) return null;
+  return (lat, lon);
+}
+
+/// The governorates' main cities (real GPS).
+const glowCities = <String, (double, double)>{
+  'بغداد': (33.315, 44.366),
+  'البصرة': (30.508, 47.783),
+  'نينوى': (36.340, 43.130),
+  'أربيل': (36.191, 44.009),
+  'السليمانية': (35.557, 45.435),
+  'دهوك': (36.867, 42.988),
+  'حلبجة': (35.178, 45.986),
+  'كركوك': (35.468, 44.392),
+  'الأنبار': (33.420, 43.300),
+  'صلاح الدين': (34.600, 43.680),
+  'ديالى': (33.750, 44.640),
+  'بابل': (32.480, 44.420),
+  'كربلاء': (32.616, 44.025),
+  'النجف': (32.000, 44.330),
+  'واسط': (32.510, 45.820),
+  'القادسية': (31.990, 44.920),
+  'ذي قار': (31.050, 46.260),
+  'ميسان': (31.840, 47.140),
+  'المثنى': (31.310, 45.280),
+};
+
+double _h01(String s, int i) {
+  var x = 0x811c9dc5;
+  for (final c in '$s#$i'.codeUnits) {
+    x = ((x ^ c) * 0x01000193) & 0xFFFFFFFF;
+  }
+  return x / 4294967296;
+}
+
+/// Near a city: a steady spot for [key] (the same on every phone).
+(double, double) glowNear(String gov, String key, [double spread = .09]) {
+  final c = glowCities[gov] ?? glowCities['بغداد']!;
+  final a = _h01(key, 1) * 2 * math.pi, r = math.sqrt(_h01(key, 2)) * spread;
+  return (c.$1 + r * math.sin(a), c.$2 + r * math.cos(a) * 1.2);
+}
+
+/// One light on the map.
+typedef GlowDot = ({double lat, double lon, String gov, bool me});
+
 /// Who is studying right now in each governorate: the students on
 /// focusLive plus the companions the admin turned on (forestConfig/bots).
 class GlowLive {
   Map<String, int> real = {}, bots = {};
+  List<GlowDot> dots = [];
   Object? _botCfg;
 
   Future<void> load() async {
@@ -348,10 +417,17 @@ class GlowLive {
         Rtdb.instance.get('focusLive'),
         Rtdb.instance.get('forestConfig/bots'),
       ]);
-      real = liveCounts(r[0], DateTime.now().millisecondsSinceEpoch);
+      final t = DateTime.now().millisecondsSinceEpoch;
+      real = liveCounts(r[0], t);
       _botCfg = r[1];
+      dots = glowDots(r[0], t, Auth.instance.uid);
     } catch (_) {}
     bots = botSim(_botCfg, DateTime.now().millisecondsSinceEpoch).live;
+    dots = [
+      ...dots,
+      for (final e in bots.entries)
+        for (var i = 0; i < e.value; i++) _dot(glowNear(e.key, 'b$i'), e.key),
+    ];
   }
 
   Map<String, int> get all => {
@@ -361,4 +437,22 @@ class GlowLive {
   };
 
   int get total => all.values.fold(0, (s, v) => s + v);
+}
+
+GlowDot _dot((double, double) p, String gov, [bool me = false]) =>
+    (lat: p.$1, lon: p.$2, gov: gov, me: me);
+
+/// The lights of focusLive: at the rounded spot they shared, or near their
+/// governorate's city. [me] is left out (my own light is drawn apart).
+List<GlowDot> glowDots(Object? raw, int now, String? me) {
+  final out = <GlowDot>[];
+  if (raw is! Map) return out;
+  for (final e in raw.entries) {
+    final v = e.value;
+    if (v is! Map || '${e.key}' == me) continue;
+    final g = '${v['gov'] ?? ''}';
+    if (!iraqGovernorates.contains(g) || _n(v['until']) <= now) continue;
+    out.add(_dot(glowLL(v['ll']) ?? glowNear(g, '${e.key}'), g));
+  }
+  return out;
 }

@@ -1,4 +1,5 @@
 import 'package:academy_app/data/glow.dart';
+import 'package:academy_app/data/models.dart';
 import 'package:academy_app/screens/glow_page.dart';
 import 'package:academy_app/screens/moodmap_page.dart' show IraqGeo;
 import 'package:flutter/services.dart';
@@ -82,23 +83,48 @@ void main() {
     t2.dispose();
   });
 
-  test('the shape of Iraq fits in ±1', () async {
+  test('real GPS: every city is in its governorate', () async {
     TestWidgetsFlutterBinding.ensureInitialized();
     final g = IraqGeo.parse(
       await rootBundle.loadString('assets/geo/iraq_geo.json'),
     );
-    final s = GlowShape.of(g);
-    expect(s.centers.length, 19);
-    for (final r in s.all) {
-      for (final p in r) {
-        expect(p.dx.abs(), lessThanOrEqualTo(1.001));
-        expect(p.dy.abs(), lessThanOrEqualTo(1.001));
-      }
+    expect(glowCities.keys.toSet(), iraqGovernorates.toSet());
+    for (final e in glowCities.entries) {
+      expect(govAt(g, e.value.$1, e.value.$2), e.key, reason: e.key);
     }
-    // Basra is south-east of Baghdad, Duhok north
-    expect(s.centers['البصرة']!.dy, lessThan(s.centers['بغداد']!.dy));
-    expect(s.centers['البصرة']!.dx, greaterThan(s.centers['بغداد']!.dx));
-    expect(s.centers['دهوك']!.dy, greaterThan(s.centers['بغداد']!.dy));
+    // Amman is not in Iraq
+    expect(govAt(g, 31.95, 35.93), '');
+  });
+
+  test('locations are shared rounded, others placed near their city', () {
+    expect(glowRound(33.3172), 33.3);
+    expect(glowRound(44.3861), 44.4);
+    expect(glowLL([33.3, 44.4]), (33.3, 44.4));
+    expect(glowLL([51.5, -0.1]), isNull);
+    expect(glowLL('x'), isNull);
+    const now = 2000000000000;
+    final d = glowDots(
+      {
+        'a': {
+          'gov': 'البصرة',
+          'until': now + 1000,
+          'll': [30.5, 47.8],
+        },
+        'b': {'gov': 'أربيل', 'until': now + 1000},
+        'c': {'gov': 'أربيل', 'until': now - 1},
+        'me': {'gov': 'بغداد', 'until': now + 1000},
+        'x': {'gov': 'لندن', 'until': now + 1000},
+      },
+      now,
+      'me',
+    );
+    expect(d.length, 2);
+    expect((d[0].lat, d[0].lon), (30.5, 47.8));
+    final b = d[1];
+    expect(b.gov, 'أربيل');
+    expect((b.lat - 36.191).abs(), lessThan(.1));
+    // the same spot on every phone
+    expect(glowNear('أربيل', 'b'), (b.lat, b.lon));
   });
 
   for (final size in const [Size(320, 568), Size(390, 844), Size(1024, 768)]) {
