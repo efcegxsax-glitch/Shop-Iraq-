@@ -10,6 +10,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/points.dart';
+import '../widgets/alarm/alarm.dart';
 import '../widgets/common.dart';
 import '../widgets/embed/g3d.dart';
 import '../widgets/embed/g3d_cover.dart';
@@ -198,6 +199,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
 
   @override
   void dispose() {
+    unawaited(alarmStop());
     _timer?.cancel();
     _slowT?.cancel();
     _life.dispose();
@@ -356,8 +358,9 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
       words: three,
       flip: _rnd.nextBool(),
     );
-    SystemSound.play(SystemSoundType.alert);
-    HapticFeedback.heavyImpact();
+    // a loud alarm and strong vibration until answered: many students
+    // missed the single soft sound
+    unawaited(alarmStart());
   }
 
   void _answer(String w) {
@@ -367,6 +370,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
       HapticFeedback.vibrate();
       return;
     }
+    unawaited(alarmStop());
     setState(() {
       f.check = null;
       f.next = Points.instance.now() + _gap(false);
@@ -378,6 +382,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
     final f = run;
     if (f == null) return;
     f.hiddenAt = f.steady.elapsedMilliseconds;
+    unawaited(alarmStop());
     f.hiddenWall = DateTime.now().millisecondsSinceEpoch;
   }
 
@@ -392,11 +397,14 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
     if (away > _grace) {
       _fail('طلعت من التطبيق أثناء الجلسة', away: true);
     } else {
+      // back within the grace time with the question still open: ring again
+      if (f.check != null) unawaited(alarmStart());
       _tick();
     }
   }
 
   _Run? _stop() {
+    unawaited(alarmStop());
     _timer?.cancel();
     _timer = null;
     SharedPreferences.getInstance().then((p) => p.remove(_sessionKey));
@@ -904,10 +912,25 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
             decoration: BoxDecoration(
               color: AppColors.card,
               borderRadius: BorderRadius.circular(20),
+              // flashes with the alarm so the box can't be missed
+              border: Border.all(
+                color: sec.isEven
+                    ? const Color(0xFFE53935)
+                    : const Color(0xFFFFB300),
+                width: 5,
+              ),
             ),
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                Icon(
+                  Icons.notifications_active_rounded,
+                  key: const Key('garden-alarm-bell'),
+                  size: 40,
+                  color: sec.isEven
+                      ? const Color(0xFFE53935)
+                      : const Color(0xFFFFB300),
+                ),
                 Text(
                   '$sec',
                   style: const TextStyle(
