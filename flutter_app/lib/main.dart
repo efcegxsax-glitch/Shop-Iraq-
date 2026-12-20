@@ -106,8 +106,10 @@ Future<void> _openFromPush(({String go, String id, String ch}) to) async {
   switch (to.go) {
     case 'chat':
       open(ChatThreadPage(otherUid: to.id, otherName: to.ch, otherAvatar: ''));
-    case 'tube' || 'tg':
-      open(const TeachersPage());
+    case 'tube':
+      open(TeachersPage(playV: to.id, playCh: to.ch));
+    case 'tg':
+      open(TeachersPage(tgChannel: to.id));
     case 'res':
       open(const ResourcesPage());
     case 'holiday':

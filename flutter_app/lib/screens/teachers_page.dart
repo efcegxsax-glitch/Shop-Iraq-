@@ -61,7 +61,17 @@ const _ytRed = Color(0xFFE5322D);
 const _tgBlue = Color(0xFF2AABEE);
 
 class TeachersPage extends StatefulWidget {
-  const TeachersPage({super.key});
+  /// Opened from a notification: a teacher's new video to play at once
+  /// ([playV], of the YouTube channel [playCh]), or a Telegram channel's
+  /// post ([tgChannel]).
+  final String? playV;
+  final String playCh, tgChannel;
+  const TeachersPage({
+    super.key,
+    this.playV,
+    this.playCh = '',
+    this.tgChannel = '',
+  });
 
   @override
   State<TeachersPage> createState() => _TeachersPageState();
@@ -98,7 +108,39 @@ class _TeachersPageState extends State<TeachersPage> {
   @override
   void initState() {
     super.initState();
+    if (widget.tgChannel.isNotEmpty) tab = 1;
     _load();
+  }
+
+  bool _tgDone = false, _playDone = false;
+
+  /// Lands where the notification was about, once the channels are known.
+  /// [early]: only play the video when it is in the saved list already.
+  void _fromPush({bool early = false}) {
+    if (!mounted) return;
+    final t = widget.tgChannel.toLowerCase();
+    if (t.isNotEmpty && !_tgDone) {
+      _tgDone = true;
+      for (final c in tg) {
+        if (c.id.toLowerCase() == t) {
+          setState(() => tgCh = c.id);
+          _tgOlder(c.id);
+        }
+      }
+    }
+    final v = widget.playV;
+    if (v == null || _playDone || !_videoId.hasMatch(v)) return;
+    if (early && !videos.any((y) => y['v'] == v)) return;
+    _playDone = true;
+    final x = videos.firstWhere(
+      (y) => y['v'] == v,
+      orElse: () => {
+        'v': v,
+        't': 'محاضرة جديدة',
+        if (_ytOf(widget.playCh) != null) 'c': widget.playCh,
+      },
+    );
+    _play(x);
   }
 
   Future<void> _load() async {
@@ -129,8 +171,10 @@ class _TeachersPageState extends State<TeachersPage> {
     if (r[0] != null) yt = parseChannels(r[0], youtube: true);
     if (r[1] != null) tg = parseChannels(r[1], youtube: false);
     if (mounted) setState(() {});
-    _fetchVideos();
+    _fromPush(early: true);
     _fetchPosts();
+    await _fetchVideos();
+    _fromPush();
   }
 
   Future<void> _fetchVideos() async {
@@ -1119,6 +1163,29 @@ class _TeachersPageState extends State<TeachersPage> {
                           child: const Text('مسح الكل'),
                         ),
                       ],
+                    ),
+                    ListenableBuilder(
+                      listenable: Push.instance,
+                      builder: (_, _) => Material(
+                        type: MaterialType.transparency,
+                        child: SwitchListTile(
+                          key: const ValueKey('tube-push'),
+                          contentPadding: EdgeInsets.zero,
+                          secondary: const Icon(
+                            Icons.notifications_active_outlined,
+                            color: _ytRed,
+                          ),
+                          title: const Text(
+                            'إشعار عند نزول محاضرة جديدة',
+                            style: TextStyle(fontWeight: FontWeight.w800),
+                          ),
+                          subtitle: const Text(
+                            'يوصلك اسم المحاضرة أول ما ينزلها الأستاذ',
+                          ),
+                          value: Push.instance.isOn('tube'),
+                          onChanged: (on) => Push.instance.set('tube', on),
+                        ),
+                      ),
                     ),
                     Flexible(
                       child: ListView(
