@@ -14,6 +14,7 @@ import '../data/rtdb.dart';
 import '../screens/moodmap_page.dart' show IraqGeo;
 import '../widgets/common.dart';
 import '../widgets/embed/g3d.dart';
+import '../widgets/embed/g3d_cover.dart';
 import '../widgets/iraq_map.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show filterBadWords;
@@ -69,10 +70,14 @@ class _ForestPageState extends State<ForestPage>
   int _lastAt = -1;
 
   // the 3D forest (forest3d.html): null where there is none, then the flat
-  // map is drawn; until it says it runs, the flat map stays on top of it
+  // map is drawn. While it gets ready a cover shows (not the flat map, which
+  // used to flash first); the flat map comes only if it fails or is too slow.
   final _link = G3dLink();
   Widget? _scene;
   bool _live = false;
+  bool _slow = false;
+  bool _booted = false;
+  Timer? _slowT;
   String _sent = '';
 
   @override
@@ -91,10 +96,16 @@ class _ForestPageState extends State<ForestPage>
   void initState() {
     super.initState();
     _scene = g3dView(
-      src: kIsWeb ? 'forest3d.html' : '${appSiteUrl}forest3d.html',
+      // ?v=: a new version of the app loads the new 3D code, not a cached one
+      src: '${kIsWeb ? '' : appSiteUrl}forest3d.html?v=$appVersion',
       link: _link,
       onMsg: _sceneMsg,
     );
+    if (_scene != null) {
+      _slowT = Timer(const Duration(seconds: 25), () {
+        if (mounted && !_live) setState(() => _slow = true);
+      });
+    }
     initSession().then((_) {
       layer.mine = myGov;
       if (mounted) setState(() {});
@@ -108,6 +119,7 @@ class _ForestPageState extends State<ForestPage>
   @override
   void dispose() {
     disposeSession();
+    _slowT?.cancel();
     _poll?.cancel();
     _botT?.cancel();
     _tickT?.cancel();
@@ -202,9 +214,14 @@ class _ForestPageState extends State<ForestPage>
 
   void _sceneMsg(Map m) {
     if (!mounted) return;
-    if (m['t'] == 'ok') {
-      setState(() => _live = true);
+    if (m['t'] == 'hello') {
+      // built and getting ready: the data goes in before it shows
+      _booted = true;
       _sync();
+    } else if (m['t'] == 'ok') {
+      setState(() => _live = true);
+      // the data is there already (hello): only the view and the session again
+      _sync(fresh: !_booted);
     } else if (m['t'] == 'fail') {
       setState(() {
         _live = false;
@@ -218,17 +235,18 @@ class _ForestPageState extends State<ForestPage>
   }
 
   void _say(Map<String, Object> m) {
-    if (_live) _link.send(m);
+    if (_live || _booted) _link.send(m);
   }
 
-  void _fly(String g, [double zoom = 2.6]) =>
-      _live ? _say({'t': 'fly', 'g': g, 'z': zoom}) : map.flyTo(g, zoom);
+  void _fly(String g, [double zoom = 2.6]) => _live || _booted
+      ? _say({'t': 'fly', 'g': g, 'z': zoom})
+      : map.flyTo(g, zoom);
 
-  void _home() => _live ? _say({'t': 'home'}) : map.home();
+  void _home() => _live || _booted ? _say({'t': 'home'}) : map.home();
 
   /// The forest's counts, the students studying now and the golden trees.
   void _sayData(Map<String, ({int t, int m})> govs, Map<String, int> live) {
-    if (!_live) return;
+    if (!_live && !_booted) return;
     final m = {
       't': 'data',
       'govs': {for (final e in govs.entries) e.key: e.value.t},
@@ -268,8 +286,8 @@ class _ForestPageState extends State<ForestPage>
   });
 
   /// Everything the scene should show now (after it loads).
-  void _sync() {
-    _sent = '';
+  void _sync({bool fresh = true}) {
+    if (fresh) _sent = '';
     final now = DateTime.now().millisecondsSinceEpoch;
     final sim = _sim;
     final live = liveCounts(liveRaw, now);
@@ -303,7 +321,7 @@ class _ForestPageState extends State<ForestPage>
     if (r == null) return;
     _pick('');
     layer.plant(r.g);
-    if (_live) {
+    if (_live || _booted) {
       _say({'t': 'plant', 'g': r.g, 'idx': layer.sess?.idx ?? 0});
     } else {
       map.flyTo(r.g, 3.2);
@@ -449,7 +467,7 @@ class _ForestPageState extends State<ForestPage>
                   child: Stack(
                     children: [
                       if (_scene != null) Positioned.fill(child: _scene!),
-                      if (!_live)
+                      if (!_live && (_scene == null || _slow))
                         Positioned.fill(
                           child: IraqMap(
                             layer: layer,
@@ -458,6 +476,14 @@ class _ForestPageState extends State<ForestPage>
                             shade: const Color(0x80050E09),
                             zoom: 1.3,
                             label: (g, z) => _label(g, z, govs, live),
+                          ),
+                        ),
+                      if (_scene != null)
+                        Positioned.fill(
+                          child: G3dCover(
+                            show: !_live && !_slow,
+                            icon: Icons.forest_rounded,
+                            text: 'جاري تجهيز غابة العراق…',
                           ),
                         ),
                       Positioned(

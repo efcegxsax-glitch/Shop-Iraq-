@@ -12,6 +12,7 @@ import '../data/models.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
 import '../widgets/embed/g3d.dart';
+import '../widgets/embed/g3d_cover.dart';
 import '../widgets/mascot.dart';
 
 // "My tree" (شجرتي), the website's js/gardenui.js: plant a seed and study. The
@@ -145,6 +146,14 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
   final _sheetKey = GlobalKey();
   Widget? _scene;
   bool _live = false;
+  bool _booted = false;
+
+  /// still getting ready after this long: the flat tree is drawn instead
+  bool _slow = false;
+  Timer? _slowT;
+
+  /// The page looks 3D: the scene runs, or is getting ready under its cover.
+  bool get _looks3d => _live || (_scene != null && !_slow);
   double _inset = -1;
 
   @override
@@ -153,10 +162,16 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
     seed = 1 + _rnd.nextInt(1000000);
     _life = AppLifecycleListener(onHide: _onHide, onShow: _onShow);
     _scene = g3dView(
-      src: kIsWeb ? 'garden3d.html' : '${appSiteUrl}garden3d.html',
+      // ?v=: a new version of the app loads the new 3D code, not a cached one
+      src: '${kIsWeb ? '' : appSiteUrl}garden3d.html?v=$appVersion',
       link: _link,
       onMsg: _sceneMsg,
     );
+    if (_scene != null) {
+      _slowT = Timer(const Duration(seconds: 25), () {
+        if (mounted && !_live) setState(() => _slow = true);
+      });
+    }
     if (widget.sampleUser != null) {
       user = widget.sampleUser!;
     } else {
@@ -184,6 +199,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
   @override
   void dispose() {
     _timer?.cancel();
+    _slowT?.cancel();
     _life.dispose();
     // the page closed while the tree was growing (the back gesture already
     // asked; anything else that closes it counts as leaving the page)
@@ -193,10 +209,18 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
 
   void _sceneMsg(Map m) {
     if (!mounted) return;
-    if (m['t'] == 'ok') {
-      setState(() => _live = true);
+    if (m['t'] == 'hello') {
+      // built and getting ready: the tree is grown to its size before it shows
+      _booted = true;
       _inset = -1;
       _sync();
+      WidgetsBinding.instance.addPostFrameCallback(_measure);
+    } else if (m['t'] == 'ok') {
+      setState(() => _live = true);
+      if (!_booted) {
+        _inset = -1;
+        _sync();
+      }
     } else if (m['t'] == 'fail') {
       setState(() {
         _live = false;
@@ -206,7 +230,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
   }
 
   void _say(Map<String, Object> m) {
-    if (_live) _link.send(m);
+    if (_live || _booted) _link.send(m);
   }
 
   /// Tells the scene everything it should show now (after it loads).
@@ -225,7 +249,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
 
   /// Keeps the tree centred above the card at the bottom.
   void _measure(Duration _) {
-    if (!_live || !mounted) return;
+    if (!(_live || _booted) || !mounted) return;
     final b = _sheetKey.currentContext?.findRenderObject();
     if (b is! RenderBox || !b.hasSize) return;
     final h = b.size.height;
@@ -480,7 +504,9 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
   Widget build(BuildContext context) {
     final r = result;
     final dead = r != null && !r.ok;
-    if (_live) WidgetsBinding.instance.addPostFrameCallback(_measure);
+    if (_live || _booted) {
+      WidgetsBinding.instance.addPostFrameCallback(_measure);
+    }
     return PopScope(
       canPop: run == null,
       onPopInvokedWithResult: (popped, _) async {
@@ -491,12 +517,12 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
       },
       child: Scaffold(
         backgroundColor: AppColors.bg,
-        extendBodyBehindAppBar: _live,
+        extendBodyBehindAppBar: _looks3d,
         appBar: AppBar(
-          backgroundColor: _live ? Colors.transparent : AppColors.bg,
-          foregroundColor: _live ? Colors.white : AppColors.green,
+          backgroundColor: _looks3d ? Colors.transparent : AppColors.bg,
+          foregroundColor: _looks3d ? Colors.white : AppColors.green,
           iconTheme: IconThemeData(
-            color: _live ? Colors.white : AppColors.green,
+            color: _looks3d ? Colors.white : AppColors.green,
           ),
           elevation: 0,
           scrolledUnderElevation: 0,
@@ -505,8 +531,8 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
             style: TextStyle(
               fontWeight: FontWeight.w800,
               fontSize: 20,
-              color: _live ? Colors.white : AppColors.green,
-              shadows: _live
+              color: _looks3d ? Colors.white : AppColors.green,
+              shadows: _looks3d
                   ? const [Shadow(color: Color(0x88000000), blurRadius: 8)]
                   : null,
             ),
@@ -515,7 +541,16 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
         body: Stack(
           children: [
             if (_scene != null) Positioned.fill(child: _scene!),
-            if (_live)
+            if (_scene != null)
+              Positioned.fill(
+                child: G3dCover(
+                  show: !_live && !_slow,
+                  icon: Icons.park_rounded,
+                  text: 'جاري تجهيز شجرتك…',
+                  colors: const [Color(0xFF16301F), Color(0xFF07130C)],
+                ),
+              ),
+            if (_looks3d)
               const Positioned(
                 top: 0,
                 left: 0,
@@ -538,7 +573,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
                 Expanded(
                   child: Stack(
                     children: [
-                      if (!_live)
+                      if (!_looks3d)
                         Positioned.fill(
                           child: TweenAnimationBuilder<double>(
                             tween: Tween(end: r?.ok == true ? 1 : _grow),
@@ -556,7 +591,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
                         ),
                       if (run != null || r != null)
                         Positioned(
-                          top: _live
+                          top: _looks3d
                               ? MediaQuery.paddingOf(context).top +
                                     kToolbarHeight +
                                     6

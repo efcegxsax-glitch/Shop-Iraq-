@@ -320,6 +320,13 @@ export class Forest {
 
     onTap(f) { this._tap = f; }
 
+    // Before the page shows (tree3d/lib/warm.js): pictures loaded, shaders compiled, frames drawn; then the intro.
+    async warm(w) {
+        await w({ renderer: this.renderer, scene: this.scene, camera: this.camera, draw: () => { if (this.vw) this._frame(0); } });
+        this.home(true);
+        this.clock.getDelta();
+    }
+
     async _build() {
         const [geo, demI, maskI] = await Promise.all([
             fetch(asset('iraq_geo.json')).then((r) => r.json()),

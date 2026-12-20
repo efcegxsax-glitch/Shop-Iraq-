@@ -8,7 +8,7 @@
      and a WebView on phones. The app keeps the data and runs the session; it tells the scene what to show:
        in:  {t:'data', govs:{g:t}, live:{g:n}, gold:{g:[i…]}, mine, sel}, {t:'wx', wx:{g:{code,cc,ws,wd,dust,pm}}},
             {t:'sel', g}, {t:'fly', g, z}, {t:'home'}, {t:'plant', g, idx}, {t:'grow', p}, {t:'finish', ok, golden}
-       out: {t:'ok'} (the scene runs), {t:'fail', e} (no 3D here: the app draws the flat map), {t:'tap', g} -->
+       out: {t:'hello'} (built, getting ready: send the data now), {t:'ok'} (ready and shown), {t:'fail', e} (no 3D here: the app draws the flat map), {t:'tap', g} -->
 <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js"}}</script>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#06100b;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
@@ -47,16 +47,20 @@ window.addEventListener('message', (e) => { if (e.source === window.parent && e.
 try {
     const c = document.createElement('canvas');
     if (!(c.getContext('webgl2'))) throw new Error('webgl2');
+    const { warm } = await import(new URL('tree3d/lib/warm.js?v=' + (q.get('v') || '1'), base).href);
     const mod = await import(new URL('forest3d/scene.js?v=' + (q.get('v') || '1'), base).href);
     const f = new mod.Forest(document.getElementById('r'));
     await f.ready;
     f.onTap((g) => out({ t: 'tap', g }));
     f.setDaytime(new Date());
-    setInterval(() => f.setDaytime(new Date()), 60000);
-    f.start(() => !document.hidden);
     fr = f;
     window.forest = f;
     early.splice(0).forEach(handle);
+    // the app sends the forest's data now, so it is in place before the page shows
+    out({ t: 'hello' });
+    await f.warm(warm);
+    setInterval(() => f.setDaytime(new Date()), 60000);
+    f.start(() => !document.hidden);
     document.getElementById('ld').style.opacity = 0;
     out({ t: 'ok' });
 } catch (e) {

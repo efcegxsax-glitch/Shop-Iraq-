@@ -333,7 +333,11 @@ export class Garden {
     _build(g) {
         const o = grownOptions(this.sp, this.seedNo, g);
         this.tree.options = o;
+        const t0 = performance.now();
         this.tree.generate();
+        // how long a rebuild takes here: a slow phone rebuilds less often (see _frame)
+        const ms = performance.now() - t0;
+        this.buildMs = this.buildMs ? this.buildMs * 0.7 + ms * 0.3 : ms;
         this.built = g;
         // a young stem: smooth and green, the bark shows through as it ages
         const bm = this.tree.branchesMesh.material;
@@ -377,7 +381,21 @@ export class Garden {
 
     // ---------- driving it ----------
     plant() { this.state = 'drop'; this.dropAt = this.t; this.g = 0; this.shown = 0; this.dead = null; this.won = null; }
-    grow(g) { if (this.state === 'idle') this.state = 'grow'; if (!this.dead) this.g = clamp01(g); }
+    grow(g) {
+        if (this.state === 'idle') this.state = 'grow';
+        if (this.dead) return;
+        this.g = clamp01(g);
+        // a big jump (the page opened in the middle of a session): grown there at once, built a single time,
+        // instead of easing up through dozens of rebuilds (each one is heavy on a phone: the stutter)
+        // (a tree already grown does not drop its seed again either)
+        if (Math.abs(this.g - this.shown) > 0.08) { if (this.state === 'drop') this.state = 'grow'; this.shown = this.g; this._build(this.g); this._lastBuild = this.t; this._camSnap = 2; }
+    }
+
+    // Before the page shows (lib/warm.js): pictures loaded, shaders compiled, a few frames drawn.
+    async warm(w) {
+        await w({ renderer: this.renderer, scene: this.scene, camera: this.camera, draw: () => this._frame() });
+        this.clock.getDelta();
+    }
     finish(ok) {
         if (ok) { this.g = 1; this.won = this.t; }
         else if (!this.dead) {
@@ -442,7 +460,9 @@ export class Garden {
         if (!this.dead) this.shown += (this.g - this.shown) * Math.min(1, ease * 1.2);
         const target = this.state === 'idle' ? 0 : this.shown;
         const step = target < 0.15 ? 0.004 : 0.006;
-        if (Math.abs(target - this.built) > step && (!this._lastBuild || t - this._lastBuild > 0.12)) { this._build(target); this._lastBuild = t; }
+        // at most ~1/8 of the time goes to rebuilding: a phone that needs 60 ms a tree rebuilds about twice a second
+        const gap = Math.max(0.12, (this.buildMs || 0) * 8 / 1000);
+        if (Math.abs(target - this.built) > step && (!this._lastBuild || t - this._lastBuild > gap)) { this._build(target); this._lastBuild = t; }
         this._seed(t);
         this._bloom(t, dt);
         this._wither(t, dt);
@@ -560,12 +580,15 @@ export class Garden {
         const fitH = (h * 0.62) / tv + 1.2, fitW = ((this.tree.visible ? this.treeW : 0.2) * 0.85) / th;
         const dist = Math.max(2.4, fitH, fitW);
         const tgt = this.controls.target, cam = this.camera.position;
-        tgt.y += (ty - tgt.y) * Math.min(1, dt * 0.9);
+        // the tree jumped to its size (grow): the camera goes straight to it too
+        const k = this._camSnap ? 1 : Math.min(1, dt * 0.9);
+        if (this._camSnap) this._camSnap--;
+        tgt.y += (ty - tgt.y) * k;
         // a very slow turn around the tree
         const off = cam.clone().sub(tgt);
         off.applyAxisAngle(new THREE.Vector3(0, 1, 0), dt * 0.035);
         const len = off.length();
-        off.multiplyScalar(lerp(len, dist, Math.min(1, dt * 0.9)) / len);
+        off.multiplyScalar(lerp(len, dist, k) / len);
         cam.copy(tgt).add(off);
         if (cam.y < 0.4) cam.y = 0.4;
     }

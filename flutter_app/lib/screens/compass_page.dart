@@ -281,7 +281,8 @@ class _CompassPageState extends State<CompassPage> {
   void initState() {
     super.initState();
     _scene = g3dView(
-      src: kIsWeb ? 'compass3d.html' : '${appSiteUrl}compass3d.html',
+      // ?v=: a new version of the app loads the new 3D code, not a cached one
+      src: '${kIsWeb ? '' : appSiteUrl}compass3d.html?v=$appVersion',
       link: _link,
       onMsg: _sceneMsg,
     );

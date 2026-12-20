@@ -8,7 +8,7 @@
      on phones. The app runs the session (time, checks, points) and only tells the scene what to show:
        in:  {t:'reset', k, seed} (a new seed of species k), {t:'plant'}, {t:'grow', g: 0..1}, {t:'finish', ok},
             {t:'inset', px} (how much of the bottom the app's card covers)
-       out: {t:'ok'} (the scene runs), {t:'fail', e} (no 3D here: the app draws the tree itself) -->
+       out: {t:'hello'} (built, getting ready: send the state now), {t:'ok'} (ready and shown), {t:'fail', e} (no 3D here: the app draws the tree itself) -->
 <script type="importmap">{"imports":{"three":"./js/vendor/three.module.min.js"}}</script>
 <style>
 html,body{margin:0;height:100%;overflow:hidden;background:#8fb8ea;-webkit-tap-highlight-color:transparent}
@@ -42,12 +42,18 @@ window.addEventListener('message', (e) => { if (e.source === window.parent && e.
 try {
     const c = document.createElement('canvas');
     if (!(c.getContext('webgl2') || c.getContext('webgl'))) throw new Error('webgl');
+    const { warm } = await import(new URL('tree3d/lib/warm.js?v=' + (q.get('v') || '1'), base).href);
     const mod = await import(new URL('tree3d/scene.js?v=' + (q.get('v') || '1'), base).href);
     gd = new mod.Garden(document.getElementById('r'));
-    gd.start(() => !document.hidden);
     gd.setDaytime(new Date());
-    setInterval(() => gd.setDaytime(new Date()), 60000);
     early.splice(0).forEach(handle);
+    // the app sends the tree's state now, so it is grown before the page shows
+    out({ t: 'hello' });
+    await new Promise((r) => setTimeout(r, 150));
+    // shown only once it is ready: pictures loaded, shaders compiled, the tree built at its size
+    await gd.warm(warm);
+    gd.start(() => !document.hidden);
+    setInterval(() => gd.setDaytime(new Date()), 60000);
     out({ t: 'ok' });
 } catch (e) {
     out({ t: 'fail', e: String(e && e.message || e) });
