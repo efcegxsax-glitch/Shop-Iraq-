@@ -13,6 +13,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../data/rtdb.dart';
+import '../data/yr_voice.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show filterBadWords, liteImg, MyProfile;
@@ -31,7 +32,8 @@ import 'teachers_page.dart' show Channel, parseChannels;
 /// notes/{id} · todo/{id}; ytInvites/{uid}/{rid}; ytRoomPw/{rid} (the sha256
 /// of "rid:password"); ytRoomJoin/{rid}/{uid} (the proof while joining).
 ///
-/// The voice line inside the room (WebRTC) stays on the website.
+/// The voice line inside the room (WebRTC, the same mesh as the website's)
+/// lives in data/yr_voice.dart.
 
 const yrMaxMembers = 12, yrDoneAt = .95;
 const yrEvery = 300,
@@ -66,7 +68,7 @@ const yrFeatInfo = {
     'اسأل صديقك عند دقيقة وهو يجاوبك عندها',
   ),
   'todo': (Icons.checklist, 'قائمة المراجعة', 'قائمة مشتركة تؤشرون عليها'),
-  'voice': (Icons.mic_none, 'الصوت', 'تحكون سوا وانتو تشوفون (بالموقع)'),
+  'voice': (Icons.mic_none, 'الصوت', 'تحكون سوا وانتو تشوفون'),
   'quick': (Icons.bolt, 'ردود سريعة', 'أزرار جاهزة بالدردشة'),
 };
 const yrModes = {
@@ -1031,7 +1033,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
   String get rid => widget.rid;
   String get uid => Auth.instance.uid ?? '';
   Map? meta;
-  Map<String, Map> queue = {}, members = {}, prog = {}, done = {}, voice = {};
+  Map<String, Map> queue = {}, members = {}, prog = {}, done = {};
   List<Map> chat = [], notes = [], todo = [];
   bool chatLoaded = false, notesLoaded = false, gone = false, ready = false;
   String tab = 'people', key = '', nf = 'all';
@@ -1090,6 +1092,17 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
   Map? get item =>
       queue[key] ?? (adhoc != null && adhoc!['k'] == key ? adhoc : null);
   int get now => Points.instance.now();
+  late final yv = YrVoice(
+    rid,
+    now: () => now,
+    onToast: (s) {
+      if (mounted) _toast(context, s);
+    },
+  )..addListener(_voiceChanged);
+
+  void _voiceChanged() {
+    if (mounted) setState(() {});
+  }
 
   @override
   void initState() {
@@ -1132,6 +1145,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
       c.dispose();
     }
     chatScroll.dispose();
+    yv.dispose();
     super.dispose();
   }
 
@@ -1182,6 +1196,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
   void _closed(String why) {
     if (gone) return;
     gone = true;
+    unawaited(yv.leave());
     _remember(rid, '', drop: true);
     if (!mounted) return;
     _toast(context, why);
@@ -1256,11 +1271,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
       notesLoaded = true;
       if (had != null) _askNotify(had);
       todo = _list(r[4]);
-      voice = {
-        for (final e in _map(r[5]).entries)
-          if (_s(e.value['s']).isNotEmpty && now - _n(e.value['at']) < 150000)
-            e.key: e.value,
-      };
+      yv.presence(r[5]);
       if (key.isEmpty) _follow();
       _groupBonus();
       setState(() {});
@@ -1823,6 +1834,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
     final p = await SharedPreferences.getInstance();
     await p.setString('isp:yr:feat', jsonEncode(feat));
     if (tab == 'todo' && feat['todo'] != 1) tab = 'people';
+    if (feat['voice'] != 1) unawaited(yv.leave());
     if (mounted) setState(() {});
   }
 
@@ -2944,21 +2956,91 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
 
   Widget _voiceStrip() {
     if (feat['voice'] != 1) return const SizedBox();
-    final names = [
-      for (final u in voice.keys)
-        _s(members[u]?['n'] ?? voice[u]!['n'], 'طالب'),
-    ];
+    final peers = yv.peers;
+    String name(String u) => _s(members[u]?['n'] ?? peers[u]?['n'], 'طالب');
+    if (!yv.joined) {
+      final names = [for (final u in peers.keys) name(u)];
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
+        child: Row(
+          children: [
+            FilledButton.tonalIcon(
+              onPressed: yv.busy ? null : () async => yv.join(await _myName()),
+              icon: const Icon(Icons.mic_none, size: 18),
+              label: Text(yv.busy ? 'ثواني...' : 'انضم للصوت'),
+              style: FilledButton.styleFrom(
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                '${names.isEmpty ? 'ما كو احد بالصوت' : 'بالصوت: ${names.join('، ')}'}\nاستعمل سماعة حتى ما يصير صدى',
+                style: const TextStyle(fontSize: 11.5, color: AppColors.muted),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+    Color tone(String st) => switch (st) {
+      'me' || 'connected' => const Color(0xFF16A34A),
+      'failed' || 'disconnected' => const Color(0xFFDC2626),
+      _ => const Color(0xFFD97706),
+    };
     return Padding(
       padding: const EdgeInsets.fromLTRB(14, 6, 14, 0),
       child: Row(
         children: [
-          const Icon(Icons.mic_none, size: 18, color: AppColors.muted),
-          const SizedBox(width: 6),
           Expanded(
-            child: Text(
-              '${names.isEmpty ? 'ما كو احد بالصوت' : 'بالصوت: ${names.join('، ')}'} . الصوت ويا أصدقائك بالموقع',
-              style: const TextStyle(fontSize: 12, color: AppColors.muted),
+            child: Wrap(
+              spacing: 6,
+              runSpacing: 6,
+              children: [
+                for (final u in peers.keys)
+                  Container(
+                    key: ValueKey('yv-$u'),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 8,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: tone(yv.stateOf(u)).withValues(alpha: .1),
+                      border: Border.all(
+                        color: tone(yv.stateOf(u)).withValues(alpha: .5),
+                      ),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          peers[u]?['m'] == true ? Icons.mic_off : Icons.mic,
+                          size: 14,
+                          color: tone(yv.stateOf(u)),
+                        ),
+                        const SizedBox(width: 4),
+                        Text(
+                          '${name(u)}${u == uid ? ' (أنت)' : ''}',
+                          style: const TextStyle(fontSize: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
             ),
+          ),
+          IconButton.filledTonal(
+            tooltip: yv.muted ? 'افتح المايك' : 'كتم',
+            onPressed: yv.toggleMute,
+            icon: Icon(yv.muted ? Icons.mic_off : Icons.mic),
+            color: yv.muted ? const Color(0xFFDC2626) : null,
+          ),
+          IconButton.filledTonal(
+            tooltip: 'اطلع من الصوت',
+            onPressed: yv.leave,
+            icon: const Icon(Icons.logout),
+            color: const Color(0xFFDC2626),
           ),
         ],
       ),
