@@ -57,6 +57,7 @@ import 'money_page.dart';
 import 'timer_page.dart';
 import 'timers_page.dart';
 import 'glow_page.dart';
+import 'shan_page.dart';
 import 'train_page.dart';
 import 'tutor_page.dart';
 import 'wallet_page.dart';
@@ -1179,6 +1180,13 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'خارطة العراق بالليل: كل واحد يدرس يضوّي محافظته',
         _cIndigo,
         page: GlowPage(),
+      ),
+      const MoreItem(
+        Icons.home_work_rounded,
+        'شناشيل',
+        'ادرس وابني بيتك البغدادي طابوقة طابوقة',
+        _cBrown,
+        page: ShanPage(),
       ),
       const MoreItem(
         Icons.grass_rounded,
