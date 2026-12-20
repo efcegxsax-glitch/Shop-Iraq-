@@ -56,6 +56,7 @@ import 'ytroom_page.dart';
 import 'money_page.dart';
 import 'timer_page.dart';
 import 'timers_page.dart';
+import 'train_page.dart';
 import 'tutor_page.dart';
 import 'wallet_page.dart';
 
@@ -1164,6 +1165,13 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
     'المؤقتات',
     Icons.timer_rounded,
     [
+      const MoreItem(
+        Icons.train_rounded,
+        'قطار الدراسة',
+        'اركبوا قطار وحد: يمشي بس لما كلكم تدرسون',
+        _cRed,
+        page: TrainPage(),
+      ),
       const MoreItem(
         Icons.grass_rounded,
         'ساعة الحصاد',

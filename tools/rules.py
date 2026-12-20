@@ -270,6 +270,8 @@ YR_MEMBER = "root.child('ytRooms/' + $rid + '/members/' + auth.uid).exists()"
 YR_MEMBER_NEW = "newData.parent().parent().child('members/' + auth.uid).exists()"
 RM_HOST = "(auth != null && root.child('rmRooms/' + $rid + '/meta/host').val() == auth.uid)"
 RM_MEMBER = "root.child('rmRooms/' + $rid + '/members/' + auth.uid).exists()"
+TR_HOST = "(auth != null && root.child('trains/' + $tid + '/meta/host').val() == auth.uid)"
+TR_MEMBER = "root.child('trains/' + $tid + '/members/' + auth.uid).exists()"
 signed_admin = {".read": SIGNED, ".write": ADMIN}
 # a moderator (mods/{uid}, set by the admin panel): switched on, and holding this one permission
 def MODP(perm):
@@ -1528,6 +1530,40 @@ rules = {
     },
     # minutes studied in the rooms and the chosen character: only the student's own
     "rmMe": {"$uid": {".read": OWNER, ".write": ors(OWNER, ADMIN), ".validate": "!newData.exists() || (" + ands("newData.child('min').isNumber() && newData.child('min').val() >= 0 && newData.child('min').val() <= 10000000", "(!newData.child('c').exists() || (newData.child('c').isString() && newData.child('c').val().matches(/^[a-z0-9]{2,12}$/)))") + ")"}},
+    # ----- قطار الدراسة: friends ride one train that moves only while they all study. The host makes it and sets off;
+    # each rider writes only their own row; whoever drives moves run/km on, at most 1 km a second (server time) -----
+    "trains": {
+        "$tid": {
+            ".read": SIGNED,
+            ".validate": "$tid.matches(/^[0-9]{6}$/)",
+            ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.child('meta/host').val() == auth.uid", "newData.child('members/' + auth.uid).exists()", "!newData.child('run').exists()"),
+                          ands(TR_HOST, "!newData.exists()"), ands(SIGNED, "data.exists()", "!newData.exists()", "data.child('meta/at').val() < now - 86400000")),
+            "meta": {
+                ".write": TR_HOST,
+                ".validate": ands("newData.child('host').val() == (data.exists() ? data.child('host').val() : auth.uid)",
+                                  "newData.child('r').isString() && newData.child('r').val().matches(/^[a-z]{2,12}$/)",
+                                  "newData.child('mins').isNumber() && newData.child('mins').val() >= 10 && newData.child('mins').val() <= 180",
+                                  "newData.child('at').isNumber()", "(!newData.child('go').exists() || newData.child('go').isNumber())"),
+                "$other": {".validate": "$other == 'host' || $other == 'r' || $other == 'mins' || $other == 'at' || $other == 'go'"},
+            },
+            "run": {
+                ".write": ands(SIGNED, TR_MEMBER, "root.child('trains/' + $tid + '/meta/go').exists()"),
+                ".validate": ands("newData.hasChildren(['km', 'at', 'by'])", "newData.child('by').val() == auth.uid", "newData.child('at').val() == now",
+                                  "newData.child('km').isNumber() && newData.child('km').val() >= 0 && newData.child('km').val() <= 3000",
+                                  "(!data.exists() || (newData.child('km').val() >= data.child('km').val() && newData.child('km').val() <= data.child('km').val() + (now - data.child('at').val()) / 1000 + 1))"),
+                "$other": {".validate": "$other == 'km' || $other == 'at' || $other == 'by'"},
+            },
+            "members": {"$uid": {
+                ".write": ors(ADMIN, ands(OWNER, "root.child('trains/' + $tid + '/meta').exists()"), ands(TR_HOST, "!newData.exists()")),
+                ".validate": "!newData.exists() || (" + ands("newData.hasChildren(['n', 'car', 'st', 'at'])", s_max("newData.child('n')", 40),
+                                                            "newData.child('car').isNumber() && newData.child('car').val() >= 0 && newData.child('car').val() <= 7",
+                                                            "newData.child('st').isString() && newData.child('st').val().matches(/^(w|s|p)$/)",
+                                                            "newData.child('at').isNumber() && newData.child('at').val() <= now + 60000",
+                                                            "(!newData.child('m').exists() || (newData.child('m').isNumber() && newData.child('m').val() >= 0 && newData.child('m').val() <= 1000))") + ")",
+                "$other": {".validate": "$other == 'n' || $other == 'car' || $other == 'st' || $other == 'at' || $other == 'm'"},
+            }},
+        },
+    },
     # a password room: ytRoomPw/{rid} = the SHA-256 (hex) of "rid:password", readable only by the members; ytRoomJoin/{rid}/{uid} = the proof a joiner brings
     "ytRoomPw": {"$rid": {
         ".read": ors(ADMIN, ands(SIGNED, "root.child('ytRooms/' + $rid + '/members/' + auth.uid).exists()")),
