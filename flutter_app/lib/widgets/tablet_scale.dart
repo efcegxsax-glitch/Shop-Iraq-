@@ -1,20 +1,25 @@
-import 'package:flutter/foundation.dart';
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
-/// On a tablet (an iPad, an Android tablet) the whole app is drawn larger,
-/// as if on a big phone: it lays out at about 620 points on the short side
-/// and is scaled up to fill the screen. The pages were made for phones, and
-/// at the tablet's own size everything came out small, wide and empty.
-/// Phones, and the website in a browser, stay exactly as they were.
+import 'common.dart';
+
+/// Makes the app look right on every screen, phones to computers.
+///
+/// - A phone (short side under 600 points) is drawn as it is.
+/// - A tablet or a computer screen draws the whole app larger, as on a big
+///   phone: it lays out at about 620 points on the short side and is scaled
+///   up to fill the screen (at most 1.45×). The pages were made for phones,
+///   and at a tablet's own size everything came out small, wide and empty.
+/// - A very wide screen (a computer, a tablet on its side with a keyboard)
+///   keeps the app in a column at most [maxWidth] points wide, in the middle.
 class TabletScale extends StatelessWidget {
   final Widget child;
-
-  /// Off on the web (a computer's big window is not a tablet); the preview
-  /// build turns it on with --dart-define=TABLET_PREVIEW=true.
   final bool enabled;
-  const TabletScale({super.key, required this.child, this.enabled = _on});
+  const TabletScale({super.key, required this.child, this.enabled = true});
 
-  static const _on = !kIsWeb || bool.fromEnvironment('TABLET_PREVIEW');
+  /// The widest the app lays out (in its own points, after scaling).
+  static const maxWidth = 900.0;
 
   /// How much larger for a screen this size (1 = as it is).
   static double factorFor(Size size) {
@@ -26,23 +31,49 @@ class TabletScale extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final mq = MediaQuery.of(context);
-    final k = enabled ? factorFor(mq.size) : 1.0;
-    if (k <= 1.01) return child;
-    final size = mq.size / k;
-    return MediaQuery(
+    if (!enabled || mq.size.isEmpty) return child;
+    final k = factorFor(mq.size);
+    final full = mq.size / k;
+    final w = math.min(full.width, maxWidth);
+    if (k <= 1.01 && w == full.width) return child;
+    final inner = Size(w, full.height);
+    final side = w < full.width;
+    Widget app = MediaQuery(
       data: mq.copyWith(
-        size: size,
+        size: inner,
         devicePixelRatio: mq.devicePixelRatio * k,
-        padding: mq.padding / k,
-        viewPadding: mq.viewPadding / k,
+        padding: _sides(mq.padding / k, side),
+        viewPadding: _sides(mq.viewPadding / k, side),
         viewInsets: mq.viewInsets / k,
         systemGestureInsets: mq.systemGestureInsets / k,
       ),
-      child: FittedBox(
-        fit: BoxFit.fill,
-        alignment: Alignment.topLeft,
-        child: SizedBox.fromSize(size: size, child: child),
-      ),
+      child: SizedBox.fromSize(size: inner, child: child),
+    );
+    if (side) {
+      app = ColoredBox(
+        color: const Color(0xFFE9E5DC),
+        child: Center(
+          child: DecoratedBox(
+            decoration: BoxDecoration(
+              color: AppColors.bg,
+              boxShadow: const [
+                BoxShadow(color: Color(0x1F000000), blurRadius: 24),
+              ],
+            ),
+            child: app,
+          ),
+        ),
+      );
+    }
+    if (k <= 1.01) return app;
+    return FittedBox(
+      fit: BoxFit.fill,
+      alignment: Alignment.topLeft,
+      child: SizedBox.fromSize(size: full, child: app),
     );
   }
+
+  /// In the middle column the screen's left and right edges are far away.
+  static EdgeInsets _sides(EdgeInsets e, bool side) =>
+      side ? EdgeInsets.only(top: e.top, bottom: e.bottom) : e;
 }

@@ -65,4 +65,21 @@ void main() {
     expect(r.right, greaterThan(780));
     expect(r.bottom, greaterThan(1140));
   });
+
+  testWidgets('a computer screen keeps the app in a middle column', (t) async {
+    final (size, taps) = await run(t, const Size(1920, 1080));
+    expect(size.width, TabletScale.maxWidth);
+    expect(size.height, closeTo(1080 / 1.45, .01));
+    expect(taps, 1);
+    // the button sits at the right edge of the column, not of the screen
+    final r = t.getRect(find.text('زر'));
+    expect(r.right, lessThan(1920 - 200));
+    expect(r.right, greaterThan(1920 / 2));
+  });
+
+  testWidgets('a phone on its side stays as it is', (t) async {
+    final (size, taps) = await run(t, const Size(844, 390));
+    expect(size, const Size(844, 390));
+    expect(taps, 1);
+  });
 }

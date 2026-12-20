@@ -30,7 +30,7 @@ final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
 final appNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Shown on the welcome screen, so a report says which build it came from.
-const appVersion = '1.0.49';
+const appVersion = '1.0.50';
 
 /// The app on the web: the link shared with friends (invites, rooms, duels).
 const appSiteUrl = 'https://efcegxsax-glitch.github.io/Asiacell-Iraq-/akadmy/';
@@ -304,10 +304,8 @@ class FitScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => LayoutBuilder(
-    builder: (context, box) => FittedBox(
-      fit: BoxFit.scaleDown,
-      alignment: Alignment.topCenter,
-      child: SizedBox(
+    builder: (context, box) {
+      final page = SizedBox(
         width: box.maxWidth,
         child: fill
             ? ConstrainedBox(
@@ -315,7 +313,17 @@ class FitScreen extends StatelessWidget {
                 child: IntrinsicHeight(child: child),
               )
             : child,
-      ),
-    ),
+      );
+      // a short wide screen (a phone on its side): shrinking it all to fit
+      // would make it tiny, so it scrolls instead
+      if (box.maxHeight < 500 && box.maxWidth > box.maxHeight) {
+        return SingleChildScrollView(child: page);
+      }
+      return FittedBox(
+        fit: BoxFit.scaleDown,
+        alignment: Alignment.topCenter,
+        child: page,
+      );
+    },
   );
 }
