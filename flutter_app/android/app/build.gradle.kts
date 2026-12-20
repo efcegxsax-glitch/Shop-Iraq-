@@ -14,10 +14,13 @@ plugins {
 
 android {
     namespace = "iq.academy.academy_app"
-    compileSdk = flutter.compileSdkVersion
+    // 37: flutter_local_notifications and androidx.core need it to compile (targetSdk stays)
+    compileSdk = maxOf(37, flutter.compileSdkVersion)
     ndkVersion = flutter.ndkVersion
 
     compileOptions {
+        // flutter_local_notifications (the reminders) needs java.time on old phones
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
     }
@@ -73,4 +76,5 @@ flutter {
 // version the onesignal_flutter plugin uses.
 dependencies {
     implementation("com.onesignal:OneSignal:5.11.2")
+    coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

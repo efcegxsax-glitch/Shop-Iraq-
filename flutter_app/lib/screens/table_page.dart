@@ -12,6 +12,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../data/reminders.dart';
 import '../data/timetable.dart';
 import '../widgets/common.dart';
 import 'tutor_page.dart';
@@ -1810,7 +1811,11 @@ class _TablePageState extends State<TablePage> {
               ],
             ),
             const SizedBox(height: 8),
-            _hint('التنبيه يطلع داخل التطبيق وهو مفتوح.'),
+            _hint(
+              Reminders.instance.supported
+                  ? 'التنبيه يوصلك حتى لو التطبيق مسدود.'
+                  : 'التنبيه يطلع داخل التطبيق وهو مفتوح.',
+            ),
           ],
         ],
       ),

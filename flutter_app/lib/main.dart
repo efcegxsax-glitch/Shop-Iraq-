@@ -14,6 +14,7 @@ import 'data/mods.dart';
 import 'data/models.dart';
 import 'data/nutrition.dart';
 import 'data/push.dart';
+import 'data/reminders.dart';
 import 'data/rtdb.dart';
 import 'data/study_clock.dart';
 import 'data/timetable.dart';
@@ -77,8 +78,24 @@ void main() {
   // phone notifications (OneSignal, like the website); a tapped one opens its page
   Push.instance.onOpen = _openFromPush;
   Push.instance.start();
+  // lecture, meal and water reminders the phone shows by itself
+  Reminders.instance.onOpen = _openFromReminder;
+  Reminders.instance.start();
   runApp(const AkadmyApp());
-  WidgetsBinding.instance.addPostFrameCallback((_) => Push.instance.ready());
+  WidgetsBinding.instance.addPostFrameCallback((_) {
+    Push.instance.ready();
+    Reminders.instance.ready();
+  });
+}
+
+/// A tapped reminder: جدولي, or غذائي ومائي on that meal.
+void _openFromReminder(String go) {
+  final nav = appNavigatorKey.currentState;
+  if (nav == null) return;
+  final page = go == 'table'
+      ? const TablePage()
+      : FoodPage(meal: go.startsWith('food:') ? go.substring(5) : null);
+  nav.push(MaterialPageRoute(builder: (_) => page));
 }
 
 /// A tapped notification lands where it is about (the website's _pushOpen).
@@ -115,6 +132,8 @@ Future<void> _openFromPush(({String go, String id, String ch}) to) async {
 
 /// A lecture is about to start (جدولي's reminder, while the app is open).
 void _lectureNote(String title, String body) {
+  // the phone shows this one itself (lib/data/reminders.dart)
+  if (Reminders.instance.active) return;
   appMessengerKey.currentState
     ?..hideCurrentSnackBar()
     ..showSnackBar(
@@ -151,6 +170,8 @@ void _taskNote(String text) {
 
 /// A meal is coming up, or time for water (غذائي ومائي, while the app is open).
 void _nutNote(String kind, String? meal, String title, String body) {
+  // the phone shows this one itself (lib/data/reminders.dart)
+  if (Reminders.instance.active) return;
   appMessengerKey.currentState
     ?..hideCurrentSnackBar()
     ..showSnackBar(

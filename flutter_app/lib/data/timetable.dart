@@ -340,6 +340,9 @@ class TimetableStore {
     }
   }
 
+  /// Told after every save (the phone's own reminders are planned again).
+  void Function()? onSaved;
+
   Future<void> save(Timetable? d) async {
     final p = await SharedPreferences.getInstance();
     if (d == null) {
@@ -347,6 +350,7 @@ class TimetableStore {
     } else {
       await p.setString(_key, jsonEncode(d.j));
     }
+    onSaved?.call();
   }
 
   Future<void> clearSent() async {

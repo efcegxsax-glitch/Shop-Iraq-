@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/nutrition.dart';
+import '../data/reminders.dart';
 import '../widgets/common.dart';
 
 // غذائي ومائي (website js/food.js): meals judged for focus and memory, ideas, and water.
@@ -1497,11 +1498,13 @@ class _NutSettingsState extends State<_NutSettings> {
               o.cup,
               (v) => '$v مل',
             ),
-            const Padding(
-              padding: EdgeInsets.all(8),
+            Padding(
+              padding: const EdgeInsets.all(8),
               child: Text(
-                'التنبيهات تطلع والتطبيق مفتوح.',
-                style: TextStyle(fontSize: 11, color: AppColors.muted),
+                Reminders.instance.supported
+                    ? 'التنبيهات توصلك حتى لو التطبيق مسدود.'
+                    : 'التنبيهات تطلع والتطبيق مفتوح.',
+                style: const TextStyle(fontSize: 11, color: AppColors.muted),
               ),
             ),
             FilledButton(
