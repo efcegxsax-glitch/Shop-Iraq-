@@ -1,5 +1,9 @@
 import 'dart:async';
+import 'dart:convert';
 
+import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../data/push.dart';
@@ -9,6 +13,7 @@ import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot.dart';
 import 'account_pages.dart';
+import 'chat_media.dart';
 import 'ytroom_page.dart' show yrJoin;
 import 'friends_page.dart';
 
@@ -792,11 +797,21 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   int _lastId = 0;
   Timer? _poll;
 
+  // a voice message being recorded (the bar replaces the text box)
+  ChatRecorder? _rec;
+  Timer? _recT;
+  bool _hasText = false;
+
   @override
   void initState() {
     super.initState();
     // this friend's messages need no phone notification while the chat is open
     Push.instance.chatOpen = widget.otherUid;
+    // the mic shows while the text box is empty, the send button once there is text
+    _input.addListener(() {
+      final t = _input.text.trim().isNotEmpty;
+      if (t != _hasText) setState(() => _hasText = t);
+    });
     final sd = widget.seed;
     if (sd != null) {
       for (final m in sd) {
@@ -816,6 +831,9 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       Push.instance.chatOpen = null;
     }
     _poll?.cancel();
+    _recT?.cancel();
+    _rec?.cancel();
+    _rec?.dispose();
     _input.dispose();
     _scroll.dispose();
     super.dispose();
@@ -929,6 +947,16 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
     if (f.filtered) _toast('تم حذف كلمات غير لائقة من رسالتك');
     _input.clear();
     final text = f.clean.length > 4000 ? f.clean.substring(0, 4000) : f.clean;
+    await _sendMsg({'text': text});
+  }
+
+  /// A message of any kind (the website's send): text, or a voice / file /
+  /// image with its fields.
+  Future<void> _sendMsg(Map<String, dynamic> body) async {
+    if (_blockedByOther) {
+      _toast('لا يمكنك مراسلة هذا المستخدم');
+      return;
+    }
     final now = DateTime.now().millisecondsSinceEpoch;
     final id = _lastId = now > _lastId ? now : _lastId + 1;
     final payload = {
@@ -936,11 +964,133 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
       'from': _me,
       'to': widget.otherUid,
       'createdAt': id,
-      'text': text,
+      ...body,
     };
     setState(() => _outbox[id] = _Msg(id, payload, 'sending'));
     _toBottom();
     await _write(id);
+  }
+
+  // ---------- pictures, PDF files and voice messages ----------
+
+  void _attach() => showModalBottomSheet(
+    context: context,
+    showDragHandle: true,
+    builder: (c) => SafeArea(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.photo_outlined, color: AppColors.green),
+            title: const Text('صورة من المعرض'),
+            onTap: () {
+              Navigator.pop(c);
+              _sendImage(ImageSource.gallery);
+            },
+          ),
+          if (!kIsWeb)
+            ListTile(
+              leading: const Icon(
+                Icons.photo_camera_outlined,
+                color: AppColors.green,
+              ),
+              title: const Text('صوّر بالكاميرا'),
+              onTap: () {
+                Navigator.pop(c);
+                _sendImage(ImageSource.camera);
+              },
+            ),
+          ListTile(
+            leading: const Icon(
+              Icons.picture_as_pdf_outlined,
+              color: AppColors.copper,
+            ),
+            title: const Text('ملف PDF'),
+            subtitle: const Text('لحد 5 ميغا'),
+            onTap: () {
+              Navigator.pop(c);
+              _sendPdf();
+            },
+          ),
+          const SizedBox(height: 8),
+        ],
+      ),
+    ),
+  );
+
+  Future<void> _sendImage(ImageSource from) async {
+    final x = await ImagePicker().pickImage(source: from);
+    if (x == null || !mounted) return;
+    _toast('جاري تجهيز الصورة...');
+    final r = await chatPrepImage(await x.readAsBytes());
+    if (!mounted) return;
+    if (r == null) return _toast('تعذرت معالجة الصورة');
+    await _sendMsg({'type': 'image', 'imageUrl': r.url, 'w': r.w, 'h': r.h});
+  }
+
+  Future<void> _sendPdf() async {
+    final l = await FilePicker.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: const ['pdf'],
+    );
+    if (l.isEmpty || !mounted) return;
+    final f = l.first;
+    if (!f.name.toLowerCase().endsWith('.pdf')) {
+      return _toast('نوع الملف غير مدعوم، صور أو PDF فقط');
+    }
+    final bytes = await f.xFile.readAsBytes();
+    if (!mounted) return;
+    if (bytes.length > chatMaxPdfBytes) {
+      return _toast('حجم الملف يجب ألا يتجاوز 5MB');
+    }
+    final name = f.name.length > 80 ? f.name.substring(0, 80) : f.name;
+    await _sendMsg({
+      'type': 'file',
+      'fileUrl': 'data:application/pdf;base64,${base64Encode(bytes)}',
+      'fileName': name,
+      'fileSize': bytes.length,
+    });
+  }
+
+  Future<void> _recStart() async {
+    if (_blockedByOther) return _toast('لا يمكنك مراسلة هذا المستخدم');
+    final r = _rec ??= ChatRecorder();
+    try {
+      if (!await r.start()) {
+        return _toast('اسمح للتطبيق باستخدام المايكروفون ثم اضغط مرة ثانية');
+      }
+    } catch (_) {
+      return _toast('تعذر الوصول للمايكروفون — تحقق من الأذونات');
+    }
+    if (!mounted) return;
+    setState(() {});
+    _recT = Timer.periodic(const Duration(milliseconds: 400), (_) {
+      if (!mounted) return;
+      if (r.seconds >= chatMaxVoiceSecs) {
+        _recStop(true);
+      } else {
+        setState(() {});
+      }
+    });
+  }
+
+  Future<void> _recStop(bool send) async {
+    final r = _rec;
+    _recT?.cancel();
+    if (r == null || !r.on) return;
+    if (!send) {
+      await r.cancel();
+      if (mounted) setState(() {});
+      return;
+    }
+    final v = await r.stop();
+    if (!mounted) return;
+    setState(() {});
+    if (v == null) return _toast('الرسالة الصوتية قصيرة جداً');
+    if (v.url.length > chatMaxVoiceChars) {
+      return _toast('التسجيل طويل جداً، حاول رسالة أقصر');
+    }
+    await _sendMsg({'type': 'voice', 'audioUrl': v.url, 'duration': v.secs});
   }
 
   Future<void> _write(int id) async {
@@ -1362,6 +1512,62 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                       child: NetImage('${m.raw['imageUrl']}'),
                     ),
                   )
+                else if (type == 'voice')
+                  ChatVoice(
+                    url: '${m.raw['audioUrl'] ?? ''}',
+                    seconds: (m.raw['duration'] as num?)?.round() ?? 0,
+                    mine: mine,
+                  )
+                else if (type == 'file')
+                  InkWell(
+                    borderRadius: BorderRadius.circular(12),
+                    onTap: () async {
+                      final err = await chatOpenFile(m.raw);
+                      if (err != null && mounted) _toast(err);
+                    },
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 40,
+                          height: 40,
+                          margin: const EdgeInsetsDirectional.only(end: 9),
+                          decoration: BoxDecoration(
+                            color: mine
+                                ? Colors.white.withValues(alpha: .16)
+                                : AppColors.copperLight,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: Icon(
+                            Icons.picture_as_pdf_outlined,
+                            color: mine ? _gold : AppColors.copper,
+                          ),
+                        ),
+                        Flexible(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Text(
+                                '${m.raw['fileName'] ?? 'ملف'}',
+                                maxLines: 2,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(
+                                  color: fg,
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                              Text(
+                                '${(((m.raw['fileSize'] as num?) ?? 0) / 1024 / 1024).toStringAsFixed(1)} MB · اضغط للفتح',
+                                style: TextStyle(fontSize: 11, color: sub),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
                 else
                   Row(
                     mainAxisSize: MainAxisSize.min,
@@ -1418,14 +1624,6 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                       icon: const Icon(Icons.login, size: 18),
                       label: const Text('ادخل الغرفة'),
                     ),
-                  )
-                else if (type == 'voice' || type == 'file' || type == 'room')
-                  Padding(
-                    padding: const EdgeInsets.only(top: 2),
-                    child: Text(
-                      'افتحها من الموقع',
-                      style: TextStyle(fontSize: 11, color: sub),
-                    ),
                   ),
                 const SizedBox(height: 2),
                 Row(
@@ -1468,25 +1666,68 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
-            Expanded(
-              child: TextField(
-                controller: _input,
-                minLines: 1,
-                maxLines: 5,
-                textInputAction: TextInputAction.newline,
-                decoration: const InputDecoration(
-                  hintText: 'اكتب رسالة...',
-                  filled: false,
-                  contentPadding: EdgeInsets.symmetric(
-                    horizontal: 14,
-                    vertical: 12,
+            if (_rec?.on == true) ...[
+              IconButton(
+                tooltip: 'إلغاء',
+                onPressed: () => _recStop(false),
+                icon: const Icon(Icons.delete_outline, color: AppColors.red),
+              ),
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.fiber_manual_record,
+                        color: AppColors.red,
+                        size: 14,
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        chatClock(_rec!.seconds),
+                        style: const TextStyle(fontWeight: FontWeight.w700),
+                      ),
+                      const SizedBox(width: 8),
+                      const Flexible(
+                        child: Text(
+                          'جاري التسجيل…',
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                  border: InputBorder.none,
-                  enabledBorder: InputBorder.none,
-                  focusedBorder: InputBorder.none,
                 ),
               ),
-            ),
+            ] else ...[
+              IconButton(
+                tooltip: 'إرفاق صورة أو ملف',
+                onPressed: _attach,
+                icon: const Icon(Icons.attach_file, color: AppColors.muted),
+              ),
+              Expanded(
+                child: TextField(
+                  controller: _input,
+                  minLines: 1,
+                  maxLines: 5,
+                  textInputAction: TextInputAction.newline,
+                  decoration: const InputDecoration(
+                    hintText: 'اكتب رسالة...',
+                    filled: false,
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: InputBorder.none,
+                    enabledBorder: InputBorder.none,
+                    focusedBorder: InputBorder.none,
+                  ),
+                ),
+              ),
+            ],
             const SizedBox(width: 4),
             Material(
               shape: const CircleBorder(),
@@ -1501,9 +1742,18 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   ),
                 ),
                 child: IconButton(
-                  tooltip: 'أرسل',
-                  onPressed: _sendText,
-                  icon: const Icon(Icons.send_rounded, color: _gold),
+                  tooltip: _rec?.on == true
+                      ? 'أرسل التسجيل'
+                      : (_hasText ? 'أرسل' : 'سجّل رسالة صوتية'),
+                  onPressed: _rec?.on == true
+                      ? () => _recStop(true)
+                      : (_hasText ? _sendText : _recStart),
+                  icon: Icon(
+                    _rec?.on == true || _hasText
+                        ? Icons.send_rounded
+                        : Icons.mic_rounded,
+                    color: _gold,
+                  ),
                 ),
               ),
             ),
