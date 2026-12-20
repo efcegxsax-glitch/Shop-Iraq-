@@ -8,7 +8,7 @@ on:
     branches: [claude/flutter-app]
     paths: [flutter_app/**, .github/workflows/flutter-iphone-test.yml]
 permissions:
-  contents: read
+  contents: write
 jobs:
   ipa:
     runs-on: macos-latest
@@ -37,3 +37,12 @@ jobs:
           name: akadmy-iphone
           path: flutter_app/out/akadmy-iphone.ipa
           retention-days: 30
+      - name: Put the .ipa on the "iphone-latest" release (a plain download link)
+        if: github.ref == 'refs/heads/claude/flutter-app'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V=$(grep '^version:' pubspec.yaml | cut -d' ' -f2)
+          gh release view iphone-latest >/dev/null 2>&1 || gh release create iphone-latest --target "$GITHUB_SHA" --prerelease --title "أكاديمي للآيفون (تجريبي)" --notes "نسخة تجريبية غير موقّعة، توقّعها بشهادتك أو Sideloadly."
+          gh release edit iphone-latest --notes "نسخة $V (بناء ${{ github.run_number }}). غير موقّعة: توقّعها بشهادتك أو بـ Sideloadly."
+          gh release upload iphone-latest out/akadmy-iphone.ipa --clobber
