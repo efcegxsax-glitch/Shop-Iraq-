@@ -78,10 +78,11 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
   Future<void> _loadGov() async {
     final p = await SharedPreferences.getInstance();
     var g = p.getString(glowGovKey) ?? '';
-    if (g.isEmpty && Auth.instance.signedIn && !widget.offline) {
+    if (Auth.instance.signedIn && !widget.offline) {
       try {
         final u = await MyProfile.get();
-        g = normalizeGov('${u['governorate'] ?? ''}');
+        timer.name = glowName(u['fullName']);
+        if (g.isEmpty) g = normalizeGov('${u['governorate'] ?? ''}');
       } catch (_) {}
     }
     if (!iraqGovernorates.contains(g)) g = '';
@@ -101,6 +102,83 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
       c[r.gov] = (c[r.gov] ?? 0) + 1;
     }
     return c;
+  }
+
+  /// Who studies there: a first name and for how long ([d] null: me).
+  void _showDot(GlowDot? d) {
+    final r = timer.run;
+    final mine = d == null;
+    if (mine && r == null) return;
+    final name = mine ? 'انت' : (d.name.isEmpty ? 'طالب' : d.name);
+    final g = mine ? r!.gov : d.gov;
+    final since = mine ? null : d.since;
+    final what = mine
+        ? (r!.running
+              ? glowFor(r.elapsed(timer.now))
+                    .replaceFirst('صارله', 'صارلك')
+                    .replaceFirst('يدرس', 'تدرس')
+              : 'متوقف مؤقتاً')
+        : since == null
+        ? 'يدرس هسه'
+        : glowFor(timer.now - since);
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: const Color(0xFF0B1230),
+      showDragHandle: true,
+      builder: (c) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+          child: Row(
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  gradient: RadialGradient(
+                    colors: [Color(0xFFFFF2C8), _amber, Color(0x00FFB648)],
+                    stops: [0, .45, 1],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 14),
+              Expanded(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      key: const Key('glow-who'),
+                      style: const TextStyle(
+                        fontFamily: _font,
+                        fontSize: 20,
+                        fontWeight: FontWeight.w800,
+                        color: Colors.white,
+                      ),
+                    ),
+                    Text(
+                      'من $g',
+                      style: const TextStyle(color: Colors.white60),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '$what 🔆',
+                      key: const Key('glow-for'),
+                      style: const TextStyle(
+                        color: Color(0xFFFFD48A),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Future<String?> _pickGov() => showModalBottomSheet<String>(
@@ -349,6 +427,7 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
               level: lvl,
               bottom: r == null ? 215 : 290,
               tiles: !widget.offline,
+              onDot: _showDot,
             ),
           ),
           SafeArea(
@@ -667,6 +746,9 @@ class GlowScene extends StatefulWidget {
   /// Room the panel takes at the bottom.
   final double bottom;
   final bool tiles;
+
+  /// Someone's light was tapped (null for mine).
+  final ValueChanged<GlowDot?>? onDot;
   final GlowSceneController? controller;
   const GlowScene({
     super.key,
@@ -678,6 +760,7 @@ class GlowScene extends StatefulWidget {
     required this.level,
     this.bottom = 0,
     this.tiles = true,
+    this.onDot,
     this.controller,
   });
   @override
@@ -755,11 +838,19 @@ class _GlowSceneState extends State<GlowScene>
     } catch (_) {}
   }
 
+  /// Flies to [p], put in the middle of the part the panel doesn't cover
+  /// (after the next frame, when the panel has its new size).
   void _focus((double, double) p, double z) {
-    if (!ready) return;
-    try {
-      map.move(ll.LatLng(p.$1, p.$2), z);
-    } catch (_) {}
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!ready || !mounted) return;
+      try {
+        map.move(
+          ll.LatLng(p.$1, p.$2),
+          z,
+          offset: Offset(0, (86 - widget.bottom - 12) / 2),
+        );
+      } catch (_) {}
+    });
   }
 
   @override
@@ -829,9 +920,17 @@ class _GlowSceneState extends State<GlowScene>
                 for (var i = 0; i < widget.dots.length; i++)
                   Marker(
                     point: ll.LatLng(widget.dots[i].lat, widget.dots[i].lon),
-                    width: dotSize * 2.4,
-                    height: dotSize * 2.4,
-                    child: _Light(blink: blink, phase: i * .37, size: dotSize),
+                    width: math.max(40, dotSize * 2.4),
+                    height: math.max(40, dotSize * 2.4),
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => widget.onDot?.call(widget.dots[i]),
+                      child: _Light(
+                        blink: blink,
+                        phase: i * .37,
+                        size: dotSize,
+                      ),
+                    ),
                   ),
                 for (final g in named)
                   if (glowCities[g] != null)
@@ -849,7 +948,9 @@ class _GlowSceneState extends State<GlowScene>
                     point: ll.LatLng(widget.me!.$1, widget.me!.$2),
                     width: 90,
                     height: 90,
-                    child: IgnorePointer(
+                    child: GestureDetector(
+                      behavior: HitTestBehavior.opaque,
+                      onTap: () => widget.onDot?.call(null),
                       child: _Beacon(
                         blink: blink,
                         on: widget.on,
@@ -937,34 +1038,32 @@ class _Light extends StatelessWidget {
   const _Light({required this.blink, required this.phase, required this.size});
 
   @override
-  Widget build(BuildContext context) => IgnorePointer(
-    child: AnimatedBuilder(
-      animation: blink,
-      builder: (_, _) {
-        final a = .6 + .4 * math.sin((blink.value + phase) * 2 * math.pi);
-        return Center(
-          child: Container(
-            width: size,
-            height: size,
-            decoration: BoxDecoration(
-              shape: BoxShape.circle,
-              color: Color.lerp(
-                const Color(0xFFFFB648),
-                const Color(0xFFFFF2C8),
-                a,
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: const Color(0xFFFFA530).withValues(alpha: .55 * a),
-                  blurRadius: size * 1.1,
-                  spreadRadius: size * .35,
-                ),
-              ],
+  Widget build(BuildContext context) => AnimatedBuilder(
+    animation: blink,
+    builder: (_, _) {
+      final a = .6 + .4 * math.sin((blink.value + phase) * 2 * math.pi);
+      return Center(
+        child: Container(
+          width: size,
+          height: size,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: Color.lerp(
+              const Color(0xFFFFB648),
+              const Color(0xFFFFF2C8),
+              a,
             ),
+            boxShadow: [
+              BoxShadow(
+                color: const Color(0xFFFFA530).withValues(alpha: .55 * a),
+                blurRadius: size * 1.1,
+                spreadRadius: size * .35,
+              ),
+            ],
           ),
-        );
-      },
-    ),
+        ),
+      );
+    },
   );
 }
 

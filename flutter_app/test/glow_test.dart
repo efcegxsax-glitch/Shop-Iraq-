@@ -3,6 +3,7 @@ import 'package:academy_app/data/models.dart';
 import 'package:academy_app/screens/glow_page.dart';
 import 'package:academy_app/screens/moodmap_page.dart' show IraqGeo;
 import 'package:flutter/services.dart';
+import 'package:flutter_map/flutter_map.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
@@ -111,7 +112,13 @@ void main() {
           'll': [30.5, 47.8],
           't': 'glow',
         },
-        'b': {'gov': 'أربيل', 'until': now + 1000, 't': 'glow'},
+        'b': {
+          'gov': 'أربيل',
+          'until': now + 1000,
+          't': 'glow',
+          'n': 'زينب علي',
+          's': now - 37 * 60000,
+        },
         'c': {'gov': 'أربيل', 'until': now - 1, 't': 'glow'},
         'me': {'gov': 'بغداد', 'until': now + 1000, 't': 'glow'},
         'x': {'gov': 'لندن', 'until': now + 1000, 't': 'glow'},
@@ -125,9 +132,63 @@ void main() {
     expect((d[0].lat, d[0].lon), (30.5, 47.8));
     final b = d[1];
     expect(b.gov, 'أربيل');
+    expect(b.name, 'زينب');
+    expect(glowFor(now - b.since!), 'صارله 37 دقيقة يدرس');
+    expect(glowFor(20000), 'هسه بدا يدرس');
+    expect(glowFor(65 * 60000), 'صارله 1 ساعة و 5 دقيقة يدرس');
+    expect(glowFor(120 * 60000), 'صارله 2 ساعة يدرس');
+    expect(d[0].name, '');
     expect((b.lat - 36.191).abs(), lessThan(.1));
     // the same spot on every phone
     expect(glowNear('أربيل', 'b'), (b.lat, b.lon));
+  });
+
+  testWidgets('tapping a light tells who studies there', (tester) async {
+    tester.view.physicalSize = const Size(390, 844) * 2;
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    GlowDot? got;
+    var tapped = false;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: GlowScene(
+            dots: const [
+              (
+                lat: 33.3,
+                lon: 44.4,
+                gov: 'بغداد',
+                me: false,
+                name: 'زينب',
+                since: 1,
+              ),
+            ],
+            counts: const {'بغداد': 1},
+            mine: '',
+            me: null,
+            on: false,
+            level: 0,
+            tiles: false,
+            onDot: (d) {
+              tapped = true;
+              got = d;
+            },
+          ),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.tap(
+      find
+          .descendant(
+            of: find.byType(MarkerLayer),
+            matching: find.byType(GestureDetector),
+          )
+          .first,
+    );
+    expect(tapped, isTrue);
+    expect(got?.name, 'زينب');
+    await tester.pumpWidget(const SizedBox());
   });
 
   for (final size in const [Size(320, 568), Size(390, 844), Size(1024, 768)]) {
@@ -163,6 +224,21 @@ void main() {
       now += 16 * min;
       await tester.pump(const Duration(seconds: 1));
       expect(find.text('هالجلسة: 1 نقطة'), findsOneWidget);
+      // my light: who and how long
+      await tester.tap(
+        find
+            .descendant(
+              of: find.byType(MarkerLayer),
+              matching: find.byType(GestureDetector),
+            )
+            .last,
+      );
+      await tester.pump(const Duration(milliseconds: 600));
+      expect(find.byKey(const Key('glow-who')), findsOneWidget);
+      expect(find.text('انت'), findsOneWidget);
+      expect(find.text('صارلك 16 دقيقة تدرس 🔆'), findsOneWidget);
+      await tester.tapAt(const Offset(20, 20));
+      await tester.pump(const Duration(milliseconds: 600));
       await tester.tap(find.byKey(const Key('glow-pause')));
       await tester.pump(const Duration(milliseconds: 300));
       expect(find.text('كمّل'), findsOneWidget);

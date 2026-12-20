@@ -131,6 +131,9 @@ class GlowTimer extends ChangeNotifier {
   int get now => clock?.call() ?? Points.instance.now();
 
   GlowRun? run;
+
+  /// My first name, shown to others who tap my light.
+  String name = '';
   String day = '';
   int dayPts = 0, dayMins = 0;
   bool firstGiven = false;
@@ -337,6 +340,9 @@ class GlowTimer extends ChangeNotifier {
         'until': now + 3 * 60000,
         'dev': await a.deviceId(),
         't': glowTag,
+        if (name.isNotEmpty) 'n': name,
+        // when I started, minus my breaks: others see how long I study
+        's': now - r.elapsed(now),
         if (r.ll != null) 'll': [r.ll!.$1, r.ll!.$2],
       });
     } catch (_) {}
@@ -405,7 +411,14 @@ double _h01(String s, int i) {
 }
 
 /// One light on the map.
-typedef GlowDot = ({double lat, double lon, String gov, bool me});
+typedef GlowDot = ({
+  double lat,
+  double lon,
+  String gov,
+  bool me,
+  String name,
+  int? since,
+});
 
 /// Who is studying right now in each governorate: the students on
 /// focusLive plus the companions the admin turned on (forestConfig/bots).
@@ -417,11 +430,7 @@ class GlowLive {
   Future<void> load() async {
     try {
       final raw = await Rtdb.instance.get('focusLive');
-      dots = glowDots(
-        raw,
-        DateTime.now().millisecondsSinceEpoch,
-        Auth.instance.uid,
-      );
+      dots = glowDots(raw, Points.instance.now(), Auth.instance.uid);
       real = {};
       for (final d in dots) {
         real[d.gov] = (real[d.gov] ?? 0) + 1;
@@ -434,8 +443,28 @@ class GlowLive {
   int get total => dots.length;
 }
 
-GlowDot _dot((double, double) p, String gov, [bool me = false]) =>
-    (lat: p.$1, lon: p.$2, gov: gov, me: me);
+GlowDot _dot(
+  (double, double) p,
+  String gov, {
+  bool me = false,
+  String name = '',
+  int? since,
+}) => (lat: p.$1, lon: p.$2, gov: gov, me: me, name: name, since: since);
+
+/// A first name only (what the map shows of a student).
+String glowName(Object? v) {
+  final n = '${v ?? ''}'.trim().split(RegExp(r'\s+')).first;
+  return n.length > 20 ? n.substring(0, 20) : n;
+}
+
+/// "صارله 1 ساعة و 5 دقايق يدرس" and the like.
+String glowFor(int ms) {
+  final m = ms ~/ 60000;
+  if (m < 1) return 'هسه بدا يدرس';
+  if (m < 60) return 'صارله $m دقيقة يدرس';
+  final h = m ~/ 60, r = m % 60;
+  return 'صارله $h ساعة${r > 0 ? ' و $r دقيقة' : ''} يدرس';
+}
 
 /// The lights: only the students studying with this timer right now
 /// (focusLive entries marked t: glow, not the forest's or the war's), at the
@@ -449,7 +478,15 @@ List<GlowDot> glowDots(Object? raw, int now, String? me) {
     if (v is! Map || '${e.key}' == me || v['t'] != glowTag) continue;
     final g = '${v['gov'] ?? ''}';
     if (!iraqGovernorates.contains(g) || _n(v['until']) <= now) continue;
-    out.add(_dot(glowLL(v['ll']) ?? glowNear(g, '${e.key}'), g));
+    final s = v['s'];
+    out.add(
+      _dot(
+        glowLL(v['ll']) ?? glowNear(g, '${e.key}'),
+        g,
+        name: glowName(v['n']),
+        since: s is num && s > 0 && s <= now ? s.toInt() : null,
+      ),
+    );
   }
   return out;
 }
