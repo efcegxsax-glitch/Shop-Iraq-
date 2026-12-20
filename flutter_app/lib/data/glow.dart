@@ -6,15 +6,14 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
-import 'iraq_live.dart';
 import 'models.dart';
 import 'points.dart';
 import 'rtdb.dart';
 
 /// ضوّي العراق: a count-up study timer over a 3D night map of Iraq.
-/// While you study, your governorate lights up for everyone
-/// (focusLive/{uid} = {gov, until, dev}, the same node the forest and the
-/// war use), and the map shows who is studying right now.
+/// While you study, your light shows on everyone's map (focusLive/{uid} =
+/// {gov, until, dev, t: glow, ll?}); the map shows only the students
+/// studying with this timer right now: no one else, no companions.
 ///
 /// No checks: the timer just counts. Pause any time; leaving the app or
 /// closing it keeps it counting (the start is saved on the phone). One
@@ -25,6 +24,9 @@ import 'rtdb.dart';
 
 const glowBlock = 15, glowFirstMins = 25, glowFirstBonus = 2;
 const glowDayCap = 40, glowMaxMins = 240;
+
+/// Marks my focusLive entry as this timer's (the map shows only these).
+const glowTag = 'glow';
 const glowRunKey = 'glow_run', glowDayKey = 'glow_day', glowGovKey = 'glow_gov';
 
 /// How bright my light is, by the minutes studied today.
@@ -334,6 +336,7 @@ class GlowTimer extends ChangeNotifier {
         'gov': r.gov,
         'until': now + 3 * 60000,
         'dev': await a.deviceId(),
+        't': glowTag,
         if (r.ll != null) 'll': [r.ll!.$1, r.ll!.$2],
       });
     } catch (_) {}
@@ -407,49 +410,43 @@ typedef GlowDot = ({double lat, double lon, String gov, bool me});
 /// Who is studying right now in each governorate: the students on
 /// focusLive plus the companions the admin turned on (forestConfig/bots).
 class GlowLive {
-  Map<String, int> real = {}, bots = {};
+  /// Others studying with this timer, by governorate (me not counted).
+  Map<String, int> real = {};
   List<GlowDot> dots = [];
-  Object? _botCfg;
 
   Future<void> load() async {
     try {
-      final r = await Future.wait([
-        Rtdb.instance.get('focusLive'),
-        Rtdb.instance.get('forestConfig/bots'),
-      ]);
-      final t = DateTime.now().millisecondsSinceEpoch;
-      real = liveCounts(r[0], t);
-      _botCfg = r[1];
-      dots = glowDots(r[0], t, Auth.instance.uid);
+      final raw = await Rtdb.instance.get('focusLive');
+      dots = glowDots(
+        raw,
+        DateTime.now().millisecondsSinceEpoch,
+        Auth.instance.uid,
+      );
+      real = {};
+      for (final d in dots) {
+        real[d.gov] = (real[d.gov] ?? 0) + 1;
+      }
     } catch (_) {}
-    bots = botSim(_botCfg, DateTime.now().millisecondsSinceEpoch).live;
-    dots = [
-      ...dots,
-      for (final e in bots.entries)
-        for (var i = 0; i < e.value; i++) _dot(glowNear(e.key, 'b$i'), e.key),
-    ];
   }
 
-  Map<String, int> get all => {
-    for (final g in iraqGovernorates)
-      if ((real[g] ?? 0) + (bots[g] ?? 0) > 0)
-        g: (real[g] ?? 0) + (bots[g] ?? 0),
-  };
+  Map<String, int> get all => Map.of(real);
 
-  int get total => all.values.fold(0, (s, v) => s + v);
+  int get total => dots.length;
 }
 
 GlowDot _dot((double, double) p, String gov, [bool me = false]) =>
     (lat: p.$1, lon: p.$2, gov: gov, me: me);
 
-/// The lights of focusLive: at the rounded spot they shared, or near their
-/// governorate's city. [me] is left out (my own light is drawn apart).
+/// The lights: only the students studying with this timer right now
+/// (focusLive entries marked t: glow, not the forest's or the war's), at the
+/// rounded spot they shared, or near their governorate's city. [me] is left
+/// out (my own light is drawn apart).
 List<GlowDot> glowDots(Object? raw, int now, String? me) {
   final out = <GlowDot>[];
   if (raw is! Map) return out;
   for (final e in raw.entries) {
     final v = e.value;
-    if (v is! Map || '${e.key}' == me) continue;
+    if (v is! Map || '${e.key}' == me || v['t'] != glowTag) continue;
     final g = '${v['gov'] ?? ''}';
     if (!iraqGovernorates.contains(g) || _n(v['until']) <= now) continue;
     out.add(_dot(glowLL(v['ll']) ?? glowNear(g, '${e.key}'), g));

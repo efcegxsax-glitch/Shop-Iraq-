@@ -50,7 +50,7 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
     unawaited(_loadGov());
     if (!widget.offline) {
       unawaited(_loadLive());
-      _poll = Timer.periodic(const Duration(seconds: 30), (_) => _loadLive());
+      _poll = Timer.periodic(const Duration(seconds: 15), (_) => _loadLive());
     }
   }
 
@@ -98,7 +98,7 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
     final c = live.all;
     final r = timer.run;
     if (r != null && r.running && !timer.full && r.gov.isNotEmpty) {
-      if ((live.real[r.gov] ?? 0) == 0) c[r.gov] = (c[r.gov] ?? 0) + 1;
+      c[r.gov] = (c[r.gov] ?? 0) + 1;
     }
     return c;
   }
@@ -282,7 +282,7 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
               ),
               const SizedBox(height: 10),
               const Text(
-                '🌙 هاي خارطة العراق بالليل. كل ضوّ بيها طالب يدرس هسه.\n'
+                '🌙 هاي خارطة العراق الحقيقية بالليل. كل ضوّ بيها طالب يدرس بهذا المؤقت هسه.\n'
                 '🔆 من تبدي، محافظتك تضوي ويطلع منها عمود نور يشوفه الكل.\n'
                 '⏱️ المؤقت يعد عادي. تكدر توقفه وقت ما تريد، ولو طلعت من التطبيق يبقى يعد.',
               ),
