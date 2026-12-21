@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/app_data.dart';
 import '../data/models.dart';
+import '../widgets/free_turn.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot.dart';
 import 'daily_pages.dart';
@@ -1040,6 +1041,9 @@ class MoreItem {
 
   /// Opens something other than a page (the mascot's settings sheet).
   final void Function(BuildContext)? open;
+
+  /// A timer: the phone may turn sideways while it is open.
+  final bool turns;
   const MoreItem(
     this.icon,
     this.title,
@@ -1049,6 +1053,7 @@ class MoreItem {
     this.needsLogin = false,
     this.part,
     this.open,
+    this.turns = false,
   });
 
   void go(BuildContext context) {
@@ -1059,8 +1064,11 @@ class MoreItem {
     }
     Navigator.of(context).push(
       MaterialPageRoute(
-        builder: (_) =>
-            needsLogin && !Auth.instance.signedIn ? const LoginPage() : page!,
+        builder: (_) => needsLogin && !Auth.instance.signedIn
+            ? const LoginPage()
+            : turns
+            ? FreeTurn(child: page!)
+            : page!,
       ),
     );
   }
@@ -1174,6 +1182,7 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'اركبوا قطار وحد: يمشي بس لما كلكم تدرسون',
         _cRed,
         page: TrainPage(),
+        turns: true,
       ),
       const MoreItem(
         Icons.nightlight_round,
@@ -1181,6 +1190,7 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'خارطة العراق بالليل: كل واحد يدرس يضوّي محافظته',
         _cIndigo,
         page: GlowPage(),
+        turns: true,
       ),
       const MoreItem(
         Icons.home_work_rounded,
@@ -1188,6 +1198,7 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'ادرس وابني بيتك البغدادي طابوقة طابوقة',
         _cBrown,
         page: ShanPage(),
+        turns: true,
       ),
       const MoreItem(
         Icons.weekend_rounded,
@@ -1195,6 +1206,7 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'غرفة هادئة: مطر على الشباك وبزونة نايمة وانت تدرس',
         _cTeal,
         page: MyRoomPage(),
+        turns: true,
       ),
       const MoreItem(
         Icons.grass_rounded,
@@ -1202,6 +1214,7 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'اختار شكد تدرس، وكل 20 دقيقة تحصد نقطة',
         _cAmber,
         page: HarvestPage(),
+        turns: true,
       ),
       const MoreItem(
         Icons.explore_rounded,
@@ -1209,6 +1222,7 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'بوصلة نحاسية 3D: كل 20 دقيقة نجمة ونقطة',
         _cBlue,
         page: CompassPage(),
+        turns: true,
       ),
       const MoreItem(
         Icons.timer_rounded,
@@ -1216,6 +1230,7 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'بومودورو، عد تنازلي، ساعة توقيت وإحصائيات',
         _cRed,
         page: TimerPage(),
+        turns: true,
       ),
       const MoreItem(
         Icons.phonelink_erase_rounded,
@@ -1223,6 +1238,7 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'لا تلمس الهاتف: كمّل الجلسة واكسب نقاطها',
         _cPurple,
         page: FocusPage(),
+        turns: true,
       ),
     ],
   ),

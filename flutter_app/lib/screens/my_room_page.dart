@@ -1,5 +1,7 @@
 import 'dart:async';
+import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
@@ -53,6 +55,14 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
   (bool, String)? _sent;
   String _name = 'طالب';
 
+  /// Watching: the buttons, clock and panel are hidden, only the room shows.
+  bool _view = false, _hint = false;
+
+  /// A short screen (a split screen): the panel keeps just the clock and
+  /// the buttons.
+  bool _short = false;
+  Timer? _hintOff;
+
   @override
   void initState() {
     super.initState();
@@ -80,6 +90,10 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.removeObserver(this);
     timer.removeListener(_changed);
     _beat?.cancel();
+    _hintOff?.cancel();
+    if (_view && !kIsWeb) {
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    }
     final h = hall;
     if (h != null) {
       h.removeListener(_hallChanged);
@@ -721,174 +735,322 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
 
   // ------------------------------------------------------------------ page
 
+  /// Hide everything and just watch the room (tap anywhere to come back).
+  void _watch(bool on) {
+    if (_view == on) return;
+    setState(() {
+      _view = on;
+      _hint = on;
+    });
+    _hintOff?.cancel();
+    if (on) {
+      _hintOff = Timer(const Duration(milliseconds: 2600), () {
+        if (mounted) setState(() => _hint = false);
+      });
+    }
+    if (!kIsWeb) {
+      SystemChrome.setEnabledSystemUIMode(
+        on ? SystemUiMode.immersiveSticky : SystemUiMode.edgeToEdge,
+      );
+    }
+  }
+
+  /// Shows or hides a part of the page, sliding it a little.
+  Widget _fade(Widget child, {Offset away = const Offset(0, -.15)}) =>
+      IgnorePointer(
+        ignoring: _view,
+        child: AnimatedOpacity(
+          opacity: _view ? 0 : 1,
+          duration: const Duration(milliseconds: 350),
+          child: AnimatedSlide(
+            offset: _view ? away : Offset.zero,
+            duration: const Duration(milliseconds: 350),
+            curve: Curves.easeOutCubic,
+            child: child,
+          ),
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final r = timer.run;
     final next = timer.next;
     final h = hall;
     final big = _inHall && h != null;
-    final pad = MediaQuery.paddingOf(context).top;
-    return Scaffold(
-      backgroundColor: const Color(0xFF2A2018),
-      body: Stack(
-        children: [
-          Positioned.fill(
-            child: MyRoomScene(
-              has: timer.has,
-              studying: timer.running,
-              weather: timer.weather,
-              hour: timer.skyHour,
-              lights: RoomLights(
-                lamp: timer.lamp,
-                ceiling: timer.ceiling,
-                fairy: timer.fairy,
-                warm: timer.warm,
-                glow: timer.glow,
+    final mq = MediaQuery.of(context);
+    final pad = mq.padding.top;
+    final size = mq.size;
+    // sideways (or a wide split screen): the panel goes to the side
+    final wide = size.width > size.height * 1.15 && size.width >= 560;
+    final side = wide ? math.min(360.0, size.width * .42) : 0.0;
+    final ui = !_view;
+    _short = !wide && size.height < 600;
+    final panelH = _short
+        ? (r == null ? 130.0 : 160.0)
+        : (r == null ? 200.0 : 290.0);
+    return PopScope(
+      canPop: !_view,
+      onPopInvokedWithResult: (popped, _) {
+        if (!popped) _watch(false);
+      },
+      child: Scaffold(
+        backgroundColor: const Color(0xFF2A2018),
+        body: Stack(
+          children: [
+            AnimatedPositionedDirectional(
+              duration: const Duration(milliseconds: 350),
+              curve: Curves.easeOutCubic,
+              top: 0,
+              bottom: 0,
+              start: 0,
+              end: ui ? side : 0,
+              child: MyRoomScene(
+                has: timer.has,
+                studying: timer.running,
+                weather: timer.weather,
+                hour: timer.skyHour,
+                lights: RoomLights(
+                  lamp: timer.lamp,
+                  ceiling: timer.ceiling,
+                  fairy: timer.fairy,
+                  warm: timer.warm,
+                  glow: timer.glow,
+                ),
+                big: big,
+                seats: big ? _seats(h) : const [],
+                top: ui ? pad + 112 : pad + 6,
+                bottom: ui && !wide ? math.min(panelH, size.height * .45) : 0,
+                onBolt: _bolt,
               ),
-              big: big,
-              seats: big ? _seats(h) : const [],
-              top: pad + 112,
-              bottom: r == null ? 200 : 290,
-              onBolt: _bolt,
             ),
-          ),
-          SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Row(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      _glass(
-                        IconButton(
-                          onPressed: () => Navigator.maybePop(context),
-                          icon: const Icon(Icons.arrow_back, color: _ink),
-                        ),
-                      ),
-                      const SizedBox(width: 6),
-                      Expanded(
-                        child: _glass(
-                          Padding(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                              vertical: 6,
+            PositionedDirectional(
+              top: 0,
+              start: 0,
+              end: side,
+              child: _fade(
+                SafeArea(
+                  bottom: false,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            _glass(
+                              IconButton(
+                                onPressed: () => Navigator.maybePop(context),
+                                icon: const Icon(Icons.arrow_back, color: _ink),
+                              ),
                             ),
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  big ? 'الغرفة الكبيرة' : 'غرفتي',
-                                  style: const TextStyle(
-                                    fontFamily: _font,
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.w800,
-                                    color: _ink,
+                            const SizedBox(width: 6),
+                            Expanded(
+                              child: _glass(
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 12,
+                                    vertical: 6,
+                                  ),
+                                  child: Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        big ? 'الغرفة الكبيرة' : 'غرفتي',
+                                        style: const TextStyle(
+                                          fontFamily: _font,
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w800,
+                                          color: _ink,
+                                        ),
+                                      ),
+                                      Text(
+                                        big
+                                            ? 'هنا ${h.here.length} · يدرسون ${h.studying}'
+                                            : next == null
+                                            ? 'غرفتك كاملة 🎉'
+                                            : 'الجاي: ${next.icon} ${next.name}',
+                                        key: const Key('room-next'),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: const TextStyle(
+                                          color: Color(0xFF7A5A3A),
+                                          fontSize: 12.5,
+                                        ),
+                                      ),
+                                    ],
                                   ),
                                 ),
-                                Text(
-                                  big
-                                      ? 'هنا ${h.here.length} · يدرسون ${h.studying}'
-                                      : next == null
-                                      ? 'غرفتك كاملة 🎉'
-                                      : 'الجاي: ${next.icon} ${next.name}',
-                                  key: const Key('room-next'),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
-                                    color: Color(0xFF7A5A3A),
-                                    fontSize: 12.5,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            _glass(
+                              IconButton(
+                                key: const Key('room-view'),
+                                tooltip: 'خفّي الأزرار وباوع للمنظر',
+                                onPressed: () => _watch(true),
+                                icon: const Icon(
+                                  Icons.visibility_off_rounded,
+                                  color: _ink,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(width: 6),
+                            _glass(
+                              IconButton(
+                                key: const Key('room-sound'),
+                                tooltip: timer.sound
+                                    ? 'اسكت الصوت'
+                                    : 'شغّل الصوت',
+                                onPressed: () => timer.setSound(!timer.sound),
+                                icon: Icon(
+                                  timer.sound
+                                      ? Icons.volume_up_rounded
+                                      : Icons.volume_off_rounded,
+                                  color: _ink,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 6),
+                        SizedBox(
+                          height: 38,
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _chip(
+                                  'room-weather',
+                                  switch (timer.weather) {
+                                    'storm' => Icons.thunderstorm_rounded,
+                                    'rain' => Icons.water_drop_rounded,
+                                    _ => Icons.wb_sunny_rounded,
+                                  },
+                                  'الجو',
+                                  _weather,
+                                ),
+                                _chip(
+                                  'room-lights',
+                                  Icons.lightbulb_rounded,
+                                  'الإضاءة',
+                                  _lights,
+                                ),
+                                if (h != null)
+                                  _chip(
+                                    'room-switch',
+                                    big
+                                        ? Icons.bed_rounded
+                                        : Icons.groups_rounded,
+                                    big ? 'غرفتي' : 'الغرفة الكبيرة',
+                                    () => setState(() => _inHall = !_inHall),
                                   ),
+                                if (big)
+                                  _chip(
+                                    'room-chat',
+                                    Icons.chat_bubble_rounded,
+                                    h.unread > 0
+                                        ? 'دردشة (${h.unread})'
+                                        : 'دردشة',
+                                    _chat,
+                                    hot: h.unread > 0,
+                                  ),
+                                _chip(
+                                  'room-friends',
+                                  Icons.group_add_rounded,
+                                  'أصدقائي',
+                                  _friends,
+                                ),
+                                _chip(
+                                  'room-look',
+                                  Icons.face_rounded,
+                                  'شخصيتي',
+                                  _look,
+                                ),
+                                _chip(
+                                  'room-items',
+                                  Icons.chair_rounded,
+                                  'أغراضي',
+                                  _items,
                                 ),
                               ],
                             ),
                           ),
                         ),
-                      ),
-                      const SizedBox(width: 6),
-                      _glass(
-                        IconButton(
-                          key: const Key('room-sound'),
-                          tooltip: timer.sound ? 'اسكت الصوت' : 'شغّل الصوت',
-                          onPressed: () => timer.setSound(!timer.sound),
-                          icon: Icon(
-                            timer.sound
-                                ? Icons.volume_up_rounded
-                                : Icons.volume_off_rounded,
-                            color: _ink,
-                          ),
-                        ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                  const SizedBox(height: 6),
-                  SizedBox(
-                    height: 38,
-                    child: SingleChildScrollView(
-                      scrollDirection: Axis.horizontal,
-                      child: Row(
-                        children: [
-                          _chip(
-                            'room-weather',
-                            switch (timer.weather) {
-                              'storm' => Icons.thunderstorm_rounded,
-                              'rain' => Icons.water_drop_rounded,
-                              _ => Icons.wb_sunny_rounded,
-                            },
-                            'الجو',
-                            _weather,
-                          ),
-                          _chip(
-                            'room-lights',
-                            Icons.lightbulb_rounded,
-                            'الإضاءة',
-                            _lights,
-                          ),
-                          if (h != null)
-                            _chip(
-                              'room-switch',
-                              big ? Icons.bed_rounded : Icons.groups_rounded,
-                              big ? 'غرفتي' : 'الغرفة الكبيرة',
-                              () => setState(() => _inHall = !_inHall),
-                            ),
-                          if (big)
-                            _chip(
-                              'room-chat',
-                              Icons.chat_bubble_rounded,
-                              h.unread > 0 ? 'دردشة (${h.unread})' : 'دردشة',
-                              _chat,
-                              hot: h.unread > 0,
-                            ),
-                          _chip(
-                            'room-friends',
-                            Icons.group_add_rounded,
-                            'أصدقائي',
-                            _friends,
-                          ),
-                          _chip(
-                            'room-look',
-                            Icons.face_rounded,
-                            'شخصيتي',
-                            _look,
-                          ),
-                          _chip(
-                            'room-items',
-                            Icons.chair_rounded,
-                            'أغراضي',
-                            _items,
-                          ),
-                        ],
+                ),
+              ),
+            ),
+            if (wide)
+              PositionedDirectional(
+                top: 0,
+                bottom: 0,
+                end: 0,
+                width: side,
+                child: _fade(
+                  SafeArea(
+                    child: Align(
+                      alignment: Alignment.bottomCenter,
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.only(top: 10),
+                        child: _panel(r),
                       ),
                     ),
                   ),
-                ],
+                  away: const Offset(-.15, 0),
+                ),
+              )
+            else
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: _fade(
+                  ConstrainedBox(
+                    // a short split screen: the panel scrolls, the bar stays
+                    constraints: BoxConstraints(
+                      maxHeight: math.max(150, size.height - pad - 104),
+                    ),
+                    child: SingleChildScrollView(child: _panel(r)),
+                  ),
+                  away: const Offset(0, .15),
+                ),
+              ),
+            if (_view)
+              Positioned.fill(
+                child: GestureDetector(
+                  key: const Key('room-unview'),
+                  behavior: HitTestBehavior.translucent,
+                  onTap: () => _watch(false),
+                ),
+              ),
+            IgnorePointer(
+              child: Align(
+                alignment: const Alignment(0, .86),
+                child: AnimatedOpacity(
+                  opacity: _hint ? 1 : 0,
+                  duration: const Duration(milliseconds: 500),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0x99000000),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      'اضغط بأي مكان حتى ترجع الأزرار',
+                      style: TextStyle(color: Colors.white, fontSize: 13),
+                    ),
+                  ),
+                ),
               ),
             ),
-          ),
-          Align(alignment: Alignment.bottomCenter, child: _panel(r)),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -1003,23 +1165,25 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
       _nextBar(),
-      const SizedBox(height: 8),
-      Row(
-        children: [
-          Expanded(
-            child: Text(
-              timer.mins == 0
-                  ? 'غرفة هادئة، بس إنت والدراسة'
-                  : 'درست هنا ${roomSpan(timer.mins)}',
-              style: const TextStyle(color: _muted, fontSize: 12.5),
+      if (!_short) ...[
+        const SizedBox(height: 8),
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                timer.mins == 0
+                    ? 'غرفة هادئة، بس إنت والدراسة'
+                    : 'درست هنا ${roomSpan(timer.mins)}',
+                style: const TextStyle(color: _muted, fontSize: 12.5),
+              ),
             ),
-          ),
-          Text(
-            'نقاط اليوم ${timer.dayPts}/$roomDayCap',
-            style: const TextStyle(color: Color(0xFF9A8A7A), fontSize: 12),
-          ),
-        ],
-      ),
+            Text(
+              'نقاط اليوم ${timer.dayPts}/$roomDayCap',
+              style: const TextStyle(color: Color(0xFF9A8A7A), fontSize: 12),
+            ),
+          ],
+        ),
+      ],
       const SizedBox(height: 12),
       FilledButton.icon(
         key: const Key('room-start'),
@@ -1063,7 +1227,7 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
           textAlign: TextAlign.center,
           style: TextStyle(
             fontFamily: _font,
-            fontSize: 46,
+            fontSize: _short ? 34 : 46,
             height: 1.1,
             fontWeight: FontWeight.w800,
             color: r.running ? _ink : const Color(0xFF9A8A7A),
@@ -1080,15 +1244,18 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
             fontWeight: FontWeight.w700,
           ),
         ),
-        const SizedBox(height: 10),
-        _nextBar(),
-        const SizedBox(height: 4),
+        if (!_short) ...[
+          const SizedBox(height: 10),
+          _nextBar(),
+          const SizedBox(height: 4),
+        ],
         Text(
           'هالجلسة: ${r.got} نقطة',
           key: const Key('room-got'),
+          textAlign: _short ? TextAlign.center : TextAlign.start,
           style: const TextStyle(color: _muted, fontSize: 12),
         ),
-        if (!Auth.instance.signedIn)
+        if (!Auth.instance.signedIn && !_short)
           const Padding(
             padding: EdgeInsets.only(top: 6),
             child: Text(
@@ -1097,7 +1264,7 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
               style: TextStyle(color: Color(0xFF2F6FDE), fontSize: 12),
             ),
           ),
-        const SizedBox(height: 12),
+        SizedBox(height: _short ? 8 : 12),
         Row(
           children: [
             if (!full)

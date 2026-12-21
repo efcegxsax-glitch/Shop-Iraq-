@@ -474,7 +474,16 @@ class _CompassPageState extends State<CompassPage> {
           Align(
             alignment: Alignment.bottomCenter,
             child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 600),
+              // a short split screen: the sheet scrolls under the title
+              constraints: BoxConstraints(
+                maxWidth: 600,
+                maxHeight: math.max(
+                  160,
+                  MediaQuery.sizeOf(context).height -
+                      MediaQuery.paddingOf(context).top -
+                      kToolbarHeight,
+                ),
+              ),
               child: Container(
                 key: _sheetKey,
                 width: double.infinity,
@@ -489,14 +498,16 @@ class _CompassPageState extends State<CompassPage> {
                   borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
                   boxShadow: [BoxShadow(blurRadius: 20, color: Colors.black38)],
                 ),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: h.goal == 0
-                      ? _setup()
-                      : h.finished
-                      ? _done()
-                      : _session(),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: h.goal == 0
+                        ? _setup()
+                        : h.finished
+                        ? _done()
+                        : _session(),
+                  ),
                 ),
               ),
             ),
