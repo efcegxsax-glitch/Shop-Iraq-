@@ -9,6 +9,7 @@ import 'data/wallet_ops.dart';
 import 'data/app_data.dart';
 import 'data/auth.dart';
 import 'data/ban.dart';
+import 'data/baghdad_clock.dart';
 import 'data/calls.dart';
 import 'data/mods.dart';
 import 'data/models.dart';
@@ -60,6 +61,7 @@ void main() {
   // a ban is checked once the saved session is back
   Auth.instance.restore().then((_) {
     BanWatch.instance.start();
+    BaghdadClock.followAccount();
     // money a friend sent is added to the balance (also every few minutes)
     WalletOps.instance.onIncoming = (name, amount) =>
         appMessengerKey.currentState?.showSnackBar(
