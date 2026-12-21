@@ -29,7 +29,12 @@ jobs:
         run: |
           flutter config --jdk-dir="$JAVA_HOME"
           flutter pub get
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-37' 'build-tools;37.0.0'
+          echo "Preinstalled SDK:"
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdk" --list | grep -E '^[[:blank:]]*(platforms;android-3[67]|build-tools;3[67]|cmdline-tools;latest)' || true
+          # Let the project's Android Gradle plugin select the matching stable SDK.
+          
           df -h .
       - name: Give the preview its own app ID and label for side-by-side testing
         run: |
@@ -45,7 +50,7 @@ jobs:
         run: |
           apk=Akadmy-1.0.63-Baghdad.apk
           cp build/app/outputs/flutter-apk/app-release.apk "$apk"
-          tools="$ANDROID_HOME/build-tools/37.0.0"
+          tools="$(find "$ANDROID_HOME/build-tools" -name apksigner -printf '%h\n' | sort -V | tail -1)"
           "$tools/apksigner" verify --verbose --print-certs "$apk"
           "$tools/aapt" dump badging "$apk" > badging.txt
           grep -E '^(package:|sdkVersion:|native-code:|application-label:|launchable-activity:)' badging.txt
