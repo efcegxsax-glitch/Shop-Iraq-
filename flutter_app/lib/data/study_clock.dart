@@ -5,6 +5,7 @@ import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
+import 'baghdad_clock.dart';
 import 'points.dart';
 
 /// Counts every study minute, as the website does (_studyClock / _rwEarn):
@@ -57,7 +58,7 @@ class StudyClock {
   /// Something is being studied on this phone now: the timer (its state is
   /// kept on the phone, so it counts with its page closed) or the garden.
   static Future<bool> studyingNow() async {
-    if (roomStudying || ytStudying) return true;
+    if (roomStudying || ytStudying || BaghdadClock.studying) return true;
     try {
       final p = await SharedPreferences.getInstance();
       final now = DateTime.now().millisecondsSinceEpoch;

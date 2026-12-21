@@ -59,6 +59,7 @@ import 'timer_page.dart';
 import 'timers_page.dart';
 import 'glow_page.dart';
 import 'my_room_page.dart';
+import 'baghdad_rain_page.dart';
 import 'shan_page.dart';
 import 'train_page.dart';
 import 'tutor_page.dart';
@@ -1206,6 +1207,14 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'غرفة هادئة: مطر على الشباك وبزونة نايمة وانت تدرس',
         _cTeal,
         page: MyRoomPage(),
+        turns: true,
+      ),
+      const MoreItem(
+        Icons.thunderstorm_rounded,
+        'مطر بغداد',
+        'شباك على دجلة، مطر ورعد ونقطة كل 10 دقايق دراسة',
+        Color(0xFF346587),
+        page: BaghdadRainPage(),
         turns: true,
       ),
       const MoreItem(

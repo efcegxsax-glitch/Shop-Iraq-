@@ -21,6 +21,7 @@ jobs:
           flutter-version: 3.50.3
           cache: true
       - run: flutter pub get
-      - run: flutter test --reporter expanded test/baghdad*_test.dart test/more_timers_test.dart test/turn_test.dart
-      - run: flutter analyze --no-pub --no-fatal-infos lib/data/baghdad_clock.dart lib/screens/baghdad*.dart lib/widgets/baghdad*.dart lib/widgets/my_room_sound/
+      - run: flutter test --reporter expanded test/baghdad*_test.dart test/more_timers_test.dart test/turn_test.dart test/my_room_test.dart
+      - run: flutter analyze --no-pub --no-fatal-infos lib/data/baghdad*.dart lib/screens/baghdad*.dart lib/widgets/baghdad*.dart lib/widgets/my_room_sound/
         if: hashFiles('flutter_app/lib/screens/baghdad_rain_page.dart') != ''
+      - run: flutter build web --release --no-pub
