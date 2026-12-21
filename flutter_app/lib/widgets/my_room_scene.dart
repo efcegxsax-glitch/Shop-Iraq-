@@ -5,13 +5,54 @@ import 'dart:ui' as ui;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'room_people.dart';
 import 'shan_scene.dart' show shanSky, ShanSky;
 
 /// غرفتي's room, drawn through a real camera: the back wall with its window
-/// (the city outside, rain on the glass), the side walls, the wooden floor,
-/// the desk with its lamp, books and tea, and the things the student has
-/// earned (a cat, shelves, a rug, little lights…). The light follows the real
-/// hour; at night only the lamp lights the room.
+/// (the city outside; rain, or a thunderstorm), the side walls, the wooden
+/// floor, the desk with its lamp, books and tea, and the things the student
+/// has earned. The big room has one huge window and a long table where
+/// friends sit and study together.
+///
+/// So it stays smooth, everything that doesn't move is drawn once into two
+/// pictures (the room, lit; the view outside) and kept; each frame then
+/// draws only what moves: the rain, the clouds, the lightning, the cat, the
+/// steam, the people.
+
+/// How the room is lit: the desk lamp ('auto': on while studying), the
+/// ceiling light, the little lights, how strong, and warm or white.
+class RoomLights {
+  final String lamp;
+  final bool ceiling, fairy, warm;
+  final double glow;
+  const RoomLights({
+    this.lamp = 'auto',
+    this.ceiling = false,
+    this.fairy = true,
+    this.warm = true,
+    this.glow = 1,
+  });
+
+  String get key =>
+      '$lamp${ceiling ? 1 : 0}${fairy ? 1 : 0}${warm ? 1 : 0}'
+      '${glow.toStringAsFixed(2)}';
+}
+
+/// A seat at the big room's table: who sits there, their look, whether they
+/// study now, and what they just said in the chat (a bubble over them).
+class RoomSeat {
+  final String name, look;
+  final bool studying, me;
+  final String? say;
+  const RoomSeat({
+    required this.name,
+    required this.look,
+    required this.studying,
+    this.me = false,
+    this.say,
+  });
+}
+
 class MyRoomScene extends StatefulWidget {
   /// The things in the room (roomItems ids).
   final Set<String> has;
@@ -20,22 +61,45 @@ class MyRoomScene extends StatefulWidget {
   /// looks at you.
   final bool studying;
 
-  /// Rain outside (else a clear sky).
-  final bool rain;
+  /// 'clear', 'rain' or 'storm'.
+  final String weather;
+
+  /// The hour of the sky (null: the real hour).
+  final double? hour;
+  final RoomLights lights;
+
+  /// The big room with the huge window and the long table of [seats].
+  final bool big;
+  final List<RoomSeat> seats;
 
   /// Room the panel takes at the bottom, and the bar at the top.
   final double bottom, top;
+
+  /// A lightning strike now; [near] 0..1 (the thunder comes later when
+  /// it is far, and softer).
+  final void Function(double near)? onBolt;
+
   const MyRoomScene({
     super.key,
     required this.has,
     required this.studying,
-    required this.rain,
+    this.weather = 'rain',
+    this.hour,
+    this.lights = const RoomLights(),
+    this.big = false,
+    this.seats = const [],
     this.bottom = 0,
     this.top = 70,
+    this.onBolt,
   });
 
-  /// For tests and pictures: the hour of the sky (null: the real hour).
+  /// For tests and pictures: the hour when [hour] is null.
   static double? debugHour;
+
+  /// For tests and pictures: a lightning strike this long ago (seconds).
+  static double? debugBolt;
+
+  bool get rain => weather != 'clear';
 
   @override
   State<MyRoomScene> createState() => _MyRoomSceneState();
@@ -45,42 +109,149 @@ class _MyRoomSceneState extends State<MyRoomScene>
     with SingleTickerProviderStateMixin {
   final t = ValueNotifier(0.0);
   late final Ticker _tick;
+  final _cache = _RoomCache();
+  final _storm = _Storm();
+  double _pan = .5;
 
   @override
   void initState() {
     super.initState();
-    _tick = createTicker((d) => t.value = d.inMicroseconds / 1e6)..start();
+    _tick = createTicker((d) {
+      final s = d.inMicroseconds / 1e6;
+      if (widget.weather == 'storm') {
+        _storm.step(s, widget.onBolt);
+      } else {
+        _storm.next = s + 3;
+      }
+      t.value = s;
+    })..start();
   }
 
   @override
   void dispose() {
     _tick.dispose();
     t.dispose();
+    _cache.dispose();
     super.dispose();
   }
 
   double get _hour {
-    final d = MyRoomScene.debugHour;
-    if (d != null) return d;
+    final h = widget.hour ?? MyRoomScene.debugHour;
+    if (h != null) return h;
     final n = DateTime.now();
-    return n.hour + n.minute / 60;
+    // in steps of three minutes, so the room is drawn again only then
+    return ((n.hour * 60 + n.minute) ~/ 3) * 3 / 60;
   }
 
   @override
-  Widget build(BuildContext context) => RepaintBoundary(
-    child: CustomPaint(
-      size: Size.infinite,
-      painter: MyRoomPainter(
-        t: t,
-        has: widget.has,
-        studying: widget.studying,
-        rain: widget.rain,
-        hour: _hour,
-        bottom: widget.bottom,
-        top: widget.top,
+  Widget build(BuildContext context) {
+    final dpr = MediaQuery.maybeDevicePixelRatioOf(context) ?? 1;
+    final cfg = _Cfg(
+      has: widget.has,
+      studying: widget.studying,
+      weather: widget.weather,
+      hour: _hour,
+      lights: widget.lights,
+      big: widget.big,
+      seats: widget.seats,
+      bottom: widget.bottom,
+      top: widget.top,
+    );
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      // the big room is wider than the phone: slide to look around
+      onHorizontalDragUpdate: widget.big
+          ? (d) {
+              final r = _cache.panRange;
+              if (r <= 0) return;
+              setState(() => _pan = (_pan - d.delta.dx / r).clamp(0.0, 1.0));
+            }
+          : null,
+      child: RepaintBoundary(
+        child: CustomPaint(
+          size: Size.infinite,
+          painter: _RoomPainter(
+            t: t,
+            cfg: cfg,
+            cache: _cache,
+            storm: _storm,
+            pan: _pan,
+            dpr: dpr,
+          ),
+        ),
       ),
-    ),
-  );
+    );
+  }
+}
+
+/// The lightning: when the next strike comes, and the last one.
+class _Storm {
+  final _rnd = math.Random();
+  double next = 2.5, at = -100, x = .5, near = .5;
+  int seed = 0;
+
+  void step(double s, void Function(double near)? onBolt) {
+    if (s < next) return;
+    at = s;
+    seed++;
+    x = .1 + _rnd.nextDouble() * .8;
+    near = _rnd.nextDouble();
+    // now and then a second strike close after
+    next = s + (_rnd.nextDouble() < .25 ? 1.2 : 6 + _rnd.nextDouble() * 12);
+    onBolt?.call(near);
+  }
+
+  /// The flash's strength [d] seconds after the strike: a bright flicker,
+  /// then a fade.
+  static double flash(double d) {
+    if (d < 0 || d > 1.4) return 0;
+    if (d < .07) return 1;
+    if (d < .13) return .3;
+    if (d < .22) return .9;
+    if (d < .27) return .45;
+    return math.max(0, .55 * (1 - (d - .27) / 1.1));
+  }
+}
+
+class _RoomCache {
+  String key = '';
+  ui.Image? sky, city, room;
+  Rect win = Rect.zero;
+  double panRange = 0, worldW = 0;
+  Offset? tower;
+  final tags = <String, TextPainter>{};
+
+  void dispose() {
+    sky?.dispose();
+    city?.dispose();
+    room?.dispose();
+    sky = city = room = null;
+  }
+}
+
+class _Cfg {
+  final Set<String> has;
+  final bool studying, big;
+  final String weather;
+  final double hour, bottom, top;
+  final RoomLights lights;
+  final List<RoomSeat> seats;
+  const _Cfg({
+    required this.has,
+    required this.studying,
+    required this.weather,
+    required this.hour,
+    required this.lights,
+    required this.big,
+    required this.seats,
+    required this.bottom,
+    required this.top,
+  });
+
+  String get key =>
+      '${(has.toList()..sort()).join(',')}|$studying|$weather|'
+      '${hour.toStringAsFixed(2)}|${lights.key}|$big|'
+      '${big ? seats.map((s) => s.studying ? 1 : 0).join() : ''}|$bottom|$top';
 }
 
 // ------------------------------------------------------------------ camera
@@ -126,14 +297,55 @@ class _Cam {
   }
 }
 
-// the room, in metres
-const _rw = 1.45, _rh = 2.7; // half its width, its height
-const _deskY = .76, _deskZ0 = .05, _deskZ1 = .8, _deskX = .82;
-const _winX = .56, _winY0 = 1.04, _winY1 = 2.2;
+/// The room's measures, in metres: the small room, or the big one.
+class _Lay {
+  final bool big;
+  final double rw, rh, winX, winY0, winY1, deskY, deskZ0, deskZ1, deskX;
+  final double z0, eye, deep;
+  const _Lay.small()
+    : big = false,
+      rw = 1.45,
+      rh = 2.7,
+      winX = .56,
+      winY0 = 1.04,
+      winY1 = 2.2,
+      deskY = .76,
+      deskZ0 = .05,
+      deskZ1 = .8,
+      deskX = .82,
+      z0 = 2.5,
+      eye = 1.32,
+      deep = 4;
+  const _Lay.big()
+    : big = true,
+      rw = 2.7,
+      rh = 3.1,
+      winX = 2.2,
+      winY0 = .92,
+      winY1 = 2.85,
+      deskY = .76,
+      deskZ0 = .22,
+      deskZ1 = .95,
+      deskX = 2.05,
+      z0 = 4.6,
+      eye = 1.55,
+      deep = 6;
+}
+
+/// The big table's seats, the middle ones first (the first is mine).
+const roomSeatX = [-.3, .3, -.9, .9, -1.5, 1.5];
+const _seatZ = 1.3;
+
+class _Lamp {
+  final Offset at;
+  final double reach, i;
+  final Color col;
+  const _Lamp(this.at, this.reach, this.i, this.col);
+}
 
 // ---------------------------------------------------------------- textures
 
-ui.Image? _floorTile, _wallTile;
+ui.Image? _floorTile, _wallTile, _cloudImg;
 
 /// Wooden planks, 128 cm square (one pixel a half centimetre).
 ui.Image _floor() => _floorTile ??= () {
@@ -161,7 +373,7 @@ ui.Image _floor() => _floorTile ??= () {
             rnd.nextDouble() * .35,
           )!,
       );
-      // the grain
+      // the grain, and a knot now and then
       for (var g = 0; g < 7; g++) {
         final gx = x + 3 + rnd.nextDouble() * (plank - 6);
         c.drawLine(
@@ -170,6 +382,16 @@ ui.Image _floor() => _floorTile ??= () {
           Paint()
             ..color = const Color(0xFF4A2C16).withValues(alpha: .12)
             ..strokeWidth = .6 + rnd.nextDouble(),
+        );
+      }
+      if (rnd.nextDouble() < .3) {
+        c.drawOval(
+          Rect.fromCenter(
+            center: Offset(x + plank / 2, y0 + (y1 - y0) * rnd.nextDouble()),
+            width: 5,
+            height: 9,
+          ),
+          Paint()..color = const Color(0x334A2C16),
         );
       }
       c.drawLine(
@@ -218,21 +440,40 @@ ui.Image _wall() => _wallTile ??= () {
   return rec.endRecording().toImageSync(200, 200);
 }();
 
+/// A soft white cloud, tinted when drawn.
+ui.Image _cloud() => _cloudImg ??= () {
+  final rec = ui.PictureRecorder();
+  final c = Canvas(rec);
+  final rnd = math.Random(9);
+  for (var i = 0; i < 18; i++) {
+    final o = Offset(50 + rnd.nextDouble() * 156, 52 + rnd.nextDouble() * 34);
+    final r = 16 + rnd.nextDouble() * 26;
+    c.drawCircle(
+      o,
+      r,
+      Paint()
+        ..color = Colors.white.withValues(alpha: .45)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 12),
+    );
+  }
+  return rec.endRecording().toImageSync(256, 128);
+}();
+
 // ----------------------------------------------------------------- painter
 
-class MyRoomPainter extends CustomPainter {
+class _RoomPainter extends CustomPainter {
   final ValueNotifier<double> t;
-  final Set<String> has;
-  final bool studying, rain;
-  final double hour, bottom, top;
-  MyRoomPainter({
+  final _Cfg cfg;
+  final _RoomCache cache;
+  final _Storm storm;
+  final double pan, dpr;
+  _RoomPainter({
     required this.t,
-    required this.has,
-    required this.studying,
-    required this.rain,
-    required this.hour,
-    this.bottom = 0,
-    this.top = 70,
+    required this.cfg,
+    required this.cache,
+    required this.storm,
+    this.pan = .5,
+    this.dpr = 1,
   }) : super(repaint: t);
 
   static double _h01(int a, int b) {
@@ -241,37 +482,290 @@ class MyRoomPainter extends CustomPainter {
   }
 
   late _Cam _cam;
+  late _Lay L;
   late ShanSky sky;
-  late double time, night;
+  late double time, night, worldW, flash;
+  late Color _ambient, _dark, _lampCol;
+  final _lamps = <_Lamp>[];
 
-  /// The lamp is on: while studying, and at night anyway (dimmer).
-  double get lamp => studying ? 1 : (night > .45 ? .55 : 0);
+  Set<String> get has => cfg.has;
+  bool get studying => cfg.studying;
+  bool get rain => cfg.weather != 'clear';
+  bool get storming => cfg.weather == 'storm';
+  RoomLights get lights => cfg.lights;
+
+  // the room's measures (the small room or the big one)
+  double get _rw => L.rw;
+  double get _rh => L.rh;
+  double get _winX => L.winX;
+  double get _winY0 => L.winY0;
+  double get _winY1 => L.winY1;
+  double get _deskY => L.deskY;
+  double get _deskZ0 => L.deskZ0;
+  double get _deskZ1 => L.deskZ1;
+  double get _deskX => L.deskX;
+
+  /// My desk lamp's strength.
+  double get lamp => switch (lights.lamp) {
+    'on' => 1.0,
+    'off' => 0.0,
+    _ => studying ? 1.0 : (night > .45 ? .55 : 0.0),
+  };
+
+  /// The people at the big table, by seat.
+  List<RoomSeat> get _seats => cfg.big ? cfg.seats.take(6).toList() : const [];
+
+  void _setup(Size s) {
+    sky = shanSky(cfg.hour);
+    night = sky.night;
+    L = cfg.big ? const _Lay.big() : const _Lay.small();
+    final small = s.height < 300;
+    final top0 = small ? 0.0 : cfg.top;
+    final bot = small ? s.height : math.max(top0 + 220, s.height - cfg.bottom);
+    final avail = bot - top0;
+    if (!L.big) {
+      // the back wall takes most of the width, and fits the height
+      final f = math.min(
+        1.02 * s.width * L.z0 / (2 * _rw),
+        .92 * avail * L.z0 / _rh,
+      );
+      worldW = s.width;
+      _cam = _Cam(
+        f,
+        L.z0,
+        L.eye,
+        s.width / 2,
+        top0 + avail * (small ? .44 : .47),
+      );
+    } else {
+      // the big room fits the height; slide sideways to see all of it
+      final f = math.min(
+        .86 * avail * L.z0 / _rh,
+        1.3 * s.width * L.z0 / (2 * _rw),
+      );
+      final wall = 2 * _rw * f / L.z0;
+      worldW = math.max(s.width, wall + 40);
+      _cam = _Cam(f, L.z0, L.eye, worldW / 2, top0 + avail * .44);
+    }
+    _lights();
+  }
+
+  /// The light of the room: the dark of the hour and the weather, the
+  /// ceiling light, and each lamp that is on.
+  void _lights() {
+    final dim =
+        night * .82 + (storming ? .3 : (rain ? .14 : 0)) * (1 - night * .5);
+    var amb = Color.lerp(
+      const Color(0xFFFFFFFF),
+      const Color(0xFF1A2038),
+      dim.clamp(0.0, .92),
+    )!;
+    _dark = amb;
+    final g = lights.glow.clamp(.3, 1.5);
+    _lampCol = lights.warm ? const Color(0xFFFFC98A) : const Color(0xFFFFF3E2);
+    final ceilCol = lights.warm
+        ? const Color(0xFFFFE3BC)
+        : const Color(0xFFF4F6FF);
+    if (lights.ceiling) {
+      amb = Color.lerp(amb, ceilCol, (.62 * g).clamp(0.0, .9))!;
+    }
+    _ambient = amb;
+    _lamps.clear();
+    if (lights.ceiling) {
+      for (final x in _pendants) {
+        _lamps.add(
+          _Lamp(
+            _cam.p(x, _rh - _pendDrop - .07, _pendZ),
+            _cam.k(_pendZ) * (L.big ? 2.2 : 1.6),
+            .32 * g,
+            ceilCol,
+          ),
+        );
+      }
+    }
+    if (!L.big) {
+      final i = lamp;
+      if (i > 0) {
+        _lamps.add(
+          _Lamp(
+            _lampAt + Offset(0, _cam.k(.4) * .45),
+            _cam.k(.4) * 1.9 * (.75 + .25 * g),
+            .95 * i * g,
+            _lampCol,
+          ),
+        );
+      }
+    } else {
+      final ss = _seats;
+      for (var n = 0; n < ss.length; n++) {
+        final s = ss[n];
+        final i = s.me ? lamp : (s.studying ? 1.0 : (night > .45 ? .35 : 0.0));
+        if (i <= 0) continue;
+        final x = roomSeatX[n] + .2;
+        _lamps.add(
+          _Lamp(
+            _cam.p(x, _deskY + .25, .45),
+            _cam.k(.45) * 1.25 * (.75 + .25 * g),
+            .9 * i * g,
+            _lampCol,
+          ),
+        );
+      }
+    }
+    if (has.contains('lights') && lights.fairy) {
+      _lamps.add(
+        _Lamp(
+          _cam.p(0, _winY1 + .1, .1),
+          _cam.k(.1) * (_winX + .4),
+          .16 + night * .1,
+          const Color(0xFFFFD9A0),
+        ),
+      );
+    }
+  }
+
+  List<double> get _pendants => L.big ? const [-1.4, 0, 1.4] : const [0];
+
+  /// Where the ceiling lamps hang (their depth, how far they drop).
+  double get _pendZ => L.big ? 1.1 : 1.55;
+  double get _pendDrop => L.big ? .55 : .32;
+
+  /// The light at [p] (the colour things there are multiplied by).
+  Color _lumAt(Offset p) {
+    var r = _ambient.r, g = _ambient.g, b = _ambient.b;
+    for (final l in _lamps) {
+      final d = (p - l.at).distance / l.reach;
+      final a = d <= .35
+          ? 1 - .45 * d / .35
+          : d <= 1
+          ? .55 * (1 - (d - .35) / .65)
+          : 0.0;
+      if (a <= 0) continue;
+      r += l.col.r * a * l.i;
+      g += l.col.g * a * l.i;
+      b += l.col.b * a * l.i;
+    }
+    return Color.from(
+      alpha: 1,
+      red: r.clamp(0, 1),
+      green: g.clamp(0, 1),
+      blue: b.clamp(0, 1),
+    );
+  }
 
   @override
   void paint(Canvas c, Size s) {
     time = t.value;
-    sky = shanSky(hour);
-    night = sky.night;
-    final small = s.height < 300;
-    final top0 = small ? 0.0 : top;
-    final bot = small ? s.height : math.max(top0 + 220, s.height - bottom);
-    final avail = bot - top0;
-    // the camera: the back wall takes most of the width, and fits the height
-    // sitting at the desk, looking at the window
-    const z0 = 2.5, eye = 1.32;
-    final f = math.min(1.02 * s.width * z0 / (2 * _rw), .92 * avail * z0 / _rh);
-    final vy = top0 + avail * (small ? .44 : .47);
-    _cam = _Cam(f, z0, eye, s.width / 2, vy);
+    _setup(s);
+    final key = '${cfg.key}|${s.width.round()}x${s.height.round()}|$dpr';
+    if (cache.key != key || cache.room == null) _bake(s, key);
+    final d = MyRoomScene.debugBolt;
+    flash = !storming
+        ? 0
+        : d != null
+        ? _Storm.flash(d)
+        : _Storm.flash(time - storm.at);
+    final off = -pan * cache.panRange;
 
-    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF2A2018));
-    _outside(c);
-    _walls(c, s);
-    if (has.contains('lights')) _lights(c, false);
-    _curtains(c);
-    _floorThings(c);
-    _desk(c);
-    _light(c, s);
-    if (has.contains('lights')) _lights(c, true);
+    c.drawRect(Offset.zero & s, Paint()..color = const Color(0xFF15110D));
+    c.save();
+    c.translate(off, 0);
+    final w = cache.win;
+    _image(c, cache.sky!, w);
+    c.save();
+    c.clipRect(w);
+    _skyLive(c, w);
+    _image(c, cache.city!, w);
+    _rainLive(c, w);
+    c.restore();
+    _image(c, cache.room!, Rect.fromLTWH(0, 0, worldW, s.height));
+    _roomLive(c, s);
+    c.restore();
+    // the edges of the picture a little darker, like a camera's
+    c.drawRect(
+      Offset.zero & s,
+      Paint()
+        ..shader = ui.Gradient.radial(
+          s.center(Offset.zero),
+          s.longestSide * .75,
+          [const Color(0x00000000), const Color(0x55000000)],
+          [.55, 1],
+        ),
+    );
+  }
+
+  void _image(Canvas c, ui.Image img, Rect dst) => c.drawImageRect(
+    img,
+    Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+    dst,
+    Paint()..filterQuality = FilterQuality.medium,
+  );
+
+  /// Draws the still parts once: the sky, the city, the room (lit).
+  void _bake(Size s, String key) {
+    cache.dispose();
+    cache.key = key;
+    cache.worldW = worldW;
+    cache.panRange = math.max(0, worldW - s.width);
+    final sc = math.min(dpr, 2.0);
+    final w = _win;
+    cache.win = w;
+    final out = Color.lerp(Colors.white, _dark, .4)!;
+
+    ui.Image bake(Size size, Offset origin, void Function(Canvas) draw) {
+      final rec = ui.PictureRecorder();
+      final c = Canvas(rec);
+      c.scale(sc);
+      c.translate(-origin.dx, -origin.dy);
+      draw(c);
+      return rec.endRecording().toImageSync(
+        math.max(1, (size.width * sc).ceil()),
+        math.max(1, (size.height * sc).ceil()),
+      );
+    }
+
+    /// [draw], then multiplied by the light only where it drew.
+    void lit(
+      Canvas c,
+      Rect r,
+      void Function(Canvas) draw,
+      void Function(Canvas) light,
+    ) {
+      final rec = ui.PictureRecorder();
+      draw(Canvas(rec));
+      final pic = rec.endRecording();
+      c.drawPicture(pic);
+      c.saveLayer(r, Paint()..blendMode = BlendMode.srcATop);
+      c.drawPicture(pic);
+      light(c);
+      c.restore();
+      pic.dispose();
+    }
+
+    cache.sky = bake(w.size, w.topLeft, (c) {
+      _sky(c, w);
+      c.drawRect(
+        w,
+        Paint()
+          ..blendMode = BlendMode.multiply
+          ..color = out,
+      );
+    });
+    cache.city = bake(w.size, w.topLeft, (c) {
+      lit(c, w, (c) => _city(c, w), (c) {
+        c.drawRect(
+          w,
+          Paint()
+            ..blendMode = BlendMode.multiply
+            ..color = out,
+        );
+      });
+    });
+    final world = Rect.fromLTWH(0, 0, worldW, s.height);
+    cache.room = bake(world.size, Offset.zero, (c) {
+      lit(c, world, _roomStill, (c) => _lightMap(c, world));
+      _glows(c);
+    });
   }
 
   // ------------------------------------------------------------ the window
@@ -279,19 +773,26 @@ class MyRoomPainter extends CustomPainter {
   Rect get _win =>
       Rect.fromPoints(_cam.p(-_winX, _winY1, 0), _cam.p(_winX, _winY0, 0));
 
-  void _outside(Canvas c) {
-    final w = _win;
-    c.save();
-    c.clipRect(w);
+  /// The sky in the window: its colours by the hour and the weather, the
+  /// sun or the moon.
+  void _sky(Canvas c, Rect w) {
     final k = sky;
-    final rainy = rain;
-    final top = rainy
-        ? Color.lerp(k.top, const Color(0xFF4A5566), .55)!
-        : k.top;
-    final mid = rainy ? Color.lerp(k.mid, const Color(0xFF6A7380), .6)! : k.mid;
-    final low = rainy
-        ? Color.lerp(k.low, const Color(0xFF7D8590), .55)!
-        : k.low;
+    final grey = storming ? .78 : (rain ? .55 : 0.0);
+    final top = Color.lerp(
+      k.top,
+      storming ? const Color(0xFF262C36) : const Color(0xFF4A5566),
+      grey,
+    )!;
+    final mid = Color.lerp(
+      k.mid,
+      storming ? const Color(0xFF3A414C) : const Color(0xFF6A7380),
+      grey,
+    )!;
+    final low = Color.lerp(
+      k.low,
+      storming ? const Color(0xFF4A505A) : const Color(0xFF7D8590),
+      grey,
+    )!;
     c.drawRect(
       w,
       Paint()
@@ -302,119 +803,245 @@ class MyRoomPainter extends CustomPainter {
           [0, .55, 1],
         ),
     );
-    final h = hour % 24;
-    if (!rainy) {
-      if (night > .5) {
-        // stars and the moon
-        for (var i = 0; i < 40; i++) {
-          final o = Offset(
-            w.left + _h01(i, 1) * w.width,
-            w.top + _h01(i, 2) * w.height * .6,
-          );
-          final tw = .5 + .5 * math.sin(time * (1 + _h01(i, 3) * 2) + i);
-          c.drawCircle(
-            o,
-            .6 + _h01(i, 4) * .9,
-            Paint()..color = Colors.white.withValues(alpha: night * .8 * tw),
-          );
-        }
-        final m = Offset(w.left + w.width * .78, w.top + w.height * .2);
+    if (rain) return;
+    final h = cfg.hour % 24;
+    final u = math.min(w.width, w.height * 1.1);
+    if (night > .5) {
+      final m = Offset(w.left + w.width * .78, w.top + w.height * .2);
+      c.drawCircle(
+        m,
+        u * .14,
+        Paint()
+          ..shader = ui.Gradient.radial(m, u * .14, [
+            const Color(0x44FFF4D6),
+            const Color(0x00FFF4D6),
+          ]),
+      );
+      c.drawCircle(m, u * .035, Paint()..color = const Color(0xFFFFF4D6));
+      // its seas
+      for (final (dx, dy, r) in const [
+        (-.01, -.008, .012),
+        (.012, .006, .009),
+        (-.004, .014, .006),
+      ]) {
         c.drawCircle(
-          m,
-          w.width * .09,
-          Paint()
-            ..shader = ui.Gradient.radial(m, w.width * .09, [
-              const Color(0x44FFF4D6),
-              const Color(0x00FFF4D6),
-            ]),
-        );
-        c.drawCircle(
-          m,
-          w.width * .035,
-          Paint()..color = const Color(0xFFFFF4D6),
-        );
-      } else {
-        // the sun across the sky
-        final day = ((h - 5.5) / 13.5).clamp(0.0, 1.0);
-        final o = Offset(
-          w.left + w.width * (.9 - day * .8),
-          w.top + w.height * (.62 - math.sin(day * math.pi) * .45),
-        );
-        c.drawCircle(
-          o,
-          w.width * .16,
-          Paint()
-            ..shader = ui.Gradient.radial(o, w.width * .16, [
-              const Color(0x88FFE9B0),
-              const Color(0x00FFE9B0),
-            ]),
-        );
-        c.drawCircle(
-          o,
-          w.width * .045,
-          Paint()..color = const Color(0xFFFFF3D0),
+          m + Offset(dx * u, dy * u),
+          r * u,
+          Paint()..color = const Color(0x22A0906A),
         );
       }
     } else {
-      // low clouds drifting
-      for (var i = 0; i < 7; i++) {
-        final y = w.top + w.height * (.08 + _h01(i, 5) * .35);
-        final x =
-            w.left +
-            ((_h01(i, 6) * w.width * 1.4 + time * (4 + i)) % (w.width * 1.4)) -
-            w.width * .2;
-        c.drawOval(
-          Rect.fromCenter(
-            center: Offset(x, y),
-            width: w.width * (.35 + _h01(i, 7) * .3),
-            height: w.height * .1,
+      // the sun across the sky
+      final day = ((h - 5.5) / 13.5).clamp(0.0, 1.0);
+      final o = Offset(
+        w.left + w.width * (.9 - day * .8),
+        w.top + w.height * (.62 - math.sin(day * math.pi) * .45),
+      );
+      c.drawCircle(
+        o,
+        u * .2,
+        Paint()
+          ..shader = ui.Gradient.radial(o, u * .2, [
+            const Color(0x88FFE9B0),
+            const Color(0x00FFE9B0),
+          ]),
+      );
+      c.drawCircle(o, u * .045, Paint()..color = const Color(0xFFFFF3D0));
+      // a few still clouds on a clear day
+      final cl = _cloud();
+      for (var i = 0; i < 3; i++) {
+        final cw = w.width * (.3 + _h01(i, 60) * .2);
+        c.drawImageRect(
+          cl,
+          const Rect.fromLTWH(0, 0, 256, 128),
+          Rect.fromLTWH(
+            w.left + w.width * _h01(i, 61) * .8 - cw * .2,
+            w.top + w.height * (.1 + _h01(i, 62) * .25),
+            cw,
+            cw * .45,
           ),
           Paint()
-            ..color = Color.lerp(
-              const Color(0xFF8A929E),
-              const Color(0xFF2A3040),
-              night,
-            )!.withValues(alpha: .55)
-            ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 8),
+            ..color = Colors.white.withValues(alpha: .5 * (1 - night))
+            ..colorFilter = ColorFilter.mode(
+              Color.lerp(Colors.white, sky.low, .3)!,
+              BlendMode.modulate,
+            ),
         );
       }
     }
-    _city(c, w);
-    if (rainy) _rainOn(c, w);
-    c.restore();
+  }
+
+  /// What moves in the sky: the stars, the rain clouds, the lightning.
+  void _skyLive(Canvas c, Rect w) {
+    if (!rain && night > .5) {
+      for (var i = 0; i < 60; i++) {
+        final o = Offset(
+          w.left + _h01(i, 1) * w.width,
+          w.top + _h01(i, 2) * w.height * .6,
+        );
+        final tw = .5 + .5 * math.sin(time * (1 + _h01(i, 3) * 2) + i);
+        c.drawCircle(
+          o,
+          .5 + _h01(i, 4) * .9,
+          Paint()..color = Colors.white.withValues(alpha: night * .8 * tw),
+        );
+      }
+    }
+    if (rain) {
+      // clouds drifting by, faster and darker in a storm
+      final cl = _cloud();
+      final n = storming ? 9 : 6;
+      final tint = Color.lerp(
+        storming ? const Color(0xFF6A7080) : const Color(0xFFA0A8B4),
+        const Color(0xFF20242E),
+        night,
+      )!;
+      for (var i = 0; i < n; i++) {
+        final cw = w.width * (.45 + _h01(i, 7) * .35) + 60;
+        final span = w.width + cw;
+        final sp = (storming ? 9 : 4) + i * 1.3;
+        final x = w.left - cw + ((_h01(i, 6) * span + time * sp) % span);
+        final y = w.top + w.height * (.0 + _h01(i, 5) * .38) - cw * .12;
+        c.drawImageRect(
+          cl,
+          const Rect.fromLTWH(0, 0, 256, 128),
+          Rect.fromLTWH(x, y, cw, cw * .5),
+          Paint()
+            ..color = Colors.white.withValues(alpha: storming ? .9 : .75)
+            ..colorFilter = ColorFilter.mode(tint, BlendMode.modulate),
+        );
+      }
+    }
+    if (flash > 0) {
+      // the sky lights up behind the city
+      c.drawRect(
+        w,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..color = const Color(0xFF8A9CC8).withValues(alpha: .75 * flash),
+      );
+      final d = MyRoomScene.debugBolt ?? (time - storm.at);
+      if (d < .32) _bolt(c, w, flash);
+    }
+  }
+
+  /// A lightning bolt: a jagged line down to the city, with branches.
+  void _bolt(Canvas c, Rect w, double a) {
+    final rnd = math.Random(storm.seed * 31 + 7);
+    final pts = <Offset>[Offset(w.left + w.width * storm.x, w.top - 4)];
+    final end = w.top + w.height * (.6 + rnd.nextDouble() * .2);
+    const steps = 14;
+    final branches = <List<Offset>>[];
+    for (var i = 1; i <= steps; i++) {
+      final last = pts.last;
+      pts.add(
+        Offset(
+          last.dx + (rnd.nextDouble() - .5) * w.width * .07,
+          w.top + (end - w.top) * i / steps,
+        ),
+      );
+      if (i > 3 && i < 11 && rnd.nextDouble() < .22) {
+        final b = <Offset>[pts.last];
+        final dir = rnd.nextBool() ? 1 : -1;
+        for (var j = 0; j < 4; j++) {
+          b.add(
+            b.last +
+                Offset(
+                  dir * w.width * (.015 + rnd.nextDouble() * .03),
+                  w.height * (.03 + rnd.nextDouble() * .03),
+                ),
+          );
+        }
+        branches.add(b);
+      }
+    }
+    void line(List<Offset> p, double width, Color col, [double blur = 0]) {
+      final path = Path()..addPolygon(p, false);
+      c.drawPath(
+        path,
+        Paint()
+          ..style = PaintingStyle.stroke
+          ..strokeWidth = width
+          ..strokeJoin = StrokeJoin.round
+          ..color = col
+          ..blendMode = BlendMode.plus
+          ..maskFilter = blur > 0
+              ? MaskFilter.blur(BlurStyle.normal, blur)
+              : null,
+      );
+    }
+
+    final u = math.max(1.0, w.width / 300);
+    line(pts, 10 * u, const Color(0xFF7A8CFF).withValues(alpha: .5 * a), 8);
+    for (final b in branches) {
+      line(b, 1.2 * u, Colors.white.withValues(alpha: .7 * a));
+    }
+    line(pts, 2.2 * u, Colors.white.withValues(alpha: a));
   }
 
   /// Baghdad across the river: three rows of buildings, the tower, palms,
   /// and at night the windows lit.
   void _city(Canvas c, Rect w) {
     final base = w.bottom;
+    final u = math.min(w.width, w.height * 1.15);
     for (var row = 0; row < 3; row++) {
       final far = 1 - row / 3; // 1 far .. near
       final col = Color.lerp(
         Color.lerp(const Color(0xFF6C7380), const Color(0xFF1A1E2C), night)!,
-        sky.low,
-        far * .45,
+        rain ? const Color(0xFF8A929E) : sky.low,
+        far * (rain ? .55 : .45),
       )!;
       final rnd = math.Random(20 + row);
       var x = w.left - 10;
+      final win = 5.0 * u / 300;
       while (x < w.right + 10) {
-        final bw = w.width * (.05 + rnd.nextDouble() * .08);
-        final bh = w.height * (.12 + rnd.nextDouble() * .2) * (.6 + row * .25);
-        final r = Rect.fromLTWH(x, base - bh - (2 - row) * 0, bw, bh);
+        final bw = u * (.05 + rnd.nextDouble() * .08);
+        final bh = u * (.12 + rnd.nextDouble() * .2) * (.6 + row * .25);
+        final r = Rect.fromLTWH(x, base - bh, bw, bh);
         c.drawRect(r, Paint()..color = col);
-        // lit windows at night (and a few blink)
+        // a lighter edge where the light falls, and roof things
+        c.drawRect(
+          Rect.fromLTWH(r.left, r.top, bw * .18, bh),
+          Paint()..color = Colors.white.withValues(alpha: .04),
+        );
+        if (rnd.nextDouble() < .4) {
+          c.drawRect(
+            Rect.fromLTWH(
+              r.left + bw * .2,
+              r.top - u * .012,
+              bw * .2,
+              u * .012,
+            ),
+            Paint()..color = col,
+          );
+        }
+        // lit windows at night
         if (night > .3) {
           final lit = math.Random(row * 100 + x.round());
-          for (var wy = r.top + 4; wy < r.bottom - 3; wy += 5 + row) {
-            for (var wx = r.left + 3; wx < r.right - 3; wx += 5 + row) {
-              if (lit.nextDouble() < .32) {
-                final on = math.sin(time * .3 + wx * .7 + wy) > -.95;
-                if (!on) continue;
+          for (
+            var wy = r.top + win;
+            wy < r.bottom - win * .6;
+            wy += win + row
+          ) {
+            for (
+              var wx = r.left + win * .6;
+              wx < r.right - win * .6;
+              wx += win + row
+            ) {
+              if (lit.nextDouble() < .3) {
                 c.drawRect(
-                  Rect.fromLTWH(wx, wy, 1.6 + row * .5, 1.8 + row * .5),
+                  Rect.fromLTWH(
+                    wx,
+                    wy,
+                    win * (.32 + row * .1),
+                    win * (.36 + row * .1),
+                  ),
                   Paint()
-                    ..color = const Color(0xFFFFD58A)
-                        .withValues(alpha: night * (.5 + row * .2)),
+                    ..color =
+                        (lit.nextDouble() < .2
+                                ? const Color(0xFFDDE8FF)
+                                : const Color(0xFFFFD58A))
+                            .withValues(alpha: night * (.5 + row * .2)),
                 );
               }
             }
@@ -425,47 +1052,46 @@ class MyRoomPainter extends CustomPainter {
       if (row == 1) {
         // برج بغداد: a tall shaft with its round top
         final tx = w.left + w.width * .3;
-        final th = w.height * .62;
+        final th = u * .62;
+        final tw = u / 300;
         c.drawRect(
-          Rect.fromLTWH(tx - 2.5, base - th, 5, th),
+          Rect.fromLTWH(tx - 2.5 * tw, base - th, 5 * tw, th),
           Paint()..color = col,
         );
         c.drawOval(
-          Rect.fromCenter(center: Offset(tx, base - th), width: 22, height: 9),
+          Rect.fromCenter(
+            center: Offset(tx, base - th),
+            width: 22 * tw,
+            height: 9 * tw,
+          ),
           Paint()..color = col,
         );
         c.drawRect(
-          Rect.fromLTWH(tx - .8, base - th - 16, 1.6, 12),
+          Rect.fromLTWH(tx - .8 * tw, base - th - 16 * tw, 1.6 * tw, 12 * tw),
           Paint()..color = col,
         );
-        if (night > .3) {
-          final blink = (math.sin(time * 2.4) > .2) ? 1.0 : .2;
-          c.drawCircle(
-            Offset(tx, base - th - 16),
-            2,
-            Paint()..color = const Color(0xFFFF4A3A).withValues(alpha: blink),
-          );
-        }
+        cache.tower = Offset(tx, base - th - 16 * tw);
       }
       if (row == 2) {
         // palms in front
-        for (var i = 0; i < 3; i++) {
-          final px = w.left + w.width * (.12 + i * .37 + _h01(i, 9) * .08);
-          final ph = w.height * (.2 + _h01(i, 8) * .08);
+        final palms = (w.width / u * 3).round();
+        for (var i = 0; i < palms; i++) {
+          final px = w.left + w.width * ((i + .3 + _h01(i, 9) * .3) / palms);
+          final ph = u * (.2 + _h01(i, 8) * .08);
           final pc = Color.lerp(
             const Color(0xFF2E3A24),
             const Color(0xFF0C100C),
-            night,
+            math.max(night, rain ? .4 : 0),
           )!;
           c.drawLine(
             Offset(px, base),
             Offset(px + 3, base - ph),
             Paint()
               ..color = pc
-              ..strokeWidth = 2.4,
+              ..strokeWidth = 2.4 * u / 300,
           );
           for (var l = 0; l < 7; l++) {
-            final a = -math.pi / 2 + (l - 3) * .45 + math.sin(time * .8) * .04;
+            final a = -math.pi / 2 + (l - 3) * .45 + (storming ? .25 : 0);
             final tip =
                 Offset(px + 3, base - ph) +
                 Offset(math.cos(a), math.sin(a) + .5) * ph * .3;
@@ -474,134 +1100,210 @@ class MyRoomPainter extends CustomPainter {
               tip,
               Paint()
                 ..color = pc
-                ..strokeWidth = 2
+                ..strokeWidth = 2 * u / 300
                 ..strokeCap = StrokeCap.round,
             );
           }
         }
       }
     }
+    if (rain) {
+      // the rain's mist over the city
+      c.drawRect(
+        w,
+        Paint()
+          ..shader = ui.Gradient.linear(w.topCenter, w.bottomCenter, [
+            const Color(0x00A0A8B4),
+            const Color(0xFF9AA4B0).withValues(alpha: storming ? .32 : .2),
+          ]),
+      );
+    }
   }
 
-  /// Rain on the glass: the falling rain behind, drops that sit and drops
-  /// that run down.
-  void _rainOn(Canvas c, Rect w) {
-    // the fog of the rain over the city
-    c.drawRect(
-      w,
-      Paint()..color = const Color(0xFF9AA4B0).withValues(alpha: .16),
-    );
-    final fall = Paint()
-      ..color = Colors.white.withValues(alpha: .22)
-      ..strokeWidth = .8;
-    for (var i = 0; i < 70; i++) {
-      final sp = 160 + _h01(i, 11) * 120;
-      final x = w.left + _h01(i, 12) * w.width;
-      final y =
-          w.top + ((time * sp + _h01(i, 13) * 900) % (w.height + 30)) - 20;
-      c.drawLine(Offset(x, y), Offset(x - 2, y + 12), fall);
-    }
-    // drops on the glass
-    for (var i = 0; i < 46; i++) {
-      final r = .9 + _h01(i, 14) * 2.2;
-      final runs = i % 6 == 0;
-      final x = w.left + _h01(i, 15) * w.width;
-      var y = w.top + _h01(i, 16) * w.height;
-      if (runs) {
-        final sp = 10 + _h01(i, 17) * 16;
-        y = w.top + ((y - w.top + time * sp) % w.height);
-        c.drawLine(
-          Offset(x, y - 18),
-          Offset(x, y),
-          Paint()
-            ..color = Colors.white.withValues(alpha: .12)
-            ..strokeWidth = r * .8,
-        );
-      }
-      final o = Offset(x, y);
+  /// The rain falling behind the glass (three depths, slanting in the
+  /// storm's wind), the red light on the tower, and drops running down.
+  void _rainLive(Canvas c, Rect w) {
+    final tw = cache.tower;
+    if (tw != null && night > .3) {
+      final blink = (math.sin(time * 2.4) > .2) ? 1.0 : .2;
       c.drawCircle(
-        o,
-        r,
-        Paint()..color = const Color(0xFF203040).withValues(alpha: .28),
+        tw,
+        2,
+        Paint()..color = const Color(0xFFFF4A3A).withValues(alpha: blink),
       );
+    }
+    if (!rain) return;
+    final u = math.max(1.0, w.height / 300);
+    final slant = storming ? .32 : .12;
+    final bright = (.16 + (1 - night) * .14 + flash * .4);
+    for (final (n, sp, len, alpha, width) in [
+      (storming ? 150 : 90, 260.0, 10.0, .55, .6),
+      (storming ? 110 : 60, 420.0, 16.0, .8, .9),
+      (storming ? 50 : 24, 620.0, 26.0, 1.0, 1.2),
+    ]) {
+      final pts = Float32List(n * 4);
+      final l = len * u, h = w.height + l * 2;
+      for (var i = 0; i < n; i++) {
+        final v = sp * u * (.8 + _h01(i, 11 + sp.round()) * .4);
+        final y = ((time * v + _h01(i, 13) * 900) % h) - l;
+        final x0 = w.left + _h01(i, 12 + sp.round()) * (w.width + h * slant);
+        final x = x0 - (y + l) * slant;
+        pts[i * 4] = x;
+        pts[i * 4 + 1] = w.top + y;
+        pts[i * 4 + 2] = x - l * slant;
+        pts[i * 4 + 3] = w.top + y + l;
+      }
+      c.drawRawPoints(
+        ui.PointMode.lines,
+        pts,
+        Paint()
+          ..color = const Color(0xFFDDE6F0).withValues(alpha: bright * alpha)
+          ..strokeWidth = width * u
+          ..strokeCap = StrokeCap.round,
+      );
+    }
+    // drops running down the glass, leaving a wet line
+    final runs = storming ? 16 : 9;
+    for (var i = 0; i < runs; i++) {
+      final x = w.left + _h01(i, 15) * w.width;
+      final sp = (12 + _h01(i, 17) * 22) * u;
+      final y = w.top + ((_h01(i, 16) * w.height + time * sp) % w.height);
+      final r = (1.4 + _h01(i, 14) * 1.6) * u;
+      c.drawLine(
+        Offset(x, math.max(w.top, y - 40 * u)),
+        Offset(x + math.sin(y * .05) * 1.5, y),
+        Paint()
+          ..shader = ui.Gradient.linear(Offset(x, y - 40 * u), Offset(x, y), [
+            const Color(0x00FFFFFF),
+            const Color(0x26FFFFFF),
+          ])
+          ..strokeWidth = r * .7,
+      );
+      final o = Offset(x + math.sin(y * .05) * 1.5, y);
+      c.drawCircle(o, r, Paint()..color = const Color(0x55203040));
       c.drawCircle(
         o + Offset(-r * .3, -r * .35),
-        r * .4,
-        Paint()..color = Colors.white.withValues(alpha: .55),
+        r * .42,
+        Paint()..color = Colors.white.withValues(alpha: .6),
       );
     }
   }
 
-  // ------------------------------------------------------------- the walls
+  // --------------------------------------------------------- the still room
+
+  void _roomStill(Canvas c) {
+    _walls(c);
+    if (has.contains('lights')) _lightString(c);
+    if (!L.big) _curtains(c);
+    _ceilingLamps(c);
+    _floorThings(c);
+    L.big ? _table(c) : _desk(c);
+  }
 
   Color _lit(Color base, [double shade = 0]) =>
       Color.lerp(base, Colors.black, shade)!;
 
-  void _walls(Canvas c, Size s) {
-    final wallCol = const Color(0xFFE4D3B8);
-    final wallPaint = Paint()
-      ..shader = ImageShader(
-        _wall(),
-        TileMode.repeated,
-        TileMode.repeated,
-        Matrix4.diagonal3Values(.5, .5, 1).storage,
-      );
+  Paint get _wallTex => Paint()
+    ..shader = ImageShader(
+      _wall(),
+      TileMode.repeated,
+      TileMode.repeated,
+      Matrix4.diagonal3Values(.5, .5, 1).storage,
+    );
+
+  void _walls(Canvas c) {
+    const wallCol = Color(0xFFE4D3B8);
+    final ww = _rw * 200, wh = _rh * 100, deep = L.deep * 100;
+    final wl = (_rw - _winX) * 100, wr = (_rw + _winX) * 100;
+    final wb = _winY0 * 100, wt = _winY1 * 100;
 
     // the back wall, with the window cut out
     c.save();
     c.transform(_cam.plane([-_rw, 0, 0], [1, 0, 0], [0, 1, 0]));
     final back = Path()
       ..fillType = PathFillType.evenOdd
-      ..addRect(const Rect.fromLTWH(0, 0, _rw * 200, _rh * 100))
-      ..addRect(
-        Rect.fromLTRB(
-          (_rw - _winX) * 100,
-          _winY0 * 100,
-          (_rw + _winX) * 100,
-          _winY1 * 100,
-        ),
-      );
+      ..addRect(Rect.fromLTWH(0, 0, ww, wh))
+      ..addRect(Rect.fromLTRB(wl, wb, wr, wt));
     c.drawPath(back, Paint()..color = wallCol);
     c.drawPath(
       back,
-      wallPaint
-        ..colorFilter = const ColorFilter.mode(
-          Color(0xFFE4D3B8),
-          BlendMode.modulate,
-        ),
+      _wallTex
+        ..colorFilter = const ColorFilter.mode(wallCol, BlendMode.modulate),
     );
+    // the corners and the floor's edge a little darker (the light reaches
+    // them less)
+    for (final (r, a, b) in [
+      (Rect.fromLTWH(0, 0, 30, wh), Offset.zero, const Offset(30, 0)),
+      (Rect.fromLTWH(ww - 30, 0, 30, wh), Offset(ww, 0), Offset(ww - 30, 0)),
+      (Rect.fromLTWH(0, 0, ww, 40), Offset.zero, const Offset(0, 40)),
+      (Rect.fromLTWH(0, wh - 25, ww, 25), Offset(0, wh), Offset(0, wh - 25)),
+    ]) {
+      c.drawRect(
+        r,
+        Paint()
+          ..shader = ui.Gradient.linear(a, b, [
+            const Color(0x30000000),
+            const Color(0x00000000),
+          ]),
+      );
+    }
     // the skirting
     c.drawRect(
-      const Rect.fromLTWH(0, 0, _rw * 200, 10),
+      Rect.fromLTWH(0, 0, ww, 10),
       Paint()..color = const Color(0xFF6B4A30),
     );
-    // the window frame, its sill and the cross of its panes
-    final frame = Paint()..color = const Color(0xFF5A3A22);
-    final wl = (_rw - _winX) * 100, wr = (_rw + _winX) * 100;
-    const wb = _winY0 * 100, wt = _winY1 * 100;
-    final f = Path()
-      ..fillType = PathFillType.evenOdd
-      ..addRect(Rect.fromLTRB(wl - 7, wb - 4, wr + 7, wt + 7))
-      ..addRect(Rect.fromLTRB(wl, wb, wr, wt));
-    c.drawPath(f, frame);
-    c.drawRect(
-      Rect.fromLTRB((wl + wr) / 2 - 2.5, wb, (wl + wr) / 2 + 2.5, wt),
-      frame,
-    );
-    c.drawRect(
-      Rect.fromLTRB(wl, wb + (wt - wb) * .62 - 2, wr, wb + (wt - wb) * .62 + 2),
-      frame,
-    );
-    // the glass shines a little
+    // the window frame and its panes: wood in the small room, thin black
+    // steel in the big one
+    final frame = Paint()
+      ..color = L.big ? const Color(0xFF22252A) : const Color(0xFF5A3A22);
+    final fw = L.big ? 5.0 : 7.0;
     c.drawPath(
       Path()
-        ..moveTo(wl + 10, wt - 4)
-        ..lineTo(wl + 40, wt - 4)
-        ..lineTo(wl + 4, wb + 40)
-        ..lineTo(wl + 4, wb + 70)
-        ..close(),
-      Paint()..color = Colors.white.withValues(alpha: .05),
+        ..fillType = PathFillType.evenOdd
+        ..addRect(Rect.fromLTRB(wl - fw, wb - 4, wr + fw, wt + fw))
+        ..addRect(Rect.fromLTRB(wl, wb, wr, wt)),
+      frame,
     );
+    final panes = L.big ? 5 : 2;
+    for (var i = 1; i < panes; i++) {
+      final x = wl + (wr - wl) * i / panes;
+      c.drawRect(Rect.fromLTRB(x - 2, wb, x + 2, wt), frame);
+    }
+    final ty = wb + (wt - wb) * (L.big ? .74 : .62);
+    c.drawRect(Rect.fromLTRB(wl, ty - 2, wr, ty + 2), frame);
+    // the glass shines a little, and (in the rain) holds drops
+    for (var i = 0; i < panes; i++) {
+      final l = wl + (wr - wl) * i / panes;
+      c.drawPath(
+        Path()
+          ..moveTo(l + 10, wt - 4)
+          ..lineTo(l + 34, wt - 4)
+          ..lineTo(l + 4, wb + 40)
+          ..lineTo(l + 4, wb + 64)
+          ..close(),
+        Paint()..color = Colors.white.withValues(alpha: .045),
+      );
+    }
+    if (rain) {
+      final n = ((wr - wl) * (wt - wb) / 60 * (storming ? 1.6 : 1)).round();
+      for (var i = 0; i < n; i++) {
+        final x = wl + _h01(i, 70) * (wr - wl);
+        final y = wb + _h01(i, 71) * (wt - wb);
+        final r = .4 + _h01(i, 72) * 1.1;
+        c.drawCircle(
+          Offset(x, y),
+          r,
+          Paint()..color = const Color(0xFF203040).withValues(alpha: .22),
+        );
+        c.drawCircle(
+          Offset(x - r * .3, y + r * .35),
+          r * .42,
+          Paint()..color = Colors.white.withValues(alpha: .4),
+        );
+      }
+    }
+    // the frame on the wall in the big room
+    if (has.contains('frame') && L.big) _framePic(c, 496, 190, .5, up: true);
     c.restore();
 
     // the sill, coming out of the wall
@@ -624,25 +1326,23 @@ class MyRoomPainter extends CustomPainter {
     for (final side in const [-1, 1]) {
       c.save();
       c.transform(_cam.plane([side * _rw, 0, 0], [0, 0, 1], [0, 1, 0]));
-      const deep = 400.0; // 4 m toward me
-      final r = const Rect.fromLTWH(0, 0, deep, _rh * 100);
-      c.drawRect(r, Paint()..color = _lit(wallCol, side < 0 ? .16 : .1));
+      final r = Rect.fromLTWH(0, 0, deep, wh);
+      final col = _lit(wallCol, side < 0 ? .16 : .1);
+      c.drawRect(r, Paint()..color = col);
       c.drawRect(
         r,
-        Paint()
-          ..shader = ImageShader(
-            _wall(),
-            TileMode.repeated,
-            TileMode.repeated,
-            Matrix4.diagonal3Values(.5, .5, 1).storage,
-          )
-          ..colorFilter = ColorFilter.mode(
-            _lit(wallCol, side < 0 ? .16 : .1),
-            BlendMode.modulate,
-          ),
+        _wallTex..colorFilter = ColorFilter.mode(col, BlendMode.modulate),
       );
       c.drawRect(
-        const Rect.fromLTWH(0, 0, deep, 10),
+        Rect.fromLTWH(0, 0, 40, wh),
+        Paint()
+          ..shader = ui.Gradient.linear(Offset.zero, const Offset(40, 0), [
+            const Color(0x30000000),
+            const Color(0x00000000),
+          ]),
+      );
+      c.drawRect(
+        Rect.fromLTWH(0, 0, deep, 10),
         Paint()..color = const Color(0xFF5A3C26),
       );
       c.restore();
@@ -652,11 +1352,11 @@ class MyRoomPainter extends CustomPainter {
     c.save();
     c.transform(_cam.plane([-_rw, _rh, 0], [1, 0, 0], [0, 0, 1]));
     c.drawRect(
-      const Rect.fromLTWH(0, 0, _rw * 200, 400),
+      Rect.fromLTWH(0, 0, ww, deep),
       Paint()..color = const Color(0xFFEDE3D2),
     );
     c.drawRect(
-      const Rect.fromLTWH(0, 0, _rw * 200, 6),
+      Rect.fromLTWH(0, 0, ww, 6),
       Paint()..color = const Color(0xFFD9C8AC),
     );
     c.restore();
@@ -665,7 +1365,7 @@ class MyRoomPainter extends CustomPainter {
     c.save();
     c.transform(_cam.plane([-_rw, 0, 0], [1, 0, 0], [0, 0, 1]));
     c.drawRect(
-      const Rect.fromLTWH(0, 0, _rw * 200, 400),
+      Rect.fromLTWH(0, 0, ww, deep),
       Paint()
         ..shader = ImageShader(
           _floor(),
@@ -674,27 +1374,50 @@ class MyRoomPainter extends CustomPainter {
           Matrix4.diagonal3Values(.5, .5, 1).storage,
         ),
     );
-    // the floor is darker in the corners and under the desk
+    // the floor is darker by the walls
     c.drawRect(
-      const Rect.fromLTWH(0, 0, _rw * 200, 120),
+      Rect.fromLTWH(0, 0, ww, 120),
       Paint()
         ..shader = ui.Gradient.linear(Offset.zero, const Offset(0, 120), [
           const Color(0x55000000),
           const Color(0x00000000),
         ]),
     );
-    if (has.contains('rug')) _rug(c);
+    for (final (a, b) in [
+      (Offset.zero, const Offset(50, 0)),
+      (Offset(ww, 0), Offset(ww - 50, 0)),
+    ]) {
+      c.drawRect(
+        Rect.fromLTWH(math.min(a.dx, b.dx), 0, 50, deep),
+        Paint()
+          ..shader = ui.Gradient.linear(a, b, [
+            const Color(0x44000000),
+            const Color(0x00000000),
+          ]),
+      );
+    }
+    if (has.contains('rug')) {
+      L.big
+          ? _rug(c, (_rw - 1.75) * 100, 110, 350, 190)
+          : _rug(c, (_rw - .95) * 100, 105, 190, 210);
+    }
     c.restore();
   }
 
   /// An Iraqi rug: a deep red field, a dark blue border, a medallion and
   /// fringes; it lies on the floor (drawn in the floor's own plane).
-  void _rug(Canvas c) {
-    const x0 = (_rw - .95) * 100, z0 = 105.0, w = 190.0, d = 210.0;
+  void _rug(Canvas c, double x0, double z0, double w, double d) {
     final r = Rect.fromLTWH(x0, z0, w, d);
+    c.drawRect(
+      r.shift(const Offset(2, 3)),
+      Paint()
+        ..color = const Color(0x44000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
     // fringes
-    for (var i = 0; i < 30; i++) {
-      final x = x0 + 4 + i * (w - 8) / 29;
+    final nf = (w / 6.5).round();
+    for (var i = 0; i < nf; i++) {
+      final x = x0 + 4 + i * (w - 8) / (nf - 1);
       for (final (a, b) in [(z0, z0 - 6), (z0 + d, z0 + d + 6)]) {
         c.drawLine(
           Offset(x, a),
@@ -710,9 +1433,10 @@ class MyRoomPainter extends CustomPainter {
     c.drawRect(field, Paint()..color = const Color(0xFF8E1F22));
     // the border's little diamonds
     final b = Paint()..color = const Color(0xFFD9A24A);
-    for (var i = 0; i < 14; i++) {
+    final nd = (w / 14).round();
+    for (var i = 0; i < nd; i++) {
       for (final y in [z0 + 6, z0 + d - 6]) {
-        final cx = x0 + 10 + i * (w - 20) / 13;
+        final cx = x0 + 10 + i * (w - 20) / (nd - 1);
         c.drawPath(
           Path()
             ..moveTo(cx, y - 3.5)
@@ -772,8 +1496,8 @@ class MyRoomPainter extends CustomPainter {
       final x0 = side < 0 ? -_winX - .26 : _winX + .02;
       c.transform(_cam.plane([x0, .9, .06], [1, 0, 0], [0, 1, 0]));
       const w = 24.0, h = 150.0;
-      // folds: light and shade across the cloth, swaying a little
-      final sway = math.sin(time * .6 + side) * 1.2;
+      // folds: light and shade across the cloth
+      final sway = side * .8;
       final p = Path()
         ..moveTo(0, h)
         ..lineTo(w, h)
@@ -814,12 +1538,67 @@ class MyRoomPainter extends CustomPainter {
     );
   }
 
+  /// The ceiling lamps: a cord and a cloth shade (lit when on).
+  void _ceilingLamps(Canvas c) {
+    for (final x in _pendants) {
+      final z = _pendZ;
+      final k = _cam.k(z);
+      final top = _cam.p(x, _rh, z), at = _cam.p(x, _rh - _pendDrop, z);
+      c.drawLine(
+        top,
+        at,
+        Paint()
+          ..color = const Color(0xFF2A2420)
+          ..strokeWidth = math.max(1, .008 * k),
+      );
+      final w0 = .12 * k, w1 = .36 * k, h = .18 * k;
+      final shade = Path()
+        ..moveTo(at.dx - w0 / 2, at.dy)
+        ..lineTo(at.dx + w0 / 2, at.dy)
+        ..lineTo(at.dx + w1 / 2, at.dy + h)
+        ..lineTo(at.dx - w1 / 2, at.dy + h)
+        ..close();
+      final on = lights.ceiling;
+      c.drawPath(
+        shade,
+        Paint()
+          ..shader = ui.Gradient.linear(
+            Offset(at.dx - w1 / 2, 0),
+            Offset(at.dx + w1 / 2, 0),
+            on
+                ? [
+                    const Color(0xFFE8C894),
+                    const Color(0xFFFFF0D0),
+                    const Color(0xFFD8B47E),
+                  ]
+                : [
+                    const Color(0xFFB8A888),
+                    const Color(0xFFD8CCB0),
+                    const Color(0xFFA89878),
+                  ],
+            [0, .5, 1],
+          ),
+      );
+      c.drawOval(
+        Rect.fromCenter(center: at + Offset(0, h), width: w1, height: .05 * k),
+        Paint()..color = on ? const Color(0xFFFFF6DE) : const Color(0xFF6A604E),
+      );
+    }
+  }
+
   // ----------------------------------------------------- things on the floor
 
   void _floorThings(Canvas c) {
     if (has.contains('shelf')) _shelf(c);
-    if (has.contains('frame')) _frame(c);
-    if (has.contains('tree')) _tree(c, 1.08, .5);
+    if (has.contains('frame') && !L.big) {
+      c.save();
+      c.transform(_cam.plane([.84, 1.9, .01], [1, 0, 0], [0, -1, 0]));
+      _framePic(c, 0, 0, .62);
+      c.restore();
+    }
+    if (has.contains('tree')) {
+      L.big ? _tree(c, 2.38, .8) : _tree(c, 1.08, .5);
+    }
   }
 
   /// A box from ([x0], [y0], [z0]) to ([x1], [y1], [z1]): the faces the
@@ -859,7 +1638,7 @@ class MyRoomPainter extends CustomPainter {
         [0, 0, 1],
         (x1 - x0) * 100,
         (z1 - z0) * 100,
-        -.0,
+        0,
       );
     } else if (y0 > eye) {
       face(
@@ -902,9 +1681,20 @@ class MyRoomPainter extends CustomPainter {
 
   /// A shelf on the wall beside the window, its books' spines toward me.
   void _shelf(Canvas c) {
-    const x0 = -1.38, x1 = -.9, d = .2;
+    final x0 = L.big ? -2.66 : -1.38, x1 = L.big ? -2.26 : -.9;
+    const d = .2;
     const wood = Color(0xFF7A5232);
     for (final y in const [1.22, 1.6, 1.98]) {
+      // its shadow on the wall
+      c.save();
+      c.transform(_cam.plane([x0, y - .1, .0], [1, 0, 0], [0, 1, 0]));
+      c.drawRect(
+        Rect.fromLTWH(1, 0, (x1 - x0) * 100, 8),
+        Paint()
+          ..color = const Color(0x33000000)
+          ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+      );
+      c.restore();
       _box(c, x0, x1, y - .025, y, 0, d, wood);
       if (y > 1.9) continue;
       // the books on it
@@ -949,7 +1739,8 @@ class MyRoomPainter extends CustomPainter {
       c.restore();
     }
     if (has.contains('radio')) {
-      _radio(c, _cam.p(-1.14, 1.98, .1), _cam.k(.1));
+      final rx = (x0 + x1) / 2;
+      _radio(c, _cam.p(rx, 1.98, .1), _cam.k(.1));
     }
   }
 
@@ -987,32 +1778,37 @@ class MyRoomPainter extends CustomPainter {
     }
     final dial = Offset(r.left + w * .78, r.top + h * .45);
     c.drawCircle(dial, h * .22, Paint()..color = const Color(0xFFF2D38A));
-    c.drawCircle(
-      dial,
-      h * .5,
-      Paint()
-        ..blendMode = BlendMode.plus
-        ..shader = ui.Gradient.radial(dial, h * .5, [
-          const Color(0x55FFC060),
-          const Color(0x00FFC060),
-        ]),
-    );
     c.drawLine(
       dial,
-      dial + Offset.fromDirection(-2.2 + math.sin(time * .2) * .1, h * .18),
+      dial + Offset.fromDirection(-2.2, h * .18),
       Paint()
         ..color = const Color(0xFF7A2A1A)
         ..strokeWidth = 1,
     );
   }
 
-  /// A framed painting of Baghdad on the right wall: the river at sunset,
-  /// a dome and a minaret.
-  void _frame(Canvas c) {
+  /// A framed painting of Baghdad: the river at sunset, a dome and a
+  /// minaret (in the plane of the wall it hangs on, at ([x], [y]) cm; [up]
+  /// when that plane's y runs up).
+  void _framePic(
+    Canvas c,
+    double x,
+    double y,
+    double scale, {
+    bool up = false,
+  }) {
     c.save();
-    c.transform(_cam.plane([.84, 1.9, .01], [1, 0, 0], [0, -1, 0]));
-    c.scale(.62);
+    c.translate(x, y);
+    c.scale(scale);
+    // on the back wall's own plane its y runs up: turn it the right way
+    if (up) c.scale(1, -1);
     const w = 80.0, h = 56.0;
+    c.drawRect(
+      const Rect.fromLTWH(-3, -1, w + 12, h + 12),
+      Paint()
+        ..color = const Color(0x44000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
+    );
     c.drawRect(
       const Rect.fromLTWH(-5, -5, w + 10, h + 10),
       Paint()..color = const Color(0xFF4A2E18),
@@ -1041,7 +1837,6 @@ class MyRoomPainter extends CustomPainter {
       7,
       Paint()..color = const Color(0xFFFFE8B0),
     );
-    // the river
     c.drawRect(
       const Rect.fromLTWH(0, 40, w, 16),
       Paint()..color = const Color(0xFF3A5A70),
@@ -1053,7 +1848,6 @@ class MyRoomPainter extends CustomPainter {
         ..color = const Color(0xFFF6C47A)
         ..strokeWidth = 1.2,
     );
-    // the dome and the minaret
     final dark = Paint()..color = const Color(0xFF2A1E2A);
     c.drawRect(const Rect.fromLTWH(10, 30, 30, 10), dark);
     c.drawArc(
@@ -1092,10 +1886,15 @@ class MyRoomPainter extends CustomPainter {
       width: .36 * k,
       height: .36 * k,
     );
+    c.drawOval(
+      Rect.fromCenter(center: base, width: .5 * k, height: .08 * k),
+      Paint()
+        ..color = const Color(0x55000000)
+        ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 4),
+    );
     // leaves first, the pot over their stems
-    final sway = math.sin(time * .5) * .02;
     for (var i = 0; i < 9; i++) {
-      final a = -math.pi / 2 + (i - 4) * .3 + sway;
+      final a = -math.pi / 2 + (i - 4) * .3;
       final len = k * (.75 + _h01(i, 30) * .55);
       final from = base + Offset(0, -.32 * k);
       final tip = from + Offset(math.cos(a) * len * .6, math.sin(a) * len);
@@ -1205,11 +2004,65 @@ class MyRoomPainter extends CustomPainter {
 
   Offset get _lampAt => _cam.p(-.42, _deskY + .5, .38);
 
+  /// A soft shadow under a thing standing on the desk.
+  void _contact(Canvas c, Offset base, double w, double k) => c.drawOval(
+    Rect.fromCenter(center: base, width: w * k, height: w * .22 * k),
+    Paint()
+      ..color = const Color(0x55000000)
+      ..maskFilter = MaskFilter.blur(BlurStyle.normal, math.max(1, .01 * k)),
+  );
+
+  void _deskTop(Canvas c, double x0, double x1, double z0, double z1) {
+    const top = Color(0xFF7A4E2C);
+    c.save();
+    c.transform(_cam.plane([x0, _deskY, z0], [1, 0, 0], [0, 0, 1]));
+    final surf = Rect.fromLTWH(0, 0, (x1 - x0) * 100, (z1 - z0) * 100);
+    c.drawRect(
+      surf,
+      Paint()
+        ..shader = ImageShader(
+          _floor(),
+          TileMode.repeated,
+          TileMode.repeated,
+          (Matrix4.rotationZ(math.pi / 2)..scaleByDouble(.6, .6, 1, 1)).storage,
+        )
+        ..colorFilter = const ColorFilter.mode(
+          Color(0xFFE8C8A0),
+          BlendMode.modulate,
+        ),
+    );
+    // the varnish shines toward the window
+    c.drawRect(
+      surf,
+      Paint()
+        ..shader = ui.Gradient.linear(surf.topCenter, surf.bottomCenter, [
+          Colors.white.withValues(alpha: .1 * (1 - night)),
+          Colors.white.withValues(alpha: 0),
+        ]),
+    );
+    if (!L.big) {
+      _openBook(c, 62, 36);
+    } else {
+      for (var n = 0; n < _seats.length; n++) {
+        final sx = (roomSeatX[n] - x0) * 100;
+        _openBook(c, sx - 26, 34, closed: !_seats[n].studying);
+      }
+    }
+    c.restore();
+    c.save();
+    c.transform(_cam.plane([x0, _deskY, z1], [1, 0, 0], [0, -1, 0]));
+    c.drawRect(
+      Rect.fromLTWH(0, 0, (x1 - x0) * 100, 4),
+      Paint()..color = Color.lerp(top, Colors.black, .35)!,
+    );
+    c.restore();
+  }
+
   void _desk(Canvas c) {
-    final top = const Color(0xFF7A4E2C);
+    const top = Color(0xFF7A4E2C);
     // the legs (the far ones first)
     final legP = Paint()..color = const Color(0xFF4A2E18);
-    for (final (x, z) in const [
+    for (final (x, z) in [
       (-_deskX + .04, _deskZ0 + .04),
       (_deskX - .04, _deskZ0 + .04),
       (-_deskX + .04, _deskZ1 - .04),
@@ -1235,33 +2088,7 @@ class MyRoomPainter extends CustomPainter {
       Paint()..color = const Color(0xFFC9A04A),
     );
     c.restore();
-    // the top: its surface, then its front edge
-    c.save();
-    c.transform(_cam.plane([-_deskX, _deskY, _deskZ0], [1, 0, 0], [0, 0, 1]));
-    final surf = Rect.fromLTWH(0, 0, _deskX * 200, (_deskZ1 - _deskZ0) * 100);
-    c.drawRect(
-      surf,
-      Paint()
-        ..shader = ImageShader(
-          _floor(),
-          TileMode.repeated,
-          TileMode.repeated,
-          (Matrix4.rotationZ(math.pi / 2)..scaleByDouble(.6, .6, 1, 1)).storage,
-        )
-        ..colorFilter = const ColorFilter.mode(
-          Color(0xFFE8C8A0),
-          BlendMode.modulate,
-        ),
-    );
-    _openBook(c);
-    c.restore();
-    c.save();
-    c.transform(_cam.plane([-_deskX, _deskY, _deskZ1], [1, 0, 0], [0, -1, 0]));
-    c.drawRect(
-      Rect.fromLTWH(0, 0, _deskX * 200, 4),
-      Paint()..color = Color.lerp(top, Colors.black, .35)!,
-    );
-    c.restore();
+    _deskTop(c, -_deskX, _deskX, _deskZ0, _deskZ1);
 
     // on the desk, far to near
     _books(c, _cam.p(-.12, _deskY, .2), _cam.k(.2));
@@ -1271,17 +2098,46 @@ class MyRoomPainter extends CustomPainter {
       _globe(c, _cam.p(.4, _winY0, .07), _cam.k(.07));
     }
     if (has.contains('plant')) _plant(c, _cam.p(-.7, _deskY, .22), _cam.k(.22));
-    _lamp(c, _cam.p(-.47, _deskY, .36), _cam.k(.36));
-    if (has.contains('tea')) _tea(c, _cam.p(.3, _deskY, .6), _cam.k(.6) * 1.15);
-    if (has.contains('cat')) {
-      _cat(c, _cam.p(.56, _deskY, .42), _cam.k(.42) * 1.2);
-    }
+    _lamp(c, _cam.p(-.47, _deskY, .36), _cam.k(.36), lamp);
+    if (has.contains('tea')) _tea(c, _teaAt, _teaK);
   }
 
-  /// An open notebook lying on the desk, its pages lined and half written.
-  void _openBook(Canvas c) {
-    // the desk's own plane: x across from its left edge, y toward me (cm)
-    const x0 = 62.0, y0 = 36.0, w = 52.0, h = 30.0;
+  Offset get _teaAt =>
+      L.big ? _cam.p(roomSeatX[0] + .32, _deskY, .72) : _cam.p(.3, _deskY, .6);
+  double get _teaK => L.big ? _cam.k(.72) * 1.1 : _cam.k(.6) * 1.15;
+
+  /// The big room's long table, a lamp and a notebook at each seat taken.
+  void _table(Canvas c) {
+    final legP = Paint()..color = const Color(0xFF4A2E18);
+    for (final x in [-_deskX + .05, -.0, _deskX - .05]) {
+      for (final z in [_deskZ0 + .05, _deskZ1 - .05]) {
+        final a = _cam.p(x - .03, _deskY, z), b = _cam.p(x + .03, 0, z);
+        c.drawRect(Rect.fromPoints(a, b), legP);
+      }
+    }
+    _deskTop(c, -_deskX, _deskX, _deskZ0, _deskZ1);
+    if (has.contains('scope')) _scope(c, 1.85, .08);
+    if (has.contains('globe')) {
+      _globe(c, _cam.p(-1.9, _winY0, .07), _cam.k(.07));
+    }
+    if (has.contains('plant')) {
+      _plant(c, _cam.p(-1.88, _deskY, .4), _cam.k(.4));
+    }
+    final ss = _seats;
+    for (var n = 0; n < ss.length; n++) {
+      final s = ss[n];
+      final x = roomSeatX[n];
+      if (n.isEven) _books(c, _cam.p(x - .2, _deskY, .32), _cam.k(.32) * .8);
+      final i = s.me ? lamp : (s.studying ? 1.0 : (night > .45 ? .35 : 0.0));
+      _lamp(c, _cam.p(x + .2, _deskY, .4), _cam.k(.4) * .82, i);
+    }
+    if (has.contains('tea')) _tea(c, _teaAt, _teaK);
+  }
+
+  /// An open notebook lying on the desk (in the desk's own plane, at
+  /// ([x0], [y0]) cm), its pages lined and half written; or shut.
+  void _openBook(Canvas c, double x0, double y0, {bool closed = false}) {
+    const w = 52.0, h = 30.0;
     c.save();
     c.translate(x0 + w / 2, y0 + h / 2);
     c.rotate(-.06);
@@ -1292,6 +2148,18 @@ class MyRoomPainter extends CustomPainter {
         ..color = const Color(0x55000000)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 1.5),
     );
+    if (closed) {
+      c.drawRect(
+        const Rect.fromLTWH(w / 2, 0, w / 2, h),
+        Paint()..color = const Color(0xFF2E4A6A),
+      );
+      c.drawRect(
+        const Rect.fromLTWH(w / 2, 0, 3, h),
+        Paint()..color = const Color(0xFF1E3046),
+      );
+      c.restore();
+      return;
+    }
     for (final (l, shade) in [(0.0, .06), (w / 2, 0.0)]) {
       c.drawRect(
         Rect.fromLTWH(l, 0, w / 2, h),
@@ -1327,7 +2195,6 @@ class MyRoomPainter extends CustomPainter {
         ..color = const Color(0x33000000)
         ..strokeWidth = .8,
     );
-    // a pen on it
     c.drawLine(
       const Offset(w * .7, h * .8),
       const Offset(w * .95, h * .45),
@@ -1341,6 +2208,7 @@ class MyRoomPainter extends CustomPainter {
 
   /// A stack of three books.
   void _books(Canvas c, Offset base, double k) {
+    _contact(c, base, .3, k);
     var y = base.dy;
     const books = [
       (.30, .045, Color(0xFF2E4A6A)),
@@ -1382,6 +2250,7 @@ class MyRoomPainter extends CustomPainter {
       .07 * k,
       .1 * k,
     );
+    _contact(c, base, .08, k);
     for (var i = 0; i < 3; i++) {
       final a = -math.pi / 2 + (i - 1) * .22;
       final from = Offset(r.center.dx + (i - 1) * .015 * k, r.top + .02 * k);
@@ -1403,13 +2272,14 @@ class MyRoomPainter extends CustomPainter {
     );
   }
 
-  /// The desk lamp: a round base, two arms, a cloth shade; its bulb glows
-  /// when it is on.
-  void _lamp(Canvas c, Offset base, double k) {
+  /// A desk lamp: a round base, two arms, a cloth shade; its bulb glows
+  /// when it is on ([on] its strength).
+  void _lamp(Canvas c, Offset base, double k, double on) {
     final metal = Paint()
       ..color = const Color(0xFF2E3238)
       ..strokeWidth = math.max(1.5, .018 * k)
       ..strokeCap = StrokeCap.round;
+    _contact(c, base, .24, k);
     c.drawOval(
       Rect.fromCenter(center: base, width: .2 * k, height: .05 * k),
       Paint()..color = const Color(0xFF1E2226),
@@ -1436,7 +2306,7 @@ class MyRoomPainter extends CustomPainter {
         ..shader = ui.Gradient.linear(
           Offset(-w1 / 2, 0),
           Offset(w1 / 2, 0),
-          lamp > 0
+          on > 0
               ? [
                   const Color(0xFFD9B87A),
                   const Color(0xFFFFE6B0),
@@ -1453,21 +2323,17 @@ class MyRoomPainter extends CustomPainter {
     c.drawOval(
       Rect.fromCenter(center: Offset(0, h), width: w1, height: .035 * k),
       Paint()
-        ..color = lamp > 0
-            ? Color.lerp(
-                const Color(0xFF6A5A40),
-                const Color(0xFFFFF4D0),
-                lamp,
-              )!
+        ..color = on > 0
+            ? Color.lerp(const Color(0xFF6A5A40), const Color(0xFFFFF4D0), on)!
             : const Color(0xFF3A3226),
     );
     c.restore();
   }
 
-  /// استكان چاي on its saucer: the narrow-waisted glass, red-amber tea and a
-  /// thread of steam.
+  /// استكان چاي on its saucer: the narrow-waisted glass and red-amber tea.
   void _tea(Canvas c, Offset base, double k) {
     final w = .075 * k, h = .1 * k;
+    _contact(c, base, .16, k);
     c.drawOval(
       Rect.fromCenter(center: base, width: .16 * k, height: .035 * k),
       Paint()..color = const Color(0xFFEDE6DA),
@@ -1500,7 +2366,6 @@ class MyRoomPainter extends CustomPainter {
         b.dy,
       )
       ..close();
-    // the tea, up to near the rim
     c.save();
     c.clipPath(glass(1));
     c.drawRect(
@@ -1533,7 +2398,6 @@ class MyRoomPainter extends CustomPainter {
         ..color = const Color(0xFFD9B060)
         ..strokeWidth = 1.4,
     );
-    // the spoon
     c.drawLine(
       Offset(b.dx + w * .62, b.dy + .006 * k),
       Offset(b.dx + w * 1.3, b.dy + .012 * k),
@@ -1541,7 +2405,12 @@ class MyRoomPainter extends CustomPainter {
         ..color = const Color(0xFFB8B8B8)
         ..strokeWidth = 1.2,
     );
-    // steam
+  }
+
+  /// The tea's steam, rising and fading.
+  void _steam(Canvas c, Offset base, double k) {
+    final w = .075 * k, h = .1 * k;
+    final b = base + Offset(0, -.008 * k);
     for (var i = 0; i < 3; i++) {
       final ph = (time * .35 + i / 3) % 1;
       final y0 = b.dy - h - ph * .16 * k;
@@ -1575,9 +2444,9 @@ class MyRoomPainter extends CustomPainter {
       .12 * k,
       .1 * k,
     );
-    final sway = math.sin(time * .7) * .03;
+    _contact(c, base, .14, k);
     for (var i = 0; i < 11; i++) {
-      final a = -math.pi / 2 + (i - 5) * .32 + sway;
+      final a = -math.pi / 2 + (i - 5) * .32;
       final len = (.09 + _h01(i, 40) * .1) * k;
       final from = Offset(pot.center.dx, pot.top);
       final tip =
@@ -1632,7 +2501,7 @@ class MyRoomPainter extends CustomPainter {
     );
   }
 
-  /// A globe on its stand, turning slowly.
+  /// A globe on its stand.
   void _globe(Canvas c, Offset base, double k) {
     final r = .09 * k;
     final o = base + Offset(0, -.16 * k);
@@ -1650,10 +2519,8 @@ class MyRoomPainter extends CustomPainter {
     c.save();
     c.clipPath(Path()..addOval(Rect.fromCircle(center: o, radius: r)));
     c.drawCircle(o, r, Paint()..color = const Color(0xFF3A7AB0));
-    // the lands sliding across as it turns
-    final turn = (time * .05) % 1;
     for (var i = 0; i < 5; i++) {
-      final x = o.dx - r + ((_h01(i, 50) + turn) % 1) * r * 3 - r * .5;
+      final x = o.dx - r + _h01(i, 50) * r * 3 - r * .5;
       final y = o.dy - r * .6 + _h01(i, 51) * r * 1.2;
       c.drawOval(
         Rect.fromCenter(
@@ -1692,6 +2559,262 @@ class MyRoomPainter extends CustomPainter {
     );
   }
 
+  // ------------------------------------------------------------ the light
+
+  /// The light over the still room: the dark of the hour and the weather,
+  /// lifted where each lamp (and the ceiling light) shines; warm pools on
+  /// the desk; daylight from the window.
+  void _lightMap(Canvas c, Rect r) {
+    c.saveLayer(r, Paint()..blendMode = BlendMode.multiply);
+    c.drawRect(r, Paint()..color = _ambient);
+    for (final l in _lamps) {
+      c.drawCircle(
+        l.at,
+        l.reach,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.radial(
+            l.at,
+            l.reach,
+            [
+              l.col.withValues(alpha: l.i.clamp(0, 1)),
+              l.col.withValues(alpha: (l.i * .55).clamp(0, 1)),
+              l.col.withValues(alpha: 0),
+            ],
+            [0, .35, 1],
+          ),
+      );
+    }
+    c.restore();
+    // daylight through the window onto the desk and floor
+    final day = (1 - night) * (storming ? .2 : (rain ? .45 : 1));
+    if (day > .05) {
+      final a = _cam.p(-_winX, _deskY, .1), b = _cam.p(_winX, _deskY, .1);
+      final a2 = _cam.p(-_winX - .2, 0, 1.6), b2 = _cam.p(_winX - .4, 0, 1.6);
+      c.drawPath(
+        Path()
+          ..moveTo(a.dx, a.dy)
+          ..lineTo(b.dx, b.dy)
+          ..lineTo(b2.dx, b2.dy)
+          ..lineTo(a2.dx, a2.dy)
+          ..close(),
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.linear(Offset(0, a.dy), Offset(0, a2.dy), [
+            const Color(0xFFFFE8C0).withValues(alpha: .14 * day),
+            const Color(0x00FFE8C0),
+          ]),
+      );
+    }
+  }
+
+  /// Light that shines out: the lamps' warm pools on the desk, the glow of
+  /// the lamp shades, and at night the lamps' reflection in the glass.
+  void _glows(Canvas c) {
+    for (final l in _lamps) {
+      if (l.col == const Color(0xFFFFD9A0)) continue; // the little lights
+      final pool = l.at + Offset(0, l.reach * .12);
+      c.drawCircle(
+        pool,
+        l.reach * .5,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.radial(pool, l.reach * .5, [
+            l.col.withValues(alpha: .22 * l.i.clamp(0, 1)),
+            l.col.withValues(alpha: 0),
+          ]),
+      );
+    }
+    final w = _win;
+    if (night > .3) {
+      // the window glows a little into the dark room
+      c.drawRect(
+        w.inflate(_cam.k(0) * .3),
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.radial(w.center, w.width * .8, [
+            sky.low.withValues(alpha: .06),
+            sky.low.withValues(alpha: 0),
+          ]),
+      );
+      // the lamps seen again in the dark glass
+      c.save();
+      c.clipRect(w);
+      for (final l in _lamps) {
+        final m = Offset(
+          _cam.vx + (l.at.dx - _cam.vx) * .55,
+          _cam.vy + (l.at.dy - _cam.vy) * .55,
+        );
+        c.drawCircle(
+          m,
+          l.reach * .25,
+          Paint()
+            ..blendMode = BlendMode.plus
+            ..shader = ui.Gradient.radial(m, l.reach * .25, [
+              l.col.withValues(alpha: .1 * night * l.i.clamp(0, 1)),
+              l.col.withValues(alpha: 0),
+            ]),
+        );
+      }
+      c.restore();
+    }
+  }
+
+  // ------------------------------------------------------ what moves inside
+
+  /// Draws [draw] lit by the light at [at].
+  void _litLive(Canvas c, Offset at, Rect bounds, void Function() draw) {
+    c.saveLayer(
+      bounds,
+      Paint()..colorFilter = ColorFilter.mode(_lumAt(at), BlendMode.modulate),
+    );
+    draw();
+    c.restore();
+  }
+
+  void _roomLive(Canvas c, Size s) {
+    final world = Rect.fromLTWH(0, 0, worldW, s.height);
+    // the cat
+    if (has.contains('cat')) {
+      final at = L.big ? _cam.p(1.86, _deskY, .55) : _cam.p(.56, _deskY, .42);
+      final k = L.big ? _cam.k(.55) * 1.1 : _cam.k(.42) * 1.2;
+      _litLive(
+        c,
+        at,
+        Rect.fromCenter(center: at, width: k, height: k * .8),
+        () => _cat(c, at, k),
+      );
+    }
+    // the people at the big table
+    final ss = _seats;
+    for (var n = 0; n < ss.length; n++) {
+      final p = ss[n];
+      final base = _cam.p(roomSeatX[n], 0, _seatZ);
+      final k = _cam.k(_seatZ);
+      final head = _cam.p(roomSeatX[n], 1.2, _seatZ);
+      _litLive(
+        c,
+        head,
+        Rect.fromCenter(center: head, width: k, height: k * 3),
+        () {
+          c.save();
+          c.translate(base.dx, base.dy);
+          c.scale(k);
+          paintPersonBack(
+            c,
+            RoomLook.parse(p.look),
+            time,
+            studying: p.studying,
+            phase: n.toDouble(),
+          );
+          c.restore();
+        },
+      );
+    }
+    if (has.contains('tea')) _steam(c, _teaAt, _teaK);
+    if (has.contains('lights') && lights.fairy) _lightGlow(c);
+    // the names over the people, and what they just said
+    for (var n = 0; n < ss.length; n++) {
+      _tag(c, ss[n], _cam.p(roomSeatX[n], 1.5, _seatZ));
+    }
+    if (flash > 0) {
+      // the room lights up blue-white; the window throws it on the floor
+      c.drawRect(
+        world,
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..color = const Color(0xFFAEC0FF)
+              .withValues(alpha: flash * (.04 + night * .1)),
+      );
+      final a = _cam.p(-_winX, 0, .2), b = _cam.p(_winX, 0, .2);
+      final a2 = _cam.p(-_winX * 1.3, 0, 2.2), b2 = _cam.p(_winX * .9, 0, 2.2);
+      c.drawPath(
+        Path()
+          ..moveTo(a.dx, a.dy)
+          ..lineTo(b.dx, b.dy)
+          ..lineTo(b2.dx, b2.dy)
+          ..lineTo(a2.dx, a2.dy)
+          ..close(),
+        Paint()
+          ..blendMode = BlendMode.plus
+          ..shader = ui.Gradient.linear(Offset(0, a.dy), Offset(0, a2.dy), [
+            const Color(0xFFC8D4FF).withValues(alpha: .14 * flash),
+            const Color(0x00C8D4FF),
+          ]),
+      );
+    }
+  }
+
+  TextPainter _text(String s, double size, Color col, {double? maxW}) {
+    final key = '$s|$size|${col.toARGB32()}|$maxW';
+    return cache.tags[key] ??= (TextPainter(
+      text: TextSpan(
+        text: s,
+        style: TextStyle(
+          fontFamily: 'Tajawal',
+          fontSize: size,
+          color: col,
+          fontWeight: FontWeight.w700,
+          height: 1.3,
+        ),
+      ),
+      textDirection: TextDirection.rtl,
+      textAlign: TextAlign.center,
+      maxLines: 3,
+      ellipsis: '…',
+      textWidthBasis: TextWidthBasis.longestLine,
+    )..layout(maxWidth: maxW ?? 400));
+  }
+
+  /// A name over a person (a green dot while they study) and their last
+  /// words in a bubble.
+  void _tag(Canvas c, RoomSeat p, Offset at) {
+    if (cache.tags.length > 200) cache.tags.clear();
+    final name = p.name.length > 14 ? '${p.name.substring(0, 14)}…' : p.name;
+    final tp = _text(name, 11.5, Colors.white);
+    final r = Rect.fromCenter(
+      center: at,
+      width: tp.width + 26,
+      height: tp.height + 6,
+    );
+    c.drawRRect(
+      RRect.fromRectAndRadius(r, const Radius.circular(20)),
+      Paint()..color = const Color(0xAA1A1410),
+    );
+    c.drawCircle(
+      Offset(r.right - 9, r.center.dy),
+      3.5,
+      Paint()
+        ..color = p.studying
+            ? const Color(0xFF5ACB6A)
+            : const Color(0xFFE8B04A),
+    );
+    tp.paint(c, Offset(r.left + 6, r.top + 3));
+    final say = p.say;
+    if (say == null || say.isEmpty) return;
+    final sp = _text(say, 12.5, const Color(0xFF2A2018), maxW: 150);
+    final b = Rect.fromCenter(
+      center: Offset(at.dx, r.top - sp.height / 2 - 14),
+      width: sp.width + 18,
+      height: sp.height + 10,
+    );
+    final rr = RRect.fromRectAndRadius(b, const Radius.circular(12));
+    c.drawRRect(
+      rr.shift(const Offset(0, 2)),
+      Paint()..color = const Color(0x55000000),
+    );
+    c.drawRRect(rr, Paint()..color = const Color(0xFFFBF6EE));
+    c.drawPath(
+      Path()
+        ..moveTo(b.center.dx - 6, b.bottom - 1)
+        ..lineTo(b.center.dx, b.bottom + 7)
+        ..lineTo(b.center.dx + 6, b.bottom - 1)
+        ..close(),
+      Paint()..color = const Color(0xFFFBF6EE),
+    );
+    sp.paint(c, Offset(b.left + 9, b.top + 5));
+  }
+
   /// The cat: curled up asleep (it breathes) while you study; sitting up
   /// and looking at you (it blinks) when you stop.
   void _cat(Canvas c, Offset base, double k) {
@@ -1703,14 +2826,15 @@ class MyRoomPainter extends CustomPainter {
       ..style = PaintingStyle.stroke
       ..strokeWidth = math.max(1, .008 * k)
       ..strokeCap = StrokeCap.round;
-    // its shadow
     c.drawOval(
       Rect.fromCenter(center: base, width: .34 * k, height: .05 * k),
       Paint()
         ..color = const Color(0x55000000)
         ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 3),
     );
-    if (studying) {
+    // in a storm the cat stays awake, its ears down
+    final sleep = studying && flash < .2;
+    if (sleep) {
       final br = 1 + math.sin(time * 1.7) * .035;
       final body = Rect.fromCenter(
         center: base + Offset(0, -.06 * k * br),
@@ -1741,7 +2865,6 @@ class MyRoomPainter extends CustomPainter {
           stripe,
         );
       }
-      // the tail around the front
       c.drawPath(
         Path()
           ..moveTo(body.right - body.width * .05, body.center.dy)
@@ -1763,7 +2886,6 @@ class MyRoomPainter extends CustomPainter {
           ..strokeCap = StrokeCap.round
           ..color = fur,
       );
-      // the head tucked on the left, eyes shut
       final h = body.centerLeft + Offset(.05 * k, .01 * k);
       final hr = .055 * k;
       for (final dx in const [-.6, .45]) {
@@ -1805,22 +2927,25 @@ class MyRoomPainter extends CustomPainter {
         hr * .1,
         Paint()..color = const Color(0xFFC86A6A),
       );
-      // a slow "z" rising
       final zp = (time * .25) % 1;
-      final tp = TextPainter(
-        text: TextSpan(
-          text: 'z',
-          style: TextStyle(
-            fontSize: math.max(8, .05 * k) * (1 + zp * .5),
-            color: Colors.white.withValues(alpha: .8 * (1 - zp)),
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(c, h + Offset(hr * .4 + zp * .05 * k, -hr * 1.8 - zp * .12 * k));
+      final tp = _text(
+        'z',
+        (math.max(8, .05 * k) * (1 + zp * .5)).roundToDouble(),
+        Colors.white,
+      );
+      c.save();
+      c.translate(
+        h.dx + hr * .4 + zp * .05 * k,
+        h.dy - hr * 1.8 - zp * .12 * k,
+      );
+      c.saveLayer(
+        null,
+        Paint()..color = Colors.white.withValues(alpha: .8 * (1 - zp)),
+      );
+      tp.paint(c, Offset.zero);
+      c.restore();
+      c.restore();
     } else {
-      // sitting up, looking at you
       final body = Rect.fromCenter(
         center: base + Offset(0, -.09 * k),
         width: .17 * k,
@@ -1862,14 +2987,17 @@ class MyRoomPainter extends CustomPainter {
       final h = body.topCenter + Offset(0, -.03 * k);
       final hr = .065 * k;
       final tilt = math.sin(time * .7) * .08;
+      final scared =
+          storming && (MyRoomScene.debugBolt ?? (time - storm.at)) < 3;
       c.save();
       c.translate(h.dx, h.dy);
       c.rotate(tilt);
       for (final dx in const [-.62, .62]) {
+        final drop = scared ? .35 : 0.0;
         c.drawPath(
           Path()
             ..moveTo(dx * hr - hr * .38, -hr * .5)
-            ..lineTo(dx * hr * 1.05, -hr * 1.35)
+            ..lineTo(dx * hr * (1.05 + drop), -hr * (1.35 - drop))
             ..lineTo(dx * hr + hr * .38, -hr * .5)
             ..close(),
           Paint()..color = dark,
@@ -1877,7 +3005,7 @@ class MyRoomPainter extends CustomPainter {
         c.drawPath(
           Path()
             ..moveTo(dx * hr - hr * .2, -hr * .6)
-            ..lineTo(dx * hr * 1.02, -hr * 1.1)
+            ..lineTo(dx * hr * (1.02 + drop * .8), -hr * (1.1 - drop * .8))
             ..lineTo(dx * hr + hr * .2, -hr * .6)
             ..close(),
           Paint()..color = const Color(0xFFE8A0A0),
@@ -1901,8 +3029,7 @@ class MyRoomPainter extends CustomPainter {
         Offset(hr * .15, -hr * .45),
         stripe,
       );
-      // the eyes: green, with a blink now and then
-      final blink = (time % 4.2) < .14;
+      final blink = !scared && (time % 4.2) < .14;
       for (final dx in const [-.42, .42]) {
         final e = Offset(dx * hr, -hr * .05);
         if (blink) {
@@ -1919,7 +3046,11 @@ class MyRoomPainter extends CustomPainter {
             Paint()..color = const Color(0xFF9AC84A),
           );
           c.drawOval(
-            Rect.fromCenter(center: e, width: hr * .12, height: hr * .34),
+            Rect.fromCenter(
+              center: e,
+              width: hr * (scared ? .3 : .12),
+              height: hr * .34,
+            ),
             Paint()..color = const Color(0xFF1A1A10),
           );
           c.drawCircle(
@@ -1953,126 +3084,52 @@ class MyRoomPainter extends CustomPainter {
     }
   }
 
-  // ----------------------------------------------------------- the light
+  // ------------------------------------------------------- the little lights
 
-  /// The night and the lamp: the room darkens with the hour, except where
-  /// the lamp shines; by day the window throws its light on the desk.
-  void _light(Canvas c, Size s) {
-    final r = Offset.zero & s;
-    final dark = Color.lerp(
-      const Color(0xFFFFFFFF),
-      const Color(0xFF1A2038),
-      night * .82 + (rain ? .12 : 0),
-    )!;
-    final l = _lampAt;
-    final reach = _cam.k(.4) * 1.9;
-    if (lamp > 0) {
-      c.drawRect(
-        r,
-        Paint()
-          ..blendMode = BlendMode.multiply
-          ..shader = ui.Gradient.radial(
-            l + Offset(0, reach * .25),
-            reach * (1 + lamp * .4),
-            [
-              Color.lerp(dark, Colors.white, lamp)!,
-              Color.lerp(dark, Colors.white, lamp * .55)!,
-              dark,
-            ],
-            [0, .35, 1],
-          ),
-      );
-      // the warm pool on the desk
-      final pool = l + Offset(.06 * _cam.k(.38), .3 * _cam.k(.38));
-      c.drawCircle(
-        pool,
-        reach * .55,
-        Paint()
-          ..blendMode = BlendMode.plus
-          ..shader = ui.Gradient.radial(pool, reach * .55, [
-            const Color(0xFFFFB45A).withValues(alpha: .28 * lamp),
-            const Color(0x00FFB45A),
-          ]),
-      );
-    } else {
-      c.drawRect(
-        r,
-        Paint()
-          ..blendMode = BlendMode.multiply
-          ..color = dark,
-      );
-    }
-    // daylight through the window onto the desk and floor
-    final day = (1 - night) * (rain ? .45 : 1);
-    if (day > .05) {
-      final a = _cam.p(-_winX, _deskY, .1), b = _cam.p(_winX, _deskY, .1);
-      final a2 = _cam.p(-_winX - .2, 0, 1.6), b2 = _cam.p(_winX - .4, 0, 1.6);
-      c.drawPath(
-        Path()
-          ..moveTo(a.dx, a.dy)
-          ..lineTo(b.dx, b.dy)
-          ..lineTo(b2.dx, b2.dy)
-          ..lineTo(a2.dx, a2.dy)
-          ..close(),
-        Paint()
-          ..blendMode = BlendMode.plus
-          ..shader = ui.Gradient.linear(Offset(0, a.dy), Offset(0, a2.dy), [
-            const Color(0xFFFFE8C0).withValues(alpha: .14 * day),
-            const Color(0x00FFE8C0),
-          ]),
-      );
-    }
-    // the window glows a little into the dark room
-    final w = _win;
-    if (night > .3) {
-      c.drawRect(
-        w.inflate(_cam.k(0) * .3),
-        Paint()
-          ..blendMode = BlendMode.plus
-          ..shader = ui.Gradient.radial(w.center, w.width * .8, [
-            sky.low.withValues(alpha: .08),
-            sky.low.withValues(alpha: 0),
-          ]),
-      );
+  int get _bulbs => L.big ? 34 : 16;
+
+  Offset _bulb(int i) {
+    final n = _bulbs;
+    final f = i / (n - 1);
+    final x = -_winX - .15 + f * (_winX + .15) * 2;
+    final loops = L.big ? 4 : 2;
+    final sag =
+        math.sin(f * math.pi * loops % math.pi).abs() * .08 +
+        math.sin(f * math.pi) * .06;
+    return _cam.p(x, _winY1 + .14 - sag, .08);
+  }
+
+  /// The string of little lights along the top of the window.
+  void _lightString(Canvas c) {
+    final k = _cam.k(.08);
+    for (var i = 0; i < _bulbs; i++) {
+      final p = _bulb(i);
+      if (i > 0) {
+        c.drawLine(
+          _bulb(i - 1),
+          p,
+          Paint()
+            ..color = const Color(0xFF2A2A20)
+            ..strokeWidth = 1,
+        );
+      }
+      c.drawCircle(p, .012 * k, Paint()..color = _bulbCol(i));
     }
   }
 
-  /// Little lights along the top of the window: the string, then (after the
-  /// dark falls over the room) their glow.
-  void _lights(Canvas c, bool glow) {
-    const n = 16;
-    for (var i = 0; i < n; i++) {
-      final f = i / (n - 1);
-      final x = -_winX - .15 + f * (_winX + .15) * 2;
-      final sag =
-          math.sin(f * math.pi * 2 % math.pi) * .08 +
-          math.sin(f * math.pi) * .06;
-      final p = _cam.p(x, 2.34 - sag, .08);
-      final k = _cam.k(.08);
-      if (!glow) {
-        if (i > 0) {
-          final fp = (i - 1) / (n - 1);
-          final xp = -_winX - .15 + fp * (_winX + .15) * 2;
-          final sp =
-              math.sin(fp * math.pi * 2 % math.pi) * .08 +
-              math.sin(fp * math.pi) * .06;
-          c.drawLine(
-            _cam.p(xp, 2.34 - sp, .08),
-            p,
-            Paint()
-              ..color = const Color(0xFF2A2A20)
-              ..strokeWidth = 1,
-          );
-        }
-        continue;
-      }
+  Color _bulbCol(int i) => [
+    const Color(0xFFFFD27A),
+    const Color(0xFFFFB0A0),
+    const Color(0xFFB0E0FF),
+  ][i % 3];
+
+  /// Their glow, twinkling.
+  void _lightGlow(Canvas c) {
+    final k = _cam.k(.08);
+    for (var i = 0; i < _bulbs; i++) {
+      final p = _bulb(i);
       final tw = .7 + .3 * math.sin(time * 1.5 + i * 1.3);
-      final col = [
-        const Color(0xFFFFD27A),
-        const Color(0xFFFFB0A0),
-        const Color(0xFFB0E0FF),
-      ][i % 3];
-      c.drawCircle(p, .012 * k, Paint()..color = col);
+      final col = _bulbCol(i);
       c.drawCircle(
         p,
         .07 * k,
@@ -2087,11 +3144,9 @@ class MyRoomPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(MyRoomPainter o) =>
-      o.has.length != has.length ||
-      o.studying != studying ||
-      o.rain != rain ||
-      o.hour != hour ||
-      o.bottom != bottom ||
-      o.top != top;
+  bool shouldRepaint(_RoomPainter o) =>
+      o.cfg.key != cfg.key ||
+      o.pan != pan ||
+      o.dpr != dpr ||
+      !identical(o.cfg.seats, cfg.seats);
 }

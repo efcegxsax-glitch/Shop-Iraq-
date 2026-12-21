@@ -25,6 +25,8 @@ import 'points.dart';
 const roomBlock = 10, roomMaxMins = 240, roomDayCap = 40, roomItemBonus = 5;
 const roomRunKey = 'room_run', roomKey = 'room_mins', roomDayKey = 'room_day';
 const roomPrefKey = 'room_pref';
+const roomWeathers = ['clear', 'rain', 'storm'];
+const roomTimes = ['auto', 'day', 'dusk', 'night'];
 
 /// One thing of the room: its key, name, a picture, and the study minutes
 /// (all sessions together) that bring it.
@@ -138,8 +140,29 @@ class RoomTimer extends ChangeNotifier {
   String day = '';
   int dayPts = 0;
 
-  /// The weather the student chose (rain or clear) and the sound.
-  bool rain = true, sound = true;
+  /// The weather the student chose ('clear', 'rain', 'storm'), the time of
+  /// the sky ('auto': the real hour; 'day', 'dusk', 'night') and the sound.
+  String weather = 'rain', time = 'auto';
+  bool sound = true;
+
+  /// The room's lights: the desk lamp ('auto', 'on', 'off'), the ceiling
+  /// light, the little lights, how strong (.4 .. 1.4) and warm or white.
+  String lamp = 'auto';
+  bool ceiling = false, fairy = true, warm = true;
+  double glow = 1;
+
+  /// My look in the big room ([RoomLook]'s code; empty: not chosen yet).
+  String look = '';
+
+  bool get rain => weather != 'clear';
+
+  /// The hour of the sky for [time] (null: the real hour).
+  double? get skyHour => switch (time) {
+    'day' => 12.5,
+    'dusk' => 18.3,
+    'night' => 22.5,
+    _ => null,
+  };
 
   /// A new item just came (to show once).
   RoomItem? arrived;
@@ -191,8 +214,22 @@ class RoomTimer extends ChangeNotifier {
     try {
       final f = jsonDecode(p.getString(roomPrefKey) ?? 'null');
       if (f is Map) {
-        rain = f['rain'] != false;
+        final w = f['w'];
+        weather = w is String && roomWeathers.contains(w)
+            ? w
+            : (f['rain'] == false ? 'clear' : 'rain');
+        final tm = f['time'];
+        if (tm is String && roomTimes.contains(tm)) time = tm;
         sound = f['sound'] != false;
+        final l = f['lamp'];
+        if (l is String && const ['auto', 'on', 'off'].contains(l)) lamp = l;
+        ceiling = f['ceil'] == true;
+        fairy = f['fairy'] != false;
+        warm = f['warm'] != false;
+        final g = f['glow'];
+        if (g is num) glow = g.toDouble().clamp(.4, 1.4);
+        final k = f['look'];
+        if (k is String && k.length <= 12) look = k;
       }
     } catch (_) {}
     if (run != null) {
@@ -342,8 +379,41 @@ class RoomTimer extends ChangeNotifier {
   /// Seen the new item.
   void seen() => arrived = null;
 
-  Future<void> setRain(bool v) async {
-    rain = v;
+  Future<void> setRain(bool v) => setWeather(v ? 'rain' : 'clear');
+
+  Future<void> setWeather(String v) async {
+    if (!roomWeathers.contains(v)) return;
+    weather = v;
+    notifyListeners();
+    await _save();
+  }
+
+  Future<void> setTime(String v) async {
+    if (!roomTimes.contains(v)) return;
+    time = v;
+    notifyListeners();
+    await _save();
+  }
+
+  /// Changes the lights (only what is given).
+  Future<void> setLights({
+    String? lamp,
+    bool? ceiling,
+    bool? fairy,
+    bool? warm,
+    double? glow,
+  }) async {
+    if (lamp != null) this.lamp = lamp;
+    if (ceiling != null) this.ceiling = ceiling;
+    if (fairy != null) this.fairy = fairy;
+    if (warm != null) this.warm = warm;
+    if (glow != null) this.glow = glow.clamp(.4, 1.4);
+    notifyListeners();
+    await _save();
+  }
+
+  Future<void> setLook(String v) async {
+    look = v;
     notifyListeners();
     await _save();
   }
@@ -362,7 +432,21 @@ class RoomTimer extends ChangeNotifier {
         ? await p.remove(roomRunKey)
         : await p.setString(roomRunKey, jsonEncode(r.toJson()));
     await p.setString(roomDayKey, jsonEncode({'d': day, 'pts': dayPts}));
-    await p.setString(roomPrefKey, jsonEncode({'rain': rain, 'sound': sound}));
+    await p.setString(
+      roomPrefKey,
+      jsonEncode({
+        'w': weather,
+        'rain': rain,
+        'time': time,
+        'sound': sound,
+        'lamp': lamp,
+        'ceil': ceiling,
+        'fairy': fairy,
+        'warm': warm,
+        'glow': glow,
+        'look': look,
+      }),
+    );
   }
 
   @override

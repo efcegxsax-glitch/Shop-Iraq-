@@ -2,12 +2,28 @@ import 'dart:math';
 import 'dart:typed_data';
 
 /// غرفتي's quiet sounds, made here so there is no sound file to ship: rain
-/// on the window, or a still night with crickets. Each is [roomLoopMs] long
-/// and loops without a seam (its end fades into its start).
+/// on the window, a storm, a still night with crickets, a calm day with
+/// birds. Each is [roomLoopMs] long and loops without a seam (its end fades
+/// into its start). And thunder, played once after each lightning.
 const roomLoopMs = 8000;
 
 Uint8List roomRainWav({int rate = 22050}) => _wav(_rain(rate), rate);
 Uint8List roomNightWav({int rate = 22050}) => _wav(_night(rate), rate);
+Uint8List roomStormWav({int rate = 22050}) => _wav(_storm(rate), rate);
+Uint8List roomDayWav({int rate = 22050}) => _wav(_day(rate), rate);
+
+/// Thunder: a crack (louder when [near]) and a long rolling rumble. [seed]
+/// makes each one a little different.
+Uint8List roomThunderWav({int seed = 0, bool near = true, int rate = 22050}) =>
+    _wav(_thunder(rate, seed, near), rate, gain: near ? .9 : .55);
+
+/// The loop's samples for [kind] ('rain', 'storm', 'night', 'day').
+Uint8List roomLoopWav(String kind) => switch (kind) {
+  'storm' => roomStormWav(),
+  'night' => roomNightWav(),
+  'day' => roomDayWav(),
+  _ => roomRainWav(),
+};
 
 /// The loop of [make] (n + fade samples), with the tail faded over the head.
 Float64List _loop(int n, int fade, double Function(int i) make) {
@@ -87,12 +103,112 @@ Float64List _night(int rate) {
   });
 }
 
-Uint8List _wav(Float64List x, int rate) {
+Float64List _storm(int rate) {
+  final rnd = Random(13);
+  final n = rate * roomLoopMs ~/ 1000, fade = rate ~/ 2;
+  // heavy rain: a thicker hiss, many drops, and the wind in gusts
+  var a = 0.0, b = 0.0, lo = 0.0, w1 = 0.0, w2 = 0.0;
+  final drops = List.filled(n + fade, 0.0);
+  for (var k = 0; k < (n + fade) * 90 ~/ rate; k++) {
+    final at = rnd.nextInt(n + fade);
+    final big = rnd.nextDouble() < .18;
+    final len = (rate * (big ? .03 : .005)).round();
+    final amp = (big ? .14 : .08) * (.4 + rnd.nextDouble() * .6);
+    final f = big ? 1200 + rnd.nextDouble() * 1600 : 0.0;
+    for (var j = 0; j < len && at + j < drops.length; j++) {
+      final env = exp(-j / (len / 4));
+      final v = big ? sin(2 * pi * f * j / rate) : rnd.nextDouble() * 2 - 1;
+      drops[at + j] += v * env * amp;
+    }
+  }
+  return _loop(n, fade, (i) {
+    final t = i / rate;
+    final w = rnd.nextDouble() * 2 - 1;
+    a += .4 * (w - a);
+    b += .4 * (a - b);
+    lo += .003 * (b - lo);
+    // the wind: low noise, rising in two gusts each loop
+    w1 += .012 * (w - w1);
+    w2 += .012 * (w1 - w2);
+    final gust = .55 + .45 * pow(sin(pi * t / (roomLoopMs / 2000)), 2);
+    final swell = .8 + .2 * sin(2 * pi * i / (rate * 4.0));
+    return (b - lo) * .8 * swell + drops[i] + w2 * 3.2 * gust;
+  });
+}
+
+Float64List _day(int rate) {
+  final rnd = Random(17);
+  final n = rate * roomLoopMs ~/ 1000, fade = rate ~/ 2;
+  var a = 0.0, b = 0.0;
+  // a few birds: quick rising chirps, now and then
+  final birds = List.filled(n + fade, 0.0);
+  for (var k = 0; k < 5; k++) {
+    final at = rnd.nextInt(n + fade - rate);
+    final f0 = 2600 + rnd.nextDouble() * 1400;
+    final notes = 2 + rnd.nextInt(3);
+    for (var c = 0; c < notes; c++) {
+      final s0 = at + (c * rate * .11).round();
+      final len = (rate * .07).round();
+      var ph = 0.0;
+      for (var j = 0; j < len && s0 + j < birds.length; j++) {
+        final q = j / len;
+        ph += 2 * pi * (f0 + 900 * q) / rate;
+        birds[s0 + j] += sin(ph) * sin(pi * q) * .05;
+      }
+    }
+  }
+  return _loop(n, fade, (i) {
+    final t = i / rate;
+    final w = rnd.nextDouble() * 2 - 1;
+    a += .015 * (w - a);
+    b += .015 * (a - b);
+    final breeze = b * 2.4 * (.6 + .4 * sin(2 * pi * t / 8.0));
+    return breeze + birds[i];
+  });
+}
+
+Float64List _thunder(int rate, int seed, bool near) {
+  final rnd = Random(31 + seed);
+  final n = (rate * (near ? 5.5 : 6.5)).round();
+  final out = Float64List(n);
+  var a = 0.0, b = 0.0, c = 0.0, hi = 0.0;
+  // the rumble's swells: a few rolls that fade one after the other
+  final rolls = [
+    for (var k = 0; k < 5; k++)
+      (
+        at: .15 + k * (.5 + rnd.nextDouble() * .5),
+        amp: .5 + rnd.nextDouble() * .5,
+      ),
+  ];
+  for (var i = 0; i < n; i++) {
+    final t = i / rate;
+    final w = rnd.nextDouble() * 2 - 1;
+    a += .03 * (w - a);
+    b += .03 * (a - b);
+    c += .05 * (b - c);
+    var env = 0.0;
+    for (final r in rolls) {
+      final d = t - r.at;
+      if (d > 0) env += r.amp * (d / .25).clamp(0, 1) * exp(-d / 1.1);
+    }
+    env *= exp(-t / 3.2);
+    var v = c * 14 * env;
+    if (near) {
+      // the crack at the start
+      hi += .5 * (w - hi);
+      v += hi * .9 * exp(-t / .09) * (t < .02 ? t / .02 : 1);
+    }
+    out[i] = v * (i > n - rate ~/ 2 ? (n - i) / (rate / 2) : 1);
+  }
+  return out;
+}
+
+Uint8List _wav(Float64List x, int rate, {double gain = .6}) {
   var peak = 1e-9;
   for (final v in x) {
     peak = max(peak, v.abs());
   }
-  final g = .6 / peak;
+  final g = gain / peak;
   final pcm = Int16List(x.length);
   for (var i = 0; i < x.length; i++) {
     pcm[i] = (x[i] * g * 32767).round().clamp(-32768, 32767);

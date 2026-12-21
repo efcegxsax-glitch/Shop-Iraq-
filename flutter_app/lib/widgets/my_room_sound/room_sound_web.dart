@@ -8,18 +8,19 @@ import 'room_wav.dart';
 web.AudioContext? _ctx;
 web.AudioBufferSourceNode? _src;
 String? _now;
+var _thunderN = 0;
 final _bufs = <String, web.AudioBuffer>{};
 
-/// Plays [rain] (else the night) on a soft loop in the browser.
-Future<void> roomSoundPlay({required bool rain}) async {
-  final want = rain ? 'rain' : 'night';
-  if (_now == want) return;
+/// Plays the loop of [kind] ('rain', 'storm', 'night', 'day') softly in the
+/// browser.
+Future<void> roomSoundPlay(String kind) async {
+  if (_now == kind) return;
   await roomSoundStop();
-  _now = want;
+  _now = kind;
   try {
     final c = _ctx ??= web.AudioContext();
     if (c.state == 'suspended') await c.resume().toDart;
-    final b = _bufs[want] ??= _buffer(c, rain ? roomRainWav() : roomNightWav());
+    final b = _bufs[kind] ??= _buffer(c, roomLoopWav(kind));
     final s = c.createBufferSource()
       ..buffer = b
       ..loop = true;
@@ -32,6 +33,24 @@ Future<void> roomSoundPlay({required bool rain}) async {
   } catch (_) {
     _now = null;
   }
+}
+
+/// One roll of thunder ([near] 0..1: louder, with its crack).
+Future<void> roomThunder(double near) async {
+  final c = _ctx;
+  if (_now == null || c == null) return;
+  try {
+    final close = near > .5;
+    final v = _thunderN++ % 3;
+    final key = 'thunder${close ? 'n' : 'f'}$v';
+    final b = _bufs[key] ??= _buffer(c, roomThunderWav(seed: v, near: close));
+    final s = c.createBufferSource()..buffer = b;
+    final g = c.createGain();
+    g.gain.value = .45 + near * .55;
+    s.connect(g);
+    g.connect(c.destination);
+    s.start();
+  } catch (_) {}
 }
 
 /// The WAV's samples as a sound buffer (16-bit mono after a 44-byte head).

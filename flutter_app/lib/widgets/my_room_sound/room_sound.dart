@@ -1,4 +1,4 @@
-/// غرفتي's sound: rain on the window or a quiet night, looping softly
+/// غرفتي's sound: rain, a storm (and its thunder), a quiet night or day, looping softly
 /// while the student studies. [roomSoundPlay] starts (or switches) it,
 /// [roomSoundStop] ends it.
 library;
