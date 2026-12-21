@@ -57,6 +57,7 @@ import 'money_page.dart';
 import 'timer_page.dart';
 import 'timers_page.dart';
 import 'glow_page.dart';
+import 'my_room_page.dart';
 import 'shan_page.dart';
 import 'train_page.dart';
 import 'tutor_page.dart';
@@ -1187,6 +1188,13 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'ادرس وابني بيتك البغدادي طابوقة طابوقة',
         _cBrown,
         page: ShanPage(),
+      ),
+      const MoreItem(
+        Icons.weekend_rounded,
+        'غرفتي',
+        'غرفة هادئة: مطر على الشباك وبزونة نايمة وانت تدرس',
+        _cTeal,
+        page: MyRoomPage(),
       ),
       const MoreItem(
         Icons.grass_rounded,
