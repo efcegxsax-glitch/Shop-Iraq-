@@ -1,0 +1,26 @@
+name: Baghdad Rain validation
+on:
+  push:
+    branches: [codex/baghdad-rain-checks]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.3
+          cache: true
+      - run: flutter pub get
+      - run: flutter test --reporter expanded test/baghdad*_test.dart test/more_timers_test.dart test/turn_test.dart
+      - run: flutter analyze --no-pub --no-fatal-infos lib/data/baghdad_clock.dart lib/screens/baghdad*.dart lib/widgets/baghdad*.dart lib/widgets/my_room_sound/
+        if: hashFiles('flutter_app/lib/screens/baghdad_rain_page.dart') != ''
