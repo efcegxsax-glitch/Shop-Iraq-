@@ -10,6 +10,7 @@ import '../data/shan_street.dart';
 import '../widgets/shan_scene.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show MyProfile;
+import '../widgets/float_clock.dart';
 
 // شناشيل (in the المؤقتات group of المزيد): study and an old Iraqi house
 // goes up, a brick every 10 minutes; finished houses make your street.
@@ -353,7 +354,20 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FloatShell(
+    armed: timer.run != null,
+    face: () => FloatFace(
+      icon: '🏠',
+      title: 'الشناشيل',
+      clock: shanClock(timer.run?.elapsed(timer.now) ?? 0),
+      running: timer.run?.running ?? false,
+      color: const Color(0xFFD98C5F),
+      sub: (timer.run?.running ?? false) ? 'بيتك ينبني' : 'متوقف مؤقتاً',
+    ),
+    child: Builder(builder: _page),
+  );
+
+  Widget _page(BuildContext context) {
     final r = timer.run;
     final st = timer.style;
     return Scaffold(

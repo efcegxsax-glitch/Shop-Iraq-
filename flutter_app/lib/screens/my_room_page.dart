@@ -15,6 +15,7 @@ import '../widgets/my_room_sound/room_sound.dart';
 import '../widgets/room_people.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show MyProfile;
+import '../widgets/float_clock.dart';
 
 // غرفتي (in the المؤقتات group of المزيد): a quiet room to study in. The
 // student picks the weather (clear, rain, a thunderstorm), the time of the
@@ -62,6 +63,9 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
   /// A short screen (a split screen): the panel keeps just the clock and
   /// the buttons.
   bool _short = false;
+
+  /// The phone has the floating window (Android).
+  bool _canFloat = false;
   Timer? _hintOff;
 
   @override
@@ -70,6 +74,11 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
     WidgetsBinding.instance.addObserver(this);
     timer.addListener(_changed);
     unawaited(timer.load());
+    unawaited(
+      FloatClock.can().then((c) {
+        if (mounted && c) setState(() => _canFloat = true);
+      }),
+    );
     if (widget.hall != null) {
       _use(widget.hall!, show: true);
     } else if (!widget.offline) {
@@ -713,7 +722,8 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
             '👥 الغرفة الكبيرة: شباك كبير وميز طويل، تسويها وتنطي الرقم لأصدقائك، يدخلون ويدرسون وياك بنفس الوقت وتكدرون تحجون بالكتابة.\n'
             '🧑‍🎓 شخصيتك: ولد لو بنية، والستايل والألوان على ذوقك.\n'
             '🛋️ كل ما تدرس أكثر، ينضاف شي جديد لغرفتك: چاي، نبتة، بزونة، رف كتب، زولية…\n'
-            '⏱️ المؤقت يعد عادي. توكفه وقت ما تريد، ولو طلعت من التطبيق يبقى يعد.',
+            '⏱️ المؤقت يعد عادي. توكفه وقت ما تريد، ولو طلعت من التطبيق يبقى يعد.\n'
+            '🪟 بالأندرويد: إذا طلعت والمؤقت شغال، يبقى العداد بنافذة صغيرة فوك يوتيوب أو واتساب.',
           ),
           const SizedBox(height: 10),
           const Text(
@@ -775,7 +785,19 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
       );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FloatShell(
+    armed: timer.run != null,
+    face: () => FloatFace(
+      icon: '🪔',
+      title: 'غرفتي',
+      clock: roomClock(timer.run?.elapsed(timer.now) ?? 0),
+      running: timer.run?.running ?? false,
+      sub: (timer.run?.running ?? false) ? 'تدرس بغرفتك' : 'متوقف مؤقتاً',
+    ),
+    child: Builder(builder: _page),
+  );
+
+  Widget _page(BuildContext context) {
     final r = timer.run;
     final next = timer.next;
     final h = hall;
@@ -978,6 +1000,13 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
                                   'أغراضي',
                                   _items,
                                 ),
+                                if (_canFloat && r != null)
+                                  _chip(
+                                    'room-float',
+                                    Icons.picture_in_picture_alt_rounded,
+                                    'نافذة عائمة',
+                                    FloatClock.enter,
+                                  ),
                               ],
                             ),
                           ),

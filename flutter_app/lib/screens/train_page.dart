@@ -11,6 +11,7 @@ import '../data/train.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show MyProfile;
+import '../widgets/float_clock.dart';
 
 // قطار الدراسة (in the المؤقتات group of المزيد): make a train, friends get
 // on with its number, and it runs from city to city only while everyone
@@ -587,7 +588,20 @@ class _TrainRidePageState extends State<TrainRidePage>
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FloatShell(
+    armed: s.loaded && s.started && !s.arrived && s.onBoard,
+    face: () => FloatFace(
+      icon: '🚆',
+      title: 'قطار الدراسة',
+      clock: _clock(s.studySecs),
+      running: s.myState == 's',
+      color: const Color(0xFFE5484D),
+      sub: s.myState == 's' ? 'القطار ماشي' : 'القطار واكف',
+    ),
+    child: Builder(builder: _page),
+  );
+
+  Widget _page(BuildContext context) {
     if (!s.loaded) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }

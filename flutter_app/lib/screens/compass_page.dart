@@ -11,6 +11,7 @@ import '../data/points.dart';
 import '../widgets/common.dart';
 import '../widgets/embed/g3d.dart';
 import '../widgets/iraq_map.dart' show loadIraqGeo;
+import '../widgets/float_clock.dart';
 
 // بوصلة الدراسة (in the المؤقتات group of المزيد): a brass 3D compass that is
 // also a study timer (web/compass3d.html). Pick 20..120 minutes by turning the
@@ -404,7 +405,23 @@ class _CompassPageState extends State<CompassPage> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: h,
+    builder: (_, _) => FloatShell(
+      armed: h.goal != 0 && !h.finished,
+      face: () => FloatFace(
+        icon: '🧭',
+        title: 'بوصلة الدراسة',
+        clock: _mmss(h.leftMs),
+        running: h.running,
+        color: const Color(0xFFC9A45C),
+        sub: h.running ? 'باقي من ${h.goal} دقيقة' : 'متوقفة',
+      ),
+      child: Builder(builder: _page),
+    ),
+  );
+
+  Widget _page(BuildContext context) {
     if (_live) WidgetsBinding.instance.addPostFrameCallback(_measure);
     return Scaffold(
       backgroundColor: const Color(0xFF120A05),

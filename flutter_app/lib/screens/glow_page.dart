@@ -13,6 +13,7 @@ import '../data/models.dart';
 import '../screens/moodmap_page.dart' show IraqGeo;
 import '../widgets/iraq_map.dart' show loadIraqGeo;
 import 'chat_pages.dart' show MyProfile;
+import '../widgets/float_clock.dart';
 
 // ضوّي العراق (in the المؤقتات group of المزيد): Iraq at night in 3D. Every
 // student studying right now is a light in their governorate; start the
@@ -408,7 +409,20 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
   );
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FloatShell(
+    armed: timer.run != null,
+    face: () => FloatFace(
+      icon: '🌙',
+      title: 'ضوّي العراق',
+      clock: glowClock(timer.run?.elapsed(timer.now) ?? 0),
+      running: timer.run?.running ?? false,
+      color: const Color(0xFFFFD48A),
+      sub: (timer.run?.running ?? false) ? 'محافظتك تضوي' : 'متوقف مؤقتاً',
+    ),
+    child: Builder(builder: _page),
+  );
+
+  Widget _page(BuildContext context) {
     final c = counts;
     final r = timer.run;
     final lvl = glowLevel(timer.todayMins);

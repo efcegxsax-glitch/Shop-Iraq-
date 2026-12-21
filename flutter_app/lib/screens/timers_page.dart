@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
+import '../widgets/float_clock.dart';
 
 // ساعة الحصاد (in the المؤقتات group of المزيد), a plain study timer:
 // pick the minutes, and every 20 minutes studied gives one point.
@@ -269,7 +270,23 @@ class _HarvestPageState extends State<HarvestPage> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: h,
+    builder: (_, _) => FloatShell(
+      armed: h.goal != 0 && !h.finished,
+      face: () => FloatFace(
+        icon: '🌾',
+        title: 'الحصاد',
+        clock: _mmss(h.leftMs),
+        running: h.running,
+        color: const Color(0xFFE8C14A),
+        sub: h.running ? 'باقي من ${h.goal} دقيقة' : 'متوقف',
+      ),
+      child: Builder(builder: _page),
+    ),
+  );
+
+  Widget _page(BuildContext context) => Scaffold(
     backgroundColor: AppColors.bg,
     body: ListenableBuilder(
       listenable: h,

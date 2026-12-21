@@ -7,6 +7,7 @@ import 'package:academy_app/screens/timer_page.dart';
 import 'package:academy_app/screens/timers_page.dart';
 import 'package:academy_app/screens/train_page.dart';
 import 'package:academy_app/widgets/common.dart' show appOnScreen;
+import 'package:academy_app/widgets/float_clock.dart';
 import 'package:academy_app/widgets/free_turn.dart';
 import 'package:academy_app/widgets/my_room_scene.dart';
 import 'package:academy_app/widgets/shan_scene.dart';
@@ -121,4 +122,75 @@ void main() {
     await t.pumpWidget(const SizedBox());
     await t.pump(const Duration(seconds: 1));
   });
+
+  testWidgets('the floating window: armed while the room runs', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    MyRoomScene.debugHour = 22;
+    FloatClock.debugCan = true;
+    FloatClock.debugCalls.clear();
+    addTearDown(() {
+      FloatClock.debugCan = null;
+      FloatClock.floating.value = false;
+    });
+    t.view.physicalSize = const Size(390, 844) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    var clock = now;
+    await t.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: MyRoomPage(clock: () => clock, offline: true),
+        ),
+      ),
+    );
+    await t.pump(const Duration(milliseconds: 300));
+    expect(FloatClock.debugCalls, isEmpty);
+    expect(find.byKey(const Key('room-float')), findsNothing);
+    await t.tap(find.byKey(const Key('room-start')));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(FloatClock.debugCalls, ['arm:true']);
+    await t.ensureVisible(find.byKey(const Key('room-float')));
+    await t.pump(const Duration(milliseconds: 100));
+    await t.tap(find.byKey(const Key('room-float')));
+    expect(FloatClock.debugCalls.last, 'enter');
+    // the phone made it the small window: just the clock
+    clock += 65 * 1000;
+    FloatClock.floating.value = true;
+    t.view.physicalSize = const Size(240, 135) * 2;
+    await t.pump(const Duration(seconds: 1));
+    expect(t.takeException(), isNull);
+    expect(find.byKey(const Key('float-clock')), findsOneWidget);
+    expect(find.textContaining('00:01:05'), findsOneWidget);
+    expect(find.byKey(const Key('room-start')), findsNothing);
+    FloatClock.floating.value = false;
+    t.view.physicalSize = const Size(390, 844) * 2;
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.byKey(const Key('float-clock')), findsNothing);
+    await t.pumpWidget(const SizedBox());
+    await t.pump(const Duration(seconds: 1));
+    expect(FloatClock.debugCalls.last, 'arm:false');
+  });
+
+  for (final size in const [Size(240, 135), Size(180, 320), Size(400, 225)]) {
+    testWidgets('the small window fits ${size.width.toInt()}', (t) async {
+      t.view.physicalSize = size * 2;
+      t.view.devicePixelRatio = 2;
+      addTearDown(t.view.reset);
+      await t.pumpWidget(
+        const MaterialApp(
+          home: FloatView(
+            face: FloatFace(
+              icon: '🌾',
+              title: 'الحصاد',
+              clock: '1:59:59',
+              sub: 'باقي من 120 دقيقة',
+            ),
+          ),
+        ),
+      );
+      expect(t.takeException(), isNull);
+      expect(find.text('1:59:59'), findsOneWidget);
+    });
+  }
 }

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot.dart';
+import '../widgets/float_clock.dart';
 
 // The study timer, same rules as the website's js/timer.js:
 // focus rounds with short and long breaks (pomodoro and the other known
@@ -352,7 +353,22 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
   // ----- UI -----
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) => FloatShell(
+    armed: _run['running'] == true,
+    face: () => FloatFace(
+      icon: '⏱️',
+      title: switch (mode) {
+        'cd' => 'عد تنازلي',
+        'sw' => 'ساعة إيقاف',
+        _ => 'مؤقت التركيز',
+      },
+      clock: _fmt(_remain(_run), sw: _run['ph'] == 'sw'),
+      color: const Color(0xFF7FB3FF),
+    ),
+    child: Builder(builder: _page),
+  );
+
+  Widget _page(BuildContext context) {
     final colors = _themes
         .firstWhere((t) => t.$1 == theme, orElse: () => _themes.first)
         .$3;
