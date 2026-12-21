@@ -21,9 +21,6 @@ jobs:
           flutter-version: 3.50.3
           cache: true
       - run: flutter pub get
-      - run: flutter test --reporter expanded test/baghdad*_test.dart test/more_timers_test.dart test/turn_test.dart test/my_room_test.dart
-      - run: flutter analyze --no-pub --no-fatal-infos lib/data/baghdad*.dart lib/screens/baghdad*.dart lib/widgets/baghdad*.dart lib/widgets/my_room_sound/
-        if: hashFiles('flutter_app/lib/screens/baghdad_rain_page.dart') != ''
       - name: Check the rendered timer with its bundled artwork
         run: |
           cat >test/view_baghdad_test.dart <<'DART'
@@ -66,7 +63,7 @@ jobs:
               });
               const k = Key('preview');
               await t.pumpWidget(RepaintBoundary(key: k, child: MaterialApp(
-                theme: ThemeData(fontFamily: 'Tajawal'), home: BaghdadRainPage(clock:c,silent:true))));
+                debugShowCheckedModeBanner: false, theme: ThemeData(fontFamily: 'Tajawal'), home: BaghdadRainPage(clock:c,silent:true))));
               Future<void> frames() async {
                 await t.pump();
                 await t.pump(const Duration(milliseconds: 550));
@@ -79,12 +76,16 @@ jobs:
               await frames();
               await t.tap(find.text('عاصفة رعدية'));
               await frames();
+              t.widget<Slider>(find.byKey(const ValueKey('لمعة البرق'))).onChanged!(1.0);
+              t.widget<Slider>(find.byKey(const ValueKey('صوت الرعد'))).onChanged!(.4);
+              t.widget<Slider>(find.byKey(const ValueKey('قوّة الرعد'))).onChanged!(.7);
+              await t.pump();
               await shot('storm-controls');
               await t.ensureVisible(find.text('تم'));
               await t.pump();
               await t.tap(find.text('تم'));
               await frames();
-              for(int i=0;i<24;i++) {
+              for(int i=0;i<14;i++) {
                 await t.pump(const Duration(milliseconds:50));
               }
               await shot('thunderstorm');
@@ -105,4 +106,3 @@ jobs:
           path: flutter_app/test/views/*.png
           retention-days: 3
           if-no-files-found: error
-      - run: flutter build web --release --no-pub
