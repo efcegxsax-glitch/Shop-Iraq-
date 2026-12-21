@@ -1151,7 +1151,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    hidden = s != AppLifecycleState.resumed;
+    hidden = !appOnScreen(s);
   }
 
   Future<void> _start() async {

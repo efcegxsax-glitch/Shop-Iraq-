@@ -907,7 +907,7 @@ class _GatherRoomPageState extends State<GatherRoomPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) =>
-      visible = s == AppLifecycleState.resumed;
+      visible = appOnScreen(s);
 
   Future<void> _start() async {
     char = await _myChar();

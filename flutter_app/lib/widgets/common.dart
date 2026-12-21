@@ -327,3 +327,8 @@ class FitScreen extends StatelessWidget {
     },
   );
 }
+
+/// Still on screen: open, or beside another app in a split screen (the
+/// other half has the touch), not gone to the background.
+bool appOnScreen(AppLifecycleState s) =>
+    s == AppLifecycleState.resumed || s == AppLifecycleState.inactive;

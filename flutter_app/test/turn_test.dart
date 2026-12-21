@@ -6,6 +6,7 @@ import 'package:academy_app/screens/shan_page.dart';
 import 'package:academy_app/screens/timer_page.dart';
 import 'package:academy_app/screens/timers_page.dart';
 import 'package:academy_app/screens/train_page.dart';
+import 'package:academy_app/widgets/common.dart' show appOnScreen;
 import 'package:academy_app/widgets/free_turn.dart';
 import 'package:academy_app/widgets/my_room_scene.dart';
 import 'package:academy_app/widgets/shan_scene.dart';
@@ -26,6 +27,13 @@ void main() {
     'timer': () => const TimerPage(),
     'focus': () => const FocusPage(),
   };
+  test('beside another app in a split screen is still on screen', () {
+    expect(appOnScreen(AppLifecycleState.resumed), isTrue);
+    expect(appOnScreen(AppLifecycleState.inactive), isTrue);
+    expect(appOnScreen(AppLifecycleState.paused), isFalse);
+    expect(appOnScreen(AppLifecycleState.hidden), isFalse);
+  });
+
   // sideways phones, a half split screen, a third of one
   const sizes = [
     Size(844, 390),

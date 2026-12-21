@@ -200,7 +200,7 @@ class _TubePlayerPageState extends State<TubePlayerPage>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    hidden = s != AppLifecycleState.resumed;
+    hidden = !appOnScreen(s);
   }
 
   void _toast(String s) {

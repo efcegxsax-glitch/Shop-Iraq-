@@ -9,6 +9,7 @@ import 'package:share_plus/share_plus.dart';
 import '../data/auth.dart';
 import '../data/my_room.dart';
 import '../data/room_hall.dart';
+import '../widgets/common.dart' show appOnScreen;
 import '../widgets/my_room_scene.dart';
 import '../widgets/my_room_sound/room_sound.dart';
 import '../widgets/room_people.dart';
@@ -109,8 +110,10 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState s) {
-    _away = s != AppLifecycleState.resumed;
-    if (!_away) timer.resumed();
+    // beside YouTube or WhatsApp in a split screen: still here, the rain
+    // keeps going
+    _away = !appOnScreen(s);
+    if (s == AppLifecycleState.resumed) timer.resumed();
     _sound();
   }
 
