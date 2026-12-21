@@ -273,6 +273,8 @@ RM_MEMBER = "root.child('rmRooms/' + $rid + '/members/' + auth.uid).exists()"
 TR_HOST = "(auth != null && root.child('trains/' + $tid + '/meta/host').val() == auth.uid)"
 TR_MEMBER = "root.child('trains/' + $tid + '/members/' + auth.uid).exists()"
 SS_HOST = "(auth != null && root.child('shanStreets/' + $sid + '/meta/host').val() == auth.uid)"
+RH_HOST = "(auth != null && root.child('roomHalls/' + $hid + '/meta/host').val() == auth.uid)"
+RH_MEMBER = "(auth != null && root.child('roomHalls/' + $hid + '/members/' + auth.uid).exists())"
 signed_admin = {".read": SIGNED, ".write": ADMIN}
 # a moderator (mods/{uid}, set by the admin panel): switched on, and holding this one permission
 def MODP(perm):
@@ -1593,6 +1595,51 @@ rules = {
                                                             "(!newData.child('wb').exists() || (newData.child('wb').isNumber() && newData.child('wb').val() >= 0 && newData.child('wb').val() <= 100000))") + ")",
                 "$other": {".validate": "$other == 'n' || $other == 'all' || $other == 'on' || $other == 'at' || $other == 'w' || $other == 'wb'"},
             }},
+        },
+    },
+    # غرفتي's big room: friends study together at one table and write to each other. Anyone signed in
+    # may see who is in a room (to join it); only the people inside read its chat. Each writes his own row
+    # and his own words; the host takes someone out; the last one out deletes the room.
+    "roomHalls": {
+        "$hid": {
+            ".validate": "$hid.matches(/^[0-9]{6}$/)",
+            ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.child('meta/host').val() == auth.uid", "newData.child('members/' + auth.uid).exists()"),
+                          ands(RH_HOST, "!newData.exists()"),
+                          ands(SIGNED, "data.exists()", "!newData.exists()", "!data.child('members').exists()")),
+            "meta": {
+                ".read": SIGNED,
+                ".write": RH_HOST,
+                ".validate": ands("newData.child('host').val() == (data.exists() ? data.child('host').val() : auth.uid)",
+                                  "newData.child('at').isNumber()"),
+                "$other": {".validate": "$other == 'host' || $other == 'at'"},
+            },
+            "members": {
+                ".read": SIGNED,
+                "$uid": {
+                    ".write": ors(ADMIN, ands(OWNER, "root.child('roomHalls/' + $hid + '/meta').exists()"),
+                                  ands(RH_HOST, "!newData.exists()")),
+                    ".validate": "!newData.exists() || (" + ands("newData.hasChildren(['n', 'k', 'on', 'at'])", s_max("newData.child('n')", 40),
+                                                                "newData.child('k').isString() && (newData.child('k').val() == '' || newData.child('k').val().matches(/^[bg][0-9]-[0-9]-[0-9]-[0-9]$/))",
+                                                                "newData.child('on').isBoolean()",
+                                                                "newData.child('at').isNumber() && newData.child('at').val() <= now + 60000") + ")",
+                    "$other": {".validate": "$other == 'n' || $other == 'k' || $other == 'on' || $other == 'at'"},
+                },
+            },
+            "chat": {
+                ".read": ors(ADMIN, RH_MEMBER),
+                "$id": {
+                    ".write": ors(ADMIN,
+                                  ands(SIGNED, "!data.exists()", "newData.child('u').val() == auth.uid", RH_MEMBER),
+                                  ands(SIGNED, "data.exists()", "!newData.exists()",
+                                       ors("data.child('u').val() == auth.uid", RH_HOST, ands(RH_MEMBER, "data.child('at').val() < now - 86400000")))),
+                    ".validate": "!newData.exists() || (" + ands("newData.hasChildren(['u', 'n', 'm', 'at'])",
+                                                                "newData.child('u').val() == auth.uid", s_max("newData.child('n')", 40),
+                                                                s_max("newData.child('m')", 200), "newData.child('m').val().length >= 1",
+                                                                "newData.child('at').isNumber() && newData.child('at').val() <= now + 60000 && newData.child('at').val() >= now - 60000") + ")",
+                    "$other": {".validate": "$other == 'u' || $other == 'n' || $other == 'm' || $other == 'at'"},
+                },
+            },
+            "$other": {".validate": False},
         },
     },
     # a password room: ytRoomPw/{rid} = the SHA-256 (hex) of "rid:password", readable only by the members; ytRoomJoin/{rid}/{uid} = the proof a joiner brings
