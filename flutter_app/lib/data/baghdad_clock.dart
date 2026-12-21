@@ -193,7 +193,8 @@ class BaghdadClock extends ChangeNotifier {
 
   void _settle(int now, {required bool end}) {
     if (rest || owner == null) return;
-    final elapsed = _elapsed(now) ~/ minute;
+    // A correction to the server clock must never subtract study minutes.
+    final elapsed = math.max(_logged, _elapsed(now) ~/ minute);
     final total = end ? elapsed : elapsed ~/ block * block;
     final minutes = total - _logged;
     if (minutes <= 0 && (!end || elapsed == 0)) return;

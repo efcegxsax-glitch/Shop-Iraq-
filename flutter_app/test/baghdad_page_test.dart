@@ -1,4 +1,5 @@
 import 'package:academy_app/data/baghdad_clock.dart';
+import 'package:academy_app/data/baghdad_weather.dart';
 import 'package:academy_app/screens/baghdad_rain_page.dart';
 import 'package:academy_app/widgets/baghdad_scene.dart';
 import 'package:academy_app/widgets/float_clock.dart';
@@ -8,6 +9,41 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
+  testWidgets('thunder settings survive, the storm stops when hidden', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    final w = BaghdadWeather(silent: true);
+    await w.restore();
+    expect(w.sound, isFalse);
+    w
+      ..storm = true
+      ..sunset = true
+      ..power = .8
+      ..thunderVolume = .2
+      ..rainVolume = .5
+      ..flash = 0
+      ..preview();
+    expect(w.strike, 1);
+    w.visible(false);
+    await t.pump(const Duration(minutes: 1));
+    expect(w.strike, 1);
+    w.dispose();
+    final next = BaghdadWeather(silent: true);
+    addTearDown(next.dispose);
+    await next.restore();
+    expect(next.storm && next.sunset && next.sound, isTrue);
+    expect(next.power, .8);
+    expect(next.thunderVolume, .2);
+    expect(next.rainVolume, .5);
+    expect(next.flash, 0);
+    await t.pump(const Duration(seconds: 2));
+    expect(next.strike, 1);
+    next
+      ..storm = false
+      ..update();
+    await t.pump(const Duration(minutes: 1));
+    expect(next.strike, 1);
+  });
+
   for (final size in const [
     Size(390, 844),
     Size(844, 390),
@@ -29,6 +65,7 @@ void main() {
       FloatClock.debugCan = true;
       addTearDown(() {
         FloatClock.floating.value = false;
+        FloatClock.debugCalls.clear();
         FloatClock.debugCan = null;
       });
       await t.pumpWidget(MaterialApp(

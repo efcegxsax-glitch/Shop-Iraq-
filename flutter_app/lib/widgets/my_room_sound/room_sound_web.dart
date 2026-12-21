@@ -60,7 +60,7 @@ Future<void> roomSoundPlay(
 Future<void> roomThunder(double near) async {
   final c = _ctx;
   final master = _thunderGain;
-  if (_now == null || c == null || master == null || _rumble == 0) return;
+  if (_now != 'storm' || c == null || master == null || _rumble == 0) return;
   try {
     final close = near > .5;
     final v = _thunderN++ % 3;

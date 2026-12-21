@@ -59,6 +59,11 @@ Future<void> roomSoundPlay(
   final generation = ++_generation;
   _now = kind;
   try {
+    // Leaving a storm also silences any thunder still rolling.
+    if (_thunders.isNotEmpty) {
+      await Future.wait([for (final p in _thunders) p.stop()]);
+      if (generation != _generation) return;
+    }
     await _session();
     final f = await _file(kind, () => roomLoopWav(kind));
     if (generation != _generation) return;
@@ -75,7 +80,7 @@ Future<void> roomSoundPlay(
 
 /// One roll of thunder ([near] 0..1: louder, with its crack).
 Future<void> roomThunder(double near) async {
-  if (_now == null || _rumble == 0) return;
+  if (_now != 'storm' || _rumble == 0) return;
   final generation = _generation;
   try {
     final close = near > .5;

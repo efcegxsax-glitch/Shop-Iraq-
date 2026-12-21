@@ -24,4 +24,85 @@ jobs:
       - run: flutter test --reporter expanded test/baghdad*_test.dart test/more_timers_test.dart test/turn_test.dart test/my_room_test.dart
       - run: flutter analyze --no-pub --no-fatal-infos lib/data/baghdad*.dart lib/screens/baghdad*.dart lib/widgets/baghdad*.dart lib/widgets/my_room_sound/
         if: hashFiles('flutter_app/lib/screens/baghdad_rain_page.dart') != ''
+      - name: Check the rendered timer with its bundled artwork
+        run: |
+          cat >test/view_baghdad_test.dart <<'DART'
+          import 'dart:convert';
+          import 'package:academy_app/data/baghdad_clock.dart';
+          import 'package:academy_app/screens/baghdad_rain_page.dart';
+          import 'package:academy_app/widgets/baghdad_scene.dart';
+          import 'package:flutter/services.dart';
+          import 'package:flutter_test/flutter_test.dart';
+          import 'package:material_ui/material_ui.dart';
+          import 'package:shared_preferences/shared_preferences.dart';
+          
+          void main() {
+            testWidgets('Record the actual Flutter views with bundled fonts and art', (t) async {
+              SharedPreferences.setMockInitialValues({});
+              final c = BaghdadClock(owner:'preview',now:()=>1797850800000,award:(p,m,e)async=>true);
+              await c.load();
+              addTearDown(c.dispose);
+              t.view.physicalSize = const Size(390, 844);
+              t.view.devicePixelRatio = 1;
+              addTearDown(t.view.reset);
+              await t.pumpWidget(const MaterialApp(home: Scaffold(body: SizedBox())));
+              final ctx = t.element(find.byType(Scaffold));
+              await t.runAsync(() async {
+                final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json'));
+                for (final entry in manifest) {
+                  final name = entry['family'];
+                  if (!['MaterialIcons', 'Tajawal', 'BaghdadClock'].contains(name)) continue;
+                  final loader = FontLoader(name);
+                  for(final font in entry['fonts']) {
+                    loader.addFont(rootBundle.load(font['asset']));
+                  }
+                  await loader.load();
+                }
+                for(final golden in [false,true]) {
+                  for(final wide in [false,true]) {
+                    await precacheImage(AssetImage(BaghdadScene.image(golden,wide)),ctx);
+                  }
+                }
+              });
+              const k = Key('preview');
+              await t.pumpWidget(RepaintBoundary(key: k, child: MaterialApp(
+                theme: ThemeData(fontFamily: 'Tajawal'), home: BaghdadRainPage(clock:c,silent:true))));
+              Future<void> frames() async {
+                await t.pump();
+                await t.pump(const Duration(milliseconds: 550));
+                await t.pump();
+              }
+              Future<void> shot(String name) => expectLater(find.byKey(k), matchesGoldenFile('views/$name.png'));
+              await frames();
+              await shot('baghdad-night');
+              await t.tap(find.byTooltip('أجواء الغرفة'));
+              await frames();
+              await t.tap(find.text('عاصفة رعدية'));
+              await frames();
+              await shot('storm-controls');
+              await t.ensureVisible(find.text('تم'));
+              await t.pump();
+              await t.tap(find.text('تم'));
+              await frames();
+              for(int i=0;i<24;i++) {
+                await t.pump(const Duration(milliseconds:50));
+              }
+              await shot('thunderstorm');
+              t.view.physicalSize = const Size(844,390);
+              await frames();
+              await t.tap(find.byTooltip('الغروب'));
+              await frames();
+              await shot('sunset-desktop');
+              await t.pumpWidget(const SizedBox());
+              await t.pump(const Duration(seconds:1));
+            });
+          }
+          DART
+          flutter test --no-pub --reporter expanded --update-goldens test/view_baghdad_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: baghdad-timer-views
+          path: flutter_app/test/views/*.png
+          retention-days: 3
+          if-no-files-found: error
       - run: flutter build web --release --no-pub

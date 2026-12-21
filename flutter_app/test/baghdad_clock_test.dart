@@ -91,6 +91,16 @@ void main() {
     expect(c.today, 1);
   });
 
+  test('a corrected clock cannot post negative study minutes', () async {
+    c.start();
+    t += 10 * min;
+    c.tick();
+    t -= min;
+    c.reset();
+    await c.settled;
+    expect(credits, [(1, 10, false), (0, 0, true)]);
+  });
+
   test('daily cap and Baghdad midnight even when returning late', () async {
     for (final m in [180, 180, 60]) {
       c.choose(m, isRest: false);
