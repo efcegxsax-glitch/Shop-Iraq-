@@ -1,0 +1,103 @@
+name: Akadmy Storm Window checks
+on:
+  push:
+    branches: [codex/storm-window-checks-64]
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Flutter tests and device layouts
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Format storm code
+        run: dart format lib/data/study_clock.dart lib/data/points.dart lib/widgets/my_room_sound/room_wav.dart test/more_timers_test.dart lib/data/window_clock.dart lib/screens/storm_window_page.dart lib/widgets/storm_window.dart test/window_clock_test.dart test/storm_window_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: storm-dart
+          retention-days: 1
+          path: |
+            flutter_app/lib/data/study_clock.dart
+            flutter_app/lib/data/points.dart
+            flutter_app/lib/widgets/my_room_sound/room_wav.dart
+            flutter_app/test/more_timers_test.dart
+            flutter_app/lib/data/window_clock.dart
+            flutter_app/lib/screens/storm_window_page.dart
+            flutter_app/lib/widgets/storm_window.dart
+            flutter_app/test/window_clock_test.dart
+            flutter_app/test/storm_window_test.dart
+      - name: Analyze affected code
+        run: flutter analyze --no-pub lib/main.dart lib/screens/section_pages.dart lib/data/study_clock.dart lib/data/points.dart lib/widgets/my_room_sound/room_wav.dart test/more_timers_test.dart lib/widgets/common.dart lib/data/window_clock.dart lib/screens/storm_window_page.dart lib/widgets/storm_window.dart test/window_clock_test.dart test/storm_window_test.dart
+      - name: Timer, points and integration tests
+        if: always() && !cancelled()
+        run: flutter test --no-pub --reporter expanded test/window_clock_test.dart test/storm_window_test.dart test/more_timers_test.dart test/points_test.dart test/baghdad_clock_test.dart test/baghdad_page_test.dart test/harvest_test.dart
+      - name: Render weather scenes
+        if: always() && !cancelled()
+        run: |
+          cat >test/preview_storm_test.dart <<'DART'
+          import 'dart:convert';
+          import 'package:academy_app/data/window_clock.dart';
+          import 'package:academy_app/widgets/storm_window.dart';
+          import 'package:academy_app/screens/storm_window_page.dart';
+          import 'package:flutter/services.dart';
+          import 'package:flutter_test/flutter_test.dart';
+          import 'package:material_ui/material_ui.dart';
+          import 'package:shared_preferences/shared_preferences.dart';
+          void main(){
+            testWidgets('render the three climates in Flutter', (t)async{
+              SharedPreferences.setMockInitialValues({});
+              int now=0;
+              final c=WindowClock(owner:'preview',now:()=>now,sink:(device,entry)async=>true);
+              await c.load();
+              addTearDown(c.dispose);
+              t.view.devicePixelRatio=1;
+              t.view.physicalSize=const Size(390,844);
+              addTearDown(t.view.reset);
+              await t.pumpWidget(const MaterialApp(home:Scaffold(body:SizedBox())));
+              final ctx=t.element(find.byType(Scaffold));
+              await t.runAsync(() async {
+                final manifest=jsonDecode(await rootBundle.loadString('FontManifest.json'));
+                for(final entry in manifest){
+                  final name=entry['family'];
+                  if(!['MaterialIcons','Tajawal','BaghdadClock'].contains(name))continue;
+                  final loader=FontLoader(name);
+                  for(final f in entry['fonts']){loader.addFont(rootBundle.load(f['asset']));}
+                  await loader.load();
+                }
+                for(final p in [StormWindow.portrait,StormWindow.landscape]) {await precacheImage(AssetImage(p),ctx);}
+              });
+              const k=Key('screen');
+              await t.pumpWidget(RepaintBoundary(key:k,child:MaterialApp(debugShowCheckedModeBanner:false,theme:ThemeData(fontFamily:'Tajawal'),home:StormWindowPage(clock:c,silent:true))));
+              await t.pump();
+              c.start();now=24*60000+17000;c.tick();
+              await t.pump();
+              Future<void> shot(String n)async{await t.pump();await expectLater(find.byKey(k),matchesGoldenFile('views/$n.png'));}
+              await t.pump(const Duration(milliseconds:100));
+              await t.pump(const Duration(milliseconds:1580));
+              await shot('thunder');
+              await t.tap(find.text('رملية'));await t.pump();await t.pump(const Duration(milliseconds:350));await shot('sand');
+              await t.tap(find.text('مطرية'));await t.pump();await t.pump(const Duration(milliseconds:350));await shot('rain');
+              t.view.physicalSize=const Size(844,390);await t.pump();await t.pump(const Duration(milliseconds:400));await shot('wide');
+              await t.pumpWidget(const SizedBox());
+            });
+          }
+          DART
+          flutter test --no-pub --reporter expanded --update-goldens test/preview_storm_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: storm-views
+          retention-days: 2
+          path: flutter_app/test/views/*.png
