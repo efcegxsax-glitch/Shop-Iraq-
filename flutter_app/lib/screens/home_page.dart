@@ -31,92 +31,97 @@ class HomePage extends StatelessWidget {
           // Keep a dedicated alert for urgent stories when other headlines
           // are available. A lone urgent story already has a badge in the hero.
           final alertId = urgent?.news?.id;
-          final showAlert = urgent != null &&
-              (alertId == null || data.news.length > 1);
+          final showAlert =
+              urgent != null && (alertId == null || data.news.length > 1);
           final stories = featured
               .where((n) => !showAlert || n.id != alertId)
               .toList();
-          final shown = {for (final n in stories) n.id, if (showAlert && alertId != null) alertId};
+          final shown = {
+            for (final n in stories) n.id,
+            if (showAlert && alertId != null) alertId,
+          };
           final latest = data.news.where((n) => !shown.contains(n.id));
           return RefreshIndicator(
-          color: AppColors.green,
-          onRefresh: data.refresh,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
-            children: [
-              const _Header(),
-              if (data.offline) ...[
-                const SizedBox(height: 10),
-                _Notice(
-                  icon: Icons.wifi_off_rounded,
-                  text: data.news.isEmpty
-                      ? 'ماكو اتصال بالإنترنت'
-                      : 'بدون نت: تشوف آخر نسخة محفوظة',
-                ),
-              ],
-              if (data.maintenance) ...[
-                const SizedBox(height: 10),
-                const _Notice(
-                  icon: Icons.build_circle_outlined,
-                  text: 'الموقع بصيانة حالياً، بعض الأشياء ممكن ما تشتغل',
-                ),
-              ],
-              const SizedBox(height: 12),
-              _CategoryChips(onNews: onShowAllNews),
-              if (stories.isNotEmpty) ...[
+            color: AppColors.green,
+            onRefresh: data.refresh,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
+              children: [
+                const _Header(),
+                if (data.offline) ...[
+                  const SizedBox(height: 10),
+                  _Notice(
+                    icon: Icons.wifi_off_rounded,
+                    text: data.news.isEmpty
+                        ? 'ماكو اتصال بالإنترنت'
+                        : 'بدون نت: تشوف آخر نسخة محفوظة',
+                  ),
+                ],
+                if (data.maintenance) ...[
+                  const SizedBox(height: 10),
+                  const _Notice(
+                    icon: Icons.build_circle_outlined,
+                    text: 'الموقع بصيانة حالياً، بعض الأشياء ممكن ما تشتغل',
+                  ),
+                ],
                 const SizedBox(height: 12),
-                _HeroCarousel(
-                  key: ValueKey(Object.hashAll(stories.map((n) => n.id))),
-                  stories: stories,
-                ),
-              ] else if (data.news.isEmpty) ...[
+                _CategoryChips(onNews: onShowAllNews),
+                if (stories.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _HeroCarousel(
+                    key: ValueKey(Object.hashAll(stories.map((n) => n.id))),
+                    stories: stories,
+                  ),
+                ] else if (data.news.isEmpty) ...[
+                  const SizedBox(height: 12),
+                  _Notice(
+                    icon: data.loading
+                        ? Icons.hourglass_empty_rounded
+                        : Icons.inbox_outlined,
+                    text: data.loading
+                        ? 'جاري تحميل الأخبار...'
+                        : data.offline
+                        ? 'ماكو أخبار محفوظة. اسحب للتحديث لمن يرجع النت.'
+                        : 'ماكو أخبار حالياً. اسحب للتحديث.',
+                  ),
+                ],
+                if (showAlert) ...[
+                  const SizedBox(height: 10),
+                  _UrgentAlert(line: urgent),
+                ],
                 const SizedBox(height: 12),
-                _Notice(
-                  icon: data.loading ? Icons.hourglass_empty_rounded : Icons.inbox_outlined,
-                  text: data.loading
-                      ? 'جاري تحميل الأخبار...'
-                      : data.offline
-                      ? 'ماكو أخبار محفوظة. اسحب للتحديث لمن يرجع النت.'
-                      : 'ماكو أخبار حالياً. اسحب للتحديث.',
-                ),
-              ],
-              if (showAlert) ...[
-                const SizedBox(height: 10),
-                _UrgentAlert(line: urgent),
-              ],
-              const SizedBox(height: 12),
-              const _ServicesGrid(),
-              if (data.banners.isNotEmpty) ...[
+                const _ServicesGrid(),
+                if (data.banners.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  _Banners(banners: data.banners),
+                ],
                 const SizedBox(height: 12),
-                _Banners(banners: data.banners),
-              ],
-              const SizedBox(height: 12),
-              const _WeekAgenda(key: ValueKey('home-agenda')),
-              const HomePollCard(),
-              if (latest.isNotEmpty) ...[
-                const SizedBox(height: 18),
-                _SectionTitle(onMore: onShowAllNews),
-                const SizedBox(height: 10),
-                for (final n in latest.take(10)) NewsTile(item: n),
-              ],
-              if (latest.length > 10)
-                Center(
-                  child: TextButton.icon(
-                    onPressed: onShowAllNews,
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    label: const Text(
-                      'كل الأخبار',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.copper,
+                const _WeekAgenda(key: ValueKey('home-agenda')),
+                const HomePollCard(),
+                if (latest.isNotEmpty) ...[
+                  const SizedBox(height: 18),
+                  _SectionTitle(onMore: onShowAllNews),
+                  const SizedBox(height: 10),
+                  for (final n in latest.take(10)) NewsTile(item: n),
+                ],
+                if (latest.length > 10)
+                  Center(
+                    child: TextButton.icon(
+                      onPressed: onShowAllNews,
+                      icon: const Icon(Icons.arrow_back_rounded),
+                      label: const Text(
+                        'كل الأخبار',
+                        style: TextStyle(fontWeight: FontWeight.w800),
+                      ),
+                      style: TextButton.styleFrom(
+                        foregroundColor: AppColors.copper,
+                      ),
                     ),
                   ),
-                ),
-            ],
-          ),
-        );
+              ],
+            ),
+          );
         },
       ),
     );
@@ -181,123 +186,123 @@ class _HeaderState extends State<_Header> {
       },
     );
     final scaler = MediaQuery.textScalerOf(context);
-    return LayoutBuilder(builder: (context, bounds) {
-      // Make room for the input instead of squeezing it between the
-      // school tagline and the notification bell on small phones.
-      final stacked = bounds.maxWidth < 260 + scaler.scale(160);
-      final header = Row(
-      children: [
-        Container(
-          width: 62,
-          height: 62,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.copper, width: 2),
-            image: const DecorationImage(
-              image: AssetImage('assets/images/logo.png'),
-              fit: BoxFit.cover,
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        const Expanded(
-          child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        // Make room for the input instead of squeezing it between the
+        // school tagline and the notification bell on small phones.
+        final stacked = bounds.maxWidth < 260 + scaler.scale(160);
+        final header = Row(
           children: [
-            Text(
-              'أكاديمي',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                color: AppColors.green,
-                height: 1.1,
+            Container(
+              width: 62,
+              height: 62,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: AppColors.copper, width: 2),
+                image: const DecorationImage(
+                  image: AssetImage('assets/images/logo.png'),
+                  fit: BoxFit.cover,
+                ),
               ),
             ),
-            Text(
-              'AKADMY',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: AppColors.copper,
-                letterSpacing: 6,
-                height: 1.2,
+            const SizedBox(width: 8),
+            const Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'أكاديمي',
+                    style: TextStyle(
+                      fontSize: 26,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.green,
+                      height: 1.1,
+                    ),
+                  ),
+                  Text(
+                    'AKADMY',
+                    style: TextStyle(
+                      fontSize: 11,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.copper,
+                      letterSpacing: 6,
+                      height: 1.2,
+                    ),
+                  ),
+                  Text(
+                    'أخبار وزارة التربية أولاً بأول',
+                    style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+                  ),
+                ],
               ),
             ),
-            Text(
-              'أخبار وزارة التربية أولاً بأول',
-              style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+            if (!stacked) ...[
+              Container(
+                width: 1,
+                height: 46,
+                margin: const EdgeInsets.symmetric(horizontal: 10),
+                color: AppColors.border,
+              ),
+              Expanded(child: search),
+            ],
+            const SizedBox(width: 8),
+            GestureDetector(
+              onTap: () => _push(context, const NotificationsPage()),
+              child: Stack(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: AppColors.card,
+                      border: Border.all(color: AppColors.border),
+                    ),
+                    child: const Icon(
+                      Icons.notifications_none_rounded,
+                      color: AppColors.text,
+                    ),
+                  ),
+                  ListenableBuilder(
+                    listenable: AppData.instance,
+                    builder: (_, _) {
+                      final n = AppData.instance.unreadNotifs;
+                      if (n == 0) return const SizedBox.shrink();
+                      return Positioned(
+                        top: 0,
+                        left: 0,
+                        child: Container(
+                          constraints: const BoxConstraints(minWidth: 18),
+                          height: 18,
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          alignment: Alignment.center,
+                          decoration: BoxDecoration(
+                            color: AppColors.red,
+                            borderRadius: BorderRadius.circular(9),
+                            border: Border.all(color: AppColors.bg, width: 1.5),
+                          ),
+                          child: Text(
+                            n > 99 ? '+99' : arabicDigits(n),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                              height: 1.1,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
             ),
           ],
-          ),
-        ),
-        if (!stacked) ...[
-          Container(
-          width: 1,
-          height: 46,
-          margin: const EdgeInsets.symmetric(horizontal: 10),
-          color: AppColors.border,
-        ),
-          Expanded(child: search),
-        ],
-        const SizedBox(width: 8),
-        GestureDetector(
-          onTap: () => _push(context, const NotificationsPage()),
-          child: Stack(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.card,
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: const Icon(
-                  Icons.notifications_none_rounded,
-                  color: AppColors.text,
-                ),
-              ),
-              ListenableBuilder(
-                listenable: AppData.instance,
-                builder: (_, _) {
-                  final n = AppData.instance.unreadNotifs;
-                  if (n == 0) return const SizedBox.shrink();
-                  return Positioned(
-                    top: 0,
-                    left: 0,
-                    child: Container(
-                      constraints: const BoxConstraints(minWidth: 18),
-                      height: 18,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.red,
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(color: AppColors.bg, width: 1.5),
-                      ),
-                      child: Text(
-                        n > 99 ? '+99' : arabicDigits(n),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          height: 1.1,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        ),
-      ],
-      );
-      if (!stacked) return header;
-      return Column(
-        children: [header, const SizedBox(height: 10), search],
-      );
-    });
+        );
+        if (!stacked) return header;
+        return Column(children: [header, const SizedBox(height: 10), search]);
+      },
+    );
   }
 }
 
@@ -411,7 +416,9 @@ class _HeroCarouselState extends State<_HeroCarousel> {
       final n = widget.stories.length;
       if (!_controller.hasClients ||
           _controller.position.isScrollingNotifier.value ||
-          ModalRoute.isCurrentOf(context) == false) return;
+          ModalRoute.isCurrentOf(context) == false) {
+        return;
+      }
       _controller.animateToPage(
         (_page + 1) % n,
         duration: const Duration(milliseconds: 500),
@@ -433,52 +440,55 @@ class _HeroCarouselState extends State<_HeroCarousel> {
     // Reserve space for the badge, four readable lines and the action
     // even on short screens; the home feed can scroll vertically.
     return ConstrainedBox(
-      constraints: BoxConstraints(minHeight: 88 + MediaQuery.textScalerOf(context).scale(76)),
+      constraints: BoxConstraints(
+        minHeight: 88 + MediaQuery.textScalerOf(context).scale(76),
+      ),
       child: AspectRatio(
-      aspectRatio: 2.55,
-      child: ClipRRect(
-        borderRadius: BorderRadius.circular(22),
-        child: Stack(
-                children: [
-                  PageView.builder(
-                    controller: _controller,
-                    itemCount: stories.length,
-                    onPageChanged: (p) => setState(() => _page = p),
-                    itemBuilder: (_, i) => _HeroSlide(item: stories[i]),
-                  ),
-                  if (stories.length > 1) Positioned(
-                    left: 12,
-                    top: 12,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 5,
-                        vertical: 4,
-                      ),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withValues(alpha: 0.35),
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Row(
-                        children: List.generate(stories.length, (i) {
-                          final active = i == _page;
-                          return Container(
-                            width: active ? 14 : 7,
-                            height: 7,
-                            margin: const EdgeInsets.symmetric(horizontal: 2),
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(4),
-                              color: active
-                                  ? Colors.white
-                                  : Colors.white.withValues(alpha: 0.55),
-                            ),
-                          );
-                        }),
-                      ),
+        aspectRatio: 2.55,
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(22),
+          child: Stack(
+            children: [
+              PageView.builder(
+                controller: _controller,
+                itemCount: stories.length,
+                onPageChanged: (p) => setState(() => _page = p),
+                itemBuilder: (_, i) => _HeroSlide(item: stories[i]),
+              ),
+              if (stories.length > 1)
+                Positioned(
+                  left: 12,
+                  top: 12,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 5,
+                      vertical: 4,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withValues(alpha: 0.35),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                    child: Row(
+                      children: List.generate(stories.length, (i) {
+                        final active = i == _page;
+                        return Container(
+                          width: active ? 14 : 7,
+                          height: 7,
+                          margin: const EdgeInsets.symmetric(horizontal: 2),
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(4),
+                            color: active
+                                ? Colors.white
+                                : Colors.white.withValues(alpha: 0.55),
+                          ),
+                        );
+                      }),
                     ),
                   ),
-                ],
-              ),
-      ),
+                ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -555,19 +565,21 @@ class _HeroSlide extends StatelessWidget {
                                 size: 15,
                               ),
                               const SizedBox(width: 4),
-                              Flexible(child: Text(
-                                item.isUrgent
-                                    ? 'عاجل'
-                                    : timeAgo(item.date) == 'الآن'
-                                    ? 'تحديث اليوم'
-                                    : timeAgo(item.date),
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 11,
+                              Flexible(
+                                child: Text(
+                                  item.isUrgent
+                                      ? 'عاجل'
+                                      : timeAgo(item.date) == 'الآن'
+                                      ? 'تحديث اليوم'
+                                      : timeAgo(item.date),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 11,
+                                  ),
                                 ),
-                              )),
+                              ),
                             ],
                           ),
                         ),
@@ -602,16 +614,18 @@ class _HeroSlide extends StatelessWidget {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Flexible(child: Text(
-                                'اقرأ التفاصيل',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: TextStyle(
-                                  color: Colors.white,
-                                  fontSize: 12.5,
-                                  fontWeight: FontWeight.w700,
+                              Flexible(
+                                child: Text(
+                                  'اقرأ التفاصيل',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12.5,
+                                    fontWeight: FontWeight.w700,
+                                  ),
                                 ),
-                              )),
+                              ),
                               SizedBox(width: 8),
                               Icon(
                                 Icons.arrow_forward,
@@ -937,7 +951,8 @@ class _WeekAgenda extends StatefulWidget {
   State<_WeekAgenda> createState() => _WeekAgendaState();
 }
 
-class _WeekAgendaState extends State<_WeekAgenda> with AutomaticKeepAliveClientMixin {
+class _WeekAgendaState extends State<_WeekAgenda>
+    with AutomaticKeepAliveClientMixin {
   // A null selection follows today, even when the date changes overnight.
   DateTime? _selection;
 
@@ -956,14 +971,22 @@ class _WeekAgendaState extends State<_WeekAgenda> with AutomaticKeepAliveClientM
     final selected = _selection ?? today;
     // The Iraqi school week runs Saturday to Friday. Derive both the
     // displayed week and the details from the same calendar date.
-    final first = DateUtils.addDaysToDate(selected, -((selected.weekday + 1) % 7));
-    final days = [for (var i = 0; i < 7; i++) DateUtils.addDaysToDate(first, i)];
+    final first = DateUtils.addDaysToDate(
+      selected,
+      -((selected.weekday + 1) % 7),
+    );
+    final days = [
+      for (var i = 0; i < 7; i++) DateUtils.addDaysToDate(first, i),
+    ];
     final status = data.statusOf(selected);
     final exams = data.exams
         .where((e) => DateUtils.isSameDay(e.date, selected))
         .toList();
     final isToday = DateUtils.isSameDay(selected, today);
-    final isTomorrow = DateUtils.isSameDay(selected, DateUtils.addDaysToDate(today, 1));
+    final isTomorrow = DateUtils.isSameDay(
+      selected,
+      DateUtils.addDaysToDate(today, 1),
+    );
     final dayName = isToday
         ? 'اليوم'
         : isTomorrow
@@ -1027,7 +1050,8 @@ class _WeekAgendaState extends State<_WeekAgenda> with AutomaticKeepAliveClientM
           const SizedBox(height: 10),
           Row(
             children: [
-              for (final d in days) Expanded(child: _dayTile(d, data, selected)),
+              for (final d in days)
+                Expanded(child: _dayTile(d, data, selected)),
             ],
           ),
           const SizedBox(height: 10),
@@ -1214,4 +1238,3 @@ class _SectionTitle extends StatelessWidget {
     );
   }
 }
-

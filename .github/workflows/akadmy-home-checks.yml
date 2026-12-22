@@ -37,3 +37,75 @@ jobs:
       - name: Run widget and data tests
         if: always() && !cancelled()
         run: flutter test --no-pub --reporter expanded test/home_page_test.dart test/sections_design_test.dart test/logic_test.dart test/polls_design_test.dart
+      - name: Capture device layouts using local assets
+        if: always() && !cancelled()
+        run: |
+          cat >test/layout_preview_test.dart <<'DART'
+          import 'dart:convert';
+          import 'package:academy_app/data/app_data.dart';
+          import 'package:academy_app/data/models.dart';
+          import 'package:academy_app/main.dart' show HomeShell, FitText, appTheme;
+          import 'package:academy_app/screens/extra_pages.dart' show PollStore;
+          import 'package:flutter/services.dart';
+          import 'package:flutter_test/flutter_test.dart';
+          import 'package:material_ui/material_ui.dart';
+          import 'package:shared_preferences/shared_preferences.dart';
+          
+          void main() {
+            testWidgets('Capture real Arabic phone layouts with fixture news', (t) async {
+              SharedPreferences.setMockInitialValues({});
+              PollStore.instance.loaded = true;
+              const frame = Key('mobile');
+              t.view.physicalSize = const Size(390,844);
+              t.view.devicePixelRatio = 1;
+              addTearDown(t.view.reset);
+              await t.pumpWidget(const MaterialApp(home: Scaffold(body:SizedBox())));
+              final context = t.element(find.byType(Scaffold));
+              await t.runAsync(() async {
+                final manifest = jsonDecode(await rootBundle.loadString('FontManifest.json'));
+                for (final item in manifest) {
+                  final name = item['family'];
+                  if (!['MaterialIcons', 'Tajawal'].contains(name)) continue;
+                  final loader = FontLoader(name);
+                  for (final font in item['fonts']) {
+                    loader.addFont(rootBundle.load(font['asset']));
+                  }
+                  await loader.load();
+                }
+                for (final name in ['hero','logo','results','schedules','holidays','admission','news_ministry']) {
+                  await precacheImage(AssetImage('assets/images/$name.png'), context);
+                }
+              });
+              News n(String id,String title,{bool urgent=false}) => News.fromJson(id, {'title':title,'publishedAt':DateTime.now().millisecondsSinceEpoch,'isUrgent':urgent});
+              AppData.instance
+                ..loading = false
+                ..news = [n('a','جدول امتحانات نصف السنة متوفر الآن',urgent:true),n('b','إرشادات للطلبة عن تنظيم الدراسة خلال فترة الامتحانات'),n('c','نصائح للمراجعة'),n('d','مراجعة مادة اللغة العربية للصف السادس العلمي')];
+              await t.pumpWidget(RepaintBoundary(key:frame,child:MaterialApp(
+                debugShowCheckedModeBanner:false,
+                theme:appTheme(),
+                builder:(context,child)=>Directionality(textDirection:TextDirection.rtl,child:FitText(child:child!)),
+                home:const HomeShell(),
+              )));
+              Future<void> shot(String name) async {
+                await t.pump();
+                await t.pump(const Duration(milliseconds:350));
+                await t.pump();
+                await expectLater(find.byKey(frame),matchesGoldenFile('views/$name.png'));
+              }
+              await shot('home390');
+              t.view.physicalSize = const Size(320,640);
+              await shot('home320');
+              t.view.physicalSize = const Size(500,940);
+              await shot('home500');
+              await t.pumpWidget(const SizedBox());
+              await t.pump(const Duration(seconds:1));
+            });
+          }
+          DART
+          flutter test --no-pub --reporter expanded --update-goldens test/layout_preview_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: home-views
+          path: flutter_app/test/views/*.png
+          retention-days: 1
