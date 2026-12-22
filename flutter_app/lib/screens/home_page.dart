@@ -109,7 +109,7 @@ class HomePage extends StatelessWidget {
                   Center(
                     child: TextButton.icon(
                       onPressed: onShowAllNews,
-                      icon: const Icon(Icons.arrow_back_rounded),
+                      icon: const Icon(Icons.arrow_forward_rounded),
                       label: const Text(
                         'كل الأخبار',
                         style: TextStyle(fontWeight: FontWeight.w800),
@@ -731,7 +731,7 @@ class _UrgentAlert extends StatelessWidget {
               ),
             ),
             if (line.news != null)
-              const Icon(Icons.chevron_left, color: AppColors.copper),
+              const Icon(Icons.chevron_right, color: AppColors.copper),
           ],
         ),
       ),
@@ -1038,8 +1038,9 @@ class _WeekAgendaState extends State<_WeekAgenda>
                   ],
                 ),
               ),
+              // Flutter mirrors directional chevrons in Arabic.
               _arrow(
-                Icons.chevron_right,
+                Icons.chevron_left,
                 'الأسبوع اللي فات',
                 () => _select(DateUtils.addDaysToDate(selected, -7)),
               ),
@@ -1049,7 +1050,7 @@ class _WeekAgendaState extends State<_WeekAgenda>
                   child: const Text('اليوم'),
                 ),
               _arrow(
-                Icons.chevron_left,
+                Icons.chevron_right,
                 'الأسبوع الجاي',
                 () => _select(DateUtils.addDaysToDate(selected, 7)),
               ),

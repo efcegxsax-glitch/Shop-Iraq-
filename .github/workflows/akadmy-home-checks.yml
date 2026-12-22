@@ -73,7 +73,11 @@ jobs:
                   await loader.load();
                 }
                 for (final name in ['hero','logo','results','schedules','holidays','admission','news_ministry']) {
-                  await precacheImage(AssetImage('assets/images/$name.png'), context);
+                  final asset = AssetImage('assets/images/$name.png');
+                  await precacheImage(asset, context);
+                  if (['results','schedules','holidays','admission'].contains(name)) {
+                    await precacheImage(ResizeImage.resizeIfNeeded(220, null, asset), context);
+                  }
                 }
               });
               News n(String id,String title,{bool urgent=false}) => News.fromJson(id, {'title':title,'publishedAt':DateTime.now().millisecondsSinceEpoch,'isUrgent':urgent});
