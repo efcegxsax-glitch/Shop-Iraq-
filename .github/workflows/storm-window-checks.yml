@@ -101,3 +101,72 @@ jobs:
           name: storm-views
           retention-days: 2
           path: flutter_app/test/views/*.png
+
+  apk:
+    name: Build and verify the Android test APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+      - name: Prepare Flutter and Android
+        run: |
+          flutter config --jdk-dir="$JAVA_HOME"
+          flutter pub get
+          echo "Preinstalled SDK:"
+          ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools"
+          sdk="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          "$sdk" --list | grep -E '^[[:blank:]]*(platforms;android-3[67]|build-tools;3[67]|cmdline-tools;latest)' || true
+          # Let the project's Android Gradle plugin select the matching stable SDK.
+          
+          df -h .
+      - name: Give the preview its own app ID and label for side-by-side testing
+        run: |
+          test ! -f android/key.properties
+          sed -i 's/applicationId = "iq.academy.akadmy"/applicationId = "iq.academy.akadmy.stormpreview64"/' android/app/build.gradle.kts
+          sed -i 's/android:label="أكاديمي"/android:label="أكاديمي العاصفة"/' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'applicationId = "iq.academy.akadmy.stormpreview64"' android/app/build.gradle.kts
+          grep -Fq 'android:label="أكاديمي العاصفة"' android/app/src/main/AndroidManifest.xml
+          grep -Fq 'version: 1.0.64+64' pubspec.yaml
+      - name: Build the installable Flutter APK
+        run: flutter build apk --release --no-pub
+      - name: Verify the Android signature, app ID, version, screen assets and native binaries
+        run: |
+          apk=Akadmy-1.0.64-Storm.apk
+          cp build/app/outputs/flutter-apk/app-release.apk "$apk"
+          tools="$(find "$ANDROID_HOME/build-tools" -name apksigner -printf '%h\n' | sort -V | tail -1)"
+          "$tools/apksigner" verify --verbose --print-certs "$apk"
+          "$tools/aapt" dump badging "$apk" > badging.txt
+          grep -E '^(package:|sdkVersion:|native-code:|application-label:|launchable-activity:)' badging.txt
+          grep -Fq "package: name='iq.academy.akadmy.stormpreview64'" badging.txt
+          grep -Fq "versionName='1.0.64'" badging.txt
+          unzip -Z1 "$apk" > entries.txt
+          grep -Fxq "assets/flutter_assets/assets/images/storm_window.webp" entries.txt
+          grep -Fxq "assets/flutter_assets/assets/images/storm_window_wide.webp" entries.txt
+          for scene in night night-wide sunset sunset-wide; do
+            grep -Fxq "assets/flutter_assets/assets/images/baghdad_$scene.webp" entries.txt
+          done
+          grep -Fxq 'lib/arm64-v8a/libapp.so' entries.txt
+          grep -Fxq 'lib/armeabi-v7a/libapp.so' entries.txt
+          sha256sum "$apk"
+          ls -lh "$apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Akadmy-1.0.64-Storm
+          path: flutter_app/Akadmy-1.0.64-Storm.apk
+          compression-level: 0
+          retention-days: 7
+          if-no-files-found: error

@@ -200,14 +200,22 @@ class Points {
   }) {
     final run = _queue.then((_) async {
       final a = Auth.instance;
-      if (a.uid != uid || sequence <= 0 || minutes < 0 || minutes > 200 ||
-          points != minutes ~/ 20 || (!end && minutes % 20 != 0) ||
+      if (a.uid != uid ||
+          sequence <= 0 ||
+          minutes < 0 ||
+          minutes > 200 ||
+          points != minutes ~/ 20 ||
+          (!end && minutes % 20 != 0) ||
           !RegExp(r'^[a-f0-9]{24}$').hasMatch(device) ||
-          !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(day)) return false;
+          !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(day)) {
+        return false;
+      }
       final cursor = 'users/$uid/windowSync/$device';
       final path = 'userActivity/$uid/$day';
-      Map<String,dynamic> increment(int n) => {'.sv': {'increment':n}};
-      final update = <String,dynamic>{
+      Map<String, dynamic> increment(int n) => {
+        '.sv': {'increment': n},
+      };
+      final update = <String, dynamic>{
         cursor: sequence,
         '$path/date': day,
         if (points > 0) '$path/points': increment(points),
@@ -221,16 +229,25 @@ class Points {
         confirmed = last is num && last >= sequence;
         return !confirmed && a.uid == uid;
       }
+
       final bool saved;
       if (points == 0) {
         saved = await canPost() && await a.patchAs('', update);
       } else {
-        saved = await _add(points, false, update, fixed:true,
-            expectedUid: uid, canPost:canPost) != null;
+        saved =
+            await _add(
+              points,
+              false,
+              update,
+              fixed: true,
+              expectedUid: uid,
+              canPost: canPost,
+            ) !=
+            null;
       }
       if (!saved) return confirmed;
       if (a.uid == uid) {
-        unawaited(_mirrorWindow(uid,day,points,minutes,end));
+        unawaited(_mirrorWindow(uid, day, points, minutes, end));
       }
       return true;
     });
@@ -238,13 +255,19 @@ class Points {
     return run;
   }
 
-  Future<void> _mirrorWindow(String uid, String day, int pts, int minutes, bool end) async {
+  Future<void> _mirrorWindow(
+    String uid,
+    String day,
+    int pts,
+    int minutes,
+    bool end,
+  ) async {
     try {
       if (minutes > 0) {
         onMinutes?.call(minutes);
         await _leaderboardMinutes(minutes, date: DateTime.parse(day));
       }
-      if (Auth.instance.uid == uid) await _twinReport(day,pts,end ? 1 : 0);
+      if (Auth.instance.uid == uid) await _twinReport(day, pts, end ? 1 : 0);
     } catch (_) {
       // A secondary leaderboard write cannot invalidate a confirmed reward.
     }

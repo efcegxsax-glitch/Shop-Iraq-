@@ -59,7 +59,10 @@ class StudyClock {
   /// Something is being studied on this phone now: the timer (its state is
   /// kept on the phone, so it counts with its page closed) or the garden.
   static Future<bool> studyingNow() async {
-    if (roomStudying || ytStudying || BaghdadClock.studying || WindowClock.studying) {
+    if (roomStudying ||
+        ytStudying ||
+        BaghdadClock.studying ||
+        WindowClock.studying) {
       return true;
     }
     try {

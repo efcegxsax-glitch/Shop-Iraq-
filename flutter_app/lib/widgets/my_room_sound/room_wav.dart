@@ -87,8 +87,13 @@ Uint8List roomSandWav({int rate = 22050}) {
     if (rnd.nextDouble() < .009 * gust) grit = .15 * w;
     grit *= .87;
     phase += 2 * pi * (214 + 56 * gust + drift * 46) / rate;
-    return gust * (low - drift + (mid - low) * .18 + grit +
-        .013 * sin(phase) * gust * gust + w * .012);
+    return gust *
+        (low -
+            drift +
+            (mid - low) * .18 +
+            grit +
+            .013 * sin(phase) * gust * gust +
+            w * .012);
   });
   return _wav(bed, rate);
 }

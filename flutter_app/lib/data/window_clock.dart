@@ -16,7 +16,7 @@ typedef WindowSink = Future<bool> Function(String device, WindowEntry entry);
 /// phone's calendar. A cold start restores the last checkpoint paused.
 class WindowClock extends ChangeNotifier {
   WindowClock({required this.owner, int Function()? now, this.sink})
-      : _now = now ?? _monotonic();
+    : _now = now ?? _monotonic();
 
   static int Function() _monotonic() {
     final watch = Stopwatch()..start();
@@ -41,7 +41,8 @@ class WindowClock extends ChangeNotifier {
     Auth.instance.addListener(restore);
   }
 
-  static bool get studying => _live?.running == true && _live!.owner == Auth.instance.uid;
+  static bool get studying =>
+      _live?.running == true && _live!.owner == Auth.instance.uid;
   final String? owner;
   final int Function() _now;
   final WindowSink? sink;
@@ -67,12 +68,17 @@ class WindowClock extends ChangeNotifier {
   int get pending => _outbox.fold(0, (sum, e) => sum + e.points);
   bool get needsSync => _outbox.isNotEmpty;
   double get progress => (elapsed % block) / block;
-  String get next => format(block - elapsed % block, short: true, roundUp: true);
+  String get next =>
+      format(block - elapsed % block, short: true, roundUp: true);
 
   static String format(int ms, {bool short = false, bool roundUp = false}) {
     final s = (ms + (roundUp ? 999 : 0)) ~/ 1000;
     String pad(int n) => n.toString().padLeft(2, '0');
-    return [if (!short) pad(s ~/ 3600), pad(s ~/ 60 % 60), pad(s % 60)].join(':');
+    return [
+      if (!short) pad(s ~/ 3600),
+      pad(s ~/ 60 % 60),
+      pad(s % 60),
+    ].join(':');
   }
 
   Future<void> _restore() async {
@@ -83,18 +89,27 @@ class WindowClock extends ChangeNotifier {
       final d = jsonDecode(p.getString(_key) ?? '{}') as Map;
       final events = <WindowEntry>[
         for (final e in d['out'] ?? [])
-          (id:e[0] as int,day:e[1] as String,points:e[2] as int,minutes:e[3] as int,end:e[4] as bool),
+          (
+            id: e[0] as int,
+            day: e[1] as String,
+            points: e[2] as int,
+            minutes: e[3] as int,
+            end: e[4] as bool,
+          ),
       ];
       final sessions = <WindowSession>[
         for (final h in d['history'] ?? [])
-          (at:h[0] as int,ms:h[1] as int,points:h[2] as int),
+          (at: h[0] as int, ms: h[1] as int, points: h[2] as int),
       ];
       final saved = d['ms'] as int? ?? 0;
       final seq = d['seq'] as int? ?? 0;
       final cursor = d['minutes'] as int? ?? 0;
       final device = d['device'] as String? ?? '';
-      if (saved >= 0 && cursor >= 0 && cursor <= saved ~/ 60000 &&
-          seq >= 0 && RegExp(r'^[a-f0-9]{24}$').hasMatch(device)) {
+      if (saved >= 0 &&
+          cursor >= 0 &&
+          cursor <= saved ~/ 60000 &&
+          seq >= 0 &&
+          RegExp(r'^[a-f0-9]{24}$').hasMatch(device)) {
         _held = saved;
         _lastSave = saved;
         _sentMinutes = cursor;
@@ -109,7 +124,10 @@ class WindowClock extends ChangeNotifier {
     if (_closed) return;
     if (_device.isEmpty) {
       final random = Random.secure();
-      _device = List.generate(12, (_) => random.nextInt(256).toRadixString(16).padLeft(2,'0')).join();
+      _device = List.generate(
+        12,
+        (_) => random.nextInt(256).toRadixString(16).padLeft(2, '0'),
+      ).join();
     }
     ready = true;
     _flush();
@@ -120,19 +138,28 @@ class WindowClock extends ChangeNotifier {
     final ms = elapsed;
     _lastSave = ms;
     final json = jsonEncode({
-      'device': _device, 'seq': _sequence, 'ms': ms, 'minutes': _sentMinutes,
-      'out': [for (final e in _outbox) [e.id,e.day,e.points,e.minutes,e.end]],
-      'history': [for (final h in _history) [h.at,h.ms,h.points]],
+      'device': _device,
+      'seq': _sequence,
+      'ms': ms,
+      'minutes': _sentMinutes,
+      'out': [
+        for (final e in _outbox) [e.id, e.day, e.points, e.minutes, e.end],
+      ],
+      'history': [
+        for (final h in _history) [h.at, h.ms, h.points],
+      ],
     });
     _writes = _writes.then((_) async {
-      try { await _prefs?.setString(_key, json); } catch (_) {}
+      try {
+        await _prefs?.setString(_key, json);
+      } catch (_) {}
     });
   }
 
   void start() {
     if (!ready || running || _closed) return;
     _from = _now();
-    _timer = Timer.periodic(const Duration(seconds:1), (_) => tick());
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
     _save();
     _flush();
     notifyListeners();
@@ -142,7 +169,7 @@ class WindowClock extends ChangeNotifier {
     if (_closed || !ready) return;
     if (running) {
       final ms = elapsed;
-      if (_accrue(ms, end:false) || checkpoint || ms - _lastSave >= 10000) {
+      if (_accrue(ms, end: false) || checkpoint || ms - _lastSave >= 10000) {
         _save();
       }
     }
@@ -159,7 +186,7 @@ class WindowClock extends ChangeNotifier {
   void pause() {
     if (!running || _closed) return;
     _freeze();
-    _accrue(_held, end:false);
+    _accrue(_held, end: false);
     _save();
     _flush();
     notifyListeners();
@@ -169,8 +196,12 @@ class WindowClock extends ChangeNotifier {
     if (!ready || !active || _closed) return;
     _freeze();
     if (_held > 0) {
-      _accrue(_held, end:true);
-      _history.insert(0,(at:DateTime.now().millisecondsSinceEpoch,ms:_held,points:earned));
+      _accrue(_held, end: true);
+      _history.insert(0, (
+        at: DateTime.now().millisecondsSinceEpoch,
+        ms: _held,
+        points: earned,
+      ));
       if (_history.length > historyLimit) _history.removeLast();
     }
     _sentMinutes = _held = 0;
@@ -181,19 +212,30 @@ class WindowClock extends ChangeNotifier {
 
   // Only completed blocks pay. At finish, log remaining whole minutes and
   // the session exactly once, including sessions ending on a block boundary.
-  bool _accrue(int ms,{required bool end}) {
+  bool _accrue(int ms, {required bool end}) {
     if (owner == null) return false;
     final counted = end ? ms ~/ 60000 : ms ~/ block * 20;
     if (!end && counted <= _sentMinutes) return false;
     if (end && counted == 0) return false;
     final day = dayKey(DateTime.now());
     if (end && counted == _sentMinutes) {
-      _outbox.add((id:++_sequence,day:day,points:0,minutes:0,end:true));
+      _outbox.add((
+        id: ++_sequence,
+        day: day,
+        points: 0,
+        minutes: 0,
+        end: true,
+      ));
     }
     while (_sentMinutes < counted) {
-      final stop = min(counted, _sentMinutes+200);
-      _outbox.add((id:++_sequence, day:day, points:stop ~/ 20 - _sentMinutes ~/ 20,
-          minutes:stop-_sentMinutes, end:end && stop==counted));
+      final stop = min(counted, _sentMinutes + 200);
+      _outbox.add((
+        id: ++_sequence,
+        day: day,
+        points: stop ~/ 20 - _sentMinutes ~/ 20,
+        minutes: stop - _sentMinutes,
+        end: end && stop == counted,
+      ));
       _sentMinutes = stop;
     }
     return true;
@@ -202,7 +244,7 @@ class WindowClock extends ChangeNotifier {
   void retry() {
     if (!ready || _closed) return;
     _retry?.cancel();
-    _retry=null;
+    _retry = null;
     _flush();
     notifyListeners();
   }
@@ -222,13 +264,21 @@ class WindowClock extends ChangeNotifier {
       final e = _outbox.first;
       var ok = false;
       try {
-        ok = sink != null ? await sink!(_device,e)
-          : await Points.instance.recordWindow(uid: owner!, device:_device, sequence:e.id,
-              day:e.day, points:e.points, minutes:e.minutes, end:e.end);
+        ok = sink != null
+            ? await sink!(_device, e)
+            : await Points.instance.recordWindow(
+                uid: owner!,
+                device: _device,
+                sequence: e.id,
+                day: e.day,
+                points: e.points,
+                minutes: e.minutes,
+                end: e.end,
+              );
       } catch (_) {}
       if (_closed) break;
       if (!ok) {
-        _retry = Timer(const Duration(minutes:1), retry);
+        _retry = Timer(const Duration(minutes: 1), retry);
         break;
       }
       _outbox.removeAt(0);
@@ -248,10 +298,10 @@ class WindowClock extends ChangeNotifier {
   void dispose() {
     if (running) {
       _freeze();
-      _accrue(_held,end:false);
+      _accrue(_held, end: false);
       _save();
     }
-    _closed=true;
+    _closed = true;
     _timer?.cancel();
     _retry?.cancel();
     super.dispose();
