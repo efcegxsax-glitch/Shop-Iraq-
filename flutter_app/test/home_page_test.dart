@@ -181,7 +181,7 @@ void main() {
       (t) async {
         final title = List.filled(
           8,
-          'تفاصيل جدول الإمتحانات الوزارية لجميع المراحل',
+          'تفاصيل جدول الامتحانات الوزارية لجميع المراحل',
         ).join(' ');
         data.news = [story(title), story('الثاني'), story('الثالث')];
         final size = Size(width, 640);
@@ -223,6 +223,12 @@ void main() {
       }
 
       await move('الأسبوع الجاي', 'الكيمياء');
+      // A live update must refresh the details without moving back to today.
+      data.exams[1] = ExamItem('التاريخ', data.exams[1].date);
+      await data.setGovernorate('بغداد');
+      await t.pumpAndSettle();
+      expect(find.textContaining('امتحان التاريخ'), findsOneWidget);
+      expect(find.textContaining('امتحان الكيمياء'), findsNothing);
       await move('الأسبوع اللي فات', 'الأحياء');
       await move('الأسبوع اللي فات', 'الفيزياء');
       await t.tap(find.text('اليوم'));

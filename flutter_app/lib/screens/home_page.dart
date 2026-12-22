@@ -97,7 +97,7 @@ class HomePage extends StatelessWidget {
                   _Banners(banners: data.banners),
                 ],
                 const SizedBox(height: 12),
-                const _WeekAgenda(key: ValueKey('home-agenda')),
+                _WeekAgenda(key: const ValueKey('home-agenda'), data: data),
                 const HomePollCard(),
                 if (latest.isNotEmpty) ...[
                   const SizedBox(height: 18),
@@ -908,12 +908,19 @@ class _ServiceCard extends StatelessWidget {
                           ),
                           const SizedBox(width: 6),
                           Expanded(
-                            child: FullText(
-                              title,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.text,
+                            // IntrinsicHeight must be able to measure both
+                            // service cards before assigning a shared height.
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: AlignmentDirectional.centerStart,
+                              child: Text(
+                                title,
+                                maxLines: 1,
+                                style: const TextStyle(
+                                  fontSize: 15,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.text,
+                                ),
                               ),
                             ),
                           ),
@@ -945,7 +952,8 @@ class _ServiceCard extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _WeekAgenda extends StatefulWidget {
-  const _WeekAgenda({super.key});
+  final AppData data;
+  const _WeekAgenda({super.key, required this.data});
 
   @override
   State<_WeekAgenda> createState() => _WeekAgendaState();
@@ -966,7 +974,7 @@ class _WeekAgendaState extends State<_WeekAgenda>
   @override
   Widget build(BuildContext context) {
     super.build(context);
-    final data = AppData.instance;
+    final data = widget.data;
     final today = DateUtils.dateOnly(DateTime.now());
     final selected = _selection ?? today;
     // The Iraqi school week runs Saturday to Friday. Derive both the
