@@ -471,13 +471,13 @@ class _StormWindowPageState extends State<StormWindowPage>
                         child: FittedBox(
                           fit: BoxFit.scaleDown,
                           child: Text(
-                          kind.label,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.w800,
-                            color: _kind == kind ? _ink : _cream,
+                            kind.label,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
+                              color: _kind == kind ? _ink : _cream,
+                            ),
                           ),
-                        ),
                         ),
                       ),
                     ],

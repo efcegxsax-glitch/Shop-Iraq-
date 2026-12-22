@@ -7,45 +7,49 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  test('sand is a dedicated, non-silent looping WAV',(){
-    final wind=roomLoopWav('sand');
-    expect(String.fromCharCodes(wind.take(4)),'RIFF');
-    expect(wind.length,44+roomLoopMs*22050*2~/1000);
-    expect(wind.skip(44).any((v)=>v!=0),isTrue);
+  test('sand is a dedicated, non-silent looping WAV', () {
+    final wind = roomLoopWav('sand');
+    expect(String.fromCharCodes(wind.take(4)), 'RIFF');
+    expect(wind.length, 44 + roomLoopMs * 22050 * 2 ~/ 1000);
+    expect(wind.skip(44).any((v) => v != 0), isTrue);
     expect(wind, isNot(equals(roomLoopWav('rain'))));
   });
 
-  testWidgets('storm mix and reduced motion are restored after leaving the timer', (tester) async {
-    SharedPreferences.setMockInitialValues({});
-    final clock=WindowClock(owner:null);
-    addTearDown(clock.dispose);
-    Widget screen()=>MaterialApp(home:StormWindowPage(clock:clock,silent:true));
-    await tester.pumpWidget(screen());
-    await tester.pump();
-    expect(find.text('سجّل دخولك حتى تكسب نقطة كل 20 دقيقة'),findsOneWidget);
-    await tester.tap(find.text('رملية'));
-    await tester.pump();
-    await tester.tap(find.byTooltip('تشغيل الصوت'));
-    await tester.pump();
-    await tester.tap(find.byTooltip('أجواء الشباك'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds:400));
-    expect(find.byType(Slider),findsNWidgets(2));
-    await tester.tap(find.byType(Switch));
-    await tester.pump();
-    await tester.tap(find.byTooltip('إغلاق'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds:400));
-    await tester.pumpWidget(const SizedBox());
-    await tester.pumpWidget(screen());
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds:300));
-    final scene=tester.widget<StormWindow>(find.byType(StormWindow));
-    expect(scene.kind,Squall.sand);
-    expect(scene.moving,isFalse);
-    expect(find.byTooltip('كتم الصوت'),findsOneWidget);
-    await tester.pumpWidget(const SizedBox());
-  });
+  testWidgets(
+    'storm mix and reduced motion are restored after leaving the timer',
+    (tester) async {
+      SharedPreferences.setMockInitialValues({});
+      final clock = WindowClock(owner: null);
+      addTearDown(clock.dispose);
+      Widget screen() =>
+          MaterialApp(home: StormWindowPage(clock: clock, silent: true));
+      await tester.pumpWidget(screen());
+      await tester.pump();
+      expect(find.text('سجّل دخولك حتى تكسب نقطة كل 20 دقيقة'), findsOneWidget);
+      await tester.tap(find.text('رملية'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('تشغيل الصوت'));
+      await tester.pump();
+      await tester.tap(find.byTooltip('أجواء الشباك'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(find.byType(Slider), findsNWidgets(2));
+      await tester.tap(find.byType(Switch));
+      await tester.pump();
+      await tester.tap(find.byTooltip('إغلاق'));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      await tester.pumpWidget(const SizedBox());
+      await tester.pumpWidget(screen());
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      final scene = tester.widget<StormWindow>(find.byType(StormWindow));
+      expect(scene.kind, Squall.sand);
+      expect(scene.moving, isFalse);
+      expect(find.byTooltip('كتم الصوت'), findsOneWidget);
+      await tester.pumpWidget(const SizedBox());
+    },
+  );
 
   for (final size in [const Size(320, 640), const Size(844, 390)]) {
     testWidgets('weather, stopwatch and history at $size', (tester) async {
