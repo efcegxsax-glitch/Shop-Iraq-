@@ -25,18 +25,34 @@ class HomePage extends StatelessWidget {
       bottom: false,
       child: ListenableBuilder(
         listenable: data,
-        builder: (context, _) => RefreshIndicator(
+        builder: (context, _) {
+          final urgent = data.urgentLine;
+          final featured = data.topStories;
+          // Keep a dedicated alert for urgent stories when other headlines
+          // are available. A lone urgent story already has a badge in the hero.
+          final alertId = urgent?.news?.id;
+          final showAlert = urgent != null &&
+              (alertId == null || data.news.length > 1);
+          final stories = featured
+              .where((n) => !showAlert || n.id != alertId)
+              .toList();
+          final shown = {for (final n in stories) n.id, if (showAlert && alertId != null) alertId};
+          final latest = data.news.where((n) => !shown.contains(n.id));
+          return RefreshIndicator(
           color: AppColors.green,
           onRefresh: data.refresh,
           child: ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
             padding: const EdgeInsets.fromLTRB(12, 12, 12, 20),
             children: [
               const _Header(),
               if (data.offline) ...[
                 const SizedBox(height: 10),
-                const _Notice(
+                _Notice(
                   icon: Icons.wifi_off_rounded,
-                  text: 'بدون نت: تشوف آخر نسخة محفوظة',
+                  text: data.news.isEmpty
+                      ? 'ماكو اتصال بالإنترنت'
+                      : 'بدون نت: تشوف آخر نسخة محفوظة',
                 ),
               ],
               if (data.maintenance) ...[
@@ -47,12 +63,27 @@ class HomePage extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 12),
-              const _CategoryChips(),
-              const SizedBox(height: 12),
-              _HeroCarousel(stories: data.topStories),
-              if (data.urgentLine != null) ...[
+              _CategoryChips(onNews: onShowAllNews),
+              if (stories.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _HeroCarousel(
+                  key: ValueKey(Object.hashAll(stories.map((n) => n.id))),
+                  stories: stories,
+                ),
+              ] else if (data.news.isEmpty) ...[
+                const SizedBox(height: 12),
+                _Notice(
+                  icon: data.loading ? Icons.hourglass_empty_rounded : Icons.inbox_outlined,
+                  text: data.loading
+                      ? 'جاري تحميل الأخبار...'
+                      : data.offline
+                      ? 'ماكو أخبار محفوظة. اسحب للتحديث لمن يرجع النت.'
+                      : 'ماكو أخبار حالياً. اسحب للتحديث.',
+                ),
+              ],
+              if (showAlert) ...[
                 const SizedBox(height: 10),
-                _UrgentAlert(line: data.urgentLine!),
+                _UrgentAlert(line: urgent),
               ],
               const SizedBox(height: 12),
               const _ServicesGrid(),
@@ -61,13 +92,15 @@ class HomePage extends StatelessWidget {
                 _Banners(banners: data.banners),
               ],
               const SizedBox(height: 12),
-              const _WeekAgenda(),
+              const _WeekAgenda(key: ValueKey('home-agenda')),
               const HomePollCard(),
-              const SizedBox(height: 18),
-              _SectionTitle(onMore: onShowAllNews),
-              const SizedBox(height: 10),
-              _LatestNews(news: data.news.take(10).toList()),
-              if (data.news.length > 10)
+              if (latest.isNotEmpty) ...[
+                const SizedBox(height: 18),
+                _SectionTitle(onMore: onShowAllNews),
+                const SizedBox(height: 10),
+                for (final n in latest.take(10)) NewsTile(item: n),
+              ],
+              if (latest.length > 10)
                 Center(
                   child: TextButton.icon(
                     onPressed: onShowAllNews,
@@ -83,7 +116,8 @@ class HomePage extends StatelessWidget {
                 ),
             ],
           ),
-        ),
+        );
+        },
       ),
     );
   }
@@ -120,12 +154,38 @@ class _Notice extends StatelessWidget {
 // Header: logo, search, notifications
 // ---------------------------------------------------------------------------
 
-class _Header extends StatelessWidget {
+class _Header extends StatefulWidget {
   const _Header();
 
   @override
+  State<_Header> createState() => _HeaderState();
+}
+
+class _HeaderState extends State<_Header> {
+  final _query = TextEditingController();
+
+  @override
+  void dispose() {
+    _query.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Row(
+    final search = SearchBox(
+      controller: _query,
+      hint: 'ابحث عن خبر...',
+      onSubmitted: (q) {
+        FocusScope.of(context).unfocus();
+        _push(context, NewsPage(initialQuery: q.trim(), showBack: true));
+      },
+    );
+    final scaler = MediaQuery.textScalerOf(context);
+    return LayoutBuilder(builder: (context, bounds) {
+      // Make room for the input instead of squeezing it between the
+      // school tagline and the notification bell on small phones.
+      final stacked = bounds.maxWidth < 260 + scaler.scale(160);
+      final header = Row(
       children: [
         Container(
           width: 62,
@@ -140,7 +200,8 @@ class _Header extends StatelessWidget {
           ),
         ),
         const SizedBox(width: 8),
-        const Column(
+        const Expanded(
+          child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
@@ -167,22 +228,17 @@ class _Header extends StatelessWidget {
               style: TextStyle(fontSize: 12.5, color: AppColors.muted),
             ),
           ],
+          ),
         ),
-        Container(
+        if (!stacked) ...[
+          Container(
           width: 1,
           height: 46,
           margin: const EdgeInsets.symmetric(horizontal: 10),
           color: AppColors.border,
         ),
-        Expanded(
-          child: SearchBox(
-            hint: 'ابحث عن خبر...',
-            onSubmitted: (q) => _push(
-              context,
-              NewsPage(initialQuery: q.trim(), showBack: true),
-            ),
-          ),
-        ),
+          Expanded(child: search),
+        ],
         const SizedBox(width: 8),
         GestureDetector(
           onTap: () => _push(context, const NotificationsPage()),
@@ -236,7 +292,12 @@ class _Header extends StatelessWidget {
           ),
         ),
       ],
-    );
+      );
+      if (!stacked) return header;
+      return Column(
+        children: [header, const SizedBox(height: 10), search],
+      );
+    });
   }
 }
 
@@ -245,12 +306,13 @@ class _Header extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _CategoryChips extends StatelessWidget {
-  const _CategoryChips();
+  final VoidCallback onNews;
+  const _CategoryChips({required this.onNews});
 
   @override
   Widget build(BuildContext context) {
-    final items = <(IconData, String, VoidCallback?)>[
-      (Icons.newspaper_outlined, 'الأخبار', null),
+    final items = <(IconData, String, VoidCallback)>[
+      (Icons.newspaper_outlined, 'الأخبار', onNews),
       (
         Icons.edit_outlined,
         'الامتحانات',
@@ -330,23 +392,26 @@ class _CategoryChips extends StatelessWidget {
 
 class _HeroCarousel extends StatefulWidget {
   final List<News> stories;
-  const _HeroCarousel({required this.stories});
+  const _HeroCarousel({super.key, required this.stories});
 
   @override
   State<_HeroCarousel> createState() => _HeroCarouselState();
 }
 
 class _HeroCarouselState extends State<_HeroCarousel> {
-  final _controller = PageController();
+  final _controller = PageController(keepPage: false);
   int _page = 0;
   Timer? _auto;
 
   @override
   void initState() {
     super.initState();
+    if (widget.stories.length < 2) return;
     _auto = Timer.periodic(const Duration(seconds: 6), (_) {
       final n = widget.stories.length;
-      if (n < 2 || !_controller.hasClients) return;
+      if (!_controller.hasClients ||
+          _controller.position.isScrollingNotifier.value ||
+          ModalRoute.isCurrentOf(context) == false) return;
       _controller.animateToPage(
         (_page + 1) % n,
         duration: const Duration(milliseconds: 500),
@@ -365,20 +430,15 @@ class _HeroCarouselState extends State<_HeroCarousel> {
   @override
   Widget build(BuildContext context) {
     final stories = widget.stories;
-    // small phones (iPhone SE…) get a flatter slider so the whole first
-    // screen, service cards included, fits above the bottom bar
-    final short = MediaQuery.sizeOf(context).height < 740;
-    return AspectRatio(
-      aspectRatio: short ? 3.0 : 2.55,
+    // Reserve space for the badge, four readable lines and the action
+    // even on short screens; the home feed can scroll vertically.
+    return ConstrainedBox(
+      constraints: BoxConstraints(minHeight: 88 + MediaQuery.textScalerOf(context).scale(76)),
+      child: AspectRatio(
+      aspectRatio: 2.55,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(22),
-        child: stories.isEmpty
-            ? Container(
-                color: AppColors.green,
-                alignment: Alignment.center,
-                child: const CircularProgressIndicator(color: Colors.white),
-              )
-            : Stack(
+        child: Stack(
                 children: [
                   PageView.builder(
                     controller: _controller,
@@ -386,7 +446,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
                     onPageChanged: (p) => setState(() => _page = p),
                     itemBuilder: (_, i) => _HeroSlide(item: stories[i]),
                   ),
-                  Positioned(
+                  if (stories.length > 1) Positioned(
                     left: 12,
                     top: 12,
                     child: Container(
@@ -418,6 +478,7 @@ class _HeroCarouselState extends State<_HeroCarousel> {
                   ),
                 ],
               ),
+      ),
       ),
     );
   }
@@ -494,17 +555,19 @@ class _HeroSlide extends StatelessWidget {
                                 size: 15,
                               ),
                               const SizedBox(width: 4),
-                              Text(
+                              Flexible(child: Text(
                                 item.isUrgent
                                     ? 'عاجل'
                                     : timeAgo(item.date) == 'الآن'
                                     ? 'تحديث اليوم'
                                     : timeAgo(item.date),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 11,
                                 ),
-                              ),
+                              )),
                             ],
                           ),
                         ),
@@ -513,9 +576,10 @@ class _HeroSlide extends StatelessWidget {
                             padding: const EdgeInsets.symmetric(vertical: 4),
                             child: Align(
                               alignment: AlignmentDirectional.centerStart,
-                              child: FullText(
+                              child: Text(
                                 item.title,
                                 maxLines: 4,
+                                overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 14,
@@ -528,7 +592,7 @@ class _HeroSlide extends StatelessWidget {
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                            horizontal: 14,
+                            horizontal: 10,
                             vertical: 6,
                           ),
                           decoration: BoxDecoration(
@@ -538,17 +602,19 @@ class _HeroSlide extends StatelessWidget {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Text(
+                              Flexible(child: Text(
                                 'اقرأ التفاصيل',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: Colors.white,
                                   fontSize: 12.5,
                                   fontWeight: FontWeight.w700,
                                 ),
-                              ),
+                              )),
                               SizedBox(width: 8),
                               Icon(
-                                Icons.arrow_back,
+                                Icons.arrow_forward,
                                 color: Colors.white,
                                 size: 16,
                               ),
@@ -865,45 +931,44 @@ class _ServiceCard extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _WeekAgenda extends StatefulWidget {
-  const _WeekAgenda();
+  const _WeekAgenda({super.key});
 
   @override
   State<_WeekAgenda> createState() => _WeekAgendaState();
 }
 
-class _WeekAgendaState extends State<_WeekAgenda> {
-  /// weeks away from this week (0 = this week)
-  int _offset = 0;
-  late DateTime _selected = _today;
+class _WeekAgendaState extends State<_WeekAgenda> with AutomaticKeepAliveClientMixin {
+  // A null selection follows today, even when the date changes overnight.
+  DateTime? _selection;
 
-  DateTime get _today {
-    final n = DateTime.now();
-    return DateTime(n.year, n.month, n.day);
-  }
+  @override
+  bool get wantKeepAlive => true;
+
+  void _select(DateTime day) => setState(() {
+    _selection = DateUtils.isSameDay(day, DateTime.now()) ? null : day;
+  });
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final data = AppData.instance;
-    // the Iraqi school week: Saturday to Friday
-    final sat = _today.subtract(Duration(days: (_today.weekday + 1) % 7));
-    final first = sat.add(Duration(days: 7 * _offset));
-    final days = [for (var i = 0; i < 7; i++) first.add(Duration(days: i))];
-    final status = data.statusOf(_selected);
+    final today = DateUtils.dateOnly(DateTime.now());
+    final selected = _selection ?? today;
+    // The Iraqi school week runs Saturday to Friday. Derive both the
+    // displayed week and the details from the same calendar date.
+    final first = DateUtils.addDaysToDate(selected, -((selected.weekday + 1) % 7));
+    final days = [for (var i = 0; i < 7; i++) DateUtils.addDaysToDate(first, i)];
+    final status = data.statusOf(selected);
     final exams = data.exams
-        .where(
-          (e) =>
-              e.date.year == _selected.year &&
-              e.date.month == _selected.month &&
-              e.date.day == _selected.day,
-        )
+        .where((e) => DateUtils.isSameDay(e.date, selected))
         .toList();
-    final isToday = _selected == _today;
-    final isTomorrow = _selected == _today.add(const Duration(days: 1));
+    final isToday = DateUtils.isSameDay(selected, today);
+    final isTomorrow = DateUtils.isSameDay(selected, DateUtils.addDaysToDate(today, 1));
     final dayName = isToday
         ? 'اليوم'
         : isTomorrow
         ? 'باچر'
-        : arabicDays[_selected.weekday]!;
+        : arabicDays[selected.weekday]!;
     final statusText = status.isPending
         ? '$dayName: بانتظار قرار الدوام'
         : status.isOff
@@ -928,7 +993,7 @@ class _WeekAgendaState extends State<_WeekAgenda> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'أجندة الاسبوع',
+                      'أجندة الأسبوع',
                       style: TextStyle(
                         fontSize: 16,
                         fontWeight: FontWeight.w800,
@@ -944,28 +1009,25 @@ class _WeekAgendaState extends State<_WeekAgenda> {
               ),
               _arrow(
                 Icons.chevron_right,
-                'الاسبوع اللي فات',
-                () => setState(() => _offset -= 1),
+                'الأسبوع اللي فات',
+                () => _select(DateUtils.addDaysToDate(selected, -7)),
               ),
-              if (_offset != 0)
+              if (!isToday)
                 TextButton(
-                  onPressed: () => setState(() {
-                    _offset = 0;
-                    _selected = _today;
-                  }),
+                  onPressed: () => _select(today),
                   child: const Text('اليوم'),
                 ),
               _arrow(
                 Icons.chevron_left,
-                'الاسبوع الجاي',
-                () => setState(() => _offset += 1),
+                'الأسبوع الجاي',
+                () => _select(DateUtils.addDaysToDate(selected, 7)),
               ),
             ],
           ),
           const SizedBox(height: 10),
           Row(
             children: [
-              for (final d in days) Expanded(child: _dayTile(d, data)),
+              for (final d in days) Expanded(child: _dayTile(d, data, selected)),
             ],
           ),
           const SizedBox(height: 10),
@@ -1040,8 +1102,8 @@ class _WeekAgendaState extends State<_WeekAgenda> {
     icon: Icon(icon, color: AppColors.text, size: 24),
   );
 
-  Widget _dayTile(DateTime d, AppData data) {
-    final sel = d == _selected;
+  Widget _dayTile(DateTime d, AppData data, DateTime selected) {
+    final sel = DateUtils.isSameDay(d, selected);
     final off = data.statusOf(d).isOff;
     final hasExam = data.exams.any(
       (e) =>
@@ -1051,7 +1113,7 @@ class _WeekAgendaState extends State<_WeekAgenda> {
     );
     final fg = sel ? Colors.white : AppColors.text;
     return GestureDetector(
-      onTap: () => setState(() => _selected = d),
+      onTap: () => _select(d),
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
         margin: const EdgeInsets.symmetric(horizontal: 1.5),
@@ -1153,19 +1215,3 @@ class _SectionTitle extends StatelessWidget {
   }
 }
 
-class _LatestNews extends StatelessWidget {
-  final List<News> news;
-  const _LatestNews({required this.news});
-
-  @override
-  Widget build(BuildContext context) {
-    if (news.isEmpty) {
-      return const EmptyState(
-        icon: Icons.hourglass_empty_rounded,
-        text: 'جاري تحميل الأخبار...',
-      );
-    }
-    // the latest stories one under the other, each title in full
-    return Column(children: [for (final n in news) NewsTile(item: n)]);
-  }
-}

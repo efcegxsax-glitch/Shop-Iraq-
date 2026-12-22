@@ -1,0 +1,39 @@
+name: Akadmy home regression checks
+on:
+  push:
+    branches: [codex/akadmy-home-checks-63]
+permissions:
+  contents: read
+jobs:
+  home:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Format modified sources
+        run: dart format lib/screens/home_page.dart lib/screens/news_pages.dart lib/main.dart test/home_page_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: home-dart
+          retention-days: 1
+          path: |
+            flutter_app/lib/screens/home_page.dart
+            flutter_app/lib/screens/news_pages.dart
+            flutter_app/lib/main.dart
+            flutter_app/test/home_page_test.dart
+      - name: Check Dart source
+        run: flutter analyze --no-pub lib/screens/home_page.dart lib/screens/news_pages.dart lib/main.dart test/home_page_test.dart
+      - name: Run widget and data tests
+        if: always() && !cancelled()
+        run: flutter test --no-pub --reporter expanded test/home_page_test.dart test/sections_design_test.dart test/logic_test.dart test/polls_design_test.dart
