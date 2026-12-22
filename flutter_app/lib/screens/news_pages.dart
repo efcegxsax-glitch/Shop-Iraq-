@@ -160,7 +160,10 @@ class SearchBox extends StatelessWidget {
   @override
   Widget build(BuildContext context) => Container(
     height: 44,
-    padding: const EdgeInsets.symmetric(horizontal: 12),
+    padding: EdgeInsetsDirectional.only(
+      start: 12,
+      end: onSubmitted != null && controller != null ? 0 : 12,
+    ),
     decoration: BoxDecoration(
       color: AppColors.card,
       borderRadius: BorderRadius.circular(22),
@@ -186,7 +189,14 @@ class SearchBox extends StatelessWidget {
             ),
           ),
         ),
-        const Icon(Icons.search, color: AppColors.text, size: 22),
+        if (onSubmitted != null && controller != null)
+          IconButton(
+            tooltip: 'بحث عن خبر',
+            onPressed: () => onSubmitted!(controller!.text),
+            icon: const Icon(Icons.search, color: AppColors.text, size: 22),
+          )
+        else
+          const Icon(Icons.search, color: AppColors.text, size: 22),
       ],
     ),
   );

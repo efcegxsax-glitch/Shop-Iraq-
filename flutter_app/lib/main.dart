@@ -239,6 +239,17 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   /// Which page shows (0 home, 1 news, 2 results, 3 exams, 4 more).
   int _tab = 0;
+  int _allNewsRequest = 0;
+
+  void _showAllNews() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    // The news tab normally keeps its filters. An explicit request for
+    // all news from Home must not land on an old search or saved-only list.
+    setState(() {
+      _allNewsRequest++;
+      _tab = 1;
+    });
+  }
 
   /// The bar, right to left: home sits in the middle.
   static const _tabs = [
@@ -252,8 +263,8 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomePage(onShowAllNews: () => setState(() => _tab = 1)),
-      const NewsPage(),
+      HomePage(onShowAllNews: _showAllNews),
+      NewsPage(key: ValueKey(_allNewsRequest)),
       const ResultsPage(),
       const ExamsPage(),
       const MorePage(),
