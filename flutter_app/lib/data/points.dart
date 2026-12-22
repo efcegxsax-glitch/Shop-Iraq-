@@ -186,6 +186,93 @@ class Points {
     return run;
   }
 
+  /// Commit the fixed reward, its activity and one high-water mark per
+  /// installation together. Replaying a saved event after a lost response
+  /// must not pay it twice. The clock sends events in sequence order.
+  Future<bool> recordWindow({
+    required String uid,
+    required String device,
+    required int sequence,
+    required String day,
+    required int points,
+    required int minutes,
+    required bool end,
+  }) {
+    final run = _queue.then((_) async {
+      final a = Auth.instance;
+      if (a.uid != uid ||
+          sequence <= 0 ||
+          minutes < 0 ||
+          minutes > 200 ||
+          points != minutes ~/ 20 ||
+          (!end && minutes % 20 != 0) ||
+          !RegExp(r'^[a-f0-9]{24}$').hasMatch(device) ||
+          !RegExp(r'^\d{4}-\d{2}-\d{2}$').hasMatch(day)) {
+        return false;
+      }
+      final cursor = 'users/$uid/windowSync/$device';
+      final path = 'userActivity/$uid/$day';
+      Map<String, dynamic> increment(int n) => {
+        '.sv': {'increment': n},
+      };
+      final update = <String, dynamic>{
+        cursor: sequence,
+        '$path/date': day,
+        if (points > 0) '$path/points': increment(points),
+        if (minutes > 0) '$path/minutes': increment(minutes),
+        if (end) '$path/studySessions': increment(1),
+      };
+      var confirmed = false;
+      Future<bool> canPost() async {
+        if (a.uid != uid) return false;
+        final last = await a.getAs(cursor);
+        confirmed = last is num && last >= sequence;
+        return !confirmed && a.uid == uid;
+      }
+
+      final bool saved;
+      if (points == 0) {
+        saved = await canPost() && await a.patchAs('', update);
+      } else {
+        saved =
+            await _add(
+              points,
+              false,
+              update,
+              fixed: true,
+              expectedUid: uid,
+              canPost: canPost,
+            ) !=
+            null;
+      }
+      if (!saved) return confirmed;
+      if (a.uid == uid) {
+        unawaited(_mirrorWindow(uid, day, points, minutes, end));
+      }
+      return true;
+    });
+    _queue = run.then((_) {}, onError: (_) {});
+    return run;
+  }
+
+  Future<void> _mirrorWindow(
+    String uid,
+    String day,
+    int pts,
+    int minutes,
+    bool end,
+  ) async {
+    try {
+      if (minutes > 0) {
+        onMinutes?.call(minutes);
+        await _leaderboardMinutes(minutes, date: DateTime.parse(day));
+      }
+      if (Auth.instance.uid == uid) await _twinReport(day, pts, end ? 1 : 0);
+    } catch (_) {
+      // A secondary leaderboard write cannot invalidate a confirmed reward.
+    }
+  }
+
   Future<int?> _add(
     int delta,
     bool claim,
@@ -193,13 +280,17 @@ class Points {
     String? spend,
     bool reject = false,
     bool fixed = false,
+    String? expectedUid,
+    Future<bool> Function()? canPost,
   }) async {
     final a = Auth.instance;
+    if (expectedUid != null && a.uid != expectedUid) return null;
     if (!a.signedIn || delta == 0) return null;
     await syncClock();
     if (delta > 0 && !claim && !fixed && spend == null) {
       delta *= await _premiumMult();
     }
+    if (expectedUid != null && a.uid != expectedUid) return null;
     final base = 'users/${a.uid}';
     var tries = 0, waits = 0;
     while (tries < 4) {
@@ -236,6 +327,7 @@ class Points {
         }
         up['$base/pAt'] = at;
       }
+      if (canPost != null && !await canPost()) return null;
       if (await a.patchAs('', up)) return next;
       tries++;
       await Future.delayed(Duration(milliseconds: 400 * tries));
@@ -293,12 +385,13 @@ class Points {
   }
 
   /// Study minutes on the leaderboard: this week and this month (website: _lbStudy).
-  Future<void> _leaderboardMinutes(int minutes) async {
+  Future<void> _leaderboardMinutes(int minutes, {DateTime? date}) async {
     final a = Auth.instance;
+    final uid = a.uid;
     final m = min(300, minutes);
     if (m <= 0) return;
     Future<void> bump(String node, String key, int keep) =>
-        a.transact('leaderboard/${a.uid}/$node', (cur) {
+        a.transact('leaderboard/$uid/$node', (cur) {
           final o = cur is Map
               ? Map<String, dynamic>.from(cur)
               : <String, dynamic>{};
@@ -309,9 +402,9 @@ class Points {
           }
           return o;
         });
-    final t = DateTime.now();
+    final t = date ?? DateTime.now();
     await bump('wm', weekKey(t), 6);
-    await bump('sm', seasonKey(t), 36);
+    if (a.uid == uid) await bump('sm', seasonKey(t), 36);
   }
 
   /// Minutes not counted before by another timer on this phone (website: _studyCredit).

@@ -17,9 +17,10 @@ Uint8List roomDayWav({int rate = 22050}) => _wav(_day(rate), rate);
 Uint8List roomThunderWav({int seed = 0, bool near = true, int rate = 22050}) =>
     _wav(_thunder(rate, seed, near), rate, gain: near ? .9 : .55);
 
-/// The loop's samples for [kind] ('rain', 'storm', 'night', 'day').
+/// The loop's samples for [kind] ('rain', 'storm', 'sand', 'night', 'day').
 Uint8List roomLoopWav(String kind) => switch (kind) {
   'storm' => roomStormWav(),
+  'sand' => roomSandWav(),
   'night' => roomNightWav(),
   'day' => roomDayWav(),
   _ => roomRainWav(),
@@ -70,6 +71,31 @@ Float64List _rain(int rate) {
     final swell = .85 + .15 * sin(2 * pi * i / (rate * 4.0));
     return (b - lo) * .55 * swell + drops[i];
   });
+}
+
+/// Gusts through an old window frame, with dry grains hitting the glass.
+Uint8List roomSandWav({int rate = 22050}) {
+  final rnd = Random(29);
+  var low = 0.0, mid = 0.0, drift = 0.0, grit = 0.0, phase = 0.0;
+  final bed = _loop(rate * roomLoopMs ~/ 1000, rate ~/ 2, (i) {
+    final t = i / rate;
+    final gust = .60 + .24 * sin(1.57 * t) + .14 * sin(3.92 * t + 2);
+    final w = rnd.nextDouble() * 2 - 1;
+    mid += .13 * (w - mid);
+    low += .028 * (mid - low);
+    drift += .005 * (low - drift);
+    if (rnd.nextDouble() < .009 * gust) grit = .15 * w;
+    grit *= .87;
+    phase += 2 * pi * (214 + 56 * gust + drift * 46) / rate;
+    return gust *
+        (low -
+            drift +
+            (mid - low) * .18 +
+            grit +
+            .013 * sin(phase) * gust * gust +
+            w * .012);
+  });
+  return _wav(bed, rate);
 }
 
 Float64List _night(int rate) {
