@@ -816,7 +816,11 @@ class _WelcomePageState extends State<WelcomePage> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        AkIcon(ic, color: Colors.white, size: 14),
+                                        AkIcon(
+                                          ic,
+                                          color: Colors.white,
+                                          size: 14,
+                                        ),
                                         const SizedBox(width: 4),
                                         Flexible(
                                           child: FittedBox(
@@ -1971,7 +1975,11 @@ class _AuthPageState extends State<AuthPage> {
         color: AppColors.greenLight,
         border: Border.all(color: AppColors.green.withValues(alpha: .3)),
       ),
-      child: const AkIcon(Icons.check_rounded, color: AppColors.green, size: 32),
+      child: const AkIcon(
+        Icons.check_rounded,
+        color: AppColors.green,
+        size: 32,
+      ),
     ),
     child: _card(
       Column(

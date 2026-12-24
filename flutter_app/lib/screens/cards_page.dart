@@ -564,7 +564,11 @@ class _CardsPageState extends State<CardsPage> {
                               color: Colors.white.withValues(alpha: .18),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: AkIcon(k.icon, color: Colors.white, size: 20),
+                            child: AkIcon(
+                              k.icon,
+                              color: Colors.white,
+                              size: 20,
+                            ),
                           ),
                           const Spacer(),
                           if (dd > 0)

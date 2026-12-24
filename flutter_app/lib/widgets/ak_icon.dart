@@ -236,8 +236,11 @@ class AkIcon extends Icon {
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
       excludeFromSemantics: true,
-      errorBuilder: (context, error, stack) =>
-          Icon(icon, size: side, color: light ? const Color(0xFF154A2F) : color),
+      errorBuilder: (context, error, stack) => Icon(
+        icon,
+        size: side,
+        color: light ? const Color(0xFF154A2F) : color,
+      ),
     );
     Widget child = light
         ? DecoratedBox(

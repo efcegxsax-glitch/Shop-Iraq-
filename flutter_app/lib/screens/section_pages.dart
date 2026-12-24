@@ -1398,7 +1398,7 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
     [
       const MoreItem(
         AkArt.podium,
-        'المتقدمون',
+        'الأوائل',
         'ترتيب الطلاب بالنقاط وساعات الدراسة',
         page: LeaderboardPage(),
       ),
@@ -1659,7 +1659,10 @@ class _MorePageState extends State<MorePage> {
                         color: const Color(0xFFEFE7DD),
                         borderRadius: BorderRadius.circular(8),
                       ),
-                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 7,
+                        vertical: 2,
+                      ),
                       child: Text(
                         '${s.$3.length}',
                         style: const TextStyle(
@@ -1696,7 +1699,7 @@ class _QuickRow extends StatelessWidget {
   const _QuickRow();
 
   static final _picks = [
-    for (final t in ['المعلم الذكي', 'المؤقت', 'الرسائل', 'المتقدمون'])
+    for (final t in ['المعلم الذكي', 'المؤقت', 'الرسائل', 'التحديات'])
       moreSections.expand((s) => s.$3).firstWhere((i) => i.title == t),
   ];
 
@@ -1851,7 +1854,10 @@ class _AccountCard extends StatelessWidget {
                   child: _bubble(90, .05),
                 ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 11,
+                  ),
                   child: Row(
                     children: [
                       CircleAvatar(

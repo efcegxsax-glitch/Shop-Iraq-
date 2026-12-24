@@ -868,7 +868,11 @@ class _WinnersTickerState extends State<WinnersTicker>
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final x in w) ...[
-            const AkIcon(Icons.emoji_events, size: 16, color: Color(0xFFB4622D)),
+            const AkIcon(
+              Icons.emoji_events,
+              size: 16,
+              color: Color(0xFFB4622D),
+            ),
             const SizedBox(width: 4),
             Text.rich(
               TextSpan(

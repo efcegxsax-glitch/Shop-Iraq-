@@ -2068,7 +2068,11 @@ class _CartPageState extends State<CartPage> {
               ),
             ),
             child: i < idx || idx == 2
-                ? const AkIcon(Icons.check_rounded, color: Colors.white, size: 16)
+                ? const AkIcon(
+                    Icons.check_rounded,
+                    color: Colors.white,
+                    size: 16,
+                  )
                 : Text(
                     '${i + 1}',
                     style: TextStyle(

@@ -3778,7 +3778,10 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                           if (a['u'] == uid || host)
                             InkWell(
                               onTap: () => _del('notes/${a['id']}'),
-                              child: const AkIcon(Icons.delete_outline, size: 18),
+                              child: const AkIcon(
+                                Icons.delete_outline,
+                                size: 18,
+                              ),
                             ),
                         ],
                       ),

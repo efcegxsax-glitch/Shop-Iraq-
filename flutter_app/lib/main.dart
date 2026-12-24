@@ -22,6 +22,7 @@ import 'data/timetable.dart';
 import 'screens/daily_pages.dart';
 import 'screens/food_page.dart';
 import 'screens/home_page.dart';
+import 'screens/leaderboard_page.dart';
 import 'screens/shan_page.dart';
 import 'screens/auth_pages.dart';
 import 'screens/chat_pages.dart';
@@ -239,15 +240,15 @@ class HomeShell extends StatefulWidget {
 }
 
 class _HomeShellState extends State<HomeShell> {
-  /// Which page shows (0 home, 1 news, 2 results, 3 exams, 4 more).
+  /// Which page shows (0 home, 1 news, 2 holidays, 3 top students, 4 more).
   int _tab = 0;
 
   /// The bar, right to left: home sits in the middle.
   static const _tabs = [
     (1, AkArt.news, 'الأخبار'),
-    (2, AkArt.results, 'النتائج'),
+    (2, AkArt.holidays, 'العطل'),
     (0, AkArt.home, 'الرئيسية'),
-    (3, AkArt.exams, 'الامتحانات'),
+    (3, AkArt.podium, 'الأوائل'),
     (4, AkArt.more, 'المزيد'),
   ];
 
@@ -256,8 +257,8 @@ class _HomeShellState extends State<HomeShell> {
     final pages = [
       HomePage(onShowAllNews: () => setState(() => _tab = 1)),
       const NewsPage(),
-      const ResultsPage(),
-      const ExamsPage(),
+      const HolidaysPage(),
+      const LeaderboardPage(inTab: true),
       const MorePage(),
     ];
     final bottom = MediaQuery.paddingOf(context).bottom;

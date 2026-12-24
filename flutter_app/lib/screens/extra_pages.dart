@@ -346,7 +346,11 @@ class PollCard extends StatelessWidget {
                 if (me)
                   const Padding(
                     padding: EdgeInsetsDirectional.only(end: 4),
-                    child: AkIcon(Icons.check, size: 15, color: AppColors.green),
+                    child: AkIcon(
+                      Icons.check,
+                      size: 15,
+                      color: AppColors.green,
+                    ),
                   ),
                 Expanded(
                   child: Text(

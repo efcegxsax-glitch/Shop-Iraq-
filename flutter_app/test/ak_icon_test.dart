@@ -62,15 +62,11 @@ void main() {
     t,
   ) async {
     await t.pumpWidget(
-      const MaterialApp(
-        home: Center(child: AkIcon(Icons.bookmark_border)),
-      ),
+      const MaterialApp(home: Center(child: AkIcon(Icons.bookmark_border))),
     );
     expect(find.byType(Image), findsNothing);
     await t.pumpWidget(
-      const MaterialApp(
-        home: Center(child: AkIcon(Icons.bookmark)),
-      ),
+      const MaterialApp(home: Center(child: AkIcon(Icons.bookmark))),
     );
     final image = t.widget<Image>(find.byType(Image));
     expect((image.image as AssetImage).assetName, AkArt.bookmark.asset);
@@ -92,9 +88,14 @@ void main() {
         ),
       );
       await t.pumpWidget(page(HomePage(onShowAllNews: () => opened++)));
-      await t.tap(find.text('الأخبار').first);
-      await t.pump();
-      expect(opened, 1);
+      // nothing the bottom bar already has
+      for (final dup in ['الأخبار', 'العطل', 'الأوائل']) {
+        expect(find.text(dup), findsNothing);
+      }
+      for (final chip in ['الامتحانات', 'النتائج', 'القبول', 'المدارس']) {
+        expect(find.text(chip), findsOneWidget);
+      }
+      expect(opened, 0);
       await t.pumpWidget(page(const MorePage()));
       await t.enterText(find.byType(TextField).first, 'شباك العاصفة');
       await t.pump();

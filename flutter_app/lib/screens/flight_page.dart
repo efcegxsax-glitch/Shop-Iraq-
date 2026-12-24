@@ -1902,7 +1902,11 @@ class _FlightPageState extends State<FlightPage>
             color: Color(0xFF22C55E),
             shape: BoxShape.circle,
           ),
-          child: const AkIcon(Icons.check_rounded, color: Colors.white, size: 38),
+          child: const AkIcon(
+            Icons.check_rounded,
+            color: Colors.white,
+            size: 38,
+          ),
         ),
       ),
       const SizedBox(height: 8),

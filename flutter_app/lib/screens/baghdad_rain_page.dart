@@ -237,7 +237,8 @@ class _BaghdadRainPageState extends State<BaghdadRainPage>
       ),
     );
     if (!mounted || save != true) return;
-    if (rest == timer.rest && minutes == timer.duration ~/ BaghdadClock.minute) {
+    if (rest == timer.rest &&
+        minutes == timer.duration ~/ BaghdadClock.minute) {
       return;
     }
     if (await _confirmReset() && mounted) {
@@ -518,7 +519,11 @@ class _BaghdadRainPageState extends State<BaghdadRainPage>
                   size: small,
                 ),
                 const SizedBox(width: 9),
-                const AkIcon(Icons.thunderstorm_outlined, size: 25, color: _gold),
+                const AkIcon(
+                  Icons.thunderstorm_outlined,
+                  size: 25,
+                  color: _gold,
+                ),
                 const SizedBox(width: 6),
                 Text(
                   'مطر بغداد',

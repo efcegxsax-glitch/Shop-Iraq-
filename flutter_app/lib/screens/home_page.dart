@@ -48,15 +48,13 @@ class HomePage extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 12),
-              _CategoryChips(onNews: onShowAllNews),
+              const _CategoryChips(),
               const SizedBox(height: 12),
               _HeroCarousel(stories: data.topStories),
               if (data.urgentLine != null) ...[
                 const SizedBox(height: 10),
                 _UrgentAlert(line: data.urgentLine!),
               ],
-              const SizedBox(height: 12),
-              const _ServicesGrid(),
               if (data.banners.isNotEmpty) ...[
                 const SizedBox(height: 12),
                 _Banners(banners: data.banners),
@@ -64,24 +62,6 @@ class HomePage extends StatelessWidget {
               const SizedBox(height: 12),
               const _WeekAgenda(),
               const HomePollCard(),
-              const SizedBox(height: 18),
-              _SectionTitle(onMore: onShowAllNews),
-              const SizedBox(height: 10),
-              _LatestNews(news: data.news.take(10).toList()),
-              if (data.news.length > 10)
-                Center(
-                  child: TextButton.icon(
-                    onPressed: onShowAllNews,
-                    icon: const Icon(Icons.arrow_back_rounded),
-                    label: const Text(
-                      'كل الأخبار',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    style: TextButton.styleFrom(
-                      foregroundColor: AppColors.copper,
-                    ),
-                  ),
-                ),
             ],
           ),
         ),
@@ -256,14 +236,13 @@ class _Header extends StatelessWidget {
 // Category buttons
 // ---------------------------------------------------------------------------
 
+/// One row, nothing the bottom bar already has (الأخبار, العطل, الأوائل).
 class _CategoryChips extends StatelessWidget {
-  final VoidCallback onNews;
-  const _CategoryChips({required this.onNews});
+  const _CategoryChips();
 
   @override
   Widget build(BuildContext context) {
     final items = <(AkArt, String, VoidCallback)>[
-      (AkArt.news, 'الأخبار', onNews),
       (
         AkArt.exams,
         'الامتحانات',
@@ -273,6 +252,14 @@ class _CategoryChips extends StatelessWidget {
         AkArt.results,
         'النتائج',
         () => _push(context, const ResultsPage(pushed: true)),
+      ),
+      (
+        AkArt.admission,
+        'القبول',
+        () => _push(
+          context,
+          const NewsPage(initialCategory: 'admission', showBack: true),
+        ),
       ),
       (
         AkArt.schools,
@@ -302,11 +289,9 @@ class _CategoryChips extends StatelessWidget {
                 constraints: const BoxConstraints(minHeight: 68),
                 padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
                 decoration: BoxDecoration(
-                  color: i == 0 ? AppColors.greenLight : AppColors.card,
+                  color: AppColors.card,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(
-                    color: i == 0 ? const Color(0xff93c9a6) : AppColors.border,
-                  ),
+                  border: Border.all(color: AppColors.border),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
@@ -317,7 +302,7 @@ class _CategoryChips extends StatelessWidget {
                       items[i].$2,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: i == 0 ? AppColors.greenDark : AppColors.text,
+                        color: AppColors.text,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -688,128 +673,6 @@ class _Banners extends StatelessWidget {
 // Service cards
 // ---------------------------------------------------------------------------
 
-class _ServicesGrid extends StatelessWidget {
-  const _ServicesGrid();
-
-  @override
-  Widget build(BuildContext context) {
-    final items = <(String, String, AkArt, Widget)>[
-      (
-        'النتائج',
-        'نتائج الامتحانات فور صدورها',
-        AkArt.results,
-        const ResultsPage(pushed: true),
-      ),
-      (
-        'الجداول',
-        'جداول الامتحانات والمواعيد',
-        AkArt.timetable,
-        const ExamsPage(pushed: true),
-      ),
-      (
-        'العطل',
-        'العطل الرسمية وتعليمات الدوام',
-        AkArt.holidays,
-        const HolidaysPage(pushed: true),
-      ),
-      (
-        'القبول',
-        'إعلانات القبول والتقديم',
-        AkArt.admission,
-        const NewsPage(initialCategory: 'admission', showBack: true),
-      ),
-    ];
-    Widget card(int i) => _ServiceCard(
-      title: items[i].$1,
-      subtitle: items[i].$2,
-      icon: items[i].$3,
-      onTap: () => _push(context, items[i].$4),
-    );
-    return Column(
-      children: [
-        for (var r = 0; r < items.length; r += 2) ...[
-          if (r > 0) const SizedBox(height: 10),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Expanded(child: card(r)),
-                const SizedBox(width: 10),
-                Expanded(child: card(r + 1)),
-              ],
-            ),
-          ),
-        ],
-      ],
-    );
-  }
-}
-
-class _ServiceCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final AkArt icon;
-  final VoidCallback onTap;
-  const _ServiceCard({
-    required this.title,
-    required this.subtitle,
-    required this.icon,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final compact = MediaQuery.sizeOf(context).width < 360;
-    return Material(
-      color: AppColors.card,
-      borderRadius: BorderRadius.circular(18),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          decoration: cardDecoration(radius: 18),
-          padding: EdgeInsets.symmetric(
-            vertical: 10,
-            horizontal: compact ? 8 : 12,
-          ),
-          constraints: BoxConstraints(minHeight: compact ? 74 : 82),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.text,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      subtitle,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        height: 1.3,
-                        color: AppColors.muted,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 6),
-              AkIcon.art(icon, size: compact ? 36 : 48),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 // ---------------------------------------------------------------------------
 // Week agenda: real dates, school/holiday status, exams
 // ---------------------------------------------------------------------------
@@ -1061,62 +924,3 @@ class _WeekAgendaState extends State<_WeekAgenda> {
 // ---------------------------------------------------------------------------
 // Latest news
 // ---------------------------------------------------------------------------
-
-class _SectionTitle extends StatelessWidget {
-  final VoidCallback onMore;
-  const _SectionTitle({required this.onMore});
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      children: [
-        const AkIcon(
-          Icons.newspaper_outlined,
-          color: AppColors.copper,
-          size: 26,
-        ),
-        const SizedBox(width: 6),
-        const Expanded(
-          child: FullText(
-            'آخر الأخبار',
-            style: TextStyle(
-              fontSize: 21,
-              fontWeight: FontWeight.w800,
-              color: AppColors.green,
-            ),
-          ),
-        ),
-        TextButton.icon(
-          onPressed: onMore,
-          iconAlignment: IconAlignment.end,
-          icon: const Icon(Icons.arrow_forward, size: 18),
-          label: const Text('عرض المزيد'),
-          style: TextButton.styleFrom(
-            foregroundColor: AppColors.copper,
-            textStyle: const TextStyle(
-              fontFamily: 'Tajawal',
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-}
-
-class _LatestNews extends StatelessWidget {
-  final List<News> news;
-  const _LatestNews({required this.news});
-
-  @override
-  Widget build(BuildContext context) {
-    if (news.isEmpty) {
-      return const EmptyState(
-        icon: Icons.hourglass_empty_rounded,
-        text: 'جاري تحميل الأخبار...',
-      );
-    }
-    // the latest stories one under the other, each title in full
-    return Column(children: [for (final n in news) NewsTile(item: n)]);
-  }
-}

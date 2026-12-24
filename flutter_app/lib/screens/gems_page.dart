@@ -653,7 +653,9 @@ class _GemsPageState extends State<GemsPage> {
         padding: const EdgeInsets.symmetric(vertical: 13),
       ),
       onPressed: busy ? null : onTap,
-      icon: gem ? const AkIcon(Icons.diamond, size: 18) : const SizedBox.shrink(),
+      icon: gem
+          ? const AkIcon(Icons.diamond, size: 18)
+          : const SizedBox.shrink(),
       label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
     ),
   );

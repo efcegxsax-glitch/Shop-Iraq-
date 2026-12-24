@@ -65,11 +65,15 @@ class LeaderboardPage extends StatefulWidget {
   /// Test data for the الشعبية tab, and the tab to open on.
   final Map<String, int>? samplePop;
   final bool popular;
+
+  /// In the bottom bar: no back bar on top.
+  final bool inTab;
   const LeaderboardPage({
     super.key,
     this.sample,
     this.samplePop,
     this.popular = false,
+    this.inTab = false,
   });
 
   @override
@@ -285,113 +289,117 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         : 'باقي الترتيب';
 
     return Scaffold(
-      appBar: AppBar(),
-      body: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 600),
-          child: RefreshIndicator(
-            color: AppColors.green,
-            onRefresh: _load,
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
-              children: [
-                const Text(
-                  'المتقدمون',
-                  style: TextStyle(
-                    fontSize: 28,
-                    fontWeight: FontWeight.w900,
-                    height: 1.1,
+      appBar: widget.inTab ? null : AppBar(),
+      body: SafeArea(
+        bottom: false,
+        top: widget.inTab,
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 600),
+            child: RefreshIndicator(
+              color: AppColors.green,
+              onRefresh: _load,
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 28),
+                children: [
+                  const Text(
+                    'الأوائل',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      height: 1.1,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 2),
-                const Text(
-                  'أوائل الطلاب بالنقاط وساعات الدراسة — نافس زملاءك',
-                  style: TextStyle(fontSize: 13, color: AppColors.muted),
-                ),
-                const SizedBox(height: 14),
-                _modeSwitch(),
-                const SizedBox(height: 14),
-                if (_pop)
-                  PopularityBoard(
-                    people: _all,
-                    onOpen: _open,
-                    sampleScores: widget.samplePop,
-                  )
-                else ...[
-                  _prizeBox(),
-                  _hero(ranked, myUid),
-                  const SizedBox(height: 12),
-                  _meCard(ranked, myUid),
-                  _champion(),
-                  const SizedBox(height: 12),
-                  _tools(),
+                  const SizedBox(height: 2),
+                  const Text(
+                    'أوائل الطلاب بالنقاط وساعات الدراسة — نافس زملاءك',
+                    style: TextStyle(fontSize: 13, color: AppColors.muted),
+                  ),
                   const SizedBox(height: 14),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          listTitle,
-                          style: const TextStyle(
-                            fontSize: 17,
-                            fontWeight: FontWeight.w800,
+                  _modeSwitch(),
+                  const SizedBox(height: 14),
+                  if (_pop)
+                    PopularityBoard(
+                      people: _all,
+                      onOpen: _open,
+                      sampleScores: widget.samplePop,
+                    )
+                  else ...[
+                    _prizeBox(),
+                    _hero(ranked, myUid),
+                    const SizedBox(height: 12),
+                    _meCard(ranked, myUid),
+                    _champion(),
+                    const SizedBox(height: 12),
+                    _tools(),
+                    const SizedBox(height: 14),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            listTitle,
+                            style: const TextStyle(
+                              fontSize: 17,
+                              fontWeight: FontWeight.w800,
+                            ),
                           ),
                         ),
-                      ),
-                      Text(
-                        lbCount(ranked.length),
-                        style: const TextStyle(
-                          fontSize: 12.5,
-                          color: AppColors.muted,
-                          fontWeight: FontWeight.w700,
+                        Text(
+                          lbCount(ranked.length),
+                          style: const TextStyle(
+                            fontSize: 12.5,
+                            color: AppColors.muted,
+                            fontWeight: FontWeight.w700,
+                          ),
                         ),
-                      ),
-                    ],
-                  ),
-                  const SizedBox(height: 10),
-                  if (_loading)
-                    for (var i = 0; i < 4; i++)
-                      Container(
-                        height: 64,
-                        margin: const EdgeInsets.only(bottom: 8),
-                        decoration: BoxDecoration(
-                          color: AppColors.chip,
-                          borderRadius: BorderRadius.circular(18),
-                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 10),
+                    if (_loading)
+                      for (var i = 0; i < 4; i++)
+                        Container(
+                          height: 64,
+                          margin: const EdgeInsets.only(bottom: 8),
+                          decoration: BoxDecoration(
+                            color: AppColors.chip,
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        )
+                    else if (_failed)
+                      _state(
+                        Icons.wifi_off_rounded,
+                        'تعذر تحميل الترتيب، تحقق من اتصالك',
+                        'إعادة المحاولة',
+                        () {
+                          setState(() => _loading = true);
+                          _load();
+                        },
                       )
-                  else if (_failed)
-                    _state(
-                      Icons.wifi_off_rounded,
-                      'تعذر تحميل الترتيب، تحقق من اتصالك',
-                      'إعادة المحاولة',
-                      () {
-                        setState(() => _loading = true);
-                        _load();
-                      },
-                    )
-                  else if (_q.isNotEmpty && shown.isEmpty)
-                    _state(
-                      Icons.search_off_rounded,
-                      'ما لقينا طالب بهذا الاسم',
-                      'مسح البحث',
-                      () => setState(() {
-                        _search.clear();
-                        _q = '';
-                      }),
-                    )
-                  else if (shown.isEmpty)
-                    _state(
-                      Icons.groups_rounded,
-                      ranked.isNotEmpty
-                          ? 'كل الطلاب ظاهرين بالمنصة فوق'
-                          : 'ما كو طلاب بعد',
-                      null,
-                      null,
-                    )
-                  else
-                    for (final e in shown.take(100))
-                      _row(e, leader, e.uid == myUid),
+                    else if (_q.isNotEmpty && shown.isEmpty)
+                      _state(
+                        Icons.search_off_rounded,
+                        'ما لقينا طالب بهذا الاسم',
+                        'مسح البحث',
+                        () => setState(() {
+                          _search.clear();
+                          _q = '';
+                        }),
+                      )
+                    else if (shown.isEmpty)
+                      _state(
+                        Icons.groups_rounded,
+                        ranked.isNotEmpty
+                            ? 'كل الطلاب ظاهرين بالمنصة فوق'
+                            : 'ما كو طلاب بعد',
+                        null,
+                        null,
+                      )
+                    else
+                      for (final e in shown.take(100))
+                        _row(e, leader, e.uid == myUid),
+                  ],
                 ],
-              ],
+              ),
             ),
           ),
         ),
