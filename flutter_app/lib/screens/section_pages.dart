@@ -1582,19 +1582,26 @@ class _MorePageState extends State<MorePage> {
           ListView(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 28),
             children: [
-              const Text(
-                'المزيد',
-                style: TextStyle(
-                  fontSize: 28,
-                  fontWeight: FontWeight.w900,
-                  color: AppColors.text,
-                  height: 1.1,
-                ),
-              ),
-              const SizedBox(height: 2),
-              const Text(
-                'كل أقسام أكاديمي بمكان واحد',
-                style: TextStyle(fontSize: 13, color: AppColors.muted),
+              const Row(
+                children: [
+                  Text(
+                    'المزيد',
+                    style: TextStyle(
+                      fontSize: 28,
+                      fontWeight: FontWeight.w900,
+                      color: AppColors.text,
+                      height: 1.1,
+                    ),
+                  ),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: FullText(
+                      'كل أقسام أكاديمي بمكان واحد',
+                      textAlign: TextAlign.end,
+                      style: TextStyle(fontSize: 13, color: AppColors.muted),
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               const _AccountCard(),

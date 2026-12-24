@@ -169,6 +169,8 @@ class SearchBox extends StatelessWidget {
     ),
     child: Row(
       children: [
+        const AkIcon(Icons.search, color: AppColors.text, size: 19),
+        const SizedBox(width: 7),
         Expanded(
           child: TextField(
             controller: controller,
@@ -187,7 +189,6 @@ class SearchBox extends StatelessWidget {
             ),
           ),
         ),
-        const AkIcon(Icons.search, color: AppColors.text, size: 22),
       ],
     ),
   );

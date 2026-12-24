@@ -484,7 +484,7 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
                         const Spacer(),
                         glassBtn(Icons.palette_outlined, 'الخلفية', _pickTheme),
                         const SizedBox(width: 6),
-                        glassBtn(Icons.tune_rounded, 'الإعدادات', _settings),
+                        glassBtn(Icons.settings_outlined, 'الإعدادات', _settings),
                       ],
                     ),
                   ],

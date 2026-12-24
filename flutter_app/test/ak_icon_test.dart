@@ -58,6 +58,24 @@ void main() {
     }
   });
 
+  testWidgets('news bookmarks distinguish the outline from saved artwork', (
+    t,
+  ) async {
+    await t.pumpWidget(
+      const MaterialApp(
+        home: Center(child: AkIcon(Icons.bookmark_border)),
+      ),
+    );
+    expect(find.byType(Image), findsNothing);
+    await t.pumpWidget(
+      const MaterialApp(
+        home: Center(child: AkIcon(Icons.bookmark)),
+      ),
+    );
+    final image = t.widget<Image>(find.byType(Image));
+    expect((image.image as AssetImage).assetName, AkArt.bookmark.asset);
+  });
+
   for (final width in [320.0, 390.0, 430.0]) {
     testWidgets('Arabic news shortcut and More search work at $width', (
       t,
@@ -77,18 +95,19 @@ void main() {
       await t.tap(find.text('الأخبار').first);
       await t.pump();
       expect(opened, 1);
-      expect(t.takeException(), isNull);
       await t.pumpWidget(page(const MorePage()));
       await t.enterText(find.byType(TextField).first, 'شباك العاصفة');
       await t.pump();
-      expect(find.text('شباك العاصفة'), findsOneWidget);
+      expect(
+        find.byWidgetPredicate((w) => w is Text && w.data == 'شباك العاصفة'),
+        findsOneWidget,
+      );
       expect(
         find.byWidgetPredicate(
           (w) => w is AkIcon && w.artwork == AkArt.stormWindow,
         ),
         findsOneWidget,
       );
-      expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });
   }

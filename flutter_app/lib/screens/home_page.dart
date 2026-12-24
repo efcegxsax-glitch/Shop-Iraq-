@@ -205,9 +205,11 @@ class _Header extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(width: 8),
-                const Flexible(
+                const SizedBox(
+                  width: 82,
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
@@ -555,7 +557,7 @@ class _HeroSlide extends StatelessWidget {
                               ),
                               SizedBox(width: 8),
                               Icon(
-                                Icons.arrow_back,
+                                Icons.arrow_forward,
                                 color: Colors.white,
                                 size: 16,
                               ),
@@ -646,7 +648,7 @@ class _UrgentAlert extends StatelessWidget {
               ),
             ),
             if (line.news != null)
-              const Icon(Icons.chevron_left, color: AppColors.copper),
+              const Icon(Icons.chevron_right, color: AppColors.copper),
           ],
         ),
       ),
@@ -1074,15 +1076,16 @@ class _SectionTitle extends StatelessWidget {
           size: 26,
         ),
         const SizedBox(width: 6),
-        const Text(
-          'آخر الأخبار',
-          style: TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-            color: AppColors.green,
+        const Expanded(
+          child: FullText(
+            'آخر الأخبار',
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              color: AppColors.green,
+            ),
           ),
         ),
-        const Spacer(),
         TextButton.icon(
           onPressed: onMore,
           iconAlignment: IconAlignment.end,

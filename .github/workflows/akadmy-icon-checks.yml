@@ -54,7 +54,7 @@ jobs:
           import 'dart:ui' as ui;
           import 'package:academy_app/data/app_data.dart';
           import 'package:academy_app/data/models.dart';
-          import 'package:academy_app/main.dart' show HomeShell, appTheme;
+          import 'package:academy_app/main.dart' show HomeShell, FitText, appTheme;
           import 'package:academy_app/widgets/ak_icon.dart';
           import 'package:flutter/services.dart';
           import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
@@ -86,7 +86,7 @@ jobs:
                 await Directory('test/views').create(recursive:true);
               });
               const k=Key('screen');
-              await t.pumpWidget(RepaintBoundary(key:k,child:MaterialApp(debugShowCheckedModeBanner:false,theme:appTheme(),home:const Directionality(textDirection:TextDirection.rtl,child:HomeShell()))));
+              await t.pumpWidget(RepaintBoundary(key:k,child:MaterialApp(debugShowCheckedModeBanner:false,theme:appTheme(),home:const Directionality(textDirection:TextDirection.rtl,child:FitText(child:HomeShell())))));
               Future<void> shot(String n)async{
                 await t.pump();
                 await t.pump(const Duration(milliseconds:450));
@@ -101,7 +101,7 @@ jobs:
               await shot('home');
               await t.tap(find.text('المزيد').last);
               await shot('more');
-              await t.drag(find.byType(Scrollable).first, const Offset(0,-420));
+              await Scrollable.ensureVisible(t.element(find.text('المؤقتات').first),alignment:0.035);
               await shot('timers');
               await t.pumpWidget(const SizedBox());
             });

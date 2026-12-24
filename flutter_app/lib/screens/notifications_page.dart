@@ -59,7 +59,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             onPressed: () => Navigator.of(
               context,
             ).push(MaterialPageRoute(builder: (_) => const PushSettingsPage())),
-            icon: const AkIcon(Icons.tune),
+            icon: const AkIcon(Icons.settings_outlined),
           ),
           IconButton(
             tooltip: 'تعليم الكل مقروء',
@@ -69,7 +69,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           IconButton(
             tooltip: 'حذف الكل',
             onPressed: _clearAll,
-            icon: const Icon(Icons.delete_sweep_outlined),
+            icon: AkIcon.art(AkArt.delete),
           ),
         ],
       ),
