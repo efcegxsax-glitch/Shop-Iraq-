@@ -1638,8 +1638,6 @@ class _MorePageState extends State<MorePage> {
                 const SizedBox(height: 22),
                 Row(
                   children: [
-                    AkIcon(s.$2, size: 18, color: AppColors.copper),
-                    const SizedBox(width: 6),
                     Text(
                       s.$1,
                       style: const TextStyle(
@@ -1649,12 +1647,19 @@ class _MorePageState extends State<MorePage> {
                       ),
                     ),
                     const SizedBox(width: 6),
-                    Text(
-                      '${s.$3.length}',
-                      style: const TextStyle(
-                        fontSize: 12,
-                        color: AppColors.muted,
-                        fontWeight: FontWeight.w700,
+                    Container(
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEFE7DD),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                      child: Text(
+                        '${s.$3.length}',
+                        style: const TextStyle(
+                          fontSize: 11,
+                          color: AppColors.copper,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
                   ],
@@ -1712,14 +1717,22 @@ class _QuickCard extends StatelessWidget {
       child: InkWell(
         onTap: () => item.go(context),
         child: Padding(
-          padding:const EdgeInsets.symmetric(vertical:13,horizontal:3),
-          child:Column(children:[
-            AkIcon.art(item.artwork,size:34),
-            const SizedBox(height:8),
-            FullText(item.title,textAlign:TextAlign.center,style: const TextStyle(
-              color:AppColors.green,fontSize:12.5,fontWeight:FontWeight.w800,
-            )),
-          ]),
+          padding: const EdgeInsets.symmetric(vertical: 13, horizontal: 3),
+          child: Column(
+            children: [
+              AkIcon.art(item.artwork, size: 34),
+              const SizedBox(height: 8),
+              FullText(
+                item.title,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppColors.green,
+                  fontSize: 12.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -1770,7 +1783,7 @@ class _Tile extends StatelessWidget {
           children: [
             SizedBox.square(
               dimension: 48,
-              child: Center(child: AkIcon.art(item.artwork,size:37)),
+              child: Center(child: AkIcon.art(item.artwork, size: 37)),
             ),
             const SizedBox(height: 7),
             Text(
@@ -1831,21 +1844,13 @@ class _AccountCard extends StatelessWidget {
                   child: _bubble(90, .05),
                 ),
                 Padding(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 11),
                   child: Row(
                     children: [
-                      Container(
-                        width: 54,
-                        height: 54,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          color: Colors.white.withValues(alpha: .16),
-                          border: Border.all(
-                            color: Colors.white.withValues(alpha: .35),
-                            width: 2,
-                          ),
-                        ),
-                        child: Center(child: AkIcon.art(AkArt.profile,size:29)),
+                      CircleAvatar(
+                        radius: 23,
+                        backgroundColor: Colors.white,
+                        child: AkIcon.art(AkArt.profile, size: 29),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -1873,18 +1878,10 @@ class _AccountCard extends StatelessWidget {
                           ],
                         ),
                       ),
-                      Container(
-                        width: 34,
-                        height: 34,
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Icon(
-                          Icons.arrow_forward_ios_rounded,
-                          color: Colors.white,
-                          size: 15,
-                        ),
+                      const Icon(
+                        Icons.arrow_forward_ios_rounded,
+                        color: Colors.white,
+                        size: 15,
                       ),
                     ],
                   ),

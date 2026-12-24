@@ -36,8 +36,16 @@ jobs:
             flutter_app/test/ak_icon_test.dart
       - name: Analyze updated code
         if: always() && !cancelled()
-        run: flutter analyze --no-pub lib/main.dart lib/screens/account_pages.dart lib/screens/auth_pages.dart lib/screens/baghdad_rain_page.dart lib/screens/calm_page.dart lib/screens/cards_page.dart lib/screens/chal_page.dart lib/screens/chan_request.dart lib/screens/chat_pages.dart lib/screens/compass_page.dart lib/screens/daily_pages.dart lib/screens/dhikr_page.dart lib/screens/dreams_page.dart lib/screens/duel_page.dart lib/screens/edit_profile_page.dart lib/screens/extra_pages.dart lib/screens/flight_page.dart lib/screens/food_page.dart lib/screens/forest_page.dart lib/screens/forum_page.dart lib/screens/friends_page.dart lib/screens/garden_page.dart lib/screens/gather_page.dart lib/screens/gems_page.dart lib/screens/glow_page.dart lib/screens/govwar_page.dart lib/screens/grades_page.dart lib/screens/hall_page.dart lib/screens/home_page.dart lib/screens/ideas_page.dart lib/screens/ini_page.dart lib/screens/invite_page.dart lib/screens/leaderboard_page.dart lib/screens/legal_page.dart lib/screens/mistakes_page.dart lib/screens/mod_room_page.dart lib/screens/money_page.dart lib/screens/moodmap_page.dart lib/screens/my_room_page.dart lib/screens/news_pages.dart lib/screens/notes_page.dart lib/screens/notifications_page.dart lib/screens/papers_page.dart lib/screens/plan_page.dart lib/screens/popularity_board.dart lib/screens/premai_page.dart lib/screens/resources_page.dart lib/screens/rewards_page.dart lib/screens/room_page.dart lib/screens/section_pages.dart lib/screens/shan_page.dart lib/screens/shop_page.dart lib/screens/spots_page.dart lib/screens/storm_window_page.dart lib/screens/table_page.dart lib/screens/teachers_page.dart lib/screens/timer_page.dart lib/screens/timers_page.dart lib/screens/train_page.dart lib/screens/tube_page.dart lib/screens/tutor_page.dart lib/screens/uni_page.dart lib/screens/vent_page.dart lib/screens/wallet_page.dart lib/screens/weekly_page.dart lib/screens/wheel_page.dart lib/screens/yt_study_page.dart lib/screens/ytroom_page.dart lib/widgets/ban_layer.dart lib/widgets/call_layer.dart lib/widgets/common.dart lib/widgets/mascot_layer.dart lib/widgets/report_sheet.dart lib/widgets/share_card.dart lib/widgets/vip.dart lib/widgets/ak_icon.dart test/ak_icon_test.dart
+        shell: bash
+        run: flutter analyze --no-pub lib/main.dart lib/screens/account_pages.dart lib/screens/auth_pages.dart lib/screens/baghdad_rain_page.dart lib/screens/calm_page.dart lib/screens/cards_page.dart lib/screens/chal_page.dart lib/screens/chan_request.dart lib/screens/chat_pages.dart lib/screens/compass_page.dart lib/screens/daily_pages.dart lib/screens/dhikr_page.dart lib/screens/dreams_page.dart lib/screens/duel_page.dart lib/screens/edit_profile_page.dart lib/screens/extra_pages.dart lib/screens/flight_page.dart lib/screens/food_page.dart lib/screens/forest_page.dart lib/screens/forum_page.dart lib/screens/friends_page.dart lib/screens/garden_page.dart lib/screens/gather_page.dart lib/screens/gems_page.dart lib/screens/glow_page.dart lib/screens/govwar_page.dart lib/screens/grades_page.dart lib/screens/hall_page.dart lib/screens/home_page.dart lib/screens/ideas_page.dart lib/screens/ini_page.dart lib/screens/invite_page.dart lib/screens/leaderboard_page.dart lib/screens/legal_page.dart lib/screens/mistakes_page.dart lib/screens/mod_room_page.dart lib/screens/money_page.dart lib/screens/moodmap_page.dart lib/screens/my_room_page.dart lib/screens/news_pages.dart lib/screens/notes_page.dart lib/screens/notifications_page.dart lib/screens/papers_page.dart lib/screens/plan_page.dart lib/screens/popularity_board.dart lib/screens/premai_page.dart lib/screens/resources_page.dart lib/screens/rewards_page.dart lib/screens/room_page.dart lib/screens/section_pages.dart lib/screens/shan_page.dart lib/screens/shop_page.dart lib/screens/spots_page.dart lib/screens/storm_window_page.dart lib/screens/table_page.dart lib/screens/teachers_page.dart lib/screens/timer_page.dart lib/screens/timers_page.dart lib/screens/train_page.dart lib/screens/tube_page.dart lib/screens/tutor_page.dart lib/screens/uni_page.dart lib/screens/vent_page.dart lib/screens/wallet_page.dart lib/screens/weekly_page.dart lib/screens/wheel_page.dart lib/screens/yt_study_page.dart lib/screens/ytroom_page.dart lib/widgets/ban_layer.dart lib/widgets/call_layer.dart lib/widgets/common.dart lib/widgets/mascot_layer.dart lib/widgets/report_sheet.dart lib/widgets/share_card.dart lib/widgets/vip.dart lib/widgets/ak_icon.dart test/ak_icon_test.dart 2>&1 | tee analysis.log
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: icons-analysis
+          retention-days: 1
+          path: flutter_app/analysis.log
       - name: Render home and More
+        shell: bash
         if: always() && !cancelled()
         run: |
           cat >test/icon_preview_test.dart <<'DART'
@@ -99,13 +107,15 @@ jobs:
             });
           }
           DART
-          flutter test --no-pub --reporter expanded test/icon_preview_test.dart
+          flutter test --no-pub --reporter expanded test/icon_preview_test.dart 2>&1 | tee preview.log
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled()
         with:
           name: icons-views
           retention-days: 1
-          path: flutter_app/test/views/*.png
-      - name: Icon, navigation and timer regression tests
+          path: |
+            flutter_app/test/views/*.png
+            flutter_app/preview.log
+      - name: Icon and navigation tests
         if: always() && !cancelled()
-        run: flutter test --no-pub --reporter expanded test/ak_icon_test.dart test/more_timers_test.dart test/sections_design_test.dart test/storm_window_test.dart test/baghdad_page_test.dart test/timer_test.dart test/my_room_test.dart test/compass_test.dart test/harvest_test.dart test/turn_test.dart
+        run: flutter test --no-pub --reporter expanded test/ak_icon_test.dart

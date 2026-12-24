@@ -127,97 +127,126 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final search = SearchBox(
-            hint: 'ابحث عن خبر...',
-            onSubmitted: (q) => _push(
-              context,
-              NewsPage(initialQuery: q.trim(), showBack: true),
-            ),
-          );
+      hint: 'ابحث عن خبر...',
+      onSubmitted: (q) =>
+          _push(context, NewsPage(initialQuery: q.trim(), showBack: true)),
+    );
     final bell = GestureDetector(
-          onTap: () => _push(context, const NotificationsPage()),
-          child: Stack(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(15),
-                  color: AppColors.card,
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: const AkIcon(
-                  Icons.notifications_none_rounded,
-                  size: 23,
-                  color: AppColors.text,
-                ),
-              ),
-              ListenableBuilder(
-                listenable: AppData.instance,
-                builder: (_, _) {
-                  final n = AppData.instance.unreadNotifs;
-                  if (n == 0) return const SizedBox.shrink();
-                  return Positioned(
-                    top: 0,
-                    left: 0,
-                    child: Container(
-                      constraints: const BoxConstraints(minWidth: 18),
-                      height: 18,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.red,
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(color: AppColors.bg, width: 1.5),
-                      ),
-                      child: Text(
-                        n > 99 ? '+99' : arabicDigits(n),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          height: 1.1,
-                        ),
-                      ),
-                    ),
-                  );
-                },
-              ),
-            ],
-          ),
-        );
-    return LayoutBuilder(builder:(context, bounds) {
-      final stacked = bounds.maxWidth < 315 || MediaQuery.textScalerOf(context).scale(20)>24;
-      return Column(
+      onTap: () => _push(context, const NotificationsPage()),
+      child: Stack(
         children: [
-          Row(children: [
-            Container(
-              width: 48, height: 48,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                border: Border.all(color: AppColors.copper, width: 1.4),
-                image: const DecorationImage(image: AssetImage('assets/images/logo.png'),fit: BoxFit.cover),
-              ),
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(15),
+              color: AppColors.card,
+              border: Border.all(color: AppColors.border),
             ),
-            const SizedBox(width: 8),
-            const Flexible(
-              child: FittedBox(fit: BoxFit.scaleDown, child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('أكاديمي', style: TextStyle(fontSize: 23, height: 1.1, fontWeight: FontWeight.w800,color: AppColors.green)),
-                  SizedBox(height: 4),
-                  Text('AKADMY',textDirection: TextDirection.ltr,style: TextStyle(fontSize:10,height:1.1,fontWeight:FontWeight.w700,color:AppColors.copper,letterSpacing:5)),
-                ],
-              )),
+            child: const AkIcon(
+              Icons.notifications_none_rounded,
+              size: 23,
+              color: AppColors.text,
             ),
-            const SizedBox(width: 10),
-            if(stacked) const Spacer() else Expanded(child:search),
-            const SizedBox(width: 8),
-            bell,
-          ]),
-          if(stacked)...[const SizedBox(height: 10), search],
+          ),
+          ListenableBuilder(
+            listenable: AppData.instance,
+            builder: (_, _) {
+              final n = AppData.instance.unreadNotifs;
+              if (n == 0) return const SizedBox.shrink();
+              return Positioned(
+                top: 0,
+                left: 0,
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 18),
+                  height: 18,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.red,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: AppColors.bg, width: 1.5),
+                  ),
+                  child: Text(
+                    n > 99 ? '+99' : arabicDigits(n),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
         ],
-      );
-    });
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final stacked =
+            bounds.maxWidth < 315 ||
+            MediaQuery.textScalerOf(context).scale(20) > 24;
+        return Column(
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.copper, width: 1.4),
+                    image: const DecorationImage(
+                      image: AssetImage('assets/images/logo.png'),
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'أكاديمي',
+                          style: TextStyle(
+                            fontSize: 23,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.green,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'AKADMY',
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 1.1,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.copper,
+                            letterSpacing: 5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                if (stacked) const Spacer() else Expanded(child: search),
+                const SizedBox(width: 8),
+                bell,
+              ],
+            ),
+            if (stacked) ...[const SizedBox(height: 10), search],
+          ],
+        );
+      },
+    );
   }
 }
 
@@ -280,7 +309,7 @@ class _CategoryChips extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    AkIcon.art(items[i].$1, size:27),
+                    AkIcon.art(items[i].$1, size: 27),
                     const SizedBox(height: 6),
                     FullText(
                       items[i].$2,
@@ -590,7 +619,7 @@ class _UrgentAlert extends StatelessWidget {
         ),
         child: Row(
           children: [
-            AkIcon.art(AkArt.announcement,size:25),
+            AkIcon.art(AkArt.announcement, size: 25),
             const SizedBox(width: 8),
             const Text(
               'تنبيه عاجل',
@@ -720,35 +749,57 @@ class _ServiceCard extends StatelessWidget {
   final AkArt icon;
   final VoidCallback onTap;
   const _ServiceCard({
-    required this.title,required this.subtitle,required this.icon,required this.onTap,
+    required this.title,
+    required this.subtitle,
+    required this.icon,
+    required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final compact=MediaQuery.sizeOf(context).width<360;
+    final compact = MediaQuery.sizeOf(context).width < 360;
     return Material(
-      color:AppColors.card,
-      borderRadius:BorderRadius.circular(18),
-      clipBehavior:Clip.antiAlias,
-      child:InkWell(
-        onTap:onTap,
-        child:Container(
-          decoration:cardDecoration(),
-          padding:EdgeInsets.symmetric(vertical: 10,horizontal: compact?8:12),
-          constraints:BoxConstraints(minHeight: compact?74:82),
-          child:Row(
-            children:[
-              Expanded(child:Column(
-                mainAxisAlignment:MainAxisAlignment.center,
-                crossAxisAlignment:CrossAxisAlignment.start,
-                children:[
-                  FullText(title,style:const TextStyle(fontSize:16,fontWeight:FontWeight.w800,color:AppColors.text)),
-                  const SizedBox(height:4),
-                  Text(subtitle,style:const TextStyle(fontSize:12,height:1.3,color:AppColors.muted)),
-                ],
-              )),
-              const SizedBox(width:6),
-              AkIcon.art(icon,size:compact?36:48),
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(18),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Container(
+          decoration: cardDecoration(radius: 18),
+          padding: EdgeInsets.symmetric(
+            vertical: 10,
+            horizontal: compact ? 8 : 12,
+          ),
+          constraints: BoxConstraints(minHeight: compact ? 74 : 82),
+          child: Row(
+            children: [
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        height: 1.3,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 6),
+              AkIcon.art(icon, size: compact ? 36 : 48),
             ],
           ),
         ),
@@ -814,7 +865,7 @@ class _WeekAgendaState extends State<_WeekAgenda> {
         children: [
           Row(
             children: [
-              AkIcon.art(AkArt.agenda,size: 25),
+              AkIcon.art(AkArt.agenda, size: 25),
               const SizedBox(width: 6),
               const Expanded(
                 child: Column(
@@ -1017,7 +1068,11 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const AkIcon(Icons.newspaper_outlined, color: AppColors.copper, size: 26),
+        const AkIcon(
+          Icons.newspaper_outlined,
+          color: AppColors.copper,
+          size: 26,
+        ),
         const SizedBox(width: 6),
         const Text(
           'آخر الأخبار',

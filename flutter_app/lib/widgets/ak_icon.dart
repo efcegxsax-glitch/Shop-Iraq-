@@ -225,13 +225,18 @@ class AkIcon extends Icon {
     final theme = IconTheme.of(context);
     final side = size ?? theme.size ?? 24;
     final fg = color ?? theme.color;
-    final alpha = ((theme.opacity ?? 1.0) * (fg?.a ?? 1.0)).clamp(0.0, 1.0).toDouble();
-    final emptyBookmark = icon == Icons.bookmark_border ||
-        icon == Icons.bookmark_outline || icon == Icons.bookmark_outline_rounded;
+    final alpha = ((theme.opacity ?? 1.0) * (fg?.a ?? 1.0))
+        .clamp(0.0, 1.0)
+        .toDouble();
+    final emptyBookmark =
+        icon == Icons.bookmark_border ||
+        icon == Icons.bookmark_outline ||
+        icon == Icons.bookmark_outline_rounded;
 
     // Preserve outline vs saved state and contrast on dark button surfaces.
     if (emptyBookmark) return super.build(context);
-    final light = artwork == null && fg != null && fg.r > .85 && fg.g > .8 && fg.b > .7;
+    final light =
+        artwork == null && fg != null && fg.r > .85 && fg.g > .8 && fg.b > .7;
     final image = Image.asset(
       art.asset,
       width: side,
@@ -239,11 +244,15 @@ class AkIcon extends Icon {
       fit: BoxFit.contain,
       filterQuality: FilterQuality.medium,
       excludeFromSemantics: true,
-      errorBuilder: (context, error, stack) => Icon(art.fallback, size: side, color: color),
+      errorBuilder: (context, error, stack) =>
+          Icon(art.fallback, size: side, color: color),
     );
     Widget child = light
         ? DecoratedBox(
-            decoration: const BoxDecoration(shape: BoxShape.circle, color: Colors.white),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              color: Colors.white,
+            ),
             child: Padding(padding: EdgeInsets.all(side * .11), child: image),
           )
         : image;

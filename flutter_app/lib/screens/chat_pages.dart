@@ -1584,7 +1584,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                                 ? Colors.white.withValues(alpha: .16)
                                 : AppColors.copperLight,
                           ),
-                          child: Icon(
+                          child: AkIcon(
                             switch (type) {
                               'voice' => Icons.mic,
                               'file' => Icons.insert_drive_file_outlined,

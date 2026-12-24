@@ -2,7 +2,6 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
-import 'widgets/ak_icon.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/wallet_ops.dart';
@@ -31,6 +30,7 @@ import 'screens/teachers_page.dart';
 import 'screens/news_pages.dart';
 import 'screens/section_pages.dart';
 import 'screens/table_page.dart';
+import 'widgets/ak_icon.dart';
 import 'widgets/ban_layer.dart';
 import 'widgets/call_layer.dart';
 import 'widgets/common.dart';

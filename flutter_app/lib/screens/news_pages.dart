@@ -297,7 +297,7 @@ class NewsTile extends StatelessWidget {
                             listenable: data,
                             builder: (_, _) => InkResponse(
                               onTap: () => data.toggleBookmark(item.id),
-                              child: Icon(
+                              child: AkIcon(
                                 data.isBookmarked(item.id)
                                     ? Icons.bookmark
                                     : Icons.bookmark_border,
@@ -346,7 +346,7 @@ class NewsDetailsPage extends StatelessWidget {
             listenable: data,
             builder: (_, _) => IconButton(
               onPressed: () => data.toggleBookmark(item.id),
-              icon: Icon(
+              icon: AkIcon(
                 data.isBookmarked(item.id)
                     ? Icons.bookmark
                     : Icons.bookmark_border,

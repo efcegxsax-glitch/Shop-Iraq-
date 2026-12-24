@@ -9,42 +9,70 @@ import 'package:shared_preferences/shared_preferences.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('every illustration is bundled and every More destination has its own icon', () async {
-    expect(AkArt.values, hasLength(100));
-    final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
-    final included = assets.listAssets().toSet();
-    for (final art in AkArt.values) {
-      expect(included, contains(art.asset), reason: art.name);
-    }
-    final items = [for (final group in moreSections) ...group.$3];
-    expect(items.map((it) => it.artwork).toSet(), hasLength(items.length));
-    expect(items.singleWhere((it) => it.title == 'شباك العاصفة').artwork, AkArt.stormWindow);
-    expect(items.singleWhere((it) => it.title == 'مطر بغداد').artwork, AkArt.baghdadRain);
-  });
+  test(
+    'every illustration is bundled and every More destination has its own icon',
+    () async {
+      expect(AkArt.values, hasLength(100));
+      final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
+      final included = assets.listAssets().toSet();
+      for (final art in AkArt.values) {
+        expect(included, contains(art.asset), reason: art.name);
+      }
+      final items = [for (final group in moreSections) ...group.$3];
+      expect(items.map((it) => it.artwork).toSet(), hasLength(items.length));
+      expect(
+        items.singleWhere((it) => it.title == 'شباك العاصفة').artwork,
+        AkArt.stormWindow,
+      );
+      expect(
+        items.singleWhere((it) => it.title == 'مطر بغداد').artwork,
+        AkArt.baghdadRain,
+      );
+    },
+  );
 
-  testWidgets('state changes swap artwork without changing size or label', (t) async {
-    for (final art in [AkArt.play, AkArt.pause, AkArt.stop, AkArt.sound, AkArt.mute]) {
-      await t.pumpWidget(MaterialApp(
-        home: Center(child: AkIcon(art.fallback, size: 28, semanticLabel: art.name)),
-      ));
+  testWidgets('state changes swap artwork without changing size or label', (
+    t,
+  ) async {
+    for (final art in [
+      AkArt.play,
+      AkArt.pause,
+      AkArt.stop,
+      AkArt.sound,
+      AkArt.mute,
+    ]) {
+      await t.pumpWidget(
+        MaterialApp(
+          home: Center(
+            child: AkIcon(art.fallback, size: 28, semanticLabel: art.name),
+          ),
+        ),
+      );
       final icon = find.byType(AkIcon);
       expect(t.getSize(icon), const Size.square(28));
-      final image = t.widget<Image>(find.descendant(of: icon, matching: find.byType(Image)));
+      final image = t.widget<Image>(
+        find.descendant(of: icon, matching: find.byType(Image)),
+      );
       expect((image.image as AssetImage).assetName, art.asset);
       expect(find.bySemanticsLabel(art.name), findsOneWidget);
     }
   });
 
   for (final width in [320.0, 390.0, 430.0]) {
-    testWidgets('Arabic news shortcut and More search work at $width', (t) async {
+    testWidgets('Arabic news shortcut and More search work at $width', (
+      t,
+    ) async {
       SharedPreferences.setMockInitialValues({});
       t.view.physicalSize = Size(width, 812);
       t.view.devicePixelRatio = 1;
       addTearDown(t.view.reset);
       var opened = 0;
-      Widget page(Widget body) => MaterialApp(home: Directionality(
-        textDirection: TextDirection.rtl, child: Scaffold(body: body),
-      ));
+      Widget page(Widget body) => MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(body: body),
+        ),
+      );
       await t.pumpWidget(page(HomePage(onShowAllNews: () => opened++)));
       await t.tap(find.text('الأخبار').first);
       await t.pump();
@@ -54,7 +82,12 @@ void main() {
       await t.enterText(find.byType(TextField).first, 'شباك العاصفة');
       await t.pump();
       expect(find.text('شباك العاصفة'), findsOneWidget);
-      expect(find.byWidgetPredicate((w) => w is AkIcon && w.artwork == AkArt.stormWindow), findsOneWidget);
+      expect(
+        find.byWidgetPredicate(
+          (w) => w is AkIcon && w.artwork == AkArt.stormWindow,
+        ),
+        findsOneWidget,
+      );
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());
     });
