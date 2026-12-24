@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
 import 'points.dart';
+import 'study_block.dart';
 
 /// غرفتي: a quiet study room that follows the real hour: rain on the window,
 /// the city outside, the desk lamp, a glass of tea and a cat asleep while you
@@ -14,7 +15,9 @@ import 'points.dart';
 /// more the room fills: a plant, the cat, shelves of books, little lights…
 ///
 /// The timer just counts (no checks): pause any time; leaving or closing
-/// the app keeps it counting. One session counts at most [roomMaxMins].
+/// the app keeps it counting, until the session's end (25, 50 or 90
+/// minutes, see study_block.dart): then only «كمّل» starts the next one.
+/// One sitting counts at most [roomMaxMins].
 ///
 /// Points: one for every [roomBlock] minutes (at most [roomDayCap] a day),
 /// and [roomItemBonus] for every new thing in the room.
@@ -83,7 +86,9 @@ num _n(Object? v) => v is num ? v : 0;
 
 /// A session: [acc] counted ms before [runAt] (null when paused);
 /// [base] the minutes before it; [paid] blocks already paid.
-class RoomRun {
+class RoomRun with BlockRun {
+  @override
+  int get maxMins => roomMaxMins;
   final int start, base;
   int acc;
   int? runAt;
@@ -98,12 +103,11 @@ class RoomRun {
   });
 
   bool get running => runAt != null;
-  int elapsed(int now) => math.min(
-    roomMaxMins * 60000,
-    acc + (runAt == null ? 0 : math.max(0, now - runAt!)),
-  );
+  int elapsed(int now) =>
+      math.min(capMs, acc + (runAt == null ? 0 : math.max(0, now - runAt!)));
 
   Map<String, Object?> toJson() => {
+    ...blockJson,
     'start': start,
     'base': base,
     'acc': acc,
@@ -121,7 +125,7 @@ class RoomRun {
       runAt: j['runAt'] is num ? (j['runAt'] as num).toInt() : null,
       paid: _n(j['paid']).toInt(),
       got: _n(j['got']).toInt(),
-    );
+    )..readBlock(j);
   }
 }
 
@@ -177,7 +181,10 @@ class RoomTimer extends ChangeNotifier {
   /// All the minutes, this session's included.
   int get mins => saved + elapsed ~/ 60000;
   bool get full => elapsed >= roomMaxMins * 60000;
-  bool get running => run?.running == true && !full;
+
+  /// This session is over: counted, and «كمّل» starts the next.
+  bool get ended => run?.blockDone(elapsed) == true;
+  bool get running => run?.running == true && !full && !ended;
   Set<String> get has => roomHas(mins);
   RoomItem? get next => roomNext(mins);
 
@@ -232,8 +239,10 @@ class RoomTimer extends ChangeNotifier {
         if (k is String && k.length <= 12) look = k;
       }
     } catch (_) {}
+    await BlockLen.load();
     if (run != null) {
       _settle();
+      _alarm();
       _tick ??= Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
     }
     notifyListeners();
@@ -265,12 +274,18 @@ class RoomTimer extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> start() async {
+  /// Starts a session of [minutes] (25, 50 or 90; the last chosen if
+  /// none is given).
+  Future<void> start({int? minutes}) async {
     if (run != null) return;
     final t = now;
-    run = RoomRun(start: t, base: saved, runAt: t);
+    final m = minutes ?? BlockLen.last;
+    run = RoomRun(start: t, base: saved, runAt: t)..blockStart(m);
+    unawaited(BlockLen.pick(m));
+    unawaited(BlockAlarm.drop(_kind));
     last = null;
     arrived = null;
+    _alarm();
     await _save();
     _tick ??= Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
     notifyListeners();
@@ -282,16 +297,62 @@ class RoomTimer extends ChangeNotifier {
     r.acc = r.elapsed(now);
     r.runAt = null;
     _settle();
+    _alarm();
     await _save();
     notifyListeners();
   }
 
   Future<void> resume() async {
     final r = run;
-    if (r == null || r.running) return;
+    if (r == null || r.running || ended) return;
     r.runAt = now;
+    _alarm();
     await _save();
     notifyListeners();
+  }
+
+  static const _kind = 'room';
+
+  /// The next session, after this one ended ([ago]: «كمّل» was pressed on
+  /// the notification that long ago).
+  Future<void> more({int ago = 0}) async {
+    final r = run;
+    if (r == null || !ended) return;
+    final t = now;
+    final e = r.elapsed(t);
+    // the minute it ended: nothing between counts
+    final endAt = r.runAt == null ? t : r.runAt! + (e - r.acc);
+    r.acc = e;
+    r.runAt = math.max(endAt, t - ago);
+    r.nextBlock();
+    _alarm();
+    await _save();
+    notifyListeners();
+  }
+
+  /// The notification at this session's end (none while paused or over).
+  void _alarm() {
+    final r = run;
+    if (r == null || !r.running || ended || r.goal >= roomMaxMins) {
+      unawaited(BlockAlarm.clear(_kind));
+      return;
+    }
+    unawaited(
+      BlockAlarm.set(
+        _kind,
+        r.capMs - r.elapsed(now),
+        title: 'غرفتي',
+        mins: r.goal,
+      ),
+    );
+  }
+
+  int _looked = 0;
+
+  /// «كمّل» pressed on the notification.
+  Future<void> _takeMore() async {
+    final ago = await BlockAlarm.take(_kind);
+    if (ago != null && ended) await more(ago: ago);
   }
 
   Future<void> finish() async {
@@ -314,6 +375,8 @@ class RoomTimer extends ChangeNotifier {
     run = null;
     _tick?.cancel();
     _tick = null;
+    unawaited(BlockAlarm.clear(_kind));
+    unawaited(BlockAlarm.drop(_kind));
     await _save();
     unawaited(_push());
     notifyListeners();
@@ -366,14 +429,20 @@ class RoomTimer extends ChangeNotifier {
       _settle();
       unawaited(_save());
     }
+    if (ended && ++_looked % 5 == 1) unawaited(_takeMore());
     notifyListeners();
   }
 
   /// For tests: one tick of the timer.
   void debugTick() => _onTick();
 
+  /// For tests: looks for a «كمّل» pressed on the notification.
+  Future<void> debugTakeMore() => _takeMore();
+
   void resumed() {
-    if (run != null) _onTick();
+    if (run == null) return;
+    _onTick();
+    if (ended) unawaited(_takeMore());
   }
 
   /// Seen the new item.

@@ -9,6 +9,8 @@ import 'package:share_plus/share_plus.dart';
 import '../data/auth.dart';
 import '../data/my_room.dart';
 import '../data/room_hall.dart';
+import '../data/study_block.dart';
+import '../widgets/block_bits.dart';
 import '../widgets/common.dart' show appOnScreen;
 import '../widgets/my_room_scene.dart';
 import '../widgets/my_room_sound/room_sound.dart';
@@ -791,8 +793,12 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
       icon: '🪔',
       title: 'غرفتي',
       clock: roomClock(timer.run?.elapsed(timer.now) ?? 0),
-      running: timer.run?.running ?? false,
-      sub: (timer.run?.running ?? false) ? 'تدرس بغرفتك' : 'متوقف مؤقتاً',
+      running: timer.running,
+      sub: timer.ended
+          ? 'خلصت الجلسة 🎉'
+          : timer.running
+          ? 'تدرس بغرفتك'
+          : 'متوقف مؤقتاً',
     ),
     child: Builder(builder: _page),
   );
@@ -1217,6 +1223,14 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
         ),
       ],
       const SizedBox(height: 12),
+      BlockPicker(
+        value: BlockLen.last,
+        keys: 'room-len',
+        color: _warm,
+        ink: _ink,
+        onPick: (m) => setState(() => unawaited(BlockLen.pick(m))),
+      ),
+      const SizedBox(height: 10),
       FilledButton.icon(
         key: const Key('room-start'),
         style: FilledButton.styleFrom(
@@ -1228,7 +1242,7 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
             fontWeight: FontWeight.w800,
           ),
         ),
-        onPressed: timer.start,
+        onPressed: () => timer.start(minutes: BlockLen.last),
         icon: const Icon(Icons.menu_book_rounded),
         label: const Text('ابدأ الدراسة'),
       ),
@@ -1237,10 +1251,12 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
 
   Widget _running(RoomRun r) {
     final e = r.elapsed(timer.now);
-    final full = timer.full;
+    final full = timer.full, ended = timer.ended;
     final cat = timer.has.contains('cat');
     final storm = timer.weather == 'storm';
-    final status = full
+    final status = ended
+        ? blockEndedText(r.goal)
+        : full
         ? 'وصلت ${roomMaxMins ~/ 60} ساعات: خلّص الجلسة وارتاح شوية'
         : r.running
         ? (cat
@@ -1262,7 +1278,7 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
             fontSize: _short ? 34 : 46,
             height: 1.1,
             fontWeight: FontWeight.w800,
-            color: r.running ? _ink : const Color(0xFF9A8A7A),
+            color: timer.running ? _ink : const Color(0xFF9A8A7A),
             fontFeatures: const [FontFeature.tabularFigures()],
           ),
         ),
@@ -1271,7 +1287,7 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
           key: const Key('room-status'),
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: r.running ? _warm : const Color(0xFF9A8A7A),
+            color: timer.running || ended ? _warm : const Color(0xFF9A8A7A),
             fontSize: 14,
             fontWeight: FontWeight.w700,
           ),
@@ -1299,7 +1315,20 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
         SizedBox(height: _short ? 8 : 12),
         Row(
           children: [
-            if (!full)
+            if (ended)
+              Expanded(
+                child: FilledButton.icon(
+                  key: const Key('room-more'),
+                  style: FilledButton.styleFrom(
+                    backgroundColor: _ink,
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  onPressed: timer.more,
+                  icon: const Icon(Icons.play_arrow_rounded),
+                  label: const Text('كمّل جلسة ثانية'),
+                ),
+              )
+            else if (!full)
               Expanded(
                 child: OutlinedButton.icon(
                   key: const Key('room-pause'),
@@ -1325,7 +1354,7 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
                 ),
                 onPressed: _finish,
                 icon: const Icon(Icons.check_rounded),
-                label: const Text('خلّصت'),
+                label: Text(ended ? 'استلم نقاطك' : 'خلّصت'),
               ),
             ),
           ],

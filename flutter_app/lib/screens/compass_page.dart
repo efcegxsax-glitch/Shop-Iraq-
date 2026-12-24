@@ -12,6 +12,7 @@ import '../widgets/common.dart';
 import '../widgets/embed/g3d.dart';
 import '../widgets/iraq_map.dart' show loadIraqGeo;
 import '../widgets/float_clock.dart';
+import '../data/study_block.dart';
 
 // بوصلة الدراسة (in the المؤقتات group of المزيد): a brass 3D compass that is
 // also a study timer (web/compass3d.html). Pick 20..120 minutes by turning the
@@ -65,6 +66,12 @@ class CompassClock extends ChangeNotifier {
   int harvested = 0;
   int _loggedMin = 0;
   bool finished = false;
+
+  /// The next stop (minutes): a long session waits there for «كمّل»
+  /// (study_block.dart), so one asleep doesn't count it all.
+  int hold = blockMax;
+  Timer? _look;
+  static const _kind = 'compass';
   bool _restored = false;
   Timer? _tick;
 
@@ -75,7 +82,44 @@ class CompassClock extends ChangeNotifier {
   bool get running => _from != null;
   int get elapsedMs {
     final int e = _acc + (_from == null ? 0 : math.max(0, now() - _from!));
-    return math.min(e, goal * 60000);
+    return math.min(e, math.min(goal, hold) * 60000);
+  }
+
+  /// At a stop of a long session: counted so far, «كمّل» goes on.
+  bool get waiting => active && !running && hold < goal && _acc >= hold * 60000;
+
+  /// The next part of a long session ([ago]: «كمّل» was pressed on the
+  /// notification that long ago).
+  void more({int ago = 0}) {
+    if (!waiting) return;
+    hold += blockMax;
+    _look?.cancel();
+    _from = now() - ago;
+    _run();
+    _alarm();
+    _save();
+    notifyListeners();
+  }
+
+  void _alarm() {
+    if (!running || hold >= goal) {
+      unawaited(BlockAlarm.clear(_kind));
+      return;
+    }
+    unawaited(
+      BlockAlarm.set(
+        _kind,
+        hold * 60000 - elapsedMs,
+        title: 'بوصلة الدراسة',
+        mins: hold,
+      ),
+    );
+  }
+
+  Future<void> takeMore() async {
+    if (!waiting) return;
+    final ago = await BlockAlarm.take(_kind);
+    if (ago != null && waiting) more(ago: ago);
   }
 
   int get leftMs => math.max(0, goal * 60000 - elapsedMs);
@@ -103,12 +147,19 @@ class CompassClock extends ChangeNotifier {
       harvested = (m['got'] as num?)?.toInt() ?? 0;
       _loggedMin = (m['log'] as num?)?.toInt() ?? 0;
       finished = m['fin'] == true;
+      final hd = m['hold'];
+      // a session saved before the stops came keeps going to its goal
+      hold = hd is num && hd > 0 ? hd.toInt() : math.max(goal, blockMax);
       if (goal <= 0) {
         goal = 0;
         return;
       }
       if (_from != null) _run();
       check();
+      if (waiting) {
+        _look?.cancel();
+        _look = Timer.periodic(const Duration(seconds: 5), (_) => takeMore());
+      }
       notifyListeners();
     } catch (_) {}
   }
@@ -129,6 +180,7 @@ class CompassClock extends ChangeNotifier {
           'got': harvested,
           'log': _loggedMin,
           'fin': finished,
+          'hold': hold,
         }),
       );
     } catch (_) {}
@@ -136,12 +188,15 @@ class CompassClock extends ChangeNotifier {
 
   void start(int minutes) {
     goal = minutes;
+    hold = blockMax;
+    unawaited(BlockAlarm.drop(_kind));
     _acc = 0;
     harvested = 0;
     _loggedMin = 0;
     finished = false;
     _from = now();
     _run();
+    _alarm();
     _save();
     notifyListeners();
   }
@@ -151,15 +206,18 @@ class CompassClock extends ChangeNotifier {
     _acc += math.max(0, now() - _from!);
     _from = null;
     _tick?.cancel();
+    _alarm();
     check();
     _save();
     notifyListeners();
   }
 
   void resume() {
+    if (waiting) return more();
     if (!active || _from != null) return;
     _from = now();
     _run();
+    _alarm();
     _save();
     notifyListeners();
   }
@@ -171,6 +229,9 @@ class CompassClock extends ChangeNotifier {
       _from = null;
     }
     _tick?.cancel();
+    _look?.cancel();
+    unawaited(BlockAlarm.clear(_kind));
+    unawaited(BlockAlarm.drop(_kind));
     await _settle(end: true);
     goal = 0;
     finished = false;
@@ -193,6 +254,19 @@ class CompassClock extends ChangeNotifier {
   @visibleForTesting
   void check() {
     if (goal == 0 || finished) return;
+    if (running && hold < goal && elapsedMs >= hold * 60000) {
+      // a stop of a long session: it waits there
+      _acc = hold * 60000;
+      _from = null;
+      _tick?.cancel();
+      unawaited(BlockAlarm.clear(_kind));
+      _look?.cancel();
+      _look = Timer.periodic(const Duration(seconds: 5), (_) => takeMore());
+      _settle();
+      _save();
+      notifyListeners();
+      return;
+    }
     final due = elapsedMs ~/ (compassBlock * 60000);
     if (due > harvested || elapsedMs >= goal * 60000) {
       if (elapsedMs >= goal * 60000) {
@@ -229,6 +303,8 @@ class CompassClock extends ChangeNotifier {
   @visibleForTesting
   void reset() {
     _tick?.cancel();
+    _look?.cancel();
+    hold = blockMax;
     goal = 0;
     _acc = 0;
     _from = null;
@@ -646,7 +722,11 @@ class _CompassPageState extends State<CompassPage> {
                   ),
                 ),
                 Text(
-                  h.running ? 'باقي من ${h.goal} دقيقة' : 'متوقفة، خذ راحتك',
+                  h.running
+                      ? 'باقي من ${h.goal} دقيقة'
+                      : (h.waiting
+                            ? 'وصلت ${h.hold} دقيقة 🎉 خذ استراحة وكمّل من تريد'
+                            : 'متوقفة، خذ راحتك'),
                   style: const TextStyle(
                     color: AppColors.muted,
                     fontSize: 12.5,
@@ -708,7 +788,11 @@ class _CompassPageState extends State<CompassPage> {
                 h.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
               ),
               label: Text(
-                h.running ? 'وقّف شوية' : 'كمّل',
+                h.running
+                    ? 'وقّف شوية'
+                    : h.waiting
+                    ? 'كمّل الجلسة'
+                    : 'كمّل',
                 style: const TextStyle(fontWeight: FontWeight.w900),
               ),
             ),

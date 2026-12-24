@@ -9,7 +9,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 void main() {
-  testWidgets('thunder settings survive, the storm stops when hidden', (t) async {
+  testWidgets('thunder settings survive, the storm stops when hidden', (
+    t,
+  ) async {
     SharedPreferences.setMockInitialValues({});
     final w = BaghdadWeather(silent: true);
     await w.restore();
@@ -68,9 +70,11 @@ void main() {
         FloatClock.debugCalls.clear();
         FloatClock.debugCan = null;
       });
-      await t.pumpWidget(MaterialApp(
-        home: FreeTurn(child: BaghdadRainPage(clock: c, silent: true)),
-      ));
+      await t.pumpWidget(
+        MaterialApp(
+          home: FreeTurn(child: BaghdadRainPage(clock: c, silent: true)),
+        ),
+      );
       Future<void> settle() async {
         await t.pump();
         await t.pump(const Duration(milliseconds: 500));

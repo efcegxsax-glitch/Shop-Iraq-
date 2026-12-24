@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'auth.dart';
 import 'my_room.dart' show roomBlock, roomDayCap;
 import 'points.dart';
+import 'study_block.dart';
 
 enum RainPhase { ready, running, paused, finished }
 
@@ -42,8 +43,11 @@ class BaghdadClock extends ChangeNotifier {
   }
 
   static bool get studying =>
-      _live != null && _live!.owner == Auth.instance.uid &&
-      _live!.running && !_live!.rest && _live!.left > 0;
+      _live != null &&
+      _live!.owner == Auth.instance.uid &&
+      _live!.running &&
+      !_live!.rest &&
+      _live!.left > 0;
 
   String get _key => 'akadmy:baghdad:v1:${owner ?? "~guest"}';
   Timer? _ticker;
@@ -65,14 +69,14 @@ class BaghdadClock extends ChangeNotifier {
   bool get finished => phase == RainPhase.finished;
   bool get active => running || paused;
   int get duration => (rest ? breakTime : focus) * minute;
-  int _elapsed(int t) => math.min(
-    duration, _held + (running ? math.max(0, t - _from) : 0),
-  );
+  int _elapsed(int t) =>
+      math.min(duration, _held + (running ? math.max(0, t - _from) : 0));
   int get left => duration - _elapsed(_now());
   double get progress => 1 - left / duration;
   static int _baghdadDay(int t) => (t + 10800000) ~/ 86400000;
   int get today => _baghdadDay(_now()) == _day ? _today : 0;
-  int get possible => math.min(focus ~/ block - _logged ~/ block, dailyLimit - today);
+  int get possible =>
+      math.min(focus ~/ block - _logged ~/ block, dailyLimit - today);
   String get text {
     final seconds = (left / 1000).ceil();
     String two(int n) => n.toString().padLeft(2, '0');
@@ -92,7 +96,9 @@ class BaghdadClock extends ChangeNotifier {
           final x = d[k];
           return x is int && x >= 0 && x <= max ? x : fallback;
         }
-        focus = math.max(1, read('focus', 25, 180));
+
+        // a study session is at most [blockMax] (study_block.dart)
+        focus = math.min(blockMax, math.max(1, read('focus', 25, 180)));
         breakTime = math.max(1, read('break', 5, 180));
         rest = d['rest'] == true;
         _day = read('day', 0, 1000000);
@@ -117,11 +123,22 @@ class BaghdadClock extends ChangeNotifier {
 
   Future<void> _save() async {
     try {
-      await _prefs?.setString(_key, jsonEncode({
-        'phase': phase.index, 'focus': focus, 'break': breakTime, 'rest': rest,
-        'from': _from, 'held': _held, 'logged': _logged, 'earned': earned,
-        'day': _day, 'today': _today, 'pending': pending,
-      }));
+      await _prefs?.setString(
+        _key,
+        jsonEncode({
+          'phase': phase.index,
+          'focus': focus,
+          'break': breakTime,
+          'rest': rest,
+          'from': _from,
+          'held': _held,
+          'logged': _logged,
+          'earned': earned,
+          'day': _day,
+          'today': _today,
+          'pending': pending,
+        }),
+      );
     } catch (_) {}
   }
 
@@ -137,6 +154,8 @@ class BaghdadClock extends ChangeNotifier {
 
   void choose(int minutes, {required bool isRest}) {
     if (!ready || active || minutes < 1 || minutes > 180) return;
+    // a study session is at most [blockMax]; a break can be longer
+    if (!isRest && minutes > blockMax) minutes = blockMax;
     rest = isRest;
     if (rest) {
       breakTime = minutes;
@@ -226,7 +245,9 @@ class BaghdadClock extends ChangeNotifier {
     if (Auth.instance.uid == owner) {
       try {
         await ledger.logActivity(
-          points: ok ? pts : 0, minutes: minutes, studySessions: end ? 1 : 0,
+          points: ok ? pts : 0,
+          minutes: minutes,
+          studySessions: end ? 1 : 0,
         );
       } catch (_) {
         // A history write must never replay a successful wallet deposit.
@@ -253,11 +274,13 @@ class BaghdadClock extends ChangeNotifier {
 
   void _markBusy(Future<void> work) {
     sending = true;
-    unawaited(work.then((_) {
-      if (work != _queue) return;
-      sending = false;
-      if (!_closed) notifyListeners();
-    }));
+    unawaited(
+      work.then((_) {
+        if (work != _queue) return;
+        sending = false;
+        if (!_closed) notifyListeners();
+      }),
+    );
   }
 
   /// A failed wallet deposit can be retried without resending minutes.

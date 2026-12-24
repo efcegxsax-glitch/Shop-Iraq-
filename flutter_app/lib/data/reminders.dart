@@ -10,6 +10,7 @@ import 'package:timezone/timezone.dart' as tz;
 import 'auth.dart';
 import 'nutrition.dart';
 import 'push.dart';
+import 'study_block.dart';
 import 'timetable.dart';
 
 /// One reminder the phone shows by itself at [at], even when the app is
@@ -167,8 +168,10 @@ class Reminders {
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('ic_stat_onesignal_default'),
         ),
-        onDidReceiveNotificationResponse: (r) => _tapped(r.payload),
+        onDidReceiveNotificationResponse: _response,
+        onDidReceiveBackgroundNotificationResponse: blockActionInBackground,
       );
+      BlockAlarm.plugin = _plugin;
       final launch = await _plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp == true) {
         _tapped(launch!.notificationResponse?.payload);
@@ -185,8 +188,18 @@ class Reminders {
     }
   }
 
+  void _response(NotificationResponse r) {
+    final go = r.payload ?? '';
+    if (go.startsWith('block:')) {
+      // a study session's end: «كمّل», or a tap that just opens the app
+      if (r.actionId == 'more') unawaited(BlockAlarm.pressed(go.substring(6)));
+      return;
+    }
+    _tapped(go);
+  }
+
   void _tapped(String? go) {
-    if (go == null || go.isEmpty) return;
+    if (go == null || go.isEmpty || go.startsWith('block:')) return;
     _pending = go;
     ready();
   }
@@ -217,7 +230,10 @@ class Reminders {
     final sig = list.join('|');
     if (sig == _sig) return;
     try {
-      await _plugin.cancelAllPendingNotifications();
+      // the reminders only: a study session's end stays
+      for (final r in await _plugin.pendingNotificationRequests()) {
+        if (!BlockAlarm.isBlockId(r.id)) await _plugin.cancel(id: r.id);
+      }
       final android = _plugin
           .resolvePlatformSpecificImplementation<
             AndroidFlutterLocalNotificationsPlugin

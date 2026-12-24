@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
 import 'points.dart';
+import 'study_block.dart';
 
 typedef WindowEntry = ({int id, String day, int points, int minutes, bool end});
 typedef WindowSession = ({int at, int ms, int points});
@@ -14,6 +15,8 @@ typedef WindowSink = Future<bool> Function(String device, WindowEntry entry);
 
 /// An open-ended stopwatch. Monotonic elapsed time is independent of the
 /// phone's calendar. A cold start restores the last checkpoint paused.
+/// It counts in sessions (25, 50 or 90 minutes, study_block.dart): at a
+/// session's end it stops, and only «كمّل» starts the next.
 class WindowClock extends ChangeNotifier {
   WindowClock({required this.owner, int Function()? now, this.sink})
     : _now = now ?? _monotonic();
@@ -63,7 +66,16 @@ class WindowClock extends ChangeNotifier {
 
   bool get running => _from != null;
   bool get active => running || _held > 0;
-  int get elapsed => _held + (_from == null ? 0 : max(0, _now() - _from!));
+  int get elapsed =>
+      min(goal * 60000, _held + (_from == null ? 0 : max(0, _now() - _from!)));
+
+  /// The chosen session length and the minute this session ends at.
+  int len = blockDefault, goal = blockDefault;
+
+  /// This session is over (counted): «كمّل» starts the next.
+  bool get ended => !running && _held > 0 && _held >= goal * 60000;
+  static const _kind = 'window';
+  Timer? _look;
   int get earned => owner == null ? 0 : elapsed ~/ block;
   int get pending => _outbox.fold(0, (sum, e) => sum + e.points);
   bool get needsSync => _outbox.isNotEmpty;
@@ -105,6 +117,12 @@ class WindowClock extends ChangeNotifier {
       final seq = d['seq'] as int? ?? 0;
       final cursor = d['minutes'] as int? ?? 0;
       final device = d['device'] as String? ?? '';
+      len = blockFix(d['len']);
+      final g = d['goal'];
+      // a clock saved before sessions came: its next end from where it is
+      goal = g is int && g > 0
+          ? g
+          : ((d['ms'] as int? ?? 0) ~/ 60000 ~/ len + 1) * len;
       if (saved >= 0 &&
           cursor >= 0 &&
           cursor <= saved ~/ 60000 &&
@@ -130,6 +148,8 @@ class WindowClock extends ChangeNotifier {
       ).join();
     }
     ready = true;
+    await BlockLen.load();
+    if (ended) _lookForMore();
     _flush();
     notifyListeners();
   }
@@ -142,6 +162,8 @@ class WindowClock extends ChangeNotifier {
       'seq': _sequence,
       'ms': ms,
       'minutes': _sentMinutes,
+      'len': len,
+      'goal': goal,
       'out': [
         for (final e in _outbox) [e.id, e.day, e.points, e.minutes, e.end],
       ],
@@ -156,9 +178,23 @@ class WindowClock extends ChangeNotifier {
     });
   }
 
-  void start() {
+  /// Starts (a fresh clock: a session of [minutes], the last chosen if none),
+  /// goes on after a pause, or after a session's end starts the next ([ago]:
+  /// «كمّل» was pressed on the notification that long ago).
+  void start({int? minutes, int ago = 0}) {
     if (!ready || running || _closed) return;
-    _from = _now();
+    if (!active) {
+      len = blockFix(minutes ?? BlockLen.last);
+      goal = len;
+      unawaited(BlockLen.pick(len));
+      unawaited(BlockAlarm.drop(_kind));
+    } else if (ended) {
+      goal += len;
+    }
+    _look?.cancel();
+    _look = null;
+    _from = _now() - ago;
+    _alarm();
     _timer = Timer.periodic(const Duration(seconds: 1), (_) => tick());
     _save();
     _flush();
@@ -167,6 +203,17 @@ class WindowClock extends ChangeNotifier {
 
   void tick({bool checkpoint = false}) {
     if (_closed || !ready) return;
+    if (running && elapsed >= goal * 60000) {
+      // the session's end: it stops there
+      _freeze();
+      _accrue(_held, end: false);
+      _save();
+      _flush();
+      unawaited(BlockAlarm.clear(_kind));
+      _lookForMore();
+      notifyListeners();
+      return;
+    }
     if (running) {
       final ms = elapsed;
       if (_accrue(ms, end: false) || checkpoint || ms - _lastSave >= 10000) {
@@ -183,9 +230,37 @@ class WindowClock extends ChangeNotifier {
     _timer?.cancel();
   }
 
+  void _alarm() {
+    if (!running) {
+      unawaited(BlockAlarm.clear(_kind));
+      return;
+    }
+    unawaited(
+      BlockAlarm.set(
+        _kind,
+        goal * 60000 - elapsed,
+        title: 'شباك العاصفة',
+        mins: goal,
+      ),
+    );
+  }
+
+  /// After a session's end: «كمّل» pressed on the notification.
+  void _lookForMore() {
+    _look?.cancel();
+    _look = Timer.periodic(const Duration(seconds: 5), (_) => takeMore());
+  }
+
+  Future<void> takeMore() async {
+    if (!ended) return;
+    final ago = await BlockAlarm.take(_kind);
+    if (ago != null && ended && !_closed) start(ago: ago);
+  }
+
   void pause() {
     if (!running || _closed) return;
     _freeze();
+    unawaited(BlockAlarm.clear(_kind));
     _accrue(_held, end: false);
     _save();
     _flush();
@@ -205,6 +280,11 @@ class WindowClock extends ChangeNotifier {
       if (_history.length > historyLimit) _history.removeLast();
     }
     _sentMinutes = _held = 0;
+    goal = len;
+    _look?.cancel();
+    _look = null;
+    unawaited(BlockAlarm.clear(_kind));
+    unawaited(BlockAlarm.drop(_kind));
     _save();
     _flush();
     notifyListeners();
@@ -303,6 +383,7 @@ class WindowClock extends ChangeNotifier {
     }
     _closed = true;
     _timer?.cancel();
+    _look?.cancel();
     _retry?.cancel();
     super.dispose();
   }

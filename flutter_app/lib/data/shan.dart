@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
 import 'points.dart';
+import 'study_block.dart';
 
 /// شناشيل: a count-up study timer that builds an old Iraqi house, one brick
 /// for every [shanBrickMins] minutes studied. A house takes [shanHouse]
@@ -115,7 +116,10 @@ num _n(Object? v) => v is num ? v : 0;
 
 /// A session: [acc] counted ms before [runAt] (null when paused);
 /// [base] the bricks before it.
-class ShanRun {
+class ShanRun with BlockRun {
+  @override
+  int get maxMins => shanMaxMins;
+
   final int start, base;
   int acc;
   int? runAt;
@@ -130,12 +134,11 @@ class ShanRun {
   });
 
   bool get running => runAt != null;
-  int elapsed(int now) => math.min(
-    shanMaxMins * 60000,
-    acc + (runAt == null ? 0 : math.max(0, now - runAt!)),
-  );
+  int elapsed(int now) =>
+      math.min(capMs, acc + (runAt == null ? 0 : math.max(0, now - runAt!)));
 
   Map<String, Object?> toJson() => {
+    ...blockJson,
     'start': start,
     'base': base,
     'acc': acc,
@@ -153,7 +156,7 @@ class ShanRun {
       runAt: j['runAt'] is num ? (j['runAt'] as num).toInt() : null,
       laid: _n(j['laid']).toInt(),
       got: _n(j['got']).toInt(),
-    );
+    )..readBlock(j);
   }
 }
 
@@ -230,8 +233,11 @@ class ShanTimer extends ChangeNotifier {
         weekBricks = _n(w['b']).toInt();
       }
     } catch (_) {}
+    await BlockLen.load();
     if (run != null) {
       _settle();
+      _seal();
+      _alarm();
       _tick ??= Timer.periodic(const Duration(seconds: 1), (_) => _onTick());
     }
     notifyListeners();
@@ -278,10 +284,15 @@ class ShanTimer extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<void> start() async {
+  /// Starts a session of [minutes] (25, 50 or 90; the last chosen if none).
+  Future<void> start({int? minutes}) async {
     if (run != null) return;
     final t = now;
-    run = ShanRun(start: t, base: all, runAt: t);
+    final m = minutes ?? BlockLen.last;
+    unawaited(BlockLen.pick(m));
+    unawaited(BlockAlarm.drop(_kind));
+    run = ShanRun(start: t, base: all, runAt: t)..blockStart(m);
+    _alarm();
     last = null;
     finished = null;
     await _save();
@@ -295,14 +306,19 @@ class ShanTimer extends ChangeNotifier {
     r.acc = r.elapsed(now);
     r.runAt = null;
     _settle();
+    _alarm();
     await _save();
     notifyListeners();
   }
 
-  Future<void> resume() async {
+  /// Goes on; after a session's end, starts the next ([ago]: «كمّل» was
+  /// pressed on the notification that long ago).
+  Future<void> resume({int ago = 0}) async {
     final r = run;
     if (r == null || r.running) return;
-    r.runAt = now;
+    if (ended) r.nextBlock();
+    r.runAt = now - ago;
+    _alarm();
     await _save();
     notifyListeners();
   }
@@ -317,6 +333,8 @@ class ShanTimer extends ChangeNotifier {
     run = null;
     _tick?.cancel();
     _tick = null;
+    unawaited(BlockAlarm.clear(_kind));
+    unawaited(BlockAlarm.drop(_kind));
     await _save();
     unawaited(_push());
     notifyListeners();
@@ -371,9 +389,60 @@ class ShanTimer extends ChangeNotifier {
     }
   }
 
+  static const _kind = 'shan';
+
+  /// This session is over (its minutes counted): «كمّل» starts the next.
+  bool get ended {
+    final r = run;
+    return r != null && !r.running && r.blockDone(r.acc);
+  }
+
+  /// The session's end came: it stops counting there.
+  bool _seal() {
+    final r = run;
+    if (r == null || !r.running || r.goal >= shanMaxMins) return false;
+    if (r.elapsed(now) < r.capMs) return false;
+    r.acc = r.capMs;
+    r.runAt = null;
+    _settle();
+    unawaited(_save());
+    unawaited(BlockAlarm.clear(_kind));
+    return true;
+  }
+
+  /// The notification at this session's end (none while paused or over).
+  void _alarm() {
+    final r = run;
+    if (r == null || !r.running || r.goal >= shanMaxMins) {
+      unawaited(BlockAlarm.clear(_kind));
+      return;
+    }
+    unawaited(
+      BlockAlarm.set(
+        _kind,
+        r.capMs - r.elapsed(now),
+        title: 'الشناشيل',
+        mins: r.goal,
+      ),
+    );
+  }
+
+  int _looked = 0;
+
+  /// «كمّل» pressed on the notification.
+  Future<void> _takeMore() async {
+    final ago = await BlockAlarm.take(_kind);
+    if (ago != null && ended) await resume(ago: ago);
+  }
+
+  /// For tests: looks for a «كمّل» pressed on the notification.
+  Future<void> debugTakeMore() => _takeMore();
+
   void _onTick() {
     final r = run;
     if (r == null) return;
+    if (_seal()) return notifyListeners();
+    if (ended && ++_looked % 5 == 1) unawaited(_takeMore());
     if (r.elapsed(now) ~/ (shanBrickMins * 60000) != r.laid) {
       _settle();
       unawaited(_save());
@@ -385,7 +454,9 @@ class ShanTimer extends ChangeNotifier {
   void debugTick() => _onTick();
 
   void resumed() {
-    if (run != null) _onTick();
+    if (run == null) return;
+    _onTick();
+    if (ended) unawaited(_takeMore());
   }
 
   /// Seen the celebration.

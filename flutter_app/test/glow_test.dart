@@ -31,7 +31,7 @@ void main() {
     var now = DateTime(2026, 12, 20, 21).millisecondsSinceEpoch;
     final t = GlowTimer(clock: () => now);
     await t.load();
-    await t.start('بغداد');
+    await t.start('بغداد', minutes: 90);
     expect(t.run!.running, isTrue);
 
     // away from the app for 30 minutes: still counted
@@ -74,9 +74,18 @@ void main() {
     await t2.load();
     expect(t2.run!.gov, 'البصرة');
     expect(t2.elapsed, 20 * min);
-    // the cap: 4 hours at most
+    // asleep: it stops at the session's end (50 minutes)
     now += 10 * 60 * min;
     t2.debugTick();
+    expect(t2.elapsed, 50 * min);
+    expect(t2.ended, isTrue);
+    expect(t2.run!.running, isFalse);
+    // «كمّل» each time: the cap, 4 hours at most
+    for (var i = 0; i < 6; i++) {
+      await t2.resume();
+      now += 10 * 60 * min;
+      t2.debugTick();
+    }
     expect(t2.elapsed, glowMaxMins * min);
     expect(t2.full, isTrue);
     expect(t2.dayPts, lessThanOrEqualTo(glowDayCap));

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 
 import 'package:academy_app/data/my_room.dart';
+import 'package:academy_app/data/study_block.dart';
 import 'package:academy_app/data/room_hall.dart';
 import 'package:academy_app/screens/my_room_page.dart';
 import 'package:academy_app/widgets/my_room_scene.dart';
@@ -118,6 +119,8 @@ void main() {
     'points every 10 minutes, a new item brings its bonus, counted while away',
     () async {
       SharedPreferences.setMockInitialValues({roomKey: 25});
+      BlockAlarm.debugCalls = [];
+      addTearDown(() => BlockAlarm.debugCalls = null);
       var now = DateTime(2026, 12, 21, 10).millisecondsSinceEpoch;
       final t = RoomTimer(clock: () => now, sync: false);
       await t.load();
@@ -140,8 +143,31 @@ void main() {
       t2.debugTick();
       expect(t2.mins, 25 + 31);
       await t2.resume();
-      now += 300 * min; // at most 4 hours a session
+      now += 300 * min; // the session (50 minutes) is over: it stops there
+      expect(t2.ended, isTrue);
+      expect(t2.running, isFalse);
+      expect(t2.elapsed, 50 * min);
+      expect(BlockAlarm.debugCalls, contains('clear:room'));
+      // «كمّل» pressed on the notification 10 minutes ago
+      await BlockAlarm.pressed(
+        'room',
+        wall: DateTime.now().millisecondsSinceEpoch - 10 * min,
+      );
+      await t2.debugTakeMore();
+      expect(t2.ended, isFalse);
+      expect(t2.elapsed ~/ min, 60);
+      expect(t2.run!.goal, 100);
+      expect(BlockAlarm.debugCalls!.last, 'set:room:40');
+      // taken once
+      await t2.debugTakeMore();
+      expect(t2.run!.goal, 100);
+      for (var i = 0; i < 5; i++) {
+        now += 300 * min;
+        await t2.more();
+      }
+      // at most 4 hours a sitting
       expect(t2.full, isTrue);
+      expect(t2.ended, isFalse);
       await t2.finish();
       expect(t2.last!.mins, 240);
       expect(t2.mins, 25 + 240);

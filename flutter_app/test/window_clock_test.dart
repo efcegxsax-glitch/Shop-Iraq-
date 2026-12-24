@@ -35,7 +35,7 @@ void main() {
       final c = await open();
       addTearDown(c.dispose);
       expect(c.next, '20:00');
-      c.start();
+      c.start(minutes: 90);
       now = 20 * minute - 1;
       c.tick();
       expect(c.next, '00:01');
@@ -73,6 +73,32 @@ void main() {
     },
   );
 
+  test('asleep: it stops at the session\'s end, «كمّل» goes on', () async {
+    final c = await open();
+    addTearDown(c.dispose);
+    c.start(minutes: 50);
+    now += 3 * 60 * minute;
+    c.tick();
+    await c.settled;
+    expect(c.running, isFalse);
+    expect(c.ended, isTrue);
+    expect(c.elapsed, 50 * minute);
+    expect(WindowClock.studying, isFalse);
+    // more ticks: nothing more counts
+    now += 60 * minute;
+    c.tick();
+    expect(c.elapsed, 50 * minute);
+    c.start();
+    expect(c.goal, 100);
+    now += 20 * minute;
+    c.tick();
+    expect(c.elapsed, 70 * minute);
+    c.finish();
+    await c.settled;
+    expect(c.history.single.ms, 70 * minute);
+    expect(c.goal, 50);
+  });
+
   test('an exact boundary can be saved after its point has synced', () async {
     final c = await open();
     addTearDown(c.dispose);
@@ -99,7 +125,7 @@ void main() {
     () async {
       online = false;
       final c = await open();
-      c.start();
+      c.start(minutes: 90);
       now += 41 * minute;
       c.tick();
       await c.settled;

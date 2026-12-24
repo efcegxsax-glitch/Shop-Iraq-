@@ -14,6 +14,8 @@ import '../screens/moodmap_page.dart' show IraqGeo;
 import '../widgets/iraq_map.dart' show loadIraqGeo;
 import 'chat_pages.dart' show MyProfile;
 import '../widgets/float_clock.dart';
+import '../data/study_block.dart';
+import '../widgets/block_bits.dart';
 
 // ضوّي العراق (in the المؤقتات group of المزيد): Iraq at night in 3D. Every
 // student studying right now is a light in their governorate; start the
@@ -238,7 +240,7 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
       await _chooseGov();
       if (gov.isEmpty) return;
     }
-    await timer.start(gov, ll: gps);
+    await timer.start(gov, ll: gps, minutes: BlockLen.last);
     final m = _me;
     if (m != null) scene.focus(m, 8.5);
   }
@@ -599,7 +601,15 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
       ),
       const SizedBox(height: 6),
       _levelRow(l),
-      const SizedBox(height: 12),
+      const SizedBox(height: 10),
+      BlockPicker(
+        value: BlockLen.last,
+        keys: 'glow-len',
+        color: _amber,
+        ink: Colors.white,
+        onPick: (m) => setState(() => unawaited(BlockLen.pick(m))),
+      ),
+      const SizedBox(height: 10),
       FilledButton.icon(
         key: const Key('glow-start'),
         style: FilledButton.styleFrom(
@@ -623,7 +633,10 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
     final e = r.elapsed(timer.now);
     final full = timer.full;
     final left = glowToNext(e);
-    final status = full
+    final ended = timer.ended;
+    final status = ended
+        ? blockEndedText(r.goal)
+        : full
         ? 'وصلت ${glowMaxMins ~/ 60} ساعات: خلّص الجلسة وارتاح شوية'
         : r.running
         ? 'ضوّك شغّال بـ${r.gov} 🔆'
@@ -712,7 +725,13 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
                   icon: Icon(
                     r.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
                   ),
-                  label: Text(r.running ? 'إيقاف مؤقت' : 'كمّل'),
+                  label: Text(
+                    r.running
+                        ? 'إيقاف مؤقت'
+                        : ended
+                        ? 'كمّل جلسة ثانية'
+                        : 'كمّل',
+                  ),
                 ),
               ),
             if (!full) const SizedBox(width: 10),
@@ -726,7 +745,7 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
                 ),
                 onPressed: _finish,
                 icon: const Icon(Icons.check_rounded),
-                label: const Text('خلّصت'),
+                label: Text(ended ? 'استلم نقاطك' : 'خلّصت'),
               ),
             ),
           ],

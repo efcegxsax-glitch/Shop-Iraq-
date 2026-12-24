@@ -337,7 +337,14 @@ class TrainSession extends ChangeNotifier {
 
   void _second() {
     if (closed || !loaded) return;
-    if (started && !arrived && onBoard && myState == 's') studySecs++;
+    // never more than the trip's own length, however slow the train goes
+    if (started &&
+        !arrived &&
+        onBoard &&
+        myState == 's' &&
+        studySecs < mins * 60) {
+      studySecs++;
+    }
     _checkStops();
     notifyListeners();
   }

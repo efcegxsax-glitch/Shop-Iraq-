@@ -9,8 +9,12 @@ import 'package:material_ui/material_ui.dart';
 class BaghdadScene extends StatefulWidget {
   const BaghdadScene({
     super.key,
-    required this.sunset, required this.storm, required this.rain,
-    required this.moving, required this.flash, required this.strike,
+    required this.sunset,
+    required this.storm,
+    required this.rain,
+    required this.moving,
+    required this.flash,
+    required this.strike,
   });
 
   final bool sunset, storm, moving;
@@ -60,7 +64,8 @@ class _BaghdadSceneState extends State<BaghdadScene>
     if (_path != next) {
       _path = next;
       _stream?.removeListener(_listener);
-      _stream = AssetImage(next).resolve(createLocalImageConfiguration(context));
+      _stream = AssetImage(next)
+          .resolve(createLocalImageConfiguration(context));
       _stream!.addListener(_listener);
     }
     if (widget.moving && !_reduced) {
@@ -104,8 +109,14 @@ class _BaghdadSceneState extends State<BaghdadScene>
     child: CustomPaint(
       willChange: _ticker.isActive,
       painter: _View(
-        _image, _frame, widget.sunset, widget.storm, widget.rain,
-        widget.flash, widget.strike, _strikeAt,
+        _image,
+        _frame,
+        widget.sunset,
+        widget.storm,
+        widget.rain,
+        widget.flash,
+        widget.strike,
+        _strikeAt,
       ),
       child: const SizedBox.expand(),
     ),
@@ -113,8 +124,16 @@ class _BaghdadSceneState extends State<BaghdadScene>
 }
 
 class _View extends CustomPainter {
-  _View(this.image, this.time, this.sunset, this.storm, this.rain,
-      this.flash, this.strike, this.strikeAt) : super(repaint: time);
+  _View(
+    this.image,
+    this.time,
+    this.sunset,
+    this.storm,
+    this.rain,
+    this.flash,
+    this.strike,
+    this.strikeAt,
+  ) : super(repaint: time);
 
   final ui.Image? image;
   final ValueNotifier<double> time;
@@ -125,35 +144,61 @@ class _View extends CustomPainter {
   static Path _pane(bool wide, bool sunset) {
     if (wide) {
       final p = Path()
-        ..moveTo(305, 0)..lineTo(1414, 0)
+        ..moveTo(305, 0)
+        ..lineTo(1414, 0)
         ..quadraticBezierTo(1441, 55, 1478, 116)
-        ..lineTo(1478, 597)..lineTo(243, 597);
+        ..lineTo(1478, 597)
+        ..lineTo(243, 597);
       if (sunset) {
-        p..lineTo(243, 548)..lineTo(369, 542)
+        p
+          ..lineTo(243, 548)
+          ..lineTo(369, 542)
           ..quadraticBezierTo(371, 413, 240, 406);
       } else {
-        p..lineTo(242, 496)..lineTo(402, 487)
+        p
+          ..lineTo(242, 496)
+          ..lineTo(402, 487)
           ..quadraticBezierTo(386, 397, 312, 403)
-          ..lineTo(289, 371)..lineTo(240, 387);
+          ..lineTo(289, 371)
+          ..lineTo(240, 387);
       }
-      return p..lineTo(240, 116)
-        ..quadraticBezierTo(278, 98, 305, 0)..close();
+      return p
+        ..lineTo(240, 116)
+        ..quadraticBezierTo(278, 98, 305, 0)
+        ..close();
     }
     final p = Path()
-      ..moveTo(sunset ? 120 : 88, 0)..lineTo(877, 0)
-      ..lineTo(885, 420)..lineTo(878, 820);
+      ..moveTo(sunset ? 120 : 88, 0)
+      ..lineTo(877, 0)
+      ..lineTo(885, 420)
+      ..lineTo(878, 820);
     if (sunset) {
-      p..lineTo(862, 1032)..quadraticBezierTo(780, 1028, 727, 1078)
-        ..lineTo(671, 1090)..lineTo(668, 1112)..lineTo(174, 1130)
-        ..lineTo(171, 1077)..lineTo(299, 1067)
+      p
+        ..lineTo(862, 1032)
+        ..quadraticBezierTo(780, 1028, 727, 1078)
+        ..lineTo(671, 1090)
+        ..lineTo(668, 1112)
+        ..lineTo(174, 1130)
+        ..lineTo(171, 1077)
+        ..lineTo(299, 1067)
         ..quadraticBezierTo(302, 953, 180, 941);
     } else {
-      p..lineTo(874, 1063)..lineTo(653, 1083)..lineTo(628, 1109)
-        ..lineTo(96, 1134)..lineTo(150, 1049)..lineTo(309, 1032)
+      p
+        ..lineTo(874, 1063)
+        ..lineTo(653, 1083)
+        ..lineTo(628, 1109)
+        ..lineTo(96, 1134)
+        ..lineTo(150, 1049)
+        ..lineTo(309, 1032)
         ..quadraticBezierTo(298, 938, 198, 948);
     }
-    return p..lineTo(162, 901)..lineTo(101, 931)..lineTo(111, 837)
-      ..lineTo(57, 764)..lineTo(84, 80)..close();
+    return p
+      ..lineTo(162, 901)
+      ..lineTo(101, 931)
+      ..lineTo(111, 837)
+      ..lineTo(57, 764)
+      ..lineTo(84, 80)
+      ..close();
   }
 
   static final _panes = [
@@ -180,7 +225,8 @@ class _View extends CustomPainter {
     canvas.save();
     canvas.clipRect(Offset.zero & size);
     canvas.translate(
-      (size.width - w * scale) * .5, (size.height - h * scale) * (wide ? .3 : .46),
+      (size.width - w * scale) * .5,
+      (size.height - h * scale) * (wide ? .3 : .46),
     );
     canvas.scale(scale);
     canvas.drawImageRect(photo, r, r, light);
@@ -211,11 +257,14 @@ class _View extends CustomPainter {
     canvas.restore();
     // Steam stays on the room side of the glass.
     final tea = wide ? const Offset(1081, 625) : const Offset(773, 1190);
-    final steam = Paint()..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
+    final steam = Paint()
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 5);
     for (int i = 0; i < 36; i++) {
       final f = (t * .29 + _drops[i].$1) % 1;
       final x = 9 * math.sin(6 * f - 1.2 * t) + (_drops[i].$2 - .5) * 19;
-      steam.color = Colors.white.withValues(alpha: .057 * math.sin(math.pi * f));
+      steam.color = Colors.white.withValues(
+        alpha: .057 * math.sin(math.pi * f),
+      );
       canvas.drawCircle(tea + Offset(x, -f * 109), 2.5 + 7 * f, steam);
     }
     canvas.restore();
@@ -232,7 +281,8 @@ class _View extends CustomPainter {
       final y = ((d.$2 + t * speed / depth) % .8 - .07) * h;
       final x = d.$1 * w + wind * (y - h * .32);
       final length = h * speed * .014 / depth;
-      p..color = const Color(0xFFDAEFFF).withValues(alpha: .038 + .5 / depth)
+      p
+        ..color = const Color(0xFFDAEFFF).withValues(alpha: .038 + .5 / depth)
         ..strokeWidth = .66 + 2 / depth;
       c.drawLine(Offset(x, y), Offset(x + length * wind, y + length), p);
     }
@@ -243,24 +293,40 @@ class _View extends CustomPainter {
       final fall = math.max(0.0, (phase - .18) / .82);
       final y = (d.$3 * .43 + .40 * fall * fall) * h;
       final x = w * d.$1 + 1.8 * math.sin(y * .064 + i);
-      final radius = (1.85 + 3.1 * d.$4) * math.min(1.0, phase * 12) *
+      final radius =
+          (1.85 + 3.1 * d.$4) *
+          math.min(1.0, phase * 12) *
           math.min(1.0, (1 - phase) * 8);
       if (radius < .5 || y < 16 || x < 16 || x > w - 16) continue;
-      p..strokeWidth = radius * .36..color = const Color(0x45CDE2EF);
+      p
+        ..strokeWidth = radius * .36
+        ..color = const Color(0x45CDE2EF);
       c.drawLine(Offset(x, y - fall * 46), Offset(x, y), p);
-      final drop = Rect.fromCenter(center: Offset(x,y),
-          width: radius * 2, height: radius * (2 + fall));
+      final drop = Rect.fromCenter(
+        center: Offset(x, y),
+        width: radius * 2,
+        height: radius * (2 + fall),
+      );
       c.save();
       c.clipPath(Path()..addOval(drop));
-      c.drawImageRect(source, Rect.fromCenter(center: drop.center,
-          width: 28, height: 28), drop, lens);
+      c.drawImageRect(
+        source,
+        Rect.fromCenter(center: drop.center, width: 28, height: 28),
+        drop,
+        lens,
+      );
       c.restore();
       c.drawOval(drop, Paint()..color = const Color(0x4010253D));
-      p..style = PaintingStyle.stroke..strokeWidth = 1.1
+      p
+        ..style = PaintingStyle.stroke
+        ..strokeWidth = 1.1
         ..color = const Color(0xA9D8ECFF);
       c.drawArc(drop, .57, 1.74, false, p);
-      c.drawCircle(Offset(x - radius * .3, y - radius * .47), radius * .22,
-          p..style = PaintingStyle.fill);
+      c.drawCircle(
+        Offset(x - radius * .3, y - radius * .47),
+        radius * .22,
+        p..style = PaintingStyle.fill,
+      );
     }
   }
 
@@ -269,16 +335,21 @@ class _View extends CustomPainter {
     final value = flash * math.min(1.0, after / .095) * math.exp(-after * 3.6);
     final random = math.Random(264 + strike);
     final origin = Offset(w * (strike.isOdd ? .27 : .72), h * .035);
-    c.drawRect(Rect.fromLTWH(0, 0, w, h), Paint()
-      ..shader = ui.Gradient.radial(origin, h * .59, [
-        const Color(0xFFE7EDFF).withValues(alpha: .67 * value),
-        const Color(0x0094B7FF),
-      ]));
+    c.drawRect(
+      Rect.fromLTWH(0, 0, w, h),
+      Paint()
+        ..shader = ui.Gradient.radial(origin, h * .59, [
+          const Color(0xFFE7EDFF).withValues(alpha: .67 * value),
+          const Color(0x0094B7FF),
+        ]),
+    );
     final bolt = Path()..moveTo(origin.dx, origin.dy);
     var point = origin;
     for (int i = 0; i < 27; i++) {
-      point += Offset((random.nextDouble() - .5) * w * .039,
-          h * (wide ? .012 : .014));
+      point += Offset(
+        (random.nextDouble() - .5) * w * .039,
+        h * (wide ? .012 : .014),
+      );
       bolt.lineTo(point.dx, point.dy);
       if (i % 7 == 2) {
         var branch = point;
@@ -289,16 +360,28 @@ class _View extends CustomPainter {
         bolt.moveTo(point.dx, point.dy);
       }
     }
-    final line = Paint()..style = PaintingStyle.stroke
+    final line = Paint()
+      ..style = PaintingStyle.stroke
       ..color = const Color(0xFFCFE4FF).withValues(alpha: value * .7)
-      ..strokeWidth = 9..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
+      ..strokeWidth = 9
+      ..maskFilter = const MaskFilter.blur(BlurStyle.normal, 7);
     c.drawPath(bolt, line);
-    c.drawPath(bolt, line..maskFilter = null..strokeWidth = 1.9
-        ..color = Colors.white.withValues(alpha: value));
+    c.drawPath(
+      bolt,
+      line
+        ..maskFilter = null
+        ..strokeWidth = 1.9
+        ..color = Colors.white.withValues(alpha: value),
+    );
   }
 
   @override
-  bool shouldRepaint(_View old) => image != old.image || sunset != old.sunset ||
-    rain != old.rain || storm != old.storm || strike != old.strike ||
-    flash != old.flash || strikeAt != old.strikeAt;
+  bool shouldRepaint(_View old) =>
+      image != old.image ||
+      sunset != old.sunset ||
+      rain != old.rain ||
+      storm != old.storm ||
+      strike != old.strike ||
+      flash != old.flash ||
+      strikeAt != old.strikeAt;
 }

@@ -17,6 +17,8 @@ import '../widgets/flight_scene.dart';
 import '../widgets/tile_map.dart';
 import 'account_pages.dart';
 import '../widgets/mascot.dart';
+import '../data/flight_hold.dart';
+import '../data/study_block.dart';
 
 const _stat = {
   'prepare': ('تجهيز', Color(0xFF64748B)),
@@ -63,6 +65,11 @@ class _FlightPageState extends State<FlightPage>
   String? _openField, _banner;
   int _seqO = 0, _seqD = 0;
   bool _starting = false;
+
+  /// The flight's study stops (flight_hold.dart).
+  FlightHold? _hold;
+  bool _holdLoading = false;
+  int _holdLook = 0;
   // done
   Map<String, dynamic>? doneRec;
   List<FlBadge> gained = [];
@@ -423,6 +430,10 @@ class _FlightPageState extends State<FlightPage>
     _starting = false;
     if (note != null) _toast(note);
     await store.saveActive(f);
+    unawaited(BlockAlarm.drop('flight'));
+    _hold = FlightHold(f.fid);
+    unawaited(_hold!.save());
+    _holdAlarm(f);
     scene
       ..hero = f
       ..preview = null
@@ -453,8 +464,67 @@ class _FlightPageState extends State<FlightPage>
       unawaited(_finish(false));
       return;
     }
+    if (r == null && !finished) _holdTick(f);
     if (r != null && r.base >= f.du + 1500 && !r.paused) r.paused = true;
     setState(() {});
+  }
+
+  /// Keeps the flight's stops: loads them, and takes a «كمّل» pressed on
+  /// the notification.
+  void _holdTick(Flight f) {
+    final h = _hold;
+    if (h == null || h.fid != f.fid) {
+      if (_holdLoading) return;
+      _holdLoading = true;
+      unawaited(
+        FlightHold.load().then((x) {
+          _holdLoading = false;
+          // none: a flight that took off before the stops came
+          _hold = x != null && x.fid == f.fid
+              ? x
+              : FlightHold(f.fid, next: f.du);
+          if (x == null || x.fid != f.fid) unawaited(_hold!.save());
+          _holdAlarm(f);
+        }),
+      );
+      return;
+    }
+    final el = store.now() - f.s;
+    if (h.waiting(el, f.du) && ++_holdLook % 20 == 1) unawaited(_takeHold(f));
+  }
+
+  Future<void> _takeHold(Flight f) async {
+    final ago = await BlockAlarm.take('flight');
+    final h = _hold;
+    if (ago == null || h == null || h.fid != f.fid) return;
+    _holdMore(f, store.now() - ago - f.s);
+  }
+
+  /// «كمّل»: the minutes count again from [at] (the flight's time).
+  void _holdMore(Flight f, int at) {
+    final h = _hold;
+    if (h == null || !h.waiting(store.now() - f.s, f.du)) return;
+    h.more(at < h.next ? h.next : at);
+    unawaited(h.save());
+    _holdAlarm(f);
+    if (mounted) setState(() {});
+  }
+
+  void _holdAlarm(Flight f) {
+    final h = _hold;
+    final el = store.now() - f.s;
+    if (h == null || h.next >= f.du || h.waiting(el, f.du)) {
+      unawaited(BlockAlarm.clear('flight'));
+      return;
+    }
+    unawaited(
+      BlockAlarm.set(
+        'flight',
+        h.next - el,
+        title: 'رحلة الطيارة',
+        mins: (h.counted(h.next) / 60000).round(),
+      ),
+    );
   }
 
   Future<void> _cancel() async {
@@ -478,6 +548,7 @@ class _FlightPageState extends State<FlightPage>
     final f = scene.hero;
     if (ok != true || f == null || !mounted) return;
     unawaited(store.end(f, 'cancel'));
+    unawaited(BlockAlarm.clear('flight'));
     scene.hero = null;
     finished = false;
     scene.setShowOthers(false);
@@ -499,7 +570,13 @@ class _FlightPageState extends State<FlightPage>
         if (b.ok) b.id,
     };
     final rec = await store.end(f, 'done');
-    final mins = (f.du / 60000).round();
+    // only the minutes before each stop and after each «كمّل»
+    final h = _hold;
+    final mins =
+        ((h != null && h.fid == f.fid ? h.counted(f.du) : f.du) / 60000)
+            .round();
+    unawaited(BlockAlarm.clear('flight'));
+    unawaited(BlockAlarm.drop('flight'));
     try {
       final cm = await Points.instance.credit(mins);
       if (cm > 0) {
@@ -1699,6 +1776,40 @@ class _FlightPageState extends State<FlightPage>
         ),
       ),
       const SizedBox(height: 12),
+      if (r == null &&
+          _hold?.fid == f.fid &&
+          _hold!.waiting(el.toInt(), f.du)) ...[
+        Container(
+          key: const Key('flight-hold'),
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
+            color: const Color(0xFFFFF4DC),
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                'وصلت ${(_hold!.next / 60000).round()} دقيقة طيران 🎉 خذ استراحة',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              const Text(
+                'الطيارة تكمّل طريقها، بس الدقايق ما تنحسب لحد ما تضغط «كمّل».',
+                style: TextStyle(fontSize: 12.5, color: AppColors.muted),
+              ),
+              const SizedBox(height: 8),
+              FilledButton.icon(
+                key: const Key('flight-more'),
+                onPressed: () => _holdMore(f, store.now() - f.s),
+                icon: const Icon(Icons.play_arrow_rounded),
+                label: const Text('كمّل الدراسة'),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: 12),
+      ],
       if (r != null) ...[
         Row(
           mainAxisAlignment: MainAxisAlignment.center,

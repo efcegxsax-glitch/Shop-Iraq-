@@ -102,7 +102,7 @@ void main() {
   });
 
   test('daily cap and Baghdad midnight even when returning late', () async {
-    for (final m in [180, 180, 60]) {
+    for (final m in [90, 90, 90, 90, 60]) {
       c.choose(m, isRest: false);
       c.start();
       t += min * m;
@@ -121,25 +121,28 @@ void main() {
     expect(credits.last, (1, 25, true));
   });
 
-  test('retry does not duplicate minutes or leak to a different account', () async {
-    accepted = false;
-    c.start();
-    t += 11 * min;
-    c.tick();
-    await c.settled;
-    expect(c.pending, 1);
-    c.dispose();
-    c = make('second');
-    await c.load();
-    expect(c.pending, 0);
-    expect(c.text, '25:00');
-    c.dispose();
-    accepted = true;
-    c = make();
-    await c.load();
-    c.retry();
-    await c.settled;
-    expect(c.pending, 0);
-    expect(credits, [(1, 10, false), (1, 0, false)]);
-  });
+  test(
+    'retry does not duplicate minutes or leak to a different account',
+    () async {
+      accepted = false;
+      c.start();
+      t += 11 * min;
+      c.tick();
+      await c.settled;
+      expect(c.pending, 1);
+      c.dispose();
+      c = make('second');
+      await c.load();
+      expect(c.pending, 0);
+      expect(c.text, '25:00');
+      c.dispose();
+      accepted = true;
+      c = make();
+      await c.load();
+      c.retry();
+      await c.settled;
+      expect(c.pending, 0);
+      expect(credits, [(1, 10, false), (1, 0, false)]);
+    },
+  );
 }

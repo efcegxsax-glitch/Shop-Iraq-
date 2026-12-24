@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'auth.dart';
 import 'models.dart';
 import 'points.dart';
+import 'study_block.dart';
 import 'rtdb.dart';
 
 /// ضوّي العراق: a count-up study timer over a 3D night map of Iraq.
@@ -67,7 +68,10 @@ String glowClock(int ms) {
 num _n(Object? v) => v is num ? v : 0;
 
 /// A session: [acc] counted ms before [runAt] (null when paused).
-class GlowRun {
+class GlowRun with BlockRun {
+  @override
+  int get maxMins => glowMaxMins;
+
   final int start;
   final String gov;
   int acc;
@@ -90,12 +94,11 @@ class GlowRun {
   });
 
   bool get running => runAt != null;
-  int elapsed(int now) => math.min(
-    glowMaxMins * 60000,
-    acc + (runAt == null ? 0 : math.max(0, now - runAt!)),
-  );
+  int elapsed(int now) =>
+      math.min(capMs, acc + (runAt == null ? 0 : math.max(0, now - runAt!)));
 
   Map<String, Object?> toJson() => {
+    ...blockJson,
     'start': start,
     'gov': gov,
     'acc': acc,
@@ -119,7 +122,7 @@ class GlowRun {
       got: _n(j['got']).toInt(),
       first: j['first'] == true,
       ll: glowLL(j['ll']),
-    );
+    )..readBlock(j);
   }
 }
 
@@ -160,8 +163,11 @@ class GlowTimer extends ChangeNotifier {
       }
     } catch (_) {}
     if (day != _today) _newDay();
+    await BlockLen.load();
     if (run != null) {
       _settle();
+      _seal();
+      _alarm();
       _startTimers();
     }
     notifyListeners();
@@ -183,8 +189,12 @@ class GlowTimer extends ChangeNotifier {
   int get todayMins =>
       dayMins + (run == null ? 0 : elapsed ~/ 60000) - (run?.logged ?? 0);
 
-  Future<void> start(String gov, {(double, double)? ll}) async {
+  /// Starts a session of [minutes] (25, 50 or 90; the last chosen if none).
+  Future<void> start(String gov, {(double, double)? ll, int? minutes}) async {
     if (run != null) return;
+    final m = minutes ?? BlockLen.last;
+    unawaited(BlockLen.pick(m));
+    unawaited(BlockAlarm.drop(_kind));
     if (day != _today) _newDay();
     final t = now;
     run = GlowRun(
@@ -192,8 +202,9 @@ class GlowTimer extends ChangeNotifier {
       gov: gov,
       runAt: t,
       ll: ll == null ? null : (glowRound(ll.$1), glowRound(ll.$2)),
-    );
+    )..blockStart(m);
     last = null;
+    _alarm();
     await _save();
     _startTimers();
     unawaited(_beatNow());
@@ -206,15 +217,20 @@ class GlowTimer extends ChangeNotifier {
     r.acc = r.elapsed(now);
     r.runAt = null;
     _settle();
+    _alarm();
     await _save();
     unawaited(_unlock());
     notifyListeners();
   }
 
-  Future<void> resume() async {
+  /// Goes on; after a session's end, starts the next ([ago]: «كمّل» was
+  /// pressed on the notification that long ago).
+  Future<void> resume({int ago = 0}) async {
     final r = run;
     if (r == null || r.running) return;
-    r.runAt = now;
+    if (ended) r.nextBlock();
+    r.runAt = now - ago;
+    _alarm();
     await _save();
     unawaited(_beatNow());
     notifyListeners();
@@ -230,6 +246,8 @@ class GlowTimer extends ChangeNotifier {
     last = (mins: r.acc ~/ 60000, pts: r.got);
     run = null;
     _stopTimers();
+    unawaited(BlockAlarm.clear(_kind));
+    unawaited(BlockAlarm.drop(_kind));
     await _save();
     unawaited(_unlock());
     notifyListeners();
@@ -286,9 +304,61 @@ class GlowTimer extends ChangeNotifier {
     _tick = _beat = null;
   }
 
+  static const _kind = 'glow';
+
+  /// This session is over (its minutes counted): «كمّل» starts the next.
+  bool get ended {
+    final r = run;
+    return r != null && !r.running && r.blockDone(r.acc);
+  }
+
+  /// The session's end came: it stops counting there.
+  bool _seal() {
+    final r = run;
+    if (r == null || !r.running || r.goal >= glowMaxMins) return false;
+    if (r.elapsed(now) < r.capMs) return false;
+    r.acc = r.capMs;
+    r.runAt = null;
+    _settle();
+    unawaited(_save());
+    unawaited(BlockAlarm.clear(_kind));
+    unawaited(_unlock());
+    return true;
+  }
+
+  /// The notification at this session's end (none while paused or over).
+  void _alarm() {
+    final r = run;
+    if (r == null || !r.running || r.goal >= glowMaxMins) {
+      unawaited(BlockAlarm.clear(_kind));
+      return;
+    }
+    unawaited(
+      BlockAlarm.set(
+        _kind,
+        r.capMs - r.elapsed(now),
+        title: 'ضوّي العراق',
+        mins: r.goal,
+      ),
+    );
+  }
+
+  int _looked = 0;
+
+  /// «كمّل» pressed on the notification.
+  Future<void> _takeMore() async {
+    final ago = await BlockAlarm.take(_kind);
+    if (ago != null && ended) await resume(ago: ago);
+  }
+
+  /// For tests: looks for a «كمّل» pressed on the notification.
+  Future<void> debugTakeMore() => _takeMore();
+
   void _onTick() {
     final r = run;
     if (r == null) return;
+    if (_seal()) return notifyListeners();
+    if (ended && ++_looked % 5 == 1) unawaited(_takeMore());
     final due = glowDue(r.elapsed(now));
     final firstDue = !firstGiven && r.elapsed(now) >= glowFirstMins * 60000;
     if (due != r.paid ||
@@ -307,6 +377,7 @@ class GlowTimer extends ChangeNotifier {
   void resumed() {
     if (run == null) return;
     _onTick();
+    if (ended) unawaited(_takeMore());
     if (run?.running == true) unawaited(_beatNow());
   }
 

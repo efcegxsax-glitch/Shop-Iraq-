@@ -7,6 +7,7 @@ import '../data/auth.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
 import '../widgets/float_clock.dart';
+import '../data/study_block.dart';
 
 // ساعة الحصاد (in the المؤقتات group of المزيد), a plain study timer:
 // pick the minutes, and every 20 minutes studied gives one point.
@@ -58,13 +59,55 @@ class HarvestClock extends ChangeNotifier {
   int harvested = 0; // points given in this session
   int _loggedMin = 0; // minutes already sent
   bool finished = false;
+
+  /// The next stop (minutes): a long session waits there for «كمّل»
+  /// (study_block.dart), so one asleep doesn't count it all.
+  int hold = blockMax;
+  Timer? _look;
+  static const _kind = 'harvest';
   Timer? _tick;
 
   bool get active => goal > 0 && !finished;
   bool get running => _from != null;
   int get elapsedMs {
     final e = _acc + (_from == null ? 0 : now() - _from!);
-    return math.min(e, goal * 60000);
+    return math.min(e, math.min(goal, hold) * 60000);
+  }
+
+  /// At a stop of a long session: counted so far, «كمّل» goes on.
+  bool get waiting => active && !running && hold < goal && _acc >= hold * 60000;
+
+  /// The next part of a long session ([ago]: «كمّل» was pressed on the
+  /// notification that long ago).
+  void more({int ago = 0}) {
+    if (!waiting) return;
+    hold += blockMax;
+    _look?.cancel();
+    _from = now() - ago;
+    _run();
+    _alarm();
+    notifyListeners();
+  }
+
+  void _alarm() {
+    if (!running || hold >= goal) {
+      unawaited(BlockAlarm.clear(_kind));
+      return;
+    }
+    unawaited(
+      BlockAlarm.set(
+        _kind,
+        hold * 60000 - elapsedMs,
+        title: 'الحصاد',
+        mins: hold,
+      ),
+    );
+  }
+
+  Future<void> takeMore() async {
+    if (!waiting) return;
+    final ago = await BlockAlarm.take(_kind);
+    if (ago != null && waiting) more(ago: ago);
   }
 
   int get leftMs => math.max(0, goal * 60000 - elapsedMs);
@@ -82,12 +125,15 @@ class HarvestClock extends ChangeNotifier {
 
   void start(int minutes) {
     goal = minutes;
+    hold = blockMax;
+    unawaited(BlockAlarm.drop(_kind));
     _acc = 0;
     harvested = 0;
     _loggedMin = 0;
     finished = false;
     _from = now();
     _run();
+    _alarm();
     notifyListeners();
   }
 
@@ -96,14 +142,17 @@ class HarvestClock extends ChangeNotifier {
     _acc += now() - _from!;
     _from = null;
     _tick?.cancel();
+    _alarm();
     check();
     notifyListeners();
   }
 
   void resume() {
+    if (waiting) return more();
     if (!active || _from != null) return;
     _from = now();
     _run();
+    _alarm();
     notifyListeners();
   }
 
@@ -114,6 +163,9 @@ class HarvestClock extends ChangeNotifier {
       _from = null;
     }
     _tick?.cancel();
+    _look?.cancel();
+    unawaited(BlockAlarm.clear(_kind));
+    unawaited(BlockAlarm.drop(_kind));
     await _settle(end: true);
     goal = 0;
     finished = false;
@@ -136,6 +188,18 @@ class HarvestClock extends ChangeNotifier {
   @visibleForTesting
   void check() {
     if (goal == 0 || finished) return;
+    if (running && hold < goal && elapsedMs >= hold * 60000) {
+      // a stop of a long session: it waits there
+      _acc = hold * 60000;
+      _from = null;
+      _tick?.cancel();
+      unawaited(BlockAlarm.clear(_kind));
+      _look?.cancel();
+      _look = Timer.periodic(const Duration(seconds: 5), (_) => takeMore());
+      _settle();
+      notifyListeners();
+      return;
+    }
     final due = elapsedMs ~/ (harvestBlock * 60000);
     if (due > harvested || elapsedMs >= goal * 60000) {
       if (elapsedMs >= goal * 60000) {
@@ -171,6 +235,8 @@ class HarvestClock extends ChangeNotifier {
   @visibleForTesting
   void reset() {
     _tick?.cancel();
+    _look?.cancel();
+    hold = blockMax;
     goal = 0;
     _acc = 0;
     _from = null;
@@ -369,7 +435,9 @@ class _HarvestPageState extends State<HarvestPage> {
                     ? 'جلسة ${h.goal} دقيقة'
                     : h.running
                     ? 'باقي من ${h.goal} دقيقة'
-                    : 'متوقف، خذ راحتك',
+                    : (h.waiting
+                          ? 'وصلت ${h.hold} دقيقة 🎉 خذ استراحة وكمّل من تريد'
+                          : 'متوقف، خذ راحتك'),
                 style: const TextStyle(color: Colors.white70, fontSize: 12.5),
               ),
               const SizedBox(height: 6),
@@ -606,7 +674,11 @@ class _HarvestPageState extends State<HarvestPage> {
                   h.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 ),
                 label: Text(
-                  h.running ? 'وقّف شوية' : 'كمّل',
+                  h.running
+                      ? 'وقّف شوية'
+                      : h.waiting
+                      ? 'كمّل الجلسة'
+                      : 'كمّل',
                   style: const TextStyle(fontWeight: FontWeight.w900),
                 ),
               ),

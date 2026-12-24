@@ -32,6 +32,7 @@ class BaghdadWeather extends ChangeNotifier {
           final v = m[name];
           return v is num ? v.toDouble().clamp(0.0, 1.0) : fallback;
         }
+
         sunset = m['sunset'] == true;
         sound = m['sound'] == true;
         storm = m['storm'] == true;
@@ -55,11 +56,22 @@ class BaghdadWeather extends ChangeNotifier {
   void update({bool save = true}) {
     if (_closed) return;
     if (save) {
-      unawaited(_prefs?.setString(key, jsonEncode({
-        'sunset': sunset, 'sound': sound, 'storm': storm, 'moving': moving,
-        'rain': rain, 'rainVolume': rainVolume, 'thunderVolume': thunderVolume,
-        'power': power, 'flash': flash,
-      })));
+      unawaited(
+        _prefs?.setString(
+          key,
+          jsonEncode({
+            'sunset': sunset,
+            'sound': sound,
+            'storm': storm,
+            'moving': moving,
+            'rain': rain,
+            'rainVolume': rainVolume,
+            'thunderVolume': thunderVolume,
+            'power': power,
+            'flash': flash,
+          }),
+        ),
+      );
     }
     if (!_visible || !storm) {
       _next?.cancel();
@@ -71,11 +83,13 @@ class BaghdadWeather extends ChangeNotifier {
     if (!sound) _echo?.cancel();
     if (!silent) {
       if (sound && _visible) {
-        unawaited(roomSoundPlay(
-          storm ? 'storm' : 'rain',
-          volume: rain == 0 ? 0 : rainVolume * (.55 + rain * .45),
-          thunder: storm ? thunderVolume : 0,
-        ));
+        unawaited(
+          roomSoundPlay(
+            storm ? 'storm' : 'rain',
+            volume: rain == 0 ? 0 : rainVolume * (.55 + rain * .45),
+            thunder: storm ? thunderVolume : 0,
+          ),
+        );
       } else {
         unawaited(roomSoundStop());
       }
@@ -98,11 +112,14 @@ class BaghdadWeather extends ChangeNotifier {
     final near = (power + (_random.nextDouble() - .5) * .22).clamp(0.0, 1.0);
     _echo?.cancel();
     if (sound && !silent) {
-      _echo = Timer(Duration(milliseconds: (450 + 2100 * (1 - near)).round()), () {
-        if (_visible && !_closed && storm && sound && thunderVolume > 0) {
-          unawaited(roomThunder(near));
-        }
-      });
+      _echo = Timer(
+        Duration(milliseconds: (450 + 2100 * (1 - near)).round()),
+        () {
+          if (_visible && !_closed && storm && sound && thunderVolume > 0) {
+            unawaited(roomThunder(near));
+          }
+        },
+      );
     }
     // A stronger storm brings the strikes closer as well as more often.
     final seconds = 12 + (1 - power) * 25 + _random.nextInt(10);

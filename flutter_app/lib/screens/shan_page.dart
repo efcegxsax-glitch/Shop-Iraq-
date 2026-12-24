@@ -11,6 +11,8 @@ import '../widgets/shan_scene.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show MyProfile;
 import '../widgets/float_clock.dart';
+import '../data/study_block.dart';
+import '../widgets/block_bits.dart';
 
 // شناشيل (in the المؤقتات group of المزيد): study and an old Iraqi house
 // goes up, a brick every 10 minutes; finished houses make your street.
@@ -582,6 +584,14 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
         ],
       ),
       const SizedBox(height: 12),
+      BlockPicker(
+        value: BlockLen.last,
+        keys: 'shan-len',
+        color: _clay,
+        ink: _ink,
+        onPick: (m) => setState(() => unawaited(BlockLen.pick(m))),
+      ),
+      const SizedBox(height: 10),
       FilledButton.icon(
         key: const Key('shan-start'),
         style: FilledButton.styleFrom(
@@ -593,7 +603,7 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
             fontWeight: FontWeight.w800,
           ),
         ),
-        onPressed: timer.start,
+        onPressed: () => timer.start(minutes: BlockLen.last),
         icon: const Icon(Icons.construction_rounded),
         label: Text(timer.all == 0 ? 'ابدأ البناء' : 'كمّل البناء'),
       ),
@@ -604,7 +614,10 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
     final e = r.elapsed(timer.now);
     final full = timer.full;
     final left = timer.msToBrick;
-    final status = full
+    final ended = timer.ended;
+    final status = ended
+        ? blockEndedText(r.goal)
+        : full
         ? 'وصلت ${shanMaxMins ~/ 60} ساعات: خلّص الجلسة وارتاح شوية'
         : r.running
         ? 'تبني ${shanStage(timer.progress)} 🔨'
@@ -697,7 +710,13 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
                   icon: Icon(
                     r.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
                   ),
-                  label: Text(r.running ? 'إيقاف مؤقت' : 'كمّل'),
+                  label: Text(
+                    r.running
+                        ? 'إيقاف مؤقت'
+                        : ended
+                        ? 'كمّل جلسة ثانية'
+                        : 'كمّل',
+                  ),
                 ),
               ),
             if (!full) const SizedBox(width: 10),
@@ -710,7 +729,7 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
                 ),
                 onPressed: _finish,
                 icon: const Icon(Icons.check_rounded),
-                label: const Text('خلّصت'),
+                label: Text(ended ? 'استلم نقاطك' : 'خلّصت'),
               ),
             ),
           ],

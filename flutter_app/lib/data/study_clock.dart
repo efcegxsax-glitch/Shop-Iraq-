@@ -6,8 +6,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
 import 'baghdad_clock.dart';
+import 'flight_hold.dart';
 import 'window_clock.dart';
 import 'points.dart';
+import 'study_block.dart';
 
 /// Counts every study minute, as the website does (_studyClock / _rwEarn):
 /// - userActivity/{uid}/{day}/cm: the day's minutes (at most 1440)
@@ -70,21 +72,37 @@ class StudyClock {
       final now = DateTime.now().millisecondsSinceEpoch;
       final o = jsonDecode(p.getString('isp:tm:flutter:v1') ?? 'null');
       if (o is Map && o['runs'] is Map) {
+        // a session counts its first [blockMax] minutes (study_block.dart):
+        // a stopwatch left on all night doesn't count the night
+        const most = blockMax * 60000;
         for (final r in (o['runs'] as Map).values) {
           if (r is! Map || r['running'] != true) continue;
-          if (r['ph'] == 'sw') return true;
+          if (r['ph'] == 'sw') {
+            final acc = r['acc'] is num ? (r['acc'] as num).toInt() : 0;
+            final t0 = r['t0'] is num ? (r['t0'] as num).toInt() : now;
+            if (acc + now - t0 < most) return true;
+            continue;
+          }
           if ((r['ph'] == 'f' || r['ph'] == 'cd') &&
               r['end'] is num &&
               (r['end'] as num) > now) {
-            return true;
+            final total = r['total'] is num ? (r['total'] as num).toInt() : 0;
+            final done = total - ((r['end'] as num).toInt() - now);
+            if (done < most) return true;
           }
         }
       }
       // a flight (رحلة الطالب الجوية) that has not landed yet
       final f = jsonDecode(p.getString('isp_fl_active') ?? 'null');
       if (f is Map && f['s'] is num && f['du'] is num) {
-        final end = (f['s'] as num) + (f['du'] as num);
-        if (end > Points.instance.now()) return true;
+        final s0 = (f['s'] as num).toInt(), du = (f['du'] as num).toInt();
+        final t = Points.instance.now();
+        // at a stop of a long flight, its minutes wait for «كمّل»
+        final h = FlightHold.fromJson(
+          jsonDecode(p.getString(FlightHold.key) ?? 'null'),
+        );
+        final held = h != null && h.fid == f['fid'] && h.waiting(t - s0, du);
+        if (s0 + du > t && !held) return true;
       }
       final g = jsonDecode(p.getString('isp_garden_session') ?? 'null');
       if (g is Map && g['start'] is num && g['dur'] is num) {

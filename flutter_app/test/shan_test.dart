@@ -80,9 +80,17 @@ void main() {
     await t2.load();
     expect(t2.run, isNotNull);
     expect(t2.all, shanHouse + 1);
-    // at most 4 hours a session
-    now += 10 * 60 * min;
+    // asleep: it stops at the session's end (50 minutes)
+    now += 2 * 60 * min;
     t2.debugTick();
+    expect(t2.ended, isTrue);
+    expect(t2.elapsed, 50 * min);
+    // «كمّل» each time: at most 4 hours a sitting
+    for (var i = 0; i < 6; i++) {
+      await t2.resume();
+      now += 60 * min;
+      t2.debugTick();
+    }
     expect(t2.full, isTrue);
     expect(t2.run!.laid, shanMaxMins ~/ shanBrickMins);
     // the day's points: one per brick (a session can't pass the cap)

@@ -11,6 +11,8 @@ import '../widgets/common.dart' show appOnScreen;
 import '../widgets/float_clock.dart';
 import '../widgets/my_room_sound/room_sound.dart';
 import '../widgets/storm_window.dart';
+import '../data/study_block.dart';
+import '../widgets/block_bits.dart';
 
 const _cream = Color(0xFFFFF8E8),
     _amber = Color(0xFFFFCC83),
@@ -493,6 +495,8 @@ class _StormWindowPageState extends State<StormWindowPage>
   Widget _console() {
     final label = clock.running
         ? 'إيقاف مؤقت'
+        : clock.ended
+        ? 'كمّل جلسة ثانية'
         : clock.active
         ? 'كمّل الدراسة'
         : 'ابدأ الدراسة';
@@ -566,7 +570,27 @@ class _StormWindowPageState extends State<StormWindowPage>
             'سجّل دخولك حتى تكسب نقطة كل 20 دقيقة',
             style: TextStyle(color: _amber, fontSize: 14),
           ),
-        const SizedBox(height: 16),
+        const SizedBox(height: 12),
+        if (clock.ended)
+          Text(
+            blockEndedText(clock.goal),
+            key: const Key('window-ended'),
+            textAlign: TextAlign.center,
+            style: const TextStyle(
+              color: _amber,
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
+            ),
+          )
+        else if (!clock.active)
+          BlockPicker(
+            value: BlockLen.last,
+            keys: 'window-len',
+            color: _amber,
+            ink: _cream,
+            onPick: (m) => setState(() => unawaited(BlockLen.pick(m))),
+          ),
+        const SizedBox(height: 12),
         Row(
           children: [
             _icon(Icons.tune_rounded, 'أجواء الشباك', _mix),
@@ -577,7 +601,7 @@ class _StormWindowPageState extends State<StormWindowPage>
                     ? null
                     : clock.running
                     ? clock.pause
-                    : clock.start,
+                    : () => clock.start(minutes: BlockLen.last),
                 icon: Icon(
                   clock.running
                       ? Icons.pause_rounded
