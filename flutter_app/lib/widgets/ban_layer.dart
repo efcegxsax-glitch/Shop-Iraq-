@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'ak_icon.dart';
 import '../data/ban.dart';
 import 'common.dart';
 
@@ -273,7 +274,7 @@ class _BanScreenState extends State<BanScreen> with TickerProviderStateMixin {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(
+        AkIcon(
           b.timed ? Icons.timer_outlined : Icons.lock_rounded,
           color: Colors.white,
           size: 16,

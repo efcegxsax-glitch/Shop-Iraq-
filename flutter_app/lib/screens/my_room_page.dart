@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/my_room.dart';
 import '../data/room_hall.dart';
@@ -301,7 +302,7 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: _paper,
-        icon: const Icon(Icons.weekend_rounded, color: _warm, size: 44),
+        icon: const AkIcon(Icons.weekend_rounded, color: _warm, size: 44),
         title: Text(
           'درست ${roomSpan(l.mins)}',
           textAlign: TextAlign.center,
@@ -936,7 +937,7 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
                                     ? 'اسكت الصوت'
                                     : 'شغّل الصوت',
                                 onPressed: () => timer.setSound(!timer.sound),
-                                icon: Icon(
+                                icon: AkIcon(
                                   timer.sound
                                       ? Icons.volume_up_rounded
                                       : Icons.volume_off_rounded,
@@ -1113,7 +1114,7 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 18, color: hot ? _warm : _ink),
+              AkIcon(icon, size: 18, color: hot ? _warm : _ink),
               const SizedBox(width: 6),
               Text(
                 label,
@@ -1324,7 +1325,7 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
                     minimumSize: const Size.fromHeight(48),
                   ),
                   onPressed: timer.more,
-                  icon: const Icon(Icons.play_arrow_rounded),
+                  icon: const AkIcon(Icons.play_arrow_rounded),
                   label: const Text('كمّل جلسة ثانية'),
                 ),
               )
@@ -1338,7 +1339,7 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
                     minimumSize: const Size.fromHeight(48),
                   ),
                   onPressed: r.running ? timer.pause : timer.resume,
-                  icon: Icon(
+                  icon: AkIcon(
                     r.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
                   ),
                   label: Text(r.running ? 'إيقاف مؤقت' : 'كمّل'),
@@ -1353,7 +1354,7 @@ class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
                   minimumSize: const Size.fromHeight(48),
                 ),
                 onPressed: _finish,
-                icon: const Icon(Icons.check_rounded),
+                icon: const AkIcon(Icons.check_rounded),
                 label: Text(ended ? 'استلم نقاطك' : 'خلّصت'),
               ),
             ),
@@ -1570,7 +1571,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
             IconButton(
               tooltip: 'شارك',
               onPressed: () => _share(h),
-              icon: const Icon(Icons.share_rounded, color: _warm),
+              icon: const AkIcon(Icons.share_rounded, color: _warm),
             ),
           ],
         ),
@@ -1616,7 +1617,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
             page.setState(() => page._inHall = true);
             Navigator.pop(context);
           },
-          icon: const Icon(Icons.groups_rounded),
+          icon: const AkIcon(Icons.groups_rounded),
           label: const Text('روح للغرفة الكبيرة'),
         ),
       TextButton.icon(
@@ -1766,7 +1767,7 @@ class _ChatSheetState extends State<_ChatSheet> {
                       key: const Key('room-chat-send'),
                       style: IconButton.styleFrom(backgroundColor: _warm),
                       onPressed: sending ? null : _send,
-                      icon: const Icon(Icons.send_rounded),
+                      icon: const AkIcon(Icons.send_rounded),
                     ),
                   ],
                 ),

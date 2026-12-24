@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'ak_icon.dart';
 import '../data/mascot.dart';
 import 'embed/chime.dart';
 import 'mascot.dart';
@@ -754,7 +755,7 @@ class _MascotLayerState extends State<MascotLayer>
                         color: brown.withValues(alpha: .1),
                         shape: BoxShape.circle,
                       ),
-                      child: const Icon(Icons.tune, size: 15, color: brown),
+                      child: const AkIcon(Icons.tune, size: 15, color: brown),
                     ),
                   ),
                 ],

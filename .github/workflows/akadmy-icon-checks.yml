@@ -1,0 +1,111 @@
+name: Akadmy illustrated icon checks
+on:
+  push:
+    branches: [codex/akadmy-icon-checks-66]
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Flutter tests and device layouts
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Format updated layouts and new files
+        run: dart format lib/main.dart lib/widgets/ak_icon.dart lib/screens/home_page.dart lib/screens/section_pages.dart test/ak_icon_test.dart
+      - uses: actions/upload-artifact@v4
+        with:
+          name: icons-formatted
+          retention-days: 1
+          path: |
+            flutter_app/lib/main.dart
+            flutter_app/lib/widgets/ak_icon.dart
+            flutter_app/lib/screens/home_page.dart
+            flutter_app/lib/screens/section_pages.dart
+            flutter_app/test/ak_icon_test.dart
+      - name: Analyze updated code
+        if: always() && !cancelled()
+        run: flutter analyze --no-pub lib/main.dart lib/screens/account_pages.dart lib/screens/auth_pages.dart lib/screens/baghdad_rain_page.dart lib/screens/calm_page.dart lib/screens/cards_page.dart lib/screens/chal_page.dart lib/screens/chan_request.dart lib/screens/chat_pages.dart lib/screens/compass_page.dart lib/screens/daily_pages.dart lib/screens/dhikr_page.dart lib/screens/dreams_page.dart lib/screens/duel_page.dart lib/screens/edit_profile_page.dart lib/screens/extra_pages.dart lib/screens/flight_page.dart lib/screens/food_page.dart lib/screens/forest_page.dart lib/screens/forum_page.dart lib/screens/friends_page.dart lib/screens/garden_page.dart lib/screens/gather_page.dart lib/screens/gems_page.dart lib/screens/glow_page.dart lib/screens/govwar_page.dart lib/screens/grades_page.dart lib/screens/hall_page.dart lib/screens/home_page.dart lib/screens/ideas_page.dart lib/screens/ini_page.dart lib/screens/invite_page.dart lib/screens/leaderboard_page.dart lib/screens/legal_page.dart lib/screens/mistakes_page.dart lib/screens/mod_room_page.dart lib/screens/money_page.dart lib/screens/moodmap_page.dart lib/screens/my_room_page.dart lib/screens/news_pages.dart lib/screens/notes_page.dart lib/screens/notifications_page.dart lib/screens/papers_page.dart lib/screens/plan_page.dart lib/screens/popularity_board.dart lib/screens/premai_page.dart lib/screens/resources_page.dart lib/screens/rewards_page.dart lib/screens/room_page.dart lib/screens/section_pages.dart lib/screens/shan_page.dart lib/screens/shop_page.dart lib/screens/spots_page.dart lib/screens/storm_window_page.dart lib/screens/table_page.dart lib/screens/teachers_page.dart lib/screens/timer_page.dart lib/screens/timers_page.dart lib/screens/train_page.dart lib/screens/tube_page.dart lib/screens/tutor_page.dart lib/screens/uni_page.dart lib/screens/vent_page.dart lib/screens/wallet_page.dart lib/screens/weekly_page.dart lib/screens/wheel_page.dart lib/screens/yt_study_page.dart lib/screens/ytroom_page.dart lib/widgets/ban_layer.dart lib/widgets/call_layer.dart lib/widgets/common.dart lib/widgets/mascot_layer.dart lib/widgets/report_sheet.dart lib/widgets/share_card.dart lib/widgets/vip.dart lib/widgets/ak_icon.dart test/ak_icon_test.dart
+      - name: Render home and More
+        if: always() && !cancelled()
+        run: |
+          cat >test/icon_preview_test.dart <<'DART'
+          import 'dart:convert';
+          import 'dart:io';
+          import 'dart:ui' as ui;
+          import 'package:academy_app/data/app_data.dart';
+          import 'package:academy_app/data/models.dart';
+          import 'package:academy_app/main.dart' show HomeShell, appTheme;
+          import 'package:academy_app/widgets/ak_icon.dart';
+          import 'package:flutter/services.dart';
+          import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+          import 'package:flutter_test/flutter_test.dart';
+          import 'package:material_ui/material_ui.dart';
+          import 'package:shared_preferences/shared_preferences.dart';
+          void main(){
+            testWidgets('illustrations with Arabic labels', (t)async{
+              SharedPreferences.setMockInitialValues({});
+              AppData.instance.news=[
+                for (final (i,title) in ['دليلك لتنظيم الدراسة قبل الامتحانات','خطوات مراجعة جدولك الدراسي','شلون تختار وقت المراجعة؟'].indexed)
+                  News(id:'$i', title:title, excerpt:'', category:'schools', image:'', source:'أكاديمي',link:'',publishedAt:DateTime.now().millisecondsSinceEpoch,isUrgent:i==1,isPinned:i==0)
+              ];
+              t.view.devicePixelRatio=1;
+              t.view.physicalSize=const Size(402,875);
+              addTearDown(t.view.reset);
+              await t.pumpWidget(const MaterialApp(home:Scaffold(body:SizedBox())));
+              final ctx=t.element(find.byType(Scaffold));
+              await t.runAsync(() async {
+                final manifest=jsonDecode(await rootBundle.loadString('FontManifest.json'));
+                for(final entry in manifest){
+                  final name=entry['family'];
+                  if(!['MaterialIcons','Tajawal','BaghdadClock'].contains(name))continue;
+                  final loader=FontLoader(name);
+                  for(final f in entry['fonts']){loader.addFont(rootBundle.load(f['asset']));}
+                  await loader.load();
+                }
+                for(final p in ['assets/images/logo.png','assets/images/hero.png', for(final a in AkArt.values) a.asset]) {await precacheImage(AssetImage(p),ctx);}
+                await Directory('test/views').create(recursive:true);
+              });
+              const k=Key('screen');
+              await t.pumpWidget(RepaintBoundary(key:k,child:MaterialApp(debugShowCheckedModeBanner:false,theme:appTheme(),home:const Directionality(textDirection:TextDirection.rtl,child:HomeShell()))));
+              Future<void> shot(String n)async{
+                await t.pump();
+                await t.pump(const Duration(milliseconds:450));
+                final b=t.renderObject<RenderRepaintBoundary>(find.byKey(k));
+                await t.runAsync(()async{
+                  final image=await b.toImage(pixelRatio:3);
+                  final data=await image.toByteData(format:ui.ImageByteFormat.png);
+                  await File('test/views/$n.png').writeAsBytes(data!.buffer.asUint8List());
+                  image.dispose();
+                });
+              }
+              await shot('home');
+              await t.tap(find.text('المزيد').last);
+              await shot('more');
+              await t.drag(find.byType(Scrollable).first, const Offset(0,-420));
+              await shot('timers');
+              await t.pumpWidget(const SizedBox());
+            });
+          }
+          DART
+          flutter test --no-pub --reporter expanded test/icon_preview_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: icons-views
+          retention-days: 1
+          path: flutter_app/test/views/*.png
+      - name: Icon, navigation and timer regression tests
+        if: always() && !cancelled()
+        run: flutter test --no-pub --reporter expanded test/ak_icon_test.dart test/more_timers_test.dart test/sections_design_test.dart test/storm_window_test.dart test/baghdad_page_test.dart test/timer_test.dart test/my_room_test.dart test/compass_test.dart test/harvest_test.dart test/turn_test.dart

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../data/rtdb.dart';
@@ -632,7 +633,7 @@ class _RoomsPageState extends State<RoomsPage> with McHold<RoomsPage> {
         IconButton(
           tooltip: 'رفض',
           onPressed: () => _decline('${x['rid']}'),
-          icon: const Icon(Icons.close),
+          icon: const AkIcon(Icons.close),
         ),
       ],
     ),
@@ -703,7 +704,7 @@ class _RoomsPageState extends State<RoomsPage> with McHold<RoomsPage> {
             color: AppColors.green,
             borderRadius: BorderRadius.circular(9),
           ),
-          child: Icon(i, size: 16, color: _gold),
+          child: AkIcon(i, size: 16, color: _gold),
         ),
         const SizedBox(width: 8),
         Text(
@@ -727,7 +728,7 @@ class _RoomsPageState extends State<RoomsPage> with McHold<RoomsPage> {
         ),
         child: Column(
           children: [
-            Icon(i, color: _gold, size: 18),
+            AkIcon(i, color: _gold, size: 18),
             Text(
               v,
               style: const TextStyle(
@@ -2583,13 +2584,13 @@ class _RoomSceneState extends State<RoomScene>
               FilledButton.icon(
                 style: FilledButton.styleFrom(backgroundColor: AppColors.red),
                 onPressed: () => _pm(false),
-                icon: const Icon(Icons.stop),
+                icon: const AkIcon(Icons.stop),
                 label: const Text('أوقف المؤقت'),
               )
             else
               FilledButton.icon(
                 onPressed: () => _pm(true),
-                icon: const Icon(Icons.play_arrow),
+                icon: const AkIcon(Icons.play_arrow),
                 label: Text('ابدأ تركيز $rmFocus دقيقة'),
               ),
           ],
@@ -2718,7 +2719,7 @@ class _RoomSceneState extends State<RoomScene>
                       input.clear();
                       _send().then((_) => set(() {}));
                     },
-                    icon: const Icon(Icons.send),
+                    icon: const AkIcon(Icons.send),
                   ),
                 ],
               ),
@@ -2809,7 +2810,7 @@ class _RoomSceneState extends State<RoomScene>
             const SizedBox(height: 10),
             FilledButton.icon(
               onPressed: _share,
-              icon: const Icon(Icons.share),
+              icon: const AkIcon(Icons.share),
               label: const Text('دز الرمز والرابط'),
             ),
           ],
@@ -2823,7 +2824,7 @@ class _RoomSceneState extends State<RoomScene>
     setState(() => popSelf = false);
     Widget item(IconData i, String t, VoidCallback f, {Color? color}) =>
         ListTile(
-          leading: Icon(i, color: color),
+          leading: AkIcon(i, color: color),
           title: Text(
             t,
             style: TextStyle(color: color, fontWeight: FontWeight.w700),
@@ -2999,7 +3000,7 @@ class _RoomSceneState extends State<RoomScene>
                                   ),
                                 ),
                                 const SizedBox(width: 10),
-                                const Icon(
+                                const AkIcon(
                                   Icons.groups,
                                   color: Colors.white70,
                                   size: 16,
@@ -3044,7 +3045,7 @@ class _RoomSceneState extends State<RoomScene>
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          const Icon(
+                          const AkIcon(
                             Icons.timer_outlined,
                             color: Colors.white,
                             size: 18,
@@ -3099,7 +3100,7 @@ class _RoomSceneState extends State<RoomScene>
     child: IconButton(
       tooltip: tip,
       onPressed: f,
-      icon: Icon(i, color: Colors.white),
+      icon: AkIcon(i, color: Colors.white),
     ),
   );
 
@@ -3115,7 +3116,7 @@ class _RoomSceneState extends State<RoomScene>
           padding: const EdgeInsets.symmetric(vertical: 8),
           child: Column(
             children: [
-              Icon(i, color: AppColors.green),
+              AkIcon(i, color: AppColors.green),
               const SizedBox(height: 2),
               Text(
                 t,
@@ -3177,9 +3178,9 @@ class _RoomSceneState extends State<RoomScene>
         ),
         IconButton(
           onPressed: () => setState(() => writing = false),
-          icon: const Icon(Icons.close),
+          icon: const AkIcon(Icons.close),
         ),
-        IconButton.filled(onPressed: _send, icon: const Icon(Icons.send)),
+        IconButton.filled(onPressed: _send, icon: const AkIcon(Icons.send)),
       ],
     ),
   );

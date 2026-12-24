@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/train.dart';
 import '../widgets/common.dart';
@@ -243,7 +244,7 @@ class _TrainPageState extends State<TrainPage> {
           color: c.withValues(alpha: .12),
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(i, color: c, size: 20),
+        child: AkIcon(i, color: c, size: 20),
       ),
       const SizedBox(width: 10),
       Flexible(
@@ -270,7 +271,7 @@ class _TrainPageState extends State<TrainPage> {
         padding: const EdgeInsets.all(14),
         child: Row(
           children: [
-            const Icon(Icons.train_rounded, color: Colors.white),
+            const AkIcon(Icons.train_rounded, color: Colors.white),
             const SizedBox(width: 10),
             Expanded(
               child: Text(
@@ -343,7 +344,7 @@ class _TrainPageState extends State<TrainPage> {
               borderRadius: BorderRadius.circular(16),
             ),
           ),
-          icon: const Icon(Icons.train_rounded),
+          icon: const AkIcon(Icons.train_rounded),
           label: Text(
             busy ? 'لحظة...' : 'سوّي القطار وادعي أصدقائك',
             style: const TextStyle(fontWeight: FontWeight.w800),
@@ -441,7 +442,7 @@ class _TrainPageState extends State<TrainPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(i, size: 20, color: AppColors.muted),
+                AkIcon(i, size: 20, color: AppColors.muted),
                 const SizedBox(width: 10),
                 Expanded(child: Text(t, style: const TextStyle(height: 1.5))),
               ],
@@ -779,7 +780,7 @@ class _TrainRidePageState extends State<TrainRidePage>
           ),
           child: Row(
             children: [
-              Icon(i, color: c),
+              AkIcon(i, color: c),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
@@ -805,7 +806,7 @@ class _TrainRidePageState extends State<TrainRidePage>
                 borderRadius: BorderRadius.circular(16),
               ),
             ),
-            icon: const Icon(Icons.play_arrow_rounded),
+            icon: const AkIcon(Icons.play_arrow_rounded),
             label: const Text(
               'انطلق 🚂',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
@@ -997,7 +998,7 @@ class _TrainRidePageState extends State<TrainRidePage>
             if (riders.length < trainMaxRiders && !s.arrived)
               TextButton.icon(
                 onPressed: _share,
-                icon: const Icon(Icons.share_rounded, size: 18),
+                icon: const AkIcon(Icons.share_rounded, size: 18),
                 label: const Text('ادعي'),
               ),
           ],

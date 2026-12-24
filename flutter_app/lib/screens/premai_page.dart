@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/exam_paper.dart';
 import '../data/notes_store.dart';
@@ -308,7 +309,7 @@ class _PmBar extends StatelessWidget implements PreferredSizeWidget {
                 color: _gold,
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(icon, color: _ink, size: 20),
+              child: AkIcon(icon, color: _ink, size: 20),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -472,7 +473,7 @@ Widget _photos(int n, VoidCallback onTap, String label) => OutlinedButton.icon(
     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 12),
   ),
-  icon: const Icon(Icons.photo_camera_outlined, color: AppColors.copper),
+  icon: const AkIcon(Icons.photo_camera_outlined, color: AppColors.copper),
   label: Row(
     children: [
       Expanded(child: Text(label)),
@@ -501,7 +502,7 @@ Widget _goBtn(String label, IconData icon, VoidCallback? onTap) =>
         padding: const EdgeInsets.symmetric(vertical: 15),
       ),
       onPressed: onTap,
-      icon: Icon(icon),
+      icon: AkIcon(icon),
       label: Text(label, style: const TextStyle(fontWeight: FontWeight.w900)),
     );
 
@@ -778,7 +779,7 @@ class _PmExamPageState extends State<PmExamPage> {
               IconButton(
                 tooltip: 'حذف',
                 onPressed: () => _del(x),
-                icon: const Icon(Icons.delete_outline, color: AppColors.red),
+                icon: const AkIcon(Icons.delete_outline, color: AppColors.red),
               ),
             ],
           ),
@@ -1461,7 +1462,7 @@ class _PmSummaryViewState extends State<PmSummaryView> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => Navigator.pop(context, true),
-                  icon: const Icon(Icons.add),
+                  icon: const AkIcon(Icons.add),
                   label: const Text('ملخص جديد'),
                 ),
               ),
@@ -1635,7 +1636,7 @@ class _PmNotesCardsPageState extends State<PmNotesCardsPage> {
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),
-                              leading: const Icon(
+                              leading: const AkIcon(
                                 Icons.edit_note,
                                 color: AppColors.green,
                               ),

@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart' show iraqGovernorates, normalizeGov;
 import '../data/rtdb.dart';
@@ -269,7 +270,7 @@ class _UniPageState extends State<UniPage> {
               ),
             ),
             onPressed: () => _share(list),
-            icon: const Icon(Icons.share_outlined),
+            icon: const AkIcon(Icons.share_outlined),
             label: const Text(
               'شارك نتيجتك ويا ربعك',
               style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
@@ -293,7 +294,7 @@ class _UniPageState extends State<UniPage> {
     child: IconButton(
       tooltip: tip,
       onPressed: on,
-      icon: Icon(ic, color: dark ? Colors.white : AppColors.text, size: 22),
+      icon: AkIcon(ic, color: dark ? Colors.white : AppColors.text, size: 22),
     ),
   );
 
@@ -508,7 +509,7 @@ class _UniPageState extends State<UniPage> {
     child: IconButton(
       tooltip: tip,
       onPressed: on,
-      icon: Icon(ic, color: AppColors.greenDark),
+      icon: AkIcon(ic, color: AppColors.greenDark),
     ),
   );
 
@@ -549,7 +550,7 @@ class _UniPageState extends State<UniPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
+            AkIcon(
               ic,
               size: 18,
               color: priv == v ? AppColors.greenDark : Colors.white70,
@@ -805,7 +806,7 @@ class _UniPageState extends State<UniPage> {
             color: AppColors.greenLight,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(i, color: AppColors.green, size: 19),
+          child: AkIcon(i, color: AppColors.green, size: 19),
         ),
         const SizedBox(width: 10),
         Expanded(

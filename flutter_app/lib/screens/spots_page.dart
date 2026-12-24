@@ -8,6 +8,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:webview_flutter/webview_flutter.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart' show iraqGovernorates, normalizeGov;
 import '../data/spots.dart';
@@ -437,7 +438,7 @@ class _SpotsPageState extends State<SpotsPage> {
         backgroundColor: Colors.white.withValues(alpha: .12),
         foregroundColor: _gold,
       ),
-      icon: Icon(ic, size: 20),
+      icon: AkIcon(ic, size: 20),
     );
     Widget seg(String v, String label, IconData ic) {
       final on = view == v;
@@ -458,7 +459,7 @@ class _SpotsPageState extends State<SpotsPage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(ic, size: 16, color: on ? _ink : Colors.white70),
+                AkIcon(ic, size: 16, color: on ? _ink : Colors.white70),
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(
@@ -632,7 +633,7 @@ class _SpotsPageState extends State<SpotsPage> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     if (icon != null) ...[
-                      Icon(
+                      AkIcon(
                         icon,
                         size: 15,
                         color: onNow ? _gold : AppColors.green,
@@ -902,7 +903,7 @@ class _SpotsPageState extends State<SpotsPage> {
                   ),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: const AkIcon(
                   Icons.local_library_rounded,
                   color: _gold,
                   size: 21,
@@ -991,7 +992,7 @@ class _SpotsPageState extends State<SpotsPage> {
                 ),
                 FilledButton.icon(
                   onPressed: _add,
-                  icon: const Icon(Icons.add),
+                  icon: const AkIcon(Icons.add),
                   label: const Text('ضيف أول مكان'),
                 ),
               ],
@@ -1475,7 +1476,7 @@ class _SpotDetailPageState extends State<SpotDetailPage> {
                     ),
                     (meHere ? FilledButton.tonalIcon : OutlinedButton.icon)(
                       onPressed: () => _here(x),
-                      icon: Icon(
+                      icon: AkIcon(
                         meHere ? Icons.check : Icons.menu_book_outlined,
                       ),
                       label: Text(meHere ? 'أنا هنا' : 'أدرس هنا هسه'),
@@ -1488,7 +1489,7 @@ class _SpotDetailPageState extends State<SpotDetailPage> {
                       ),
                     OutlinedButton.icon(
                       onPressed: () => _share(x),
-                      icon: const Icon(Icons.share_outlined),
+                      icon: const AkIcon(Icons.share_outlined),
                       label: const Text('شارك'),
                     ),
                   ],
@@ -1588,7 +1589,7 @@ class _SpotDetailPageState extends State<SpotDetailPage> {
                   if (x.price.isNotEmpty)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
-                      leading: const Icon(
+                      leading: const AkIcon(
                         Icons.account_balance_wallet_outlined,
                       ),
                       title: const Text('السعر'),
@@ -1805,7 +1806,7 @@ class _SpotAddPageState extends State<SpotAddPage> {
                 Expanded(
                   child: FilledButton.icon(
                     onPressed: _done,
-                    icon: const Icon(Icons.check),
+                    icon: const AkIcon(Icons.check),
                     label: const Text('هنا المكان'),
                   ),
                 ),
@@ -1965,7 +1966,7 @@ class _SpotFormPageState extends State<SpotFormPage> {
                   : const Column(
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
-                        Icon(Icons.photo_camera_outlined, size: 36),
+                        AkIcon(Icons.photo_camera_outlined, size: 36),
                         Text(
                           'صورة المكان',
                           style: TextStyle(fontWeight: FontWeight.w700),
@@ -2130,7 +2131,7 @@ class _SpotFormPageState extends State<SpotFormPage> {
           const SizedBox(height: 14),
           FilledButton.icon(
             onPressed: _busy ? null : _send,
-            icon: const Icon(Icons.send),
+            icon: const AkIcon(Icons.send),
             label: const Text('أرسل المكان'),
           ),
         ],

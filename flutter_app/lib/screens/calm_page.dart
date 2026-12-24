@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
@@ -499,7 +500,7 @@ class _MoodCardState extends State<MoodCard> {
       color: c.withValues(alpha: .15),
       shape: BoxShape.circle,
     ),
-    child: Icon(ic, color: c, size: size * .55),
+    child: AkIcon(ic, color: c, size: size * .55),
   );
 }
 
@@ -772,7 +773,7 @@ class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
                   ),
                 ),
                 child: on
-                    ? const Icon(
+                    ? const AkIcon(
                         Icons.check_rounded,
                         size: 17,
                         color: Colors.white,
@@ -869,7 +870,7 @@ class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
               color: _gold.withValues(alpha: .2),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Icon(Icons.edit_note_rounded, color: _gold),
+            child: const AkIcon(Icons.edit_note_rounded, color: _gold),
           ),
           const SizedBox(width: 10),
           Expanded(
@@ -1179,7 +1180,7 @@ class _CalmPageState extends State<CalmPage> with McHold<CalmPage> {
                       ),
                     ),
                     onPressed: _toggleBreath,
-                    icon: const Icon(Icons.stop),
+                    icon: const AkIcon(Icons.stop),
                     label: const Text('إيقاف'),
                   )
                 : FilledButton.icon(

@@ -5,6 +5,8 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import 'ak_icon.dart';
+
 /// Paints a picture of [w]×[h] pixels with [draw] and returns it as PNG bytes
 /// (the website draws the same cards on a canvas).
 Future<Uint8List?> paintPng(
@@ -441,7 +443,7 @@ Future<void> showStorySheet(BuildContext context, StoryOpts o) async {
                     onPressed: png == null
                         ? null
                         : () => sharePng(png, 'iraqi-student-story.png'),
-                    icon: const Icon(Icons.share),
+                    icon: const AkIcon(Icons.share),
                     label: const Text('مشاركة'),
                   ),
                 ),
@@ -451,7 +453,7 @@ Future<void> showStorySheet(BuildContext context, StoryOpts o) async {
                     onPressed: png == null
                         ? null
                         : () => sharePng(png, 'iraqi-student-story.png'),
-                    icon: const Icon(Icons.download),
+                    icon: const AkIcon(Icons.download),
                     label: const Text('حفظ الصورة'),
                   ),
                 ),

@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/push.dart';
 import '../data/auth.dart';
 import '../data/calls.dart';
@@ -206,7 +207,7 @@ class _ChatListPageState extends State<ChatListPage> {
         onPressed: () =>
             Navigator.of(context)
                 .push(MaterialPageRoute(builder: (_) => const FriendsPage())),
-        icon: const Icon(Icons.edit_square),
+        icon: const AkIcon(Icons.edit_square),
         label: const Text(
           'رسالة جديدة',
           style: TextStyle(fontWeight: FontWeight.w800),
@@ -313,7 +314,7 @@ class _ChatListPageState extends State<ChatListPage> {
             color: AppColors.greenLight.withValues(alpha: .8),
             border: Border.all(color: AppColors.card, width: 8),
           ),
-          child: Icon(ic, size: 50, color: AppColors.green),
+          child: AkIcon(ic, size: 50, color: AppColors.green),
         ),
         const SizedBox(height: 14),
         Text(
@@ -401,7 +402,7 @@ class _ChatListPageState extends State<ChatListPage> {
           PositionedDirectional(
             top: -20,
             end: -30,
-            child: Icon(
+            child: AkIcon(
               Icons.forum_rounded,
               size: 160,
               color: Colors.white.withValues(alpha: .05),
@@ -497,7 +498,7 @@ class _ChatListPageState extends State<ChatListPage> {
                       hintStyle: TextStyle(
                         color: Colors.white.withValues(alpha: .6),
                       ),
-                      prefixIcon: Icon(
+                      prefixIcon: AkIcon(
                         Icons.search_rounded,
                         color: Colors.white.withValues(alpha: .8),
                       ),
@@ -509,7 +510,7 @@ class _ChatListPageState extends State<ChatListPage> {
                                 _search.clear();
                                 _q = '';
                               }),
-                              icon: const Icon(
+                              icon: const AkIcon(
                                 Icons.close_rounded,
                                 color: Colors.white,
                               ),
@@ -706,7 +707,7 @@ class _ChatListPageState extends State<ChatListPage> {
                           if (c['muted'] == true)
                             const Padding(
                               padding: EdgeInsetsDirectional.only(start: 4),
-                              child: Icon(
+                              child: AkIcon(
                                 Icons.volume_off_rounded,
                                 size: 15,
                                 color: AppColors.muted,
@@ -990,7 +991,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           ),
           if (!kIsWeb)
             ListTile(
-              leading: const Icon(
+              leading: const AkIcon(
                 Icons.photo_camera_outlined,
                 color: AppColors.green,
               ),
@@ -1670,7 +1671,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               IconButton(
                 tooltip: 'إلغاء',
                 onPressed: () => _recStop(false),
-                icon: const Icon(Icons.delete_outline, color: AppColors.red),
+                icon: const AkIcon(Icons.delete_outline, color: AppColors.red),
               ),
               Expanded(
                 child: Padding(
@@ -1706,7 +1707,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               IconButton(
                 tooltip: 'إرفاق صورة أو ملف',
                 onPressed: _attach,
-                icon: const Icon(Icons.attach_file, color: AppColors.muted),
+                icon: const AkIcon(Icons.attach_file, color: AppColors.muted),
               ),
               Expanded(
                 child: TextField(
@@ -1748,7 +1749,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                   onPressed: _rec?.on == true
                       ? () => _recStop(true)
                       : (_hasText ? _sendText : _recStart),
-                  icon: Icon(
+                  icon: AkIcon(
                     _rec?.on == true || _hasText
                         ? Icons.send_rounded
                         : Icons.mic_rounded,

@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
+import 'ak_icon.dart';
 import '../data/calls.dart';
 import '../screens/account_pages.dart' show Avatar;
 import 'common.dart';
@@ -253,7 +254,7 @@ class _CallLayerState extends State<CallLayer>
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(ic, size: 15, color: Colors.white),
+        AkIcon(ic, size: 15, color: Colors.white),
         const SizedBox(width: 5),
         Text(t, style: const TextStyle(color: Colors.white, fontSize: 12.5)),
       ],
@@ -292,7 +293,7 @@ class _CallLayerState extends State<CallLayer>
               child: InkWell(
                 customBorder: const CircleBorder(),
                 onTap: f,
-                child: Icon(
+                child: AkIcon(
                   ic,
                   size: size * .43,
                   color: on ? AppColors.greenDark : Colors.white,

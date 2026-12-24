@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../data/study_clock.dart';
@@ -336,7 +337,7 @@ class _YtStudyPageState extends State<YtStudyPage> {
                             ),
                           ],
                         ),
-                        child: const Icon(
+                        child: const AkIcon(
                           Icons.play_arrow_rounded,
                           color: Colors.white,
                           size: 36,
@@ -388,7 +389,7 @@ class _YtStudyPageState extends State<YtStudyPage> {
               color: c.withValues(alpha: .12),
               shape: BoxShape.circle,
             ),
-            child: Icon(icon, color: c, size: 18),
+            child: AkIcon(icon, color: c, size: 18),
           ),
           const SizedBox(height: 6),
           FittedBox(
@@ -512,7 +513,7 @@ class _YtStudyPageState extends State<YtStudyPage> {
                           ),
                         ),
                         onPressed: _start,
-                        icon: const Icon(Icons.play_arrow_rounded),
+                        icon: const AkIcon(Icons.play_arrow_rounded),
                         label: const Text(
                           'ابدأ المشاهدة',
                           style: TextStyle(fontWeight: FontWeight.w800),
@@ -621,7 +622,7 @@ class _YtStudyPageState extends State<YtStudyPage> {
                     ),
                   ),
                   onPressed: _stop,
-                  icon: const Icon(Icons.stop_rounded, color: AppColors.red),
+                  icon: const AkIcon(Icons.stop_rounded, color: AppColors.red),
                   label: const Text(
                     'إنهاء الجلسة',
                     style: TextStyle(

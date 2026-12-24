@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/cards_store.dart';
 import '../data/points.dart';
@@ -125,7 +126,7 @@ class _CardsPageState extends State<CardsPage> {
                             padding: const EdgeInsets.fromLTRB(2, 18, 0, 8),
                             child: Row(
                               children: [
-                                const Icon(
+                                const AkIcon(
                                   Icons.style_rounded,
                                   color: AppColors.copper,
                                   size: 20,
@@ -206,7 +207,7 @@ class _CardsPageState extends State<CardsPage> {
                 color: color,
                 borderRadius: BorderRadius.circular(13),
               ),
-              child: Icon(icon, color: Colors.white, size: 22),
+              child: AkIcon(icon, color: Colors.white, size: 22),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -457,7 +458,7 @@ class _CardsPageState extends State<CardsPage> {
                     ),
                   ),
                   onPressed: due == 0 ? null : () => _start(null),
-                  icon: const Icon(Icons.play_arrow_rounded),
+                  icon: const AkIcon(Icons.play_arrow_rounded),
                   label: Text(
                     due > 0
                         ? 'راجع كل البطاقات المستحقة'
@@ -483,7 +484,7 @@ class _CardsPageState extends State<CardsPage> {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 15, color: hot ? _gold : Colors.white70),
+        AkIcon(icon, size: 15, color: hot ? _gold : Colors.white70),
         const SizedBox(width: 4),
         Text(
           t,
@@ -563,7 +564,7 @@ class _CardsPageState extends State<CardsPage> {
                               color: Colors.white.withValues(alpha: .18),
                               borderRadius: BorderRadius.circular(10),
                             ),
-                            child: Icon(k.icon, color: Colors.white, size: 20),
+                            child: AkIcon(k.icon, color: Colors.white, size: 20),
                           ),
                           const Spacer(),
                           if (dd > 0)
@@ -754,7 +755,7 @@ class _DeckPageState extends State<_DeckPage> {
             IconButton(
               tooltip: 'حذف المجموعة',
               onPressed: () => _delete(k),
-              icon: const Icon(Icons.delete_outline),
+              icon: const AkIcon(Icons.delete_outline),
             ),
         ],
       ),
@@ -764,7 +765,7 @@ class _DeckPageState extends State<_DeckPage> {
         foregroundColor: Colors.white,
         onPressed: () =>
             kdEditCard(context, null, k.id).then((_) => setState(() {})),
-        child: const Icon(Icons.add),
+        child: const AkIcon(Icons.add),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(14, 12, 14, 90),
@@ -776,7 +777,7 @@ class _DeckPageState extends State<_DeckPage> {
                 child: FilledButton.icon(
                   style: FilledButton.styleFrom(backgroundColor: k.color),
                   onPressed: due > 0 ? _start : null,
-                  icon: const Icon(Icons.play_arrow),
+                  icon: const AkIcon(Icons.play_arrow),
                   label: Text('راجع المستحقة ($due)'),
                 ),
               ),
@@ -797,7 +798,7 @@ class _DeckPageState extends State<_DeckPage> {
               child: TextField(
                 onChanged: (v) => setState(() => q = v),
                 decoration: const InputDecoration(
-                  prefixIcon: Icon(Icons.search),
+                  prefixIcon: AkIcon(Icons.search),
                   hintText: 'دوّر بالبطاقات',
                   isDense: true,
                   border: OutlineInputBorder(),
@@ -1063,7 +1064,7 @@ Future<void> kdEditCard(
                     Expanded(
                       child: FilledButton.icon(
                         onPressed: () => save(false),
-                        icon: const Icon(Icons.check),
+                        icon: const AkIcon(Icons.check),
                         label: const Text('حفظ'),
                       ),
                     ),
@@ -1075,12 +1076,12 @@ Future<void> kdEditCard(
                                 backgroundColor: const Color(0xFFDC2626),
                               ),
                               onPressed: del,
-                              icon: const Icon(Icons.delete_outline),
+                              icon: const AkIcon(Icons.delete_outline),
                               label: const Text('حذف'),
                             )
                           : OutlinedButton.icon(
                               onPressed: () => save(true),
-                              icon: const Icon(Icons.add),
+                              icon: const AkIcon(Icons.add),
                               label: const Text('حفظ وبطاقة ثانية'),
                             ),
                     ),
@@ -1172,7 +1173,7 @@ Future<String?> kdNewDeck(BuildContext context) async {
                 await KdStore.instance.save({'decks/$id': d.decks[id]!});
                 if (s.mounted) Navigator.pop(s, id);
               },
-              icon: const Icon(Icons.check),
+              icon: const AkIcon(Icons.check),
               label: const Text('إنشاء'),
             ),
           ],
@@ -1212,7 +1213,7 @@ class KdSnapButton extends StatelessWidget {
               mainAxisSize: MainAxisSize.min,
               children: [
                 ListTile(
-                  leading: const Icon(Icons.photo_camera_outlined),
+                  leading: const AkIcon(Icons.photo_camera_outlined),
                   title: const Text('صوّر الصفحة'),
                   onTap: () => Navigator.pop(c, ImageSource.camera),
                 ),
@@ -1258,7 +1259,7 @@ class KdSnapButton extends StatelessWidget {
                   color: AppColors.copper,
                   borderRadius: BorderRadius.all(Radius.circular(13)),
                 ),
-                child: Icon(
+                child: AkIcon(
                   Icons.photo_camera_rounded,
                   color: Colors.white,
                   size: 22,
@@ -1492,7 +1493,7 @@ class _KdPickPageState extends State<KdPickPage> {
             const SizedBox(height: 12),
             FilledButton.icon(
               onPressed: n > 0 ? _save : null,
-              icon: const Icon(Icons.check),
+              icon: const AkIcon(Icons.check),
               label: Text('أضف $n ${n == 1 ? 'بطاقة' : 'بطاقات'}'),
             ),
           ],
@@ -1771,7 +1772,7 @@ class _KdReviewPageState extends State<KdReviewPage>
           padding: const EdgeInsets.symmetric(vertical: 12),
         ),
         onPressed: flipped ? () => _rate(r) : null,
-        child: Column(children: [Icon(ic), Text(t)]),
+        child: Column(children: [AkIcon(ic), Text(t)]),
       ),
     ),
   );
@@ -2088,7 +2089,7 @@ class _KdReviewPageState extends State<KdReviewPage>
         if (missed > 0)
           FilledButton.icon(
             onPressed: _retryMissed,
-            icon: const Icon(Icons.replay),
+            icon: const AkIcon(Icons.replay),
             label: Text('راجع اللي ما عرفتها ($missed)'),
           ),
         const SizedBox(height: 8),

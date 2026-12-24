@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/glow.dart';
 import '../data/models.dart';
@@ -722,7 +723,7 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
                     minimumSize: const Size.fromHeight(48),
                   ),
                   onPressed: r.running ? timer.pause : timer.resume,
-                  icon: Icon(
+                  icon: AkIcon(
                     r.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
                   ),
                   label: Text(
@@ -744,7 +745,7 @@ class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
                   minimumSize: const Size.fromHeight(48),
                 ),
                 onPressed: _finish,
-                icon: const Icon(Icons.check_rounded),
+                icon: const AkIcon(Icons.check_rounded),
                 label: Text(ended ? 'استلم نقاطك' : 'خلّصت'),
               ),
             ),
@@ -1038,7 +1039,7 @@ class _GlowSceneState extends State<GlowScene>
       onTap: f,
       child: Padding(
         padding: const EdgeInsets.all(8),
-        child: Icon(i, color: Colors.white70, size: 20),
+        child: AkIcon(i, color: Colors.white70, size: 20),
       ),
     ),
   );

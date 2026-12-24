@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
@@ -73,7 +74,7 @@ class _NewsPageState extends State<NewsPage> {
                 trailing: IconButton(
                   tooltip: 'المحفوظة',
                   onPressed: () => setState(() => _savedOnly = !_savedOnly),
-                  icon: Icon(
+                  icon: AkIcon(
                     _savedOnly ? Icons.bookmark : Icons.bookmark_border,
                     color: AppColors.copper,
                   ),
@@ -186,7 +187,7 @@ class SearchBox extends StatelessWidget {
             ),
           ),
         ),
-        const Icon(Icons.search, color: AppColors.text, size: 22),
+        const AkIcon(Icons.search, color: AppColors.text, size: 22),
       ],
     ),
   );

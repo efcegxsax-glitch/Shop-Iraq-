@@ -7,6 +7,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/vent_filter.dart';
 import '../widgets/common.dart';
@@ -327,7 +328,7 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
       foregroundColor: _ink,
       tooltip: sec == 'cmp' ? 'بلّغ عن مشكلة' : 'عندي فكرة',
       onPressed: sec == 'cmp' ? _cmCompose : _compose,
-      child: const Icon(Icons.add),
+      child: const AkIcon(Icons.add),
     ),
     body: RefreshIndicator(
       onRefresh: _sample ? () async {} : (sec == 'cmp' ? _loadCm : _load),
@@ -371,7 +372,7 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(ic, size: 16, color: sec == v ? _ink : Colors.white70),
+              AkIcon(ic, size: 16, color: sec == v ? _ink : Colors.white70),
               const SizedBox(width: 5),
               Flexible(
                 child: Text(
@@ -500,7 +501,7 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
                       ),
                     ),
                     onPressed: cmp ? _cmCompose : _compose,
-                    icon: const Icon(Icons.add),
+                    icon: const AkIcon(Icons.add),
                     label: Text(
                       cmp ? 'بلّغ عن مشكلة' : 'عندي فكرة',
                       style: const TextStyle(fontWeight: FontWeight.w900),
@@ -548,7 +549,7 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   if (ic != null) ...[
-                    Icon(
+                    AkIcon(
                       ic,
                       size: 16,
                       color: on ? _gold : (c ?? AppColors.green),
@@ -579,7 +580,7 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(ic, size: 13, color: c),
+        AkIcon(ic, size: 13, color: c),
         const SizedBox(width: 3),
         Text(
           t,
@@ -605,7 +606,7 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
       children: [
         const Row(
           children: [
-            Icon(Icons.campaign_outlined, size: 16, color: AppColors.copper),
+            AkIcon(Icons.campaign_outlined, size: 16, color: AppColors.copper),
             SizedBox(width: 4),
             Text(
               'رد الإدارة',
@@ -901,7 +902,7 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
                         visualDensity: VisualDensity.compact,
                         tooltip: 'احذف',
                         onPressed: () => _delete(x),
-                        icon: const Icon(Icons.delete_outline, size: 19),
+                        icon: const AkIcon(Icons.delete_outline, size: 19),
                       ),
                   ],
                 ),
@@ -1041,7 +1042,7 @@ Widget _sheetHead(BuildContext context, String t) => Row(
     ),
     IconButton(
       onPressed: () => Navigator.pop(context),
-      icon: const Icon(Icons.close),
+      icon: const AkIcon(Icons.close),
     ),
   ],
 );
@@ -1207,7 +1208,7 @@ class _IdeaSheetState extends State<_IdeaSheet> {
               padding: const EdgeInsets.symmetric(vertical: 13),
             ),
             onPressed: busy || widget.wait > 0 ? null : _send,
-            icon: const Icon(Icons.send),
+            icon: const AkIcon(Icons.send),
             label: Text(
               widget.wait > 0
                   ? 'تكدر تقترح بعد ${(widget.wait / 60000).ceil()} دقيقة'
@@ -1354,7 +1355,7 @@ class _ComplaintSheetState extends State<_ComplaintSheet> {
                   left: 4,
                   child: IconButton.filledTonal(
                     onPressed: () => setState(() => img = ''),
-                    icon: const Icon(Icons.close),
+                    icon: const AkIcon(Icons.close),
                   ),
                 ),
               ],
@@ -1384,7 +1385,7 @@ class _ComplaintSheetState extends State<_ComplaintSheet> {
               padding: const EdgeInsets.symmetric(vertical: 13),
             ),
             onPressed: busy || widget.wait > 0 ? null : _send,
-            icon: const Icon(Icons.send),
+            icon: const AkIcon(Icons.send),
             label: Text(
               widget.wait > 0
                   ? 'تكدر تبلّغ بعد ${(widget.wait / 60000).ceil()} دقيقة'

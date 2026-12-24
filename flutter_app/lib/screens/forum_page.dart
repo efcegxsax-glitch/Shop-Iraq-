@@ -13,6 +13,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart' show timeAgo;
 import '../data/rtdb.dart';
@@ -355,7 +356,7 @@ class _ForumPageState extends State<ForumPage> {
         onPressed: _compose,
         backgroundColor: _gold,
         foregroundColor: _ink,
-        icon: const Icon(Icons.edit_outlined),
+        icon: const AkIcon(Icons.edit_outlined),
         label: const Text(
           'اكتب',
           style: TextStyle(fontWeight: FontWeight.w900),
@@ -405,7 +406,7 @@ class _ForumPageState extends State<ForumPage> {
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(ic, size: 15, color: _gold),
+                AkIcon(ic, size: 15, color: _gold),
                 const SizedBox(width: 4),
                 Text(
                   '$v',
@@ -508,7 +509,7 @@ class _ForumPageState extends State<ForumPage> {
                         isDense: true,
                         filled: true,
                         fillColor: Colors.white,
-                        prefixIcon: const Icon(
+                        prefixIcon: const AkIcon(
                           Icons.search_rounded,
                           color: AppColors.green,
                         ),
@@ -772,7 +773,7 @@ Future<void> showAuthorSheet(BuildContext context, Map o) async {
                         ),
                       );
                     },
-                    icon: const Icon(Icons.chat_bubble_outline_rounded),
+                    icon: const AkIcon(Icons.chat_bubble_outline_rounded),
                     label: const Text('مراسلة'),
                   ),
                 ),
@@ -809,7 +810,7 @@ class _Tag extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, size: 14, color: fill ? Colors.white : color),
+        AkIcon(icon, size: 14, color: fill ? Colors.white : color),
         const SizedBox(width: 4),
         Text(
           text,
@@ -840,7 +841,7 @@ class _Act extends StatelessWidget {
         foregroundColor: c,
         visualDensity: VisualDensity.compact,
       ),
-      icon: Icon(icon, size: 18),
+      icon: AkIcon(icon, size: 18),
       label: Text(
         text,
         maxLines: 1,
@@ -1006,7 +1007,7 @@ class _PostCard extends StatelessWidget {
                     IconButton(
                       onPressed: onSave,
                       tooltip: 'حفظ',
-                      icon: Icon(
+                      icon: AkIcon(
                         saved ? Icons.bookmark_rounded : Icons.bookmark_border,
                         color: saved ? AppColors.copper : AppColors.muted,
                       ),
@@ -1199,7 +1200,7 @@ class _ThreadPageState extends State<_ThreadPage> {
                       IconButton(
                         onPressed: () => _delete(t),
                         tooltip: 'حذف',
-                        icon: const Icon(
+                        icon: const AkIcon(
                           Icons.delete_outline_rounded,
                           color: AppColors.red,
                         ),
@@ -1267,7 +1268,7 @@ class _ThreadPageState extends State<_ThreadPage> {
                   const SizedBox(width: 6),
                   IconButton.filled(
                     onPressed: sending ? null : _send,
-                    icon: const Icon(Icons.send_rounded),
+                    icon: const AkIcon(Icons.send_rounded),
                     tooltip: 'إرسال',
                   ),
                 ],
@@ -1566,7 +1567,7 @@ class _ComposeState extends State<_Compose> {
                     end: 4,
                     child: IconButton.filled(
                       onPressed: () => setState(() => img = ''),
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const AkIcon(Icons.close_rounded),
                       tooltip: 'شيل الصورة',
                     ),
                   ),

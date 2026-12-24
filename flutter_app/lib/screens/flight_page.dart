@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/flight_math.dart';
 import '../data/flight_store.dart';
@@ -761,7 +762,7 @@ class _FlightPageState extends State<FlightPage>
                             color: Colors.white.withValues(alpha: .08),
                             border: Border.all(color: _gold, width: 2),
                           ),
-                          child: const Icon(
+                          child: const AkIcon(
                             Icons.flight_rounded,
                             size: 56,
                             color: _gold,
@@ -919,7 +920,7 @@ class _FlightPageState extends State<FlightPage>
         children: [
           Row(
             children: [
-              Icon(
+              AkIcon(
                 Icons.flight_takeoff_rounded,
                 size: 15,
                 color: dark ? _gold : AppColors.copper,
@@ -966,7 +967,7 @@ class _FlightPageState extends State<FlightPage>
               onTap: f,
               child: Padding(
                 padding: const EdgeInsets.all(9),
-                child: Icon(i, size: 21, color: on ? Colors.white : _ink),
+                child: AkIcon(i, size: 21, color: on ? Colors.white : _ink),
               ),
             ),
           ),
@@ -1076,7 +1077,7 @@ class _FlightPageState extends State<FlightPage>
             children: [
               Row(
                 children: [
-                  const Icon(Icons.flight_rounded, size: 18, color: _sky),
+                  const AkIcon(Icons.flight_rounded, size: 18, color: _sky),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -1086,7 +1087,7 @@ class _FlightPageState extends State<FlightPage>
                   ),
                   IconButton(
                     onPressed: () => setState(() => cardId = null),
-                    icon: const Icon(Icons.close_rounded, size: 20),
+                    icon: const AkIcon(Icons.close_rounded, size: 20),
                     tooltip: 'سد',
                   ),
                 ],
@@ -1253,7 +1254,7 @@ class _FlightPageState extends State<FlightPage>
                     ),
                   ),
                   const Spacer(),
-                  const Icon(Icons.flight_rounded, color: _gold, size: 24),
+                  const AkIcon(Icons.flight_rounded, color: _gold, size: 24),
                 ],
               ),
               const SizedBox(height: 10),
@@ -1423,7 +1424,7 @@ class _FlightPageState extends State<FlightPage>
               touched = true;
               minutes = (minutes + 15).clamp(5, 720);
             }),
-            icon: const Icon(Icons.add_rounded),
+            icon: const AkIcon(Icons.add_rounded),
             tooltip: 'أكثر',
           ),
         ],
@@ -1558,7 +1559,7 @@ class _FlightPageState extends State<FlightPage>
           ),
           child: Row(
             children: [
-              Icon(
+              AkIcon(
                 k == 'o'
                     ? Icons.flight_takeoff_rounded
                     : Icons.flight_land_rounded,
@@ -1585,7 +1586,7 @@ class _FlightPageState extends State<FlightPage>
           onTap: () => _search(k, _q[k]!.text),
           decoration: InputDecoration(
             isDense: true,
-            prefixIcon: const Icon(Icons.search_rounded, size: 20),
+            prefixIcon: const AkIcon(Icons.search_rounded, size: 20),
             hintText: 'ابحث عن مدينة أو محافظة أو مكان',
             border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
           ),
@@ -1654,7 +1655,7 @@ class _FlightPageState extends State<FlightPage>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(i, color: mode == m ? _sky : AppColors.muted),
+          AkIcon(i, color: mode == m ? _sky : AppColors.muted),
           const SizedBox(height: 4),
           Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
           Text(s, style: const TextStyle(fontSize: 11, color: AppColors.muted)),
@@ -1675,7 +1676,7 @@ class _FlightPageState extends State<FlightPage>
     return [
       Row(
         children: [
-          const Icon(Icons.flight_rounded, size: 18, color: _sky),
+          const AkIcon(Icons.flight_rounded, size: 18, color: _sky),
           const SizedBox(width: 4),
           Text(
             flightNo(f.fid),
@@ -1802,7 +1803,7 @@ class _FlightPageState extends State<FlightPage>
               FilledButton.icon(
                 key: const Key('flight-more'),
                 onPressed: () => _holdMore(f, store.now() - f.s),
-                icon: const Icon(Icons.play_arrow_rounded),
+                icon: const AkIcon(Icons.play_arrow_rounded),
                 label: const Text('كمّل الدراسة'),
               ),
             ],
@@ -1819,7 +1820,7 @@ class _FlightPageState extends State<FlightPage>
                 if (r.base >= r.rec.du) r.base = 0;
                 r.paused = !r.paused;
               }),
-              icon: Icon(
+              icon: AkIcon(
                 r.paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
               ),
             ),
@@ -1840,7 +1841,7 @@ class _FlightPageState extends State<FlightPage>
                   ..paused = false;
                 scene.intro();
               },
-              icon: const Icon(Icons.replay_rounded),
+              icon: const AkIcon(Icons.replay_rounded),
               tooltip: 'من البداية',
             ),
           ],
@@ -1862,7 +1863,7 @@ class _FlightPageState extends State<FlightPage>
             Expanded(
               child: Row(
                 children: [
-                  Icon(
+                  AkIcon(
                     f.sh ? Icons.groups_rounded : Icons.lock_rounded,
                     size: 16,
                     color: AppColors.muted,
@@ -1901,7 +1902,7 @@ class _FlightPageState extends State<FlightPage>
             color: Color(0xFF22C55E),
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.check_rounded, color: Colors.white, size: 38),
+          child: const AkIcon(Icons.check_rounded, color: Colors.white, size: 38),
         ),
       ),
       const SizedBox(height: 8),
@@ -2030,12 +2031,12 @@ class _FlightPageState extends State<FlightPage>
               if (ok)
                 TextButton.icon(
                   onPressed: () => _replay('${x['id']}'),
-                  icon: const Icon(Icons.replay_rounded, size: 18),
+                  icon: const AkIcon(Icons.replay_rounded, size: 18),
                   label: const Text('إعادة'),
                 ),
               IconButton(
                 onPressed: () => _hisDel('${x['id']}'),
-                icon: const Icon(Icons.delete_outline_rounded, size: 20),
+                icon: const AkIcon(Icons.delete_outline_rounded, size: 20),
                 tooltip: 'حذف',
               ),
             ],
@@ -2057,7 +2058,7 @@ class _FlightPageState extends State<FlightPage>
       ),
       IconButton(
         onPressed: _back,
-        icon: const Icon(Icons.close_rounded),
+        icon: const AkIcon(Icons.close_rounded),
         tooltip: 'سد',
       ),
     ],
@@ -2077,7 +2078,7 @@ class _FlightPageState extends State<FlightPage>
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       ),
       onPressed: f,
-      icon: Icon(i),
+      icon: AkIcon(i),
       label: Text(
         t,
         style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
@@ -2103,7 +2104,7 @@ class _FlightPageState extends State<FlightPage>
       ),
       child: Row(
         children: [
-          Icon(i, size: 20, color: on ? _sky : _ink),
+          AkIcon(i, size: 20, color: on ? _sky : _ink),
           const SizedBox(width: 8),
           Expanded(
             child: Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),

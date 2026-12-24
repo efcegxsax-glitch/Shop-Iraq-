@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot.dart';
@@ -426,7 +427,7 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
       child: IconButton(
         tooltip: tip,
         onPressed: on,
-        icon: Icon(ic, color: Colors.white, size: 22),
+        icon: AkIcon(ic, color: Colors.white, size: 22),
       ),
     );
     Widget ring(double d) => IgnorePointer(
@@ -592,7 +593,7 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
                             duration: const Duration(milliseconds: 200),
                             transitionBuilder: (c, a) =>
                                 ScaleTransition(scale: a, child: c),
-                            child: Icon(
+                            child: AkIcon(
                               running
                                   ? Icons.pause_rounded
                                   : Icons.play_arrow_rounded,
@@ -650,7 +651,7 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
           disabledForegroundColor: Colors.white38,
           padding: const EdgeInsets.all(14),
         ),
-        icon: Icon(icon),
+        icon: AkIcon(icon),
       );
 
   Widget _modes() {
@@ -675,7 +676,7 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
               child: Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(
+                  AkIcon(
                     ic,
                     size: 16,
                     color: sel ? AppColors.green : Colors.white70,
@@ -725,7 +726,7 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
             color: AppColors.greenLight,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(ic, color: AppColors.green, size: 18),
+          child: AkIcon(ic, color: AppColors.green, size: 18),
         ),
         const SizedBox(width: 8),
         Text(
@@ -781,7 +782,7 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
                       : AppColors.copperLight,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(
+                child: AkIcon(
                   p.id == 'cus' ? Icons.tune_rounded : Icons.timer_outlined,
                   size: 19,
                   color: sel ? Colors.white : AppColors.copper,
@@ -915,7 +916,7 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
                 color: c.withValues(alpha: .12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(ic, color: c, size: 19),
+              child: AkIcon(ic, color: c, size: 19),
             ),
             const SizedBox(height: 8),
             FullText(
@@ -1030,7 +1031,7 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
                   onChanged: (v) => set(() => vib = v),
                 ),
                 ListTile(
-                  leading: const Icon(Icons.edit_outlined),
+                  leading: const AkIcon(Icons.edit_outlined),
                   title: const Text('أوقات المخصص'),
                   subtitle: Text('تركيز $f · راحة $s · طويلة $l · كل $r جولات'),
                   onTap: () {
@@ -1079,7 +1080,7 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
               ),
               IconButton(
                 onPressed: v < hi ? () => set(() => on(v + 1)) : null,
-                icon: const Icon(Icons.add_circle_outline),
+                icon: const AkIcon(Icons.add_circle_outline),
               ),
             ],
           );

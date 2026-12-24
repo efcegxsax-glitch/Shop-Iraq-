@@ -16,6 +16,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/stages.dart';
 import '../data/auth.dart';
 import '../data/rtdb.dart';
@@ -493,10 +494,10 @@ class _ResourcesPageState extends State<ResourcesPage> {
           for (final (id, l, ic) in resSorts)
             if (!(kIsWeb && id == 'offline'))
               ListTile(
-                leading: Icon(ic, color: sort == id ? AppColors.green : null),
+                leading: AkIcon(ic, color: sort == id ? AppColors.green : null),
                 title: Text(l),
                 trailing: sort == id
-                    ? const Icon(Icons.check_rounded, color: AppColors.green)
+                    ? const AkIcon(Icons.check_rounded, color: AppColors.green)
                     : null,
                 onTap: () {
                   Navigator.pop(c);
@@ -566,7 +567,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
                             onPressed: _sortSheet,
                             tooltip: 'ترتيب وفلترة',
                             color: _gold,
-                            icon: const Icon(Icons.tune_rounded),
+                            icon: const AkIcon(Icons.tune_rounded),
                           ),
                         ],
                       ),
@@ -577,7 +578,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
                           children: [
                             const Row(
                               children: [
-                                Icon(
+                                AkIcon(
                                   Icons.local_library_rounded,
                                   color: _gold,
                                   size: 20,
@@ -602,7 +603,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
                                 isDense: true,
                                 filled: true,
                                 fillColor: Colors.white,
-                                prefixIcon: const Icon(
+                                prefixIcon: const AkIcon(
                                   Icons.search_rounded,
                                   color: AppColors.green,
                                 ),
@@ -650,7 +651,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
                                         mainAxisAlignment:
                                             MainAxisAlignment.center,
                                         children: [
-                                          Icon(ic, color: _gold, size: 16),
+                                          AkIcon(ic, color: _gold, size: 16),
                                           const SizedBox(width: 5),
                                           Text(
                                             '$v',
@@ -897,7 +898,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
                     ),
                   ),
                   const Spacer(),
-                  Icon(s.icon, color: on ? Colors.white : s.color, size: 28),
+                  AkIcon(s.icon, color: on ? Colors.white : s.color, size: 28),
                   const SizedBox(height: 6),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 4),
@@ -1083,7 +1084,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
                         tooltip: saved
                             ? 'فتح الملزمة المحفوظة'
                             : 'حفظ للاستخدام بدون نت',
-                        icon: Icon(
+                        icon: AkIcon(
                           saved
                               ? Icons.chrome_reader_mode_outlined
                               : Icons.download_rounded,
@@ -1107,7 +1108,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
       mainAxisSize: MainAxisSize.min,
       children: [
         if (i != null) ...[
-          Icon(i, size: 13, color: c),
+          AkIcon(i, size: 13, color: c),
           const SizedBox(width: 3),
         ],
         Text(
@@ -1218,7 +1219,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
                     saved ? await _open(r) : await _download(r);
                     set(() {});
                   },
-                  icon: Icon(
+                  icon: AkIcon(
                     saved ? Icons.wifi_off_rounded : Icons.download_rounded,
                   ),
                   label: Text(
@@ -1248,7 +1249,7 @@ class _ResourcesPageState extends State<ResourcesPage> {
                           '${r['title'] ?? 'أكـادمي السادس'}\n${r['description'] ?? ''}\n$appSiteUrl',
                     ),
                   ),
-                  icon: const Icon(Icons.share_outlined),
+                  icon: const AkIcon(Icons.share_outlined),
                   label: const Text('مشاركة'),
                 ),
                 const Divider(height: 30),

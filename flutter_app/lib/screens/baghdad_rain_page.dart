@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/baghdad_clock.dart';
 import '../data/baghdad_weather.dart';
 import '../widgets/baghdad_scene.dart';
@@ -514,7 +515,7 @@ class _BaghdadRainPageState extends State<BaghdadRainPage>
                   size: small,
                 ),
                 const SizedBox(width: 9),
-                const Icon(Icons.thunderstorm_outlined, size: 25, color: _gold),
+                const AkIcon(Icons.thunderstorm_outlined, size: 25, color: _gold),
                 const SizedBox(width: 6),
                 Text(
                   'مطر بغداد',
@@ -927,7 +928,7 @@ Widget _icon(
     action,
     SizedBox.square(
       dimension: size,
-      child: Icon(icon, size: iconSize, color: color),
+      child: AkIcon(icon, size: iconSize, color: color),
     ),
   ),
 );
@@ -994,7 +995,7 @@ Widget _primary(
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: _ink, size: 24),
+            AkIcon(icon, color: _ink, size: 24),
             const SizedBox(width: 7),
             Text(
               text,
@@ -1034,7 +1035,7 @@ Widget _choice(
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, color: selected ? _gold : _cream, size: 18),
+            AkIcon(icon, color: selected ? _gold : _cream, size: 18),
             const SizedBox(width: 7),
             Text(
               label,

@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/gather.dart';
 import '../data/points.dart';
@@ -392,7 +393,7 @@ class _GatherPageState extends State<GatherPage> {
                     colors: [AppColors.green, AppColors.greenDark],
                   ),
                 ),
-                child: const Icon(Icons.groups_rounded, color: _gold),
+                child: const AkIcon(Icons.groups_rounded, color: _gold),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -480,7 +481,7 @@ class _Act extends StatelessWidget {
                 color: color,
                 borderRadius: BorderRadius.circular(16),
               ),
-              child: Icon(icon, color: Colors.white, size: 26),
+              child: AkIcon(icon, color: Colors.white, size: 26),
             ),
             const SizedBox(height: 8),
             Text(title, style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -751,7 +752,7 @@ class GtCodeSheet extends StatelessWidget {
               context,
               'https://wa.me/?text=${Uri.encodeComponent(gtShareText(id, k, n))}',
             ),
-            icon: const Icon(Icons.chat_outlined),
+            icon: const AkIcon(Icons.chat_outlined),
             label: const Text('واتساب'),
           ),
         ),
@@ -1168,7 +1169,7 @@ class _GatherRoomPageState extends State<GatherRoomPage>
         if (on) ...[
           OutlinedButton.icon(
             onPressed: () => Navigator.pop(c, 0),
-            icon: const Icon(Icons.stop),
+            icon: const AkIcon(Icons.stop),
             label: const Text('وقّف المؤقت'),
           ),
           const SizedBox(height: 10),
@@ -1343,7 +1344,7 @@ class _GatherRoomPageState extends State<GatherRoomPage>
           TextButton.icon(
             style: TextButton.styleFrom(foregroundColor: Colors.white),
             onPressed: _share,
-            icon: const Icon(Icons.share_outlined, size: 18),
+            icon: const AkIcon(Icons.share_outlined, size: 18),
             label: const Text('شارك'),
           ),
         ],
@@ -1380,7 +1381,7 @@ class _GatherRoomPageState extends State<GatherRoomPage>
                 tooltip: 'المؤقت',
                 color: Colors.white,
                 onPressed: _timerSheet,
-                icon: const Icon(Icons.timer_outlined),
+                icon: const AkIcon(Icons.timer_outlined),
               ),
               Expanded(
                 child: TextField(
@@ -1405,7 +1406,7 @@ class _GatherRoomPageState extends State<GatherRoomPage>
                   foregroundColor: Colors.white,
                 ),
                 onPressed: _send,
-                icon: const Icon(Icons.send),
+                icon: const AkIcon(Icons.send),
               ),
             ],
           ),

@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/duel_bank.dart';
 import '../data/mistakes.dart';
@@ -1232,7 +1233,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
                     Auth.instance.putAs('duelInv/$me/${x['rid']}', null);
                     setState(() => invites.remove(x));
                   },
-                  icon: const Icon(Icons.close),
+                  icon: const AkIcon(Icons.close),
                 ),
               ],
             ),
@@ -1370,7 +1371,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
           CircleAvatar(
             radius: 28,
             backgroundColor: const Color(0xFFE9C987),
-            child: Icon(i, color: const Color(0xFF0E3522), size: 30),
+            child: AkIcon(i, color: const Color(0xFF0E3522), size: 30),
           ),
         ],
       ),
@@ -1451,7 +1452,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
                 child: OutlinedButton.icon(
                   style: _ghost,
                   onPressed: _share,
-                  icon: const Icon(Icons.share),
+                  icon: const AkIcon(Icons.share),
                   label: const Text('دز الرابط'),
                 ),
               ),
@@ -1897,7 +1898,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
         FilledButton.icon(
           style: _main,
           onPressed: () => r['mode'] == 'bot' ? _startBot() : _lobby(),
-          icon: const Icon(Icons.replay),
+          icon: const AkIcon(Icons.replay),
           label: Text(r['mode'] == 'bot' ? 'جولة ثانية' : 'تحدي جديد'),
         ),
         const SizedBox(height: 8),

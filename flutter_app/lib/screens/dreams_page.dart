@@ -6,6 +6,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/dreams.dart';
 import '../data/models.dart' show timeAgo;
@@ -899,7 +900,7 @@ class _DreamsPageState extends State<DreamsPage>
                                 color: Colors.white,
                               ),
                             ),
-                            const Icon(
+                            const AkIcon(
                               Icons.nights_stay_rounded,
                               color: _gold,
                               size: 22,
@@ -933,7 +934,7 @@ class _DreamsPageState extends State<DreamsPage>
                                   child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
-                                      Icon(
+                                      AkIcon(
                                         Icons.person_outline,
                                         size: 17,
                                         color: _gold,
@@ -1461,7 +1462,7 @@ class _DreamsPageState extends State<DreamsPage>
                         ),
                         trailing: IconButton(
                           tooltip: 'حذف',
-                          icon: const Icon(Icons.delete_outline),
+                          icon: const AkIcon(Icons.delete_outline),
                           onPressed: () => _delete(bc, d),
                         ),
                       ),
@@ -1473,7 +1474,7 @@ class _DreamsPageState extends State<DreamsPage>
                         Navigator.pop(bc);
                         _writer();
                       },
-                      icon: const Icon(Icons.add),
+                      icon: const AkIcon(Icons.add),
                       label: const Text('حلم جديد'),
                     ),
                   TextButton(
@@ -1618,7 +1619,7 @@ class _WriterState extends State<_Writer> {
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: _purple),
               onPressed: _busy ? null : _send,
-              icon: const Icon(Icons.send),
+              icon: const AkIcon(Icons.send),
               label: const Text('أطلق حلمي'),
             ),
           ],

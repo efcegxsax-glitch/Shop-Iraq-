@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/vent_filter.dart';
 import '../widgets/common.dart';
@@ -277,7 +278,7 @@ class _VentPageState extends State<VentPage> with McHold<VentPage> {
   }) => showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
-      icon: Icon(ic, color: c, size: 40),
+      icon: AkIcon(ic, color: c, size: 40),
       title: Text(title, textAlign: TextAlign.center),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -589,7 +590,7 @@ class _VentPageState extends State<VentPage> with McHold<VentPage> {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(ic, size: 15, color: tab == v ? _ink : Colors.white70),
+              AkIcon(ic, size: 15, color: tab == v ? _ink : Colors.white70),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
@@ -659,7 +660,7 @@ class _VentPageState extends State<VentPage> with McHold<VentPage> {
                       filter = !on;
                       if (!filter) mood = '';
                     }),
-                    icon: const Icon(Icons.tune),
+                    icon: const AkIcon(Icons.tune),
                   ),
                 ],
               ),
@@ -881,7 +882,7 @@ class _VentPageState extends State<VentPage> with McHold<VentPage> {
                   foregroundColor: const Color(0xFF1C5B3A),
                 ),
                 onPressed: () => _openReplies(p),
-                icon: const Icon(Icons.chat_bubble_outline, size: 18),
+                icon: const AkIcon(Icons.chat_bubble_outline, size: 18),
                 label: Text(
                   rc > 0 ? '$rc ${rc == 1 ? 'رد' : 'ردود'}' : 'ادعمه برد',
                 ),
@@ -987,7 +988,7 @@ class _ComposerState extends State<_Composer> {
                 backgroundColor: const Color(0xFF1C5B3A),
               ),
               onPressed: widget.wait > 0 ? null : _send,
-              icon: const Icon(Icons.send),
+              icon: const AkIcon(Icons.send),
               label: Text(
                 widget.wait > 0
                     ? 'تكدر تفضفض بعد ${(widget.wait / 60000).ceil()} دقيقة'
@@ -1284,7 +1285,7 @@ class _RepliesState extends State<_Replies> {
                   ),
                   tooltip: 'إرسال',
                   onPressed: () => _reply(),
-                  icon: const Icon(Icons.send),
+                  icon: const AkIcon(Icons.send),
                 ),
               ],
             ),

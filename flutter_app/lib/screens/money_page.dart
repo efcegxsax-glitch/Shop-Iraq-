@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/money.dart';
 import '../widgets/common.dart';
 
@@ -161,7 +162,7 @@ class _MoneyPageState extends State<MoneyPage> {
                 borderRadius: BorderRadius.circular(18),
               ),
               onPressed: () => _txSheet(type: 'e'),
-              child: const Icon(Icons.add_rounded, size: 30),
+              child: const AkIcon(Icons.add_rounded, size: 30),
             ),
       bottomNavigationBar: d == null
           ? null
@@ -312,7 +313,7 @@ class _MoneyPageState extends State<MoneyPage> {
         IconButton(
           tooltip: 'مسح كل بياناتي',
           onPressed: _reset,
-          icon: const Icon(Icons.delete_outline, color: Colors.white70),
+          icon: const AkIcon(Icons.delete_outline, color: Colors.white70),
         ),
       ],
     ],
@@ -678,7 +679,7 @@ class _MoneyPageState extends State<MoneyPage> {
         Container(
           padding: const EdgeInsets.all(5),
           decoration: const BoxDecoration(color: _gold, shape: BoxShape.circle),
-          child: Icon(i, color: _ink, size: 15),
+          child: AkIcon(i, color: _ink, size: 15),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -733,7 +734,7 @@ class _MoneyPageState extends State<MoneyPage> {
                       color: c.withValues(alpha: .14),
                       borderRadius: BorderRadius.circular(11),
                     ),
-                    child: Icon(
+                    child: AkIcon(
                       bal == '+'
                           ? Icons.add_rounded
                           : Icons.account_balance_wallet_outlined,
@@ -779,7 +780,7 @@ class _MoneyPageState extends State<MoneyPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(ic, color: c, size: 20),
+          AkIcon(ic, color: c, size: 20),
           const SizedBox(width: 8),
           Expanded(child: Text(t, style: const TextStyle(height: 1.5))),
         ],
@@ -1271,7 +1272,7 @@ class _MoneyPageState extends State<MoneyPage> {
                   radius: 16,
                   backgroundColor: _hex(c),
                   child: col == c
-                      ? const Icon(Icons.check, color: Colors.white, size: 18)
+                      ? const AkIcon(Icons.check, color: Colors.white, size: 18)
                       : null,
                 ),
               ),
@@ -1482,7 +1483,7 @@ class _MoneyPageState extends State<MoneyPage> {
             ),
             trailing: IconButton(
               tooltip: 'وقّف الدفعة',
-              icon: const Icon(Icons.close),
+              icon: const AkIcon(Icons.close),
               onPressed: () async {
                 x.recurring.remove(r);
                 await _save();
@@ -2021,7 +2022,7 @@ class _MoneyPageState extends State<MoneyPage> {
                       color: _ink,
                       borderRadius: BorderRadius.circular(10),
                     ),
-                    child: Icon(icon, color: _gold, size: 17),
+                    child: AkIcon(icon, color: _gold, size: 17),
                   ),
                   const SizedBox(width: 8),
                 ],
@@ -2079,7 +2080,7 @@ class _MoneyPageState extends State<MoneyPage> {
       padding: const EdgeInsets.symmetric(horizontal: 3),
       child: FilledButton.icon(
         onPressed: onTap,
-        icon: Icon(i, size: 18),
+        icon: AkIcon(i, size: 18),
         label: Text(l),
         style: FilledButton.styleFrom(
           backgroundColor: AppColors.card,
@@ -2105,7 +2106,7 @@ class _MoneyPageState extends State<MoneyPage> {
 
   InputDecoration _dec({String? hint, IconData? icon}) => InputDecoration(
     hintText: hint,
-    prefixIcon: icon == null ? null : Icon(icon),
+    prefixIcon: icon == null ? null : AkIcon(icon),
     filled: true,
     fillColor: AppColors.card,
     counterText: '',
@@ -2164,7 +2165,7 @@ class _MoneyPageState extends State<MoneyPage> {
     padding: const EdgeInsets.only(top: 6),
     child: FilledButton.icon(
       onPressed: onTap,
-      icon: Icon(i),
+      icon: AkIcon(i),
       label: Text(l),
       style: FilledButton.styleFrom(
         backgroundColor: _ink,
@@ -2184,7 +2185,7 @@ class _MoneyPageState extends State<MoneyPage> {
     padding: const EdgeInsets.only(top: 6),
     child: TextButton.icon(
       onPressed: onTap,
-      icon: const Icon(Icons.delete_outline),
+      icon: const AkIcon(Icons.delete_outline),
       label: Text(l),
       style: TextButton.styleFrom(foregroundColor: AppColors.red),
     ),

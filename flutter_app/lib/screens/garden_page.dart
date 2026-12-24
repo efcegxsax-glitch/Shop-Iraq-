@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/points.dart';
@@ -923,7 +924,7 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                AkIcon(
                   Icons.notifications_active_rounded,
                   key: const Key('garden-alarm-bell'),
                   size: 40,

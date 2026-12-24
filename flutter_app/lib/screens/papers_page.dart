@@ -10,6 +10,7 @@ import 'package:open_filex/open_filex.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/exam_paper.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
@@ -112,7 +113,7 @@ class ExamTimerBar extends StatelessWidget {
             ),
             child: Row(
               children: [
-                const Icon(Icons.timer_outlined, color: Colors.white),
+                const AkIcon(Icons.timer_outlined, color: Colors.white),
                 const SizedBox(width: 8),
                 Text(
                   examClock(s.left),
@@ -293,7 +294,7 @@ class _PapersPageState extends State<PapersPage> {
               children: [
                 CircleAvatar(
                   backgroundColor: Color(c).withValues(alpha: .12),
-                  child: Icon(ic, color: Color(c)),
+                  child: AkIcon(ic, color: Color(c)),
                 ),
                 const SizedBox(height: 6),
                 Text(n, style: const TextStyle(fontWeight: FontWeight.w800)),
@@ -528,7 +529,7 @@ class _PaperViewPageState extends State<PaperViewPage> {
                         backgroundColor: Colors.white,
                       ),
                       onPressed: busy ? null : () => _save(k),
-                      icon: Icon(ic, size: 18),
+                      icon: AkIcon(ic, size: 18),
                       label: Text(l),
                     ),
                   ),
@@ -537,7 +538,7 @@ class _PaperViewPageState extends State<PaperViewPage> {
                     ExamSitting.instance.start(x);
                     _toast(context, 'بدأ الوقت: ${x.dur} دقيقة. بالتوفيق');
                   },
-                  icon: const Icon(Icons.timer_outlined, size: 18),
+                  icon: const AkIcon(Icons.timer_outlined, size: 18),
                   label: const Text('امتحن نفسي'),
                 ),
               ],

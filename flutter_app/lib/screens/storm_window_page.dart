@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/window_clock.dart';
 import '../widgets/common.dart' show appOnScreen;
@@ -150,7 +151,7 @@ class _StormWindowPageState extends State<StormWindowPage>
   Widget _icon(IconData icon, String name, VoidCallback action) => IconButton(
     tooltip: name,
     onPressed: action,
-    icon: Icon(icon, size: 22),
+    icon: AkIcon(icon, size: 22),
     style: IconButton.styleFrom(
       foregroundColor: _cream,
       backgroundColor: const Color(0x62090807),
@@ -463,7 +464,7 @@ class _StormWindowPageState extends State<StormWindowPage>
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(
+                      AkIcon(
                         kind.icon,
                         color: kind == _kind ? _ink : _cream,
                         size: 17,
@@ -602,7 +603,7 @@ class _StormWindowPageState extends State<StormWindowPage>
                     : clock.running
                     ? clock.pause
                     : () => clock.start(minutes: BlockLen.last),
-                icon: Icon(
+                icon: AkIcon(
                   clock.running
                       ? Icons.pause_rounded
                       : Icons.play_arrow_rounded,

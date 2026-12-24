@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/models.dart';
 import '../widgets/free_turn.dart';
@@ -146,7 +147,7 @@ Widget _secPage(
                           color: _gold,
                           borderRadius: BorderRadius.circular(13),
                         ),
-                        child: Icon(icon, color: _ink, size: 22),
+                        child: AkIcon(icon, color: _ink, size: 22),
                       ),
                     Expanded(
                       child: Column(
@@ -563,7 +564,7 @@ class _DayCard extends StatelessWidget {
           const SizedBox(height: 8),
           Row(
             children: [
-              Icon(icon, color: fg, size: 28),
+              AkIcon(icon, color: fg, size: 28),
               const SizedBox(width: 8),
               Flexible(
                 child: FittedBox(
@@ -605,7 +606,7 @@ class _DayRow extends StatelessWidget {
       dense: true,
       leading: CircleAvatar(
         backgroundColor: bg,
-        child: Icon(icon, color: fg, size: 20),
+        child: AkIcon(icon, color: fg, size: 20),
       ),
       title: Text(
         '${arabicDays[date.weekday]} ${arabicDigits(date.day)} ${iraqiMonths[date.month - 1]}',
@@ -1031,10 +1032,9 @@ class ResultsPage extends StatelessWidget {
 
 /// One entry on the More page.
 class MoreItem {
-  final IconData icon;
+  final AkArt artwork;
   final String title;
   final String subtitle;
-  final Color color;
   final Widget? page;
   final bool needsLogin;
 
@@ -1047,10 +1047,9 @@ class MoreItem {
   /// A timer: the phone may turn sideways while it is open.
   final bool turns;
   const MoreItem(
-    this.icon,
+    this.artwork,
     this.title,
-    this.subtitle,
-    this.color, {
+    this.subtitle, {
     this.page,
     this.needsLogin = false,
     this.part,
@@ -1076,100 +1075,77 @@ class MoreItem {
   }
 }
 
-// a calm palette: each section has its own colour family
-const _cGreen = Color(0xFF1C8A5A);
-const _cTeal = Color(0xFF0E8C8C);
-const _cBlue = Color(0xFF2F6FDE);
-const _cIndigo = Color(0xFF5B5BD6);
-const _cPurple = Color(0xFF8B4FD8);
-const _cPink = Color(0xFFD9477E);
-const _cRed = Color(0xFFE0533D);
-const _cOrange = Color(0xFFE9822B);
-const _cAmber = Color(0xFFC99212);
-const _cBrown = Color(0xFFA0603A);
-
 final List<(String, IconData, List<MoreItem>)> moreSections = [
   (
     'دراستي',
     Icons.menu_book_rounded,
     [
       const MoreItem(
-        Icons.calendar_view_week_rounded,
+        AkArt.mySchedule,
         'جدولي',
         'جدول محاضراتك بالأسبوع، ينبهك قبل المحاضرة',
-        _cBlue,
         page: TablePage(),
       ),
       const MoreItem(
-        Icons.event_note_rounded,
+        AkArt.weekPlan,
         'خطة الأسبوع',
         'المعلم يكتبلك شنو تدرس كل يوم',
-        _cIndigo,
         page: PlanPage(),
       ),
       const MoreItem(
-        Icons.checklist_rounded,
+        AkArt.tasks,
         'مهامي اليومية',
         'مهام اليوم ووقتها، ونذكّرك إذا تأخرت',
-        _cGreen,
         page: TasksPage(),
         needsLogin: true,
       ),
       const MoreItem(
-        Icons.library_books_rounded,
+        AkArt.books,
         'الملازم',
         'ملازم كل المواد، وتقراها بدون نت',
-        _cBrown,
         page: ResourcesPage(),
       ),
       const MoreItem(
-        Icons.draw_rounded,
+        AkArt.notes,
         'دفتر الملاحظات',
         'كتابة ورسم بالقلم، خرائط ذهنية وأوراق لاصقة',
-        _cAmber,
         page: NotesPage(),
       ),
       const MoreItem(
-        Icons.rule_rounded,
+        AkArt.mistakes,
         'دفتر الغلطات',
         'غلطاتك ترجعلك لحد ما تتقنها',
-        _cRed,
         page: MistakesPage(),
       ),
       const MoreItem(
-        Icons.style_rounded,
+        AkArt.flashcards,
         'بطاقات المراجعة',
         'سؤال بوجه وجواب بالثاني',
-        _cTeal,
         page: CardsPage(),
       ),
       const MoreItem(
-        Icons.insights_rounded,
+        AkArt.progress,
         'تطور درجاتي',
         'سجّل درجاتك وشوف تطورك',
-        _cBlue,
         page: GradesPage(),
       ),
       const MoreItem(
-        Icons.calendar_month_rounded,
+        AkArt.month,
         'التقويم الشهري',
         'نشاطك ونقاطك بكل يوم من الشهر',
-        _cOrange,
         page: CalendarPage(),
         needsLogin: true,
       ),
       const MoreItem(
-        Icons.school_rounded,
+        AkArt.admissionCalculator,
         'حاسبة القبول',
         'اكتب معدلك وشوف وين تنقبل',
-        _cGreen,
         page: UniPage(),
       ),
       const MoreItem(
-        Icons.self_improvement_rounded,
+        AkArt.calm,
         'قبل الامتحان',
         'مزاجك اليوم، تنفّس ودعاء وتجهيز',
-        _cTeal,
         page: CalmPage(),
       ),
     ],
@@ -1179,82 +1155,72 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
     Icons.timer_rounded,
     [
       const MoreItem(
-        Icons.train_rounded,
+        AkArt.train,
         'قطار الدراسة',
         'اركبوا قطار وحد: يمشي بس لما كلكم تدرسون',
-        _cRed,
         page: TrainPage(),
         turns: true,
       ),
       const MoreItem(
-        Icons.nightlight_round,
+        AkArt.lightUp,
         'ضوّي العراق',
         'خارطة العراق بالليل: كل واحد يدرس يضوّي محافظته',
-        _cIndigo,
         page: GlowPage(),
         turns: true,
       ),
       const MoreItem(
-        Icons.home_work_rounded,
+        AkArt.shanasheel,
         'شناشيل',
         'ادرس وابني بيتك البغدادي طابوقة طابوقة',
-        _cBrown,
         page: ShanPage(),
         turns: true,
       ),
       const MoreItem(
-        Icons.weekend_rounded,
+        AkArt.myRoom,
         'غرفتي',
         'غرفة هادئة: مطر على الشباك وبزونة نايمة وانت تدرس',
-        _cTeal,
         page: MyRoomPage(),
         turns: true,
       ),
       const MoreItem(
-        Icons.thunderstorm_rounded,
+        AkArt.baghdadRain,
         'مطر بغداد',
         'شباك على دجلة، مطر ورعد ونقطة كل 10 دقايق دراسة',
-        Color(0xFF346587),
         page: BaghdadRainPage(),
         turns: true,
       ),
       const MoreItem(
-        Icons.air_rounded,
+        AkArt.stormWindow,
         'شباك العاصفة',
         'عدّاد تصاعدي ونقطة كل 20 دقيقة، مع رمل ومطر ورعد',
-        Color(0xFF976034),
         page: StormWindowPage(),
         turns: true,
       ),
       const MoreItem(
-        Icons.grass_rounded,
+        AkArt.harvest,
         'ساعة الحصاد',
         'اختار شكد تدرس، وكل 20 دقيقة تحصد نقطة',
-        _cAmber,
         page: HarvestPage(),
         turns: true,
       ),
       const MoreItem(
-        Icons.explore_rounded,
+        AkArt.compass,
         'بوصلة الدراسة',
         'بوصلة نحاسية 3D: كل 20 دقيقة نجمة ونقطة',
-        _cBlue,
         page: CompassPage(),
         turns: true,
       ),
       const MoreItem(
-        Icons.timer_rounded,
+        AkArt.timer,
         'المؤقت',
         'بومودورو، عد تنازلي، ساعة توقيت وإحصائيات',
-        _cRed,
         page: TimerPage(),
         turns: true,
       ),
       const MoreItem(
-        Icons.phonelink_erase_rounded,
+        AkArt.focus,
         'وضع التركيز',
         'لا تلمس الهاتف: كمّل الجلسة واكسب نقاطها',
-        _cPurple,
         page: FocusPage(),
         turns: true,
       ),
@@ -1265,52 +1231,45 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
     Icons.auto_awesome_rounded,
     [
       const MoreItem(
-        Icons.auto_awesome_rounded,
+        AkArt.tutor,
         'المعلم الذكي',
         'اسأله بأي مادة، صوّر السؤال، واختبار مفاجئ',
-        _cPurple,
         page: TutorPage(),
       ),
       const MoreItem(
-        Icons.quiz_rounded,
+        AkArt.quiz,
         'امتحان من ملزمتي',
         'ارفع ملزمتك ويطلعلك امتحان يصححه المعلم',
-        _cIndigo,
         part: 'exam',
       ),
       const MoreItem(
-        Icons.summarize_rounded,
+        AkArt.summary,
         'ملخص ذكي',
         'ملخص وأسئلة مراجعة لملزمة أو محاضرة',
-        _cBlue,
         part: 'summary',
       ),
       const MoreItem(
-        Icons.smart_display_rounded,
+        AkArt.teachers,
         'قنوات المدرسين',
         'يوتيوب وتلكرام الأساتذة',
-        _cRed,
         page: TeachersPage(),
       ),
       const MoreItem(
-        Icons.ondemand_video_rounded,
+        AkArt.video,
         'يوتيوب دراسة',
         'ذاكر من فيديو وأكّد حضورك وخذ نقاط',
-        _cRed,
         page: YtStudyPage(),
       ),
       const MoreItem(
-        Icons.biotech_rounded,
+        AkArt.biology,
         'الأحياء 3D',
         'رسومات السادس مجسّمة بأسمائها',
-        _cGreen,
         page: X3dPage(kind: 'bio'),
       ),
       const MoreItem(
-        Icons.science_rounded,
+        AkArt.physics,
         'الفيزياء 3D',
         'محاكاة وقوانين ونشاطات السادس',
-        _cTeal,
         page: X3dPage(kind: 'phys'),
       ),
     ],
@@ -1320,59 +1279,51 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
     Icons.groups_rounded,
     [
       const MoreItem(
-        Icons.groups_2_rounded,
+        AkArt.studyRoom,
         'غرفة المذاكرة',
         'منو يذاكر هسه من طلاب العراق',
-        _cBlue,
         page: StudyRoomPage(),
       ),
       const MoreItem(
-        Icons.people_alt_rounded,
+        AkArt.twin,
         'توأم المذاكرة',
         'طالب بمرحلتك من محافظة ثانية',
-        _cPink,
         page: TwinPage(),
       ),
       const MoreItem(
-        Icons.view_in_ar_rounded,
+        AkArt.gathering,
         'تجمع دراسي',
         'غرفة 3D ويّا أصدقائك، مؤقت ودردشة',
-        _cIndigo,
         page: GatherPage(),
       ),
       const MoreItem(
-        Icons.meeting_room_rounded,
+        AkArt.rooms,
         'غرفتنا',
         'ادرس ويا أصدقائك بغرفة وحدة',
-        _cPurple,
         page: RoomsPage(),
       ),
       const MoreItem(
-        Icons.live_tv_rounded,
+        AkArt.watchTogether,
         'يوتيوب جماعي',
         'ادرسوا سوا من يوتيوب',
-        _cRed,
         page: YtRoomsPage(),
       ),
       const MoreItem(
-        Icons.local_fire_department_rounded,
+        AkArt.hall,
         'قاعة الهمّة',
         'ادخل وشوف طلاب العراق ويّاك',
-        _cOrange,
         page: HallPage(),
       ),
       const MoreItem(
-        Icons.bolt_rounded,
+        AkArt.duel,
         'تحدي مباشر',
         'سباق أسئلة لحظة بلحظة ويا صديقك',
-        _cAmber,
         page: DuelPage(),
       ),
       const MoreItem(
-        Icons.local_library_rounded,
+        AkArt.studyPlaces,
         'أماكن الدراسة',
         'مكتبات ومقاهي هادئة بمحافظتك',
-        _cBrown,
         page: SpotsPage(),
       ),
     ],
@@ -1382,70 +1333,61 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
     Icons.forum_rounded,
     [
       const MoreItem(
-        Icons.chat_rounded,
+        AkArt.messages,
         'الرسائل',
         'محادثاتك ويا أصدقائك',
-        _cBlue,
         page: ChatListPage(),
         needsLogin: true,
       ),
       const MoreItem(
-        Icons.person_add_alt_1_rounded,
+        AkArt.friends,
         'الأصدقاء',
         'الطلبات، الإضافة برقم الطالب، المحظورون',
-        _cTeal,
         page: FriendsPage(),
         needsLogin: true,
       ),
       const MoreItem(
-        Icons.forum_rounded,
+        AkArt.forum,
         'المنتدى',
         'اسأل، جاوب، وشارك اللي يفيد زملاءك',
-        _cIndigo,
         page: ForumPage(),
       ),
       const MoreItem(
-        Icons.favorite_rounded,
+        AkArt.vent,
         'فضفضة',
         'اكتب اللي بقلبك بدون اسم',
-        _cPink,
         page: VentPage(),
         needsLogin: true,
       ),
       const MoreItem(
-        Icons.tips_and_updates_rounded,
+        AkArt.ideas,
         'صندوق الأفكار',
         'اقترح وصوّت، وبلّغ عن مشكلة',
-        _cAmber,
         page: IdeasPage(),
         needsLogin: true,
       ),
       const MoreItem(
-        Icons.how_to_vote_rounded,
+        AkArt.polls,
         'الاستطلاعات',
         'صوّت وشوف النتيجة',
-        _cGreen,
         page: PollsPage(),
       ),
       const MoreItem(
-        Icons.map_rounded,
+        AkArt.studentMap,
         'خارطة الطلاب',
         'مزاج طلاب العراق وتفاعلاتهم هسه',
-        _cTeal,
         page: MoodMapPage(),
       ),
       const MoreItem(
-        Icons.nights_stay_rounded,
+        AkArt.dreams,
         'سما الأحلام',
         'أطلق حلمك وكول آمين لغيرك',
-        _cIndigo,
         page: DreamsPage(),
       ),
       const MoreItem(
-        Icons.campaign_rounded,
+        AkArt.invite,
         'ادعُ زملاءك',
         'رابطك الخاص وصورة للستوري',
-        _cOrange,
         page: InvitePage(),
       ),
     ],
@@ -1455,67 +1397,58 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
     Icons.emoji_events_rounded,
     [
       const MoreItem(
-        Icons.leaderboard_rounded,
+        AkArt.podium,
         'المتقدمون',
         'ترتيب الطلاب بالنقاط وساعات الدراسة',
-        _cAmber,
         page: LeaderboardPage(),
       ),
       const MoreItem(
-        Icons.emoji_events_rounded,
+        AkArt.challenges,
         'التحديات',
         'ادرس واربح جوائز حقيقية',
-        _cOrange,
         page: ChalPage(),
       ),
       const MoreItem(
-        Icons.casino_rounded,
+        AkArt.wheel,
         'عجلة الحظ',
         'ادرس ساعة ولف العجلة',
-        _cPink,
         page: WheelPage(),
       ),
       const MoreItem(
-        Icons.gavel_rounded,
+        AkArt.auction,
         'مزاد النقاط',
         'زايد بنقاطك على جائزة الأسبوع',
-        _cBrown,
         page: AuctionPage(),
       ),
       const MoreItem(
-        Icons.park_rounded,
+        AkArt.seedling,
         'شجرتي',
         'ازرع بذرة وادرس، تكبر شجرتك',
-        _cGreen,
         page: GardenPage(),
         needsLogin: true,
       ),
       const MoreItem(
-        Icons.forest_rounded,
+        AkArt.forest,
         'غابة العراق',
         'ادرس وازرع شجرة بمحافظتك',
-        _cGreen,
         page: ForestPage(),
       ),
       const MoreItem(
-        Icons.shield_rounded,
+        AkArt.teams,
         'حرب المحافظات',
         'كل دقيقة دراسة تنحسب لمحافظتك',
-        _cRed,
         page: GovWarPage(),
       ),
       const MoreItem(
-        Icons.flight_takeoff_rounded,
+        AkArt.flight,
         'الرحلة الجوية',
         'طيارتك تطير وانت تدرس',
-        _cBlue,
         page: FlightPage(),
       ),
       const MoreItem(
-        Icons.pets_rounded,
+        AkArt.mascot,
         'أبو الهمّة',
         'مرشد يحثك على الدراسة ويمزح',
-        _cOrange,
         open: showMascotSettings,
       ),
     ],
@@ -1525,47 +1458,41 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
     Icons.account_balance_wallet_rounded,
     [
       const MoreItem(
-        Icons.account_balance_wallet_rounded,
+        AkArt.wallet,
         'رصيدي',
         'نقاطك وماسك وسجل المعاملات',
-        _cGreen,
         page: WalletPage(),
         needsLogin: true,
       ),
       const MoreItem(
-        Icons.diamond_rounded,
+        AkArt.gem,
         'متجر الماس',
         'التوثيق، الايدي المميز، وشحن الماس',
-        _cBlue,
         page: GemsPage(),
         needsLogin: true,
       ),
       const MoreItem(
-        Icons.card_giftcard_rounded,
+        AkArt.gift,
         'متجر الجوائز',
         'بدّل نقاطك بجوائز توصلك',
-        _cPink,
         page: RewardsPage(),
       ),
       const MoreItem(
-        Icons.storefront_rounded,
+        AkArt.store,
         'المتجر',
         'منتجات، أشياء مجانية، تبرعات',
-        _cOrange,
         page: ShopPage(),
       ),
       const MoreItem(
-        Icons.workspace_premium_rounded,
+        AkArt.premium,
         'الاشتراك المميز',
         'نقاطك تتضاعف باشتراك شهري',
-        _cAmber,
         page: PremiumPage(),
       ),
       const MoreItem(
-        Icons.savings_rounded,
+        AkArt.expenses,
         'مصاريفي',
         'محافظك وميزانيتك وأهدافك',
-        _cTeal,
         page: MoneyPage(),
       ),
     ],
@@ -1575,31 +1502,27 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
     Icons.spa_rounded,
     [
       const MoreItem(
-        Icons.brightness_3_rounded,
+        AkArt.faith,
         'روحانيات',
         'المسبحة، الأدعية، ورمضان',
-        _cTeal,
         page: DhikrPage(),
       ),
       const MoreItem(
-        Icons.restaurant_rounded,
+        AkArt.nutrition,
         'غذائي ومائي',
         'أكل يقوي ذاكرتك وتذكير بالماي',
-        _cGreen,
         page: FoodPage(),
       ),
       const MoreItem(
-        Icons.hourglass_bottom_rounded,
+        AkArt.timeSpent,
         'الوقت الضايع',
         'شكد يروح وقتك على الهاتف',
-        _cRed,
         page: WastePage(),
       ),
       const MoreItem(
-        Icons.family_restroom_rounded,
+        AkArt.family,
         'ملخص للأهل',
         'دراستك بالأسبوع برسالة لأهلك',
-        _cPurple,
         page: WeeklyPage(),
         needsLogin: true,
       ),
@@ -1608,10 +1531,9 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
 ];
 
 const _modItem = MoreItem(
-  Icons.verified_user_rounded,
+  AkArt.moderator,
   'غرفة المشرفين',
   'صوت ودردشة للمشرفين بس',
-  _cIndigo,
   page: ModRoomPage(),
 );
 
@@ -1695,12 +1617,12 @@ class _MorePageState extends State<MorePage> {
                     ),
                   ),
                   hintText: 'دوّر على قسم...',
-                  prefixIcon: const Icon(Icons.search_rounded),
+                  prefixIcon: const AkIcon(Icons.search_rounded),
                   suffixIcon: _q.isEmpty
                       ? null
                       : IconButton(
                           tooltip: 'امسح',
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const AkIcon(Icons.close_rounded),
                           onPressed: () => setState(() {
                             _search.clear();
                             _q = '';
@@ -1716,7 +1638,7 @@ class _MorePageState extends State<MorePage> {
                 const SizedBox(height: 22),
                 Row(
                   children: [
-                    Icon(s.$2, size: 18, color: AppColors.copper),
+                    AkIcon(s.$2, size: 18, color: AppColors.copper),
                     const SizedBox(width: 6),
                     Text(
                       s.$1,
@@ -1783,54 +1705,28 @@ class _QuickCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final c = item.color;
     return Material(
-      borderRadius: BorderRadius.circular(20),
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(17),
       clipBehavior: Clip.antiAlias,
-      color: c,
       child: InkWell(
         onTap: () => item.go(context),
-        child: Ink(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: [Color.lerp(c, Colors.white, .12)!, c],
-            ),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 6),
-            child: Column(
-              children: [
-                Container(
-                  width: 40,
-                  height: 40,
-                  decoration: BoxDecoration(
-                    color: Colors.white.withValues(alpha: .2),
-                    shape: BoxShape.circle,
-                  ),
-                  child: Icon(item.icon, color: Colors.white, size: 22),
-                ),
-                const SizedBox(height: 8),
-                FullText(
-                  item.title,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 12.5,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
+        child: Padding(
+          padding:const EdgeInsets.symmetric(vertical:13,horizontal:3),
+          child:Column(children:[
+            AkIcon.art(item.artwork,size:34),
+            const SizedBox(height:8),
+            FullText(item.title,textAlign:TextAlign.center,style: const TextStyle(
+              color:AppColors.green,fontSize:12.5,fontWeight:FontWeight.w800,
+            )),
+          ]),
         ),
       ),
     );
   }
 }
 
-/// Four tiles to a row: a soft coloured square with the icon, name below.
+/// Four destinations per row with the full tile as a touch target.
 class _Grid extends StatelessWidget {
   final List<MoreItem> items;
   const _Grid({required this.items});
@@ -1872,14 +1768,9 @@ class _Tile extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(2, 4, 2, 10),
         child: Column(
           children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: item.color.withValues(alpha: .12),
-                borderRadius: BorderRadius.circular(17),
-              ),
-              child: Icon(item.icon, color: item.color, size: 26),
+            SizedBox.square(
+              dimension: 48,
+              child: Center(child: AkIcon.art(item.artwork,size:37)),
             ),
             const SizedBox(height: 7),
             Text(
@@ -1954,11 +1845,7 @@ class _AccountCard extends StatelessWidget {
                             width: 2,
                           ),
                         ),
-                        child: const Icon(
-                          Icons.person_rounded,
-                          color: Colors.white,
-                          size: 30,
-                        ),
+                        child: Center(child: AkIcon.art(AkArt.profile,size:29)),
                       ),
                       const SizedBox(width: 12),
                       Expanded(
@@ -1990,7 +1877,7 @@ class _AccountCard extends StatelessWidget {
                         width: 34,
                         height: 34,
                         decoration: BoxDecoration(
-                          color: Colors.white.withValues(alpha: .16),
+                          color: Colors.white,
                           shape: BoxShape.circle,
                         ),
                         child: const Icon(

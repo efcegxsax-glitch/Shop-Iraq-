@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/stages.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
@@ -429,7 +430,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(
+                AkIcon(
                   icon,
                   size: 19,
                   color: on ? Colors.white : AppColors.muted,
@@ -469,7 +470,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         padding: const EdgeInsets.symmetric(vertical: 24),
         child: Column(
           children: [
-            Icon(ic, size: 40, color: AppColors.muted),
+            AkIcon(ic, size: 40, color: AppColors.muted),
             const SizedBox(height: 8),
             Text(t, style: const TextStyle(color: AppColors.muted)),
             if (btn != null) TextButton(onPressed: on, child: Text(btn)),
@@ -500,7 +501,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         children: [
           const Row(
             children: [
-              Icon(Icons.emoji_events_rounded, color: Color(0xFFF59E0B)),
+              AkIcon(Icons.emoji_events_rounded, color: Color(0xFFF59E0B)),
               SizedBox(width: 6),
               Text(
                 'جوائز الأسبوع',
@@ -704,7 +705,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                 color: tint.withValues(alpha: .14),
                 shape: BoxShape.circle,
               ),
-              child: Icon(
+              child: AkIcon(
                 Icons.workspace_premium_rounded,
                 color: tint,
                 size: 20,
@@ -1061,7 +1062,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                   color: const Color(0xFFF59E0B).withValues(alpha: .14),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Icon(
+                child: const AkIcon(
                   Icons.workspace_premium_rounded,
                   color: Color(0xFFD97706),
                   size: 21,
@@ -1138,7 +1139,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
           onChanged: (v) => setState(() => _q = v.trim()),
           decoration: InputDecoration(
             hintText: 'ابحث عن اسم طالب...',
-            prefixIcon: const Icon(Icons.search_rounded),
+            prefixIcon: const AkIcon(Icons.search_rounded),
             filled: true,
             fillColor: AppColors.card,
             enabledBorder: OutlineInputBorder(

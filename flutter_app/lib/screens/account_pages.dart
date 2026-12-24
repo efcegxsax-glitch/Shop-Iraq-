@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/stages.dart';
 
 export '../data/stages.dart' show gradeLabel;
@@ -388,7 +389,7 @@ class _ProfilePageState extends State<ProfilePage> {
         child: IconButton(
           tooltip: tip,
           onPressed: onTap,
-          icon: Icon(icon, color: AppColors.green, size: 22),
+          icon: AkIcon(icon, color: AppColors.green, size: 22),
         ),
       );
 
@@ -583,7 +584,7 @@ class _ProfilePageState extends State<ProfilePage> {
 
   Widget _line(IconData icon, String text) => Row(
     children: [
-      Icon(icon, color: _gold, size: 15),
+      AkIcon(icon, color: _gold, size: 15),
       const SizedBox(width: 5),
       Expanded(
         child: FullText(
@@ -674,7 +675,7 @@ class _ProfilePageState extends State<ProfilePage> {
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(
+                        const AkIcon(
                           Icons.local_fire_department_rounded,
                           color: Color(0xFFE0533A),
                           size: 18,
@@ -771,13 +772,13 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                         ),
                         child: i < lit
-                            ? const Icon(
+                            ? const AkIcon(
                                 Icons.local_fire_department_rounded,
                                 size: 15,
                                 color: Colors.white,
                               )
                             : i == 6
-                            ? const Icon(
+                            ? const AkIcon(
                                 Icons.emoji_events_rounded,
                                 size: 16,
                                 color: Color(0xFFC9A25B),
@@ -846,7 +847,7 @@ class _ProfilePageState extends State<ProfilePage> {
                 color: t.color.withValues(alpha: .12),
                 shape: BoxShape.circle,
               ),
-              child: Icon(t.icon, color: t.color, size: 20),
+              child: AkIcon(t.icon, color: t.color, size: 20),
             ),
             const SizedBox(height: 6),
             FullText(
@@ -918,7 +919,7 @@ class _ProfilePageState extends State<ProfilePage> {
                   color: color.withValues(alpha: .12),
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: Icon(icon, color: color, size: 21),
+                child: AkIcon(icon, color: color, size: 21),
               ),
               const SizedBox(width: 12),
               Expanded(

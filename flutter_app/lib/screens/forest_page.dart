@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/iraq_live.dart';
 import '../data/models.dart';
@@ -631,7 +632,7 @@ class _ForestPageState extends State<ForestPage>
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(ic, color: Colors.white, size: 22),
+          AkIcon(ic, color: Colors.white, size: 22),
           const SizedBox(width: 6),
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -766,7 +767,7 @@ class _ForestPageState extends State<ForestPage>
               ),
               IconButton(
                 onPressed: () => _pick(''),
-                icon: const Icon(Icons.close),
+                icon: const AkIcon(Icons.close),
               ),
             ],
           ),
@@ -907,7 +908,7 @@ class _ForestPageState extends State<ForestPage>
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: _green),
             onPressed: () => setState(() => result = null),
-            icon: Icon(res.ok ? Icons.spa : Icons.replay),
+            icon: AkIcon(res.ok ? Icons.spa : Icons.replay),
             label: Text(res.ok ? 'ازرع شجرة ثانية' : 'حاول مرة ثانية'),
           ),
         ],
@@ -1012,7 +1013,7 @@ class _ForestPageState extends State<ForestPage>
                 padding: const EdgeInsets.only(top: 6),
                 child: Row(
                   children: [
-                    Icon(i, size: 14, color: AppColors.muted),
+                    AkIcon(i, size: 14, color: AppColors.muted),
                     const SizedBox(width: 6),
                     Expanded(
                       child: Text(

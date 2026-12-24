@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/iraq_live.dart';
 import '../data/models.dart';
@@ -468,7 +469,7 @@ class _GovWarPageState extends State<GovWarPage>
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(i, size: 10, color: c),
+        AkIcon(i, size: 10, color: c),
         const SizedBox(width: 6),
         Text(
           t,
@@ -547,7 +548,7 @@ class _GovWarPageState extends State<GovWarPage>
           mainAxisSize: MainAxisSize.min,
           children: [
             if (g == leader) ...[
-              const Icon(Icons.workspace_premium, size: 12, color: _gold),
+              const AkIcon(Icons.workspace_premium, size: 12, color: _gold),
               const SizedBox(width: 2),
             ],
             Text(
@@ -646,7 +647,7 @@ class _GovWarPageState extends State<GovWarPage>
                 color: Color(0x33FFC738),
                 shape: BoxShape.circle,
               ),
-              child: const Icon(
+              child: const AkIcon(
                 Icons.workspace_premium,
                 color: _gold,
                 size: 30,
@@ -716,7 +717,7 @@ class _GovWarPageState extends State<GovWarPage>
     ),
     child: Row(
       children: [
-        const Icon(Icons.emoji_events, color: _gold),
+        const AkIcon(Icons.emoji_events, color: _gold),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -858,7 +859,7 @@ class _GovWarPageState extends State<GovWarPage>
         ),
         child: Column(
           children: [
-            Icon(
+            AkIcon(
               res.ok ? Icons.emoji_events : Icons.flag,
               size: 40,
               color: res.ok ? _gold : AppColors.red,
@@ -884,7 +885,7 @@ class _GovWarPageState extends State<GovWarPage>
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: _orange),
               onPressed: () => setState(() => result = null),
-              icon: Icon(res.ok ? Icons.gps_fixed : Icons.replay),
+              icon: AkIcon(res.ok ? Icons.gps_fixed : Icons.replay),
               label: Text(res.ok ? 'هجوم جديد' : 'حاول مرة ثانية'),
             ),
           ],
@@ -978,7 +979,7 @@ class _GovWarPageState extends State<GovWarPage>
               padding: const EdgeInsets.only(top: 4),
               child: Row(
                 children: [
-                  Icon(i, size: 14, color: Colors.white54),
+                  AkIcon(i, size: 14, color: Colors.white54),
                   const SizedBox(width: 6),
                   Expanded(
                     child: Text(
@@ -1104,7 +1105,7 @@ class _GovWarPageState extends State<GovWarPage>
           ),
           IconButton(
             onPressed: () => _pickGov(''),
-            icon: const Icon(Icons.close, color: Colors.white60),
+            icon: const AkIcon(Icons.close, color: Colors.white60),
           ),
         ],
       ),
@@ -1311,7 +1312,7 @@ class _GovWarPageState extends State<GovWarPage>
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(i, size: 18, color: _teal),
+                AkIcon(i, size: 18, color: _teal),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(

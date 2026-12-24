@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/grades.dart';
 import '../widgets/common.dart';
 import '../widgets/share_card.dart';
@@ -268,7 +269,7 @@ class _GradesPageState extends State<GradesPage> {
                               child: const SizedBox(
                                 width: 50,
                                 height: 50,
-                                child: Icon(
+                                child: AkIcon(
                                   Icons.delete_outline_rounded,
                                   color: AppColors.red,
                                 ),
@@ -520,7 +521,7 @@ class _GradesPageState extends State<GradesPage> {
             children: [
               Directionality(
                 textDirection: TextDirection.ltr,
-                child: Icon(ic, color: c, size: 20),
+                child: AkIcon(ic, color: c, size: 20),
               ),
               const SizedBox(width: 8),
               Expanded(
@@ -649,7 +650,7 @@ class _GradesPageState extends State<GradesPage> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(
+          AkIcon(
             adding ? Icons.close_rounded : Icons.add_rounded,
             color: AppColors.copper,
             size: 28,
