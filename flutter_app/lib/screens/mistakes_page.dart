@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/mistakes.dart';
 import '../data/points.dart';
@@ -300,7 +301,7 @@ class _MistakesPageState extends State<MistakesPage> {
         mainAxisSize: MainAxisSize.min,
         children: [
           ListTile(
-            leading: const Icon(Icons.photo_camera_outlined),
+            leading: const AkIcon(Icons.photo_camera_outlined),
             title: const Text('صوّر السؤال'),
             onTap: () {
               Navigator.pop(c);
@@ -531,7 +532,7 @@ class _MistakesPageState extends State<MistakesPage> {
             ),
           ),
           onPressed: on,
-          icon: Icon(ic),
+          icon: AkIcon(ic),
           label: Text(
             t,
             maxLines: 1,
@@ -549,7 +550,7 @@ class _MistakesPageState extends State<MistakesPage> {
             ),
           ),
           onPressed: on,
-          icon: Icon(ic),
+          icon: AkIcon(ic),
           label: Text(
             t,
             maxLines: 1,
@@ -648,7 +649,7 @@ class _MistakesPageState extends State<MistakesPage> {
         _paper(
           child: Column(
             children: [
-              const Icon(
+              const AkIcon(
                 Icons.edit_note_rounded,
                 size: 60,
                 color: AppColors.copper,
@@ -908,7 +909,7 @@ class _MistakesPageState extends State<MistakesPage> {
                                 ),
                               ),
                               child: ok > i
-                                  ? const Icon(
+                                  ? const AkIcon(
                                       Icons.check_rounded,
                                       size: 11,
                                       color: Colors.white,
@@ -1356,7 +1357,7 @@ class _MistakesPageState extends State<MistakesPage> {
               : const Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
+                    AkIcon(
                       Icons.photo_camera_outlined,
                       size: 38,
                       color: AppColors.copper,

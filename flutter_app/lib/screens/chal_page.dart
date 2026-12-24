@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/points.dart';
@@ -628,7 +629,7 @@ class _ChalPageState extends State<ChalPage> {
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                Icon(ic, size: 14, color: _gold),
+                                AkIcon(ic, size: 14, color: _gold),
                                 const SizedBox(width: 4),
                                 Text(
                                   '$n $l',
@@ -867,7 +868,7 @@ class _WinnersTickerState extends State<WinnersTicker>
         mainAxisSize: MainAxisSize.min,
         children: [
           for (final x in w) ...[
-            const Icon(Icons.emoji_events, size: 16, color: Color(0xFFB4622D)),
+            const AkIcon(Icons.emoji_events, size: 16, color: Color(0xFFB4622D)),
             const SizedBox(width: 4),
             Text.rich(
               TextSpan(
@@ -969,7 +970,7 @@ class _ChalCard extends StatelessWidget {
       act = FilledButton.icon(
         style: FilledButton.styleFrom(backgroundColor: th[1]),
         onPressed: () => _open(context, claim: true),
-        icon: const Icon(Icons.card_giftcard),
+        icon: const AkIcon(Icons.card_giftcard),
         label: const Text('استلم جائزتك'),
       );
     } else if (p.joined) {
@@ -1046,7 +1047,7 @@ class _ChalCard extends StatelessWidget {
                       ),
                       child:
                           pic ??
-                          const Icon(
+                          const AkIcon(
                             Icons.card_giftcard,
                             color: Colors.white,
                             size: 64,
@@ -1111,7 +1112,7 @@ class _ChalCard extends StatelessWidget {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
+                              AkIcon(
                                 Icons.card_giftcard,
                                 size: 13,
                                 color: AppColors.copper,
@@ -1345,7 +1346,7 @@ class _ChalDetailState extends State<ChalDetail> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.emoji_events, size: 80, color: Color(0xFFF59E0B)),
+          const AkIcon(Icons.emoji_events, size: 80, color: Color(0xFFF59E0B)),
           const SizedBox(height: 10),
           const Text(
             'مبروك يا بطل! 🎉',
@@ -1372,7 +1373,7 @@ class _ChalDetailState extends State<ChalDetail> {
         InputDecoration(
           labelText: label,
           hintText: hint,
-          prefixIcon: Icon(ic),
+          prefixIcon: AkIcon(ic),
           filled: true,
           fillColor: Colors.white,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
@@ -1388,7 +1389,7 @@ class _ChalDetailState extends State<ChalDetail> {
           ),
           child: Row(
             children: [
-              const Icon(Icons.emoji_events, color: Colors.white, size: 34),
+              const AkIcon(Icons.emoji_events, color: Colors.white, size: 34),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -1473,7 +1474,7 @@ class _ChalDetailState extends State<ChalDetail> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.send),
+              : const AkIcon(Icons.send),
           label: Text(busy ? 'جاي يرسل...' : 'أرسل الطلب'),
         ),
       ],
@@ -1557,7 +1558,7 @@ class _ChalDetailState extends State<ChalDetail> {
           const SizedBox(height: 8),
           FilledButton.icon(
             onPressed: () => _restart(context, s, c),
-            icon: const Icon(Icons.restart_alt),
+            icon: const AkIcon(Icons.restart_alt),
             label: const Text('ابدأ من جديد من اليوم'),
           ),
         ],
@@ -1572,7 +1573,7 @@ class _ChalDetailState extends State<ChalDetail> {
           }
           setState(() => form = true);
         },
-        icon: const Icon(Icons.card_giftcard),
+        icon: const AkIcon(Icons.card_giftcard),
         label: const Text('استلم جائزتك'),
       );
     } else if (p.joined && !over) {
@@ -1584,7 +1585,7 @@ class _ChalDetailState extends State<ChalDetail> {
             onPressed: () =>
                 Navigator.of(context)
                     .push(MaterialPageRoute(builder: (_) => const TimerPage())),
-            icon: const Icon(Icons.play_arrow),
+            icon: const AkIcon(Icons.play_arrow),
             label: const Text('ابدأ الدراسة هسه'),
           ),
           TextButton(
@@ -1683,7 +1684,7 @@ class _ChalDetailState extends State<ChalDetail> {
           ),
           child:
               pic ??
-              const Icon(Icons.card_giftcard, color: Colors.white, size: 80),
+              const AkIcon(Icons.card_giftcard, color: Colors.white, size: 80),
         ),
         Padding(
           padding: const EdgeInsets.all(16),

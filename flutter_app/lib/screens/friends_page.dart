@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart' show timeAgo;
 import '../widgets/common.dart';
@@ -440,7 +441,7 @@ class _FriendsPageState extends State<FriendsPage> {
                   Stack(
                     clipBehavior: Clip.none,
                     children: [
-                      Icon(ic, size: 19, color: on ? _gold : AppColors.green),
+                      AkIcon(ic, size: 19, color: on ? _gold : AppColors.green),
                       if (badge > 0)
                         PositionedDirectional(
                           top: -7,
@@ -659,7 +660,7 @@ class _FriendsPageState extends State<FriendsPage> {
                 shape: BoxShape.circle,
                 color: AppColors.greenLight,
               ),
-              child: Icon(ic, color: AppColors.green, size: 30),
+              child: AkIcon(ic, color: AppColors.green, size: 30),
             ),
             const SizedBox(height: 10),
             Text(
@@ -911,7 +912,7 @@ class _FriendsPageState extends State<FriendsPage> {
                     filled: true,
                     fillColor: AppColors.card,
                     hintText: 'دوّر بأصدقائك',
-                    prefixIcon: const Icon(Icons.search_rounded),
+                    prefixIcon: const AkIcon(Icons.search_rounded),
                     contentPadding: const EdgeInsets.symmetric(vertical: 12),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -1092,7 +1093,7 @@ class _FriendsPageState extends State<FriendsPage> {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      icon: const Icon(
+                      icon: const AkIcon(
                         Icons.chat_bubble_rounded,
                         size: 16,
                         color: _gold,
@@ -1302,7 +1303,7 @@ class _FriendsPageState extends State<FriendsPage> {
                         fontWeight: FontWeight.w800,
                       ),
                     ),
-                    icon: const Icon(Icons.check_rounded, size: 18),
+                    icon: const AkIcon(Icons.check_rounded, size: 18),
                     label: const Text('قبول'),
                   ),
                 ),
@@ -1459,7 +1460,7 @@ class _FriendsPageState extends State<FriendsPage> {
                       decoration: const InputDecoration(
                         isDense: true,
                         hintText: 'رقم الطالب (5 أرقام) أو الاسم',
-                        prefixIcon: Icon(Icons.search),
+                        prefixIcon: AkIcon(Icons.search),
                         border: InputBorder.none,
                         enabledBorder: InputBorder.none,
                         focusedBorder: InputBorder.none,
@@ -1531,7 +1532,7 @@ class _FriendsPageState extends State<FriendsPage> {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(ic, size: 13, color: _gold),
+        AkIcon(ic, size: 13, color: _gold),
         const SizedBox(width: 4),
         Text(
           t,
@@ -1580,7 +1581,7 @@ class _FriendsPageState extends State<FriendsPage> {
         tooltip: 'دردشة',
         onPressed: () => _openChat(m),
         style: IconButton.styleFrom(backgroundColor: AppColors.greenLight),
-        icon: const Icon(Icons.chat_bubble_rounded, color: AppColors.green),
+        icon: const AkIcon(Icons.chat_bubble_rounded, color: AppColors.green),
       ),
       'sent' => _pill(
         'إلغاء الطلب',

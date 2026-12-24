@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
@@ -394,7 +395,7 @@ class _PlanPageState extends State<PlanPage> {
         ),
         child: Column(
           children: [
-            Icon(ic, color: _gold, size: 22),
+            AkIcon(ic, color: _gold, size: 22),
             const SizedBox(height: 5),
             FullText(
               t,
@@ -719,7 +720,7 @@ class _PlanPageState extends State<PlanPage> {
                       isDense: true,
                       filled: true,
                       fillColor: AppColors.chip,
-                      prefixIcon: const Icon(
+                      prefixIcon: const AkIcon(
                         Icons.edit_note_rounded,
                         color: AppColors.muted,
                       ),
@@ -981,7 +982,7 @@ class _PlanPageState extends State<PlanPage> {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(ic, size: 13, color: c),
+        AkIcon(ic, size: 13, color: c),
         const SizedBox(width: 4),
         Flexible(
           child: Text(
@@ -1008,7 +1009,7 @@ class _PlanPageState extends State<PlanPage> {
     ),
     child: Row(
       children: [
-        Icon(ic, color: AppColors.copper, size: 20),
+        AkIcon(ic, color: AppColors.copper, size: 20),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -1192,7 +1193,7 @@ class _PlanPageState extends State<PlanPage> {
                             ),
                           ),
                           child: on
-                              ? const Icon(
+                              ? const AkIcon(
                                   Icons.check_rounded,
                                   color: _gold,
                                   size: 18,
@@ -1267,7 +1268,7 @@ class _PlanPageState extends State<PlanPage> {
                                 Row(
                                   mainAxisSize: MainAxisSize.min,
                                   children: [
-                                    const Icon(
+                                    const AkIcon(
                                       Icons.timer_outlined,
                                       size: 13,
                                       color: AppColors.muted,

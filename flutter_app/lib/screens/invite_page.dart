@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../widgets/common.dart';
 import '../widgets/share_card.dart';
@@ -204,7 +205,7 @@ class _InvitePageState extends State<InvitePage> {
             color: AppColors.green,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(icon, color: _gold, size: 17),
+          child: AkIcon(icon, color: _gold, size: 17),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -324,7 +325,7 @@ class _InvitePageState extends State<InvitePage> {
                     ),
                     const Padding(
                       padding: EdgeInsets.all(12),
-                      child: Icon(Icons.campaign_rounded, color: _gold),
+                      child: AkIcon(Icons.campaign_rounded, color: _gold),
                     ),
                   ],
                 ),
@@ -667,7 +668,7 @@ class _InvitePageState extends State<InvitePage> {
         const SizedBox(height: 6),
         const Row(
           children: [
-            Icon(Icons.edit_rounded, size: 13, color: AppColors.muted),
+            AkIcon(Icons.edit_rounded, size: 13, color: AppColors.muted),
             SizedBox(width: 4),
             Expanded(
               child: Text(
@@ -749,14 +750,14 @@ class _InvitePageState extends State<InvitePage> {
                   padding: const EdgeInsets.symmetric(horizontal: 6),
                 ),
                 onPressed: () => _image(true),
-                icon: const Icon(Icons.ios_share_rounded, size: 18),
+                icon: const AkIcon(Icons.ios_share_rounded, size: 18),
                 label: const FittedBox(child: Text('شارك الصورة')),
               ),
               const SizedBox(height: 6),
               TextButton.icon(
                 style: TextButton.styleFrom(foregroundColor: AppColors.copper),
                 onPressed: () => _image(false),
-                icon: const Icon(Icons.download_rounded, size: 18),
+                icon: const AkIcon(Icons.download_rounded, size: 18),
                 label: const Text('حفظ'),
               ),
             ],
@@ -789,7 +790,7 @@ class _InvitePageState extends State<InvitePage> {
                     ),
                   ],
                 ),
-                child: Icon(icon, color: Colors.white, size: 22),
+                child: AkIcon(icon, color: Colors.white, size: 22),
               ),
               const SizedBox(height: 6),
               FullText(

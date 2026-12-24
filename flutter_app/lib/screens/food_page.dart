@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/nutrition.dart';
 import '../data/reminders.dart';
 import '../widgets/common.dart';
@@ -156,7 +157,7 @@ class _FoodPageState extends State<FoodPage> {
       child: IconButton(
         tooltip: tip,
         onPressed: on,
-        icon: Icon(ic, color: Colors.white, size: 22),
+        icon: AkIcon(ic, color: Colors.white, size: 22),
       ),
     );
     Widget ring(double d) => IgnorePointer(
@@ -189,7 +190,7 @@ class _FoodPageState extends State<FoodPage> {
                 color: ac.withValues(alpha: .22),
                 shape: BoxShape.circle,
               ),
-              child: Icon(ic, color: ac, size: 19),
+              child: AkIcon(ic, color: ac, size: 19),
             ),
             const SizedBox(height: 8),
             FullText(
@@ -309,7 +310,7 @@ class _FoodPageState extends State<FoodPage> {
             color: AppColors.greenLight,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(ic, color: AppColors.green, size: 18),
+          child: AkIcon(ic, color: AppColors.green, size: 18),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -334,7 +335,7 @@ class _FoodPageState extends State<FoodPage> {
         child: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(ic, size: 16, color: c),
+            AkIcon(ic, size: 16, color: c),
             const SizedBox(width: 5),
             Text(
               t,
@@ -478,7 +479,7 @@ class _FoodPageState extends State<FoodPage> {
                     ),
                   ),
                   onPressed: () => _drink(1),
-                  icon: const Icon(Icons.add_rounded, size: 20),
+                  icon: const AkIcon(Icons.add_rounded, size: 20),
                   label: const Text(
                     'شربت كوب',
                     style: TextStyle(fontWeight: FontWeight.w800),
@@ -517,7 +518,7 @@ class _FoodPageState extends State<FoodPage> {
             ),
             child: Row(
               children: [
-                Icon(
+                AkIcon(
                   o.waterOn
                       ? Icons.notifications_none_rounded
                       : Icons.notifications_off_outlined,
@@ -642,7 +643,7 @@ class _FoodPageState extends State<FoodPage> {
                         ),
                       ),
                       onPressed: () => logMeal(context, k),
-                      icon: const Icon(Icons.edit_rounded, size: 16),
+                      icon: const AkIcon(Icons.edit_rounded, size: 16),
                       label: const Text(
                         'سجّل',
                         style: TextStyle(fontWeight: FontWeight.w800),
@@ -723,7 +724,7 @@ class _FoodPageState extends State<FoodPage> {
               IconButton(
                 tooltip: 'حذف',
                 onPressed: () => NutStore.instance.deleteMeal('${x['id']}'),
-                icon: const Icon(
+                icon: const AkIcon(
                   Icons.delete_outline_rounded,
                   size: 20,
                   color: AppColors.muted,
@@ -1046,7 +1047,7 @@ Widget _sheetHead(IconData ic, String t, String sub, {Widget? end}) => Padding(
       CircleAvatar(
         radius: 20,
         backgroundColor: AppColors.copperLight,
-        child: Icon(ic, color: AppColors.copper),
+        child: AkIcon(ic, color: AppColors.copper),
       ),
       const SizedBox(width: 10),
       Expanded(
@@ -1102,7 +1103,7 @@ Widget _itemRow(
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(ic, color: c, size: 20),
+        AkIcon(ic, color: c, size: 20),
         const SizedBox(width: 10),
         Expanded(
           child: Column(
@@ -1145,7 +1146,7 @@ Widget _note(IconData ic, String t, {bool tip = false}) => Container(
   child: Row(
     crossAxisAlignment: CrossAxisAlignment.start,
     children: [
-      Icon(
+      AkIcon(
         ic,
         size: 18,
         color: tip ? const Color(0xFFB45309) : AppColors.green,

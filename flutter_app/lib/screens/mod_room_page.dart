@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/mdr_voice.dart';
 import '../data/mods.dart';
@@ -683,7 +684,7 @@ class _ModRoomPageState extends State<ModRoomPage> {
       circle = CircleAvatar(
         radius: 27,
         backgroundColor: Colors.white10,
-        child: Icon(
+        child: AkIcon(
           lockedSeat ? Icons.lock : Icons.mic_none,
           color: Colors.white38,
         ),
@@ -772,7 +773,7 @@ class _ModRoomPageState extends State<ModRoomPage> {
 
   Widget _opt(IconData ic, String t, VoidCallback f, {Color? color}) =>
       ListTile(
-        leading: Icon(ic, color: color),
+        leading: AkIcon(ic, color: color),
         title: Text(t, style: TextStyle(color: color)),
         onTap: () {
           Navigator.of(context).pop();
@@ -925,7 +926,7 @@ class _ModRoomPageState extends State<ModRoomPage> {
                               Navigator.pop(context);
                               _act('mute', who: u);
                             },
-                            icon: Icon(
+                            icon: AkIcon(
                               muted[u] == true ? Icons.mic : Icons.mic_off,
                             ),
                           ),
@@ -935,7 +936,7 @@ class _ModRoomPageState extends State<ModRoomPage> {
                               Navigator.pop(context);
                               _act('silence', who: u);
                             },
-                            icon: Icon(
+                            icon: AkIcon(
                               silenced[u] == true
                                   ? Icons.volume_up
                                   : Icons.volume_off,
@@ -1036,7 +1037,7 @@ class _ModRoomPageState extends State<ModRoomPage> {
                     ? AppColors.red
                     : AppColors.green,
               ),
-              icon: Icon(
+              icon: AkIcon(
                 seat != null && _meMuted ? Icons.mic_off : Icons.mic,
                 color: Colors.white,
               ),
@@ -1047,7 +1048,7 @@ class _ModRoomPageState extends State<ModRoomPage> {
               style: IconButton.styleFrom(
                 backgroundColor: deaf ? AppColors.red : Colors.white10,
               ),
-              icon: Icon(
+              icon: AkIcon(
                 deaf ? Icons.volume_off : Icons.volume_up,
                 color: Colors.white,
               ),
@@ -1078,7 +1079,7 @@ class _ModRoomPageState extends State<ModRoomPage> {
             const SizedBox(width: 6),
             IconButton.filled(
               onPressed: sl ? null : _send,
-              icon: const Icon(Icons.send),
+              icon: const AkIcon(Icons.send),
             ),
           ],
         ),

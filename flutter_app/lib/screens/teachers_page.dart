@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/push.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
@@ -393,7 +394,7 @@ class _TeachersPageState extends State<TeachersPage> {
                         showChanRequest(context, tab == 1 ? 'tg' : 'yt'),
                     child: const SizedBox.square(
                       dimension: 48,
-                      child: Icon(
+                      child: AkIcon(
                         Icons.add_rounded,
                         color: Colors.white,
                         size: 28,
@@ -500,12 +501,12 @@ class _TeachersPageState extends State<TeachersPage> {
           borderSide: const BorderSide(color: AppColors.green, width: 1.6),
         ),
         hintText: hint,
-        prefixIcon: const Icon(Icons.search_rounded),
+        prefixIcon: const AkIcon(Icons.search_rounded),
         suffixIcon: ctl.text.isEmpty
             ? null
             : IconButton(
                 tooltip: 'امسح',
-                icon: const Icon(Icons.close_rounded),
+                icon: const AkIcon(Icons.close_rounded),
                 onPressed: () {
                   ctl.clear();
                   onChanged();
@@ -567,7 +568,7 @@ class _TeachersPageState extends State<TeachersPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             if (icon != null) ...[
-              Icon(icon, size: 16, color: color),
+              AkIcon(icon, size: 16, color: color),
               const SizedBox(width: 5),
             ],
             Flexible(
@@ -714,7 +715,7 @@ class _TeachersPageState extends State<TeachersPage> {
                       shape: BoxShape.circle,
                       border: Border.all(color: AppColors.bg, width: 2.5),
                     ),
-                    child: const Icon(
+                    child: const AkIcon(
                       Icons.check_rounded,
                       color: Colors.white,
                       size: 13,
@@ -785,7 +786,7 @@ class _TeachersPageState extends State<TeachersPage> {
           onTap: () => showChanRequest(context, tab == 1 ? 'tg' : 'yt'),
           child: Container(
             color: AppColors.card,
-            child: const Icon(
+            child: const AkIcon(
               Icons.add_rounded,
               color: AppColors.muted,
               size: 28,
@@ -942,7 +943,7 @@ class _TeachersPageState extends State<TeachersPage> {
               tooltip: 'كل الأساتذة',
               onPressed: onClose,
               style: IconButton.styleFrom(backgroundColor: AppColors.chip),
-              icon: const Icon(Icons.close_rounded, size: 20),
+              icon: const AkIcon(Icons.close_rounded, size: 20),
             ),
           ],
         ),
@@ -1140,7 +1141,7 @@ class _TeachersPageState extends State<TeachersPage> {
                       controller: q,
                       onChanged: (_) => set(() {}),
                       decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search),
+                        prefixIcon: AkIcon(Icons.search),
                         hintText: 'ابحث عن أستاذ...',
                         isDense: true,
                         border: OutlineInputBorder(),
@@ -1171,7 +1172,7 @@ class _TeachersPageState extends State<TeachersPage> {
                         child: SwitchListTile(
                           key: const ValueKey('tube-push'),
                           contentPadding: EdgeInsets.zero,
-                          secondary: const Icon(
+                          secondary: const AkIcon(
                             Icons.notifications_active_outlined,
                             color: _ytRed,
                           ),
@@ -1616,7 +1617,7 @@ class _TeachersPageState extends State<TeachersPage> {
                                   ),
                                 ),
                                 SizedBox(width: 2),
-                                Icon(
+                                AkIcon(
                                   Icons.play_arrow_rounded,
                                   color: _ytRed,
                                   size: 24,
@@ -1813,7 +1814,7 @@ class _TeachersPageState extends State<TeachersPage> {
                       controller: q,
                       onChanged: (_) => set(() {}),
                       decoration: const InputDecoration(
-                        prefixIcon: Icon(Icons.search),
+                        prefixIcon: AkIcon(Icons.search),
                         hintText: 'ابحث عن أستاذ...',
                         isDense: true,
                         border: OutlineInputBorder(),
@@ -2047,7 +2048,7 @@ class _TeachersPageState extends State<TeachersPage> {
               left: 10,
               child: IconButton(
                 onPressed: () => Navigator.pop(c),
-                icon: const Icon(Icons.close, color: Colors.white),
+                icon: const AkIcon(Icons.close, color: Colors.white),
               ),
             ),
           ],
@@ -2406,7 +2407,7 @@ class _YtLogo extends StatelessWidget {
           : const Color(0xFFB3A99F),
       borderRadius: BorderRadius.circular(size * .3),
     ),
-    child: Icon(
+    child: AkIcon(
       Icons.play_arrow_rounded,
       color: white ? _ytRed : Colors.white,
       size: size * .85,
@@ -2445,7 +2446,7 @@ class _TgLogo extends StatelessWidget {
         offset: Offset(-size * .04, size * .02),
         child: Transform.rotate(
           angle: -.45,
-          child: Icon(
+          child: AkIcon(
             Icons.send_rounded,
             color: white ? _tgBlue : Colors.white,
             size: size * .52,
@@ -2471,7 +2472,7 @@ class _PlayDot extends StatelessWidget {
       shape: BoxShape.circle,
       boxShadow: [BoxShadow(color: Color(0x40000000), blurRadius: 12)],
     ),
-    child: Icon(Icons.play_arrow_rounded, color: color, size: size * .68),
+    child: AkIcon(Icons.play_arrow_rounded, color: color, size: size * .68),
   );
 }
 

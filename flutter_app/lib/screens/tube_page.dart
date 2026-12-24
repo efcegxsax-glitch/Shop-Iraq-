@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
@@ -510,7 +511,7 @@ class _TubePlayerPageState extends State<TubePlayerPage>
                   onPressed: () => _mark('i'),
                 ),
                 FilterChip(
-                  avatar: const Icon(Icons.bookmark_outline, size: 18),
+                  avatar: const AkIcon(Icons.bookmark_outline, size: 18),
                   label: Text(
                     marks.isEmpty ? 'علاماتي' : 'علاماتي ${marks.length}',
                   ),
@@ -559,7 +560,7 @@ class _TubePlayerPageState extends State<TubePlayerPage>
                             },
                             trailing: IconButton(
                               tooltip: 'حذف',
-                              icon: const Icon(Icons.close, size: 18),
+                              icon: const AkIcon(Icons.close, size: 18),
                               onPressed: () => _markDel(m),
                             ),
                           ),

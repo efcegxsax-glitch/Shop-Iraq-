@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../data/rtdb.dart';
@@ -463,7 +464,7 @@ class _WheelPageState extends State<WheelPage>
                     color: Colors.white,
                   ),
                 ),
-                const Icon(Icons.casino_rounded, color: gold, size: 22),
+                const AkIcon(Icons.casino_rounded, color: gold, size: 22),
                 const SizedBox(width: 6),
                 const Expanded(
                   child: Text(
@@ -545,7 +546,7 @@ class _WheelPageState extends State<WheelPage>
                                   color: gold.withValues(alpha: .15),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(
+                                child: const AkIcon(
                                   Icons.timer_outlined,
                                   size: 18,
                                   color: gold,

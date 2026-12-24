@@ -4,6 +4,8 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
+
 import 'dart:convert';
 
 import '../data/stages.dart';
@@ -344,7 +346,7 @@ class PollCard extends StatelessWidget {
                 if (me)
                   const Padding(
                     padding: EdgeInsetsDirectional.only(end: 4),
-                    child: Icon(Icons.check, size: 15, color: AppColors.green),
+                    child: AkIcon(Icons.check, size: 15, color: AppColors.green),
                   ),
                 Expanded(
                   child: Text(
@@ -466,7 +468,7 @@ class _PollsPageState extends State<PollsPage> {
               color: c.withValues(alpha: .14),
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(ic, size: 18, color: c),
+            child: AkIcon(ic, size: 18, color: c),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -1155,7 +1157,7 @@ class _TwinPageState extends State<TwinPage> {
         alignment: Alignment.center,
         decoration: const BoxDecoration(color: _ink, shape: BoxShape.circle),
         child: t.isEmpty
-            ? const Icon(Icons.person, color: Colors.white)
+            ? const AkIcon(Icons.person, color: Colors.white)
             : Text(
                 t.characters.first,
                 style: TextStyle(
@@ -1239,7 +1241,7 @@ class _TwinPageState extends State<TwinPage> {
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Icon(
+                      const AkIcon(
                         Icons.local_fire_department_rounded,
                         size: 15,
                         color: _gold,
@@ -1372,7 +1374,7 @@ class _TwinPageState extends State<TwinPage> {
             color: AppColors.copperLight,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(ic, size: 18, color: _twin),
+          child: AkIcon(ic, size: 18, color: _twin),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -1416,7 +1418,7 @@ class _TwinPageState extends State<TwinPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(ic, color: _gold),
+            AkIcon(ic, color: _gold),
             const SizedBox(width: 8),
             Flexible(
               child: Text(
@@ -1475,7 +1477,7 @@ class _TwinPageState extends State<TwinPage> {
                 color: AppColors.greenLight,
                 shape: BoxShape.circle,
               ),
-              child: Icon(i, size: 19, color: AppColors.green),
+              child: AkIcon(i, size: 19, color: AppColors.green),
             ),
             const SizedBox(height: 6),
             Text(
@@ -1709,7 +1711,7 @@ class _TwinPageState extends State<TwinPage> {
                   color: _gold,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.notifications_active, color: _ink),
+                child: const AkIcon(Icons.notifications_active, color: _ink),
               ),
               const SizedBox(width: 10),
               const Expanded(
@@ -1827,7 +1829,7 @@ class _TwinPageState extends State<TwinPage> {
                                 shape: BoxShape.circle,
                               ),
                               child: on
-                                  ? const Icon(
+                                  ? const AkIcon(
                                       Icons.check,
                                       size: 11,
                                       color: Colors.white,
@@ -2423,7 +2425,7 @@ class _AuctionPageState extends State<AuctionPage> {
                         ),
                         child: Column(
                           children: [
-                            Icon(
+                            AkIcon(
                               ended ? Icons.flag_rounded : Icons.timer_outlined,
                               color: _aGold,
                               size: 18,
@@ -2477,7 +2479,7 @@ class _AuctionPageState extends State<AuctionPage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(i, size: 17, color: AppColors.muted),
+          AkIcon(i, size: 17, color: AppColors.muted),
           const SizedBox(width: 8),
           Expanded(
             child: Text(
@@ -2507,7 +2509,7 @@ class _AuctionPageState extends State<AuctionPage> {
                       decoration: cardDecoration(radius: 18),
                       child: Column(
                         children: [
-                          Icon(
+                          AkIcon(
                             top == null ? Icons.block : Icons.emoji_events,
                             size: 40,
                             color: isMe ? gold : AppColors.muted,
@@ -2584,7 +2586,7 @@ class _AuctionPageState extends State<AuctionPage> {
                               child: Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Icon(
+                                  AkIcon(
                                     Icons.workspace_premium,
                                     color: gold,
                                     size: 18,
@@ -2640,7 +2642,7 @@ class _AuctionPageState extends State<AuctionPage> {
                                   minimumSize: const Size(46, 46),
                                 ),
                                 onPressed: () => _adjust(s, 1),
-                                icon: const Icon(Icons.add),
+                                icon: const AkIcon(Icons.add),
                               ),
                             ],
                           ),

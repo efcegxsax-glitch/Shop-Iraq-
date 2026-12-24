@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/legal_text.dart';
 import '../widgets/common.dart';
 
@@ -49,7 +50,7 @@ class LegalPage extends StatelessWidget {
                     color: _gold,
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Icon(
+                  child: AkIcon(
                     privacy ? Icons.shield_outlined : Icons.gavel_rounded,
                     color: _ink,
                     size: 20,

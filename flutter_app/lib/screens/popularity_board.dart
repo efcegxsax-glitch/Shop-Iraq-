@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/mods.dart';
@@ -466,7 +467,7 @@ class _PopularityBoardState extends State<PopularityBoard> {
             mainAxisSize: MainAxisSize.min,
             children: [
               if (place == 1)
-                const Icon(
+                const AkIcon(
                   Icons.workspace_premium_rounded,
                   color: Color(0xFFF59E0B),
                   size: 26,

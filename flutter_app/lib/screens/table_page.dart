@@ -12,6 +12,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/reminders.dart';
 import '../data/timetable.dart';
 import '../widgets/common.dart';
@@ -97,7 +98,7 @@ class _TablePageState extends State<TablePage> {
     child: IconButton(
       tooltip: tip,
       onPressed: on,
-      icon: Icon(ic, color: Colors.white, size: 22),
+      icon: AkIcon(ic, color: Colors.white, size: 22),
     ),
   );
 
@@ -178,7 +179,7 @@ class _TablePageState extends State<TablePage> {
       ),
       child: Column(
         children: [
-          Icon(ic, color: ac, size: 19),
+          AkIcon(ic, color: ac, size: 19),
           const SizedBox(height: 5),
           FullText(
             v,
@@ -213,7 +214,7 @@ class _TablePageState extends State<TablePage> {
             color: AppColors.greenLight,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: Icon(ic, color: AppColors.green, size: 18),
+          child: AkIcon(ic, color: AppColors.green, size: 18),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -241,7 +242,7 @@ class _TablePageState extends State<TablePage> {
         child: SizedBox(
           width: 34,
           height: 34,
-          child: Icon(ic, size: 18, color: AppColors.green),
+          child: AkIcon(ic, size: 18, color: AppColors.green),
         ),
       ),
     ),
@@ -318,7 +319,7 @@ class _TablePageState extends State<TablePage> {
       children: [
         ?lead,
         if (icon != null) ...[
-          Icon(icon, size: 19, color: AppColors.copper),
+          AkIcon(icon, size: 19, color: AppColors.copper),
           const SizedBox(width: 8),
         ],
         Expanded(
@@ -400,7 +401,7 @@ class _TablePageState extends State<TablePage> {
                   color: Colors.white,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: const AkIcon(
                   Icons.calendar_view_week_rounded,
                   color: AppColors.green,
                   size: 32,
@@ -590,7 +591,7 @@ class _TablePageState extends State<TablePage> {
                         visualDensity: VisualDensity.compact,
                         onPressed: () =>
                             up(() => x.subs = [...x.subs]..removeAt(i)),
-                        icon: const Icon(
+                        icon: const AkIcon(
                           Icons.close_rounded,
                           color: AppColors.red,
                           size: 20,
@@ -641,7 +642,7 @@ class _TablePageState extends State<TablePage> {
                         ),
                       ),
                       onPressed: () => _addSub(x),
-                      icon: const Icon(Icons.add_rounded, size: 19),
+                      icon: const AkIcon(Icons.add_rounded, size: 19),
                       label: const Text('إضافة'),
                     ),
                   ],
@@ -760,7 +761,7 @@ class _TablePageState extends State<TablePage> {
             child: Column(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Icon(ic, color: fg, size: 20),
+                AkIcon(ic, color: fg, size: 20),
                 const SizedBox(height: 4),
                 FullText(
                   name,
@@ -1515,7 +1516,7 @@ class _TablePageState extends State<TablePage> {
                         child: s == null
                             ? const Row(
                                 children: [
-                                  Icon(
+                                  AkIcon(
                                     Icons.add_circle_outline_rounded,
                                     color: AppColors.muted,
                                     size: 20,
@@ -1749,7 +1750,7 @@ class _TablePageState extends State<TablePage> {
                       : AppColors.bg,
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(
+                child: AkIcon(
                   on
                       ? Icons.notifications_active_rounded
                       : Icons.notifications_off_outlined,
@@ -1911,7 +1912,7 @@ class _TablePageState extends State<TablePage> {
                 color: c.withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Icon(ic, color: c, size: 19),
+              child: AkIcon(ic, color: c, size: 19),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -2110,7 +2111,7 @@ class _TablePageState extends State<TablePage> {
               : null,
         ),
         child: s == null
-            ? const Icon(Icons.add_rounded, color: AppColors.border, size: 20)
+            ? const AkIcon(Icons.add_rounded, color: AppColors.border, size: 20)
             : Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
@@ -2254,7 +2255,7 @@ class _TablePageState extends State<TablePage> {
               style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 16),
             ),
             ListTile(
-              leading: const Icon(Icons.beach_access_outlined),
+              leading: const AkIcon(Icons.beach_access_outlined),
               title: Text(x.day(g) == 2 ? 'رجّعه يوم دوام' : 'خلّيه عطلة'),
               onTap: () => Navigator.pop(bc, 'off'),
             ),

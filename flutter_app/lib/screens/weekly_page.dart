@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/auth.dart';
 import '../data/grades.dart';
@@ -786,7 +787,7 @@ class _WeeklyPageState extends State<WeeklyPage> {
                             mode: LaunchMode.externalApplication,
                             webOnlyWindowName: '_blank',
                           ),
-                          icon: const Icon(Icons.send),
+                          icon: const AkIcon(Icons.send),
                           label: const Text('أرسلها بالواتساب'),
                         ),
                       ),
@@ -855,7 +856,7 @@ class _WeeklyPageState extends State<WeeklyPage> {
           color: _ink,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(i, color: _gold, size: 17),
+        child: AkIcon(i, color: _gold, size: 17),
       ),
       const SizedBox(width: 8),
       Expanded(

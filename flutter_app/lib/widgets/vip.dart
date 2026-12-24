@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import 'ak_icon.dart';
 import '../data/mods.dart';
 
 /// A moderator's marks, the same as the website's (css "VIP", app.modBadge,
@@ -412,7 +413,7 @@ class ModTag extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Icon(
+          AkIcon(
             Icons.verified_user_rounded,
             size: 13,
             color: light ? fg : const Color(0xFFC9911A),

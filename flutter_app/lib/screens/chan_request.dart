@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
@@ -206,7 +207,7 @@ class _ReqSheetState extends State<_ReqSheet> {
             FilledButton.icon(
               style: FilledButton.styleFrom(backgroundColor: AppColors.green),
               onPressed: busy ? null : _send,
-              icon: const Icon(Icons.send),
+              icon: const AkIcon(Icons.send),
               label: const Text('أرسل الطلب'),
             ),
             if (mine.isNotEmpty) ...[

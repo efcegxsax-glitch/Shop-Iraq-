@@ -7,6 +7,7 @@ import 'package:image/image.dart' as im;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../data/rtdb.dart';
@@ -431,7 +432,7 @@ class _HallPageState extends State<HallPage>
                       ),
                       child: Row(
                         children: [
-                          const Icon(
+                          const AkIcon(
                             Icons.timer_outlined,
                             color: _gold,
                             size: 20,
@@ -622,7 +623,7 @@ class _BigFlameState extends State<_BigFlame>
         begin: .9,
         end: 1.08,
       ).animate(CurvedAnimation(parent: c, curve: Curves.easeInOut)),
-      child: const Icon(
+      child: const AkIcon(
         Icons.local_fire_department_rounded,
         size: 46,
         color: Color(0xFFE9C987),

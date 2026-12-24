@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/shan.dart';
 import '../data/shan_street.dart';
@@ -707,7 +708,7 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
                     minimumSize: const Size.fromHeight(48),
                   ),
                   onPressed: r.running ? timer.pause : timer.resume,
-                  icon: Icon(
+                  icon: AkIcon(
                     r.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
                   ),
                   label: Text(
@@ -728,7 +729,7 @@ class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
                   minimumSize: const Size.fromHeight(48),
                 ),
                 onPressed: _finish,
-                icon: const Icon(Icons.check_rounded),
+                icon: const AkIcon(Icons.check_rounded),
                 label: Text(ended ? 'استلم نقاطك' : 'خلّصت'),
               ),
             ),
@@ -985,7 +986,7 @@ class _StreetSheetState extends State<_StreetSheet> {
             IconButton(
               tooltip: 'شارك',
               onPressed: () => _share(s),
-              icon: const Icon(Icons.share_rounded, size: 20),
+              icon: const AkIcon(Icons.share_rounded, size: 20),
             ),
           ],
         ),

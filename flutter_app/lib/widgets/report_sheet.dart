@@ -6,6 +6,7 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'ak_icon.dart';
 import '../data/auth.dart';
 import '../screens/chat_pages.dart' show MyProfile;
 import 'common.dart';
@@ -147,7 +148,7 @@ class _ReportBodyState extends State<_ReportBody> {
             const CircleAvatar(
               radius: 28,
               backgroundColor: AppColors.green,
-              child: Icon(Icons.check_rounded, color: Colors.white, size: 32),
+              child: AkIcon(Icons.check_rounded, color: Colors.white, size: 32),
             ),
             const SizedBox(height: 10),
             const Text(
@@ -241,7 +242,7 @@ class _ReportBodyState extends State<_ReportBody> {
           FilledButton.icon(
             style: FilledButton.styleFrom(backgroundColor: AppColors.red),
             onPressed: busy ? null : _send,
-            icon: const Icon(Icons.send_rounded),
+            icon: const AkIcon(Icons.send_rounded),
             label: const Text('أرسل البلاغ'),
           ),
           const SizedBox(height: 8),

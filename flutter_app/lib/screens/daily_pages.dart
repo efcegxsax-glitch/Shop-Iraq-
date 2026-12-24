@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
@@ -65,7 +66,7 @@ Widget _head(IconData ic, String t, Widget? end) => Padding(
           color: AppColors.greenLight,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: Icon(ic, color: AppColors.green, size: 18),
+        child: AkIcon(ic, color: AppColors.green, size: 18),
       ),
       const SizedBox(width: 8),
       Expanded(
@@ -346,7 +347,7 @@ class _TasksPageState extends State<TasksPage> {
         child: Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(ic, color: ac, size: 18),
+            AkIcon(ic, color: ac, size: 18),
             const SizedBox(width: 6),
             Flexible(
               child: Column(
@@ -544,7 +545,7 @@ class _TasksPageState extends State<TasksPage> {
                 ),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: const Icon(
+              child: const AkIcon(
                 Icons.edit_note_rounded,
                 color: Colors.white,
                 size: 22,
@@ -658,7 +659,7 @@ class _TasksPageState extends State<TasksPage> {
                 ),
               ),
               onPressed: _add,
-              icon: const Icon(Icons.add_rounded),
+              icon: const AkIcon(Icons.add_rounded),
               label: const Text(
                 'أضف',
                 style: TextStyle(fontWeight: FontWeight.w800),
@@ -710,7 +711,7 @@ class _TasksPageState extends State<TasksPage> {
                     ),
                   ),
                   child: t.done
-                      ? const Icon(Icons.check, size: 18, color: Colors.white)
+                      ? const AkIcon(Icons.check, size: 18, color: Colors.white)
                       : null,
                 ),
               ),
@@ -776,7 +777,7 @@ class _TasksPageState extends State<TasksPage> {
               child: IconButton(
                 tooltip: 'حذف',
                 onPressed: () => s.remove(t),
-                icon: const Icon(
+                icon: const AkIcon(
                   Icons.delete_outline_rounded,
                   color: AppColors.red,
                 ),
@@ -931,7 +932,7 @@ class _CalendarPageState extends State<CalendarPage> {
       child: IconButton(
         tooltip: tip,
         onPressed: on,
-        icon: Icon(ic, color: Colors.white, size: 22),
+        icon: AkIcon(ic, color: Colors.white, size: 22),
       ),
     );
     Widget ring(double d) => IgnorePointer(
@@ -957,7 +958,7 @@ class _CalendarPageState extends State<CalendarPage> {
         ),
         child: Column(
           children: [
-            Icon(ic, color: ac, size: 19),
+            AkIcon(ic, color: ac, size: 19),
             const SizedBox(height: 5),
             FullText(
               '$v',
@@ -1154,7 +1155,7 @@ class _CalendarPageState extends State<CalendarPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(
+          const AkIcon(
             Icons.emoji_events_rounded,
             size: 14,
             color: AppColors.copper,
@@ -1759,7 +1760,7 @@ class _FocusPageState extends State<FocusPage>
                   width: 74,
                   height: 74,
                   decoration: BoxDecoration(color: c, shape: BoxShape.circle),
-                  child: Icon(
+                  child: AkIcon(
                     r.ok ? Icons.check_rounded : Icons.close_rounded,
                     size: 44,
                     color: r.ok ? AppColors.greenDark : AppColors.red,
@@ -1803,7 +1804,7 @@ class _FocusPageState extends State<FocusPage>
           ),
           child: Column(
             children: [
-              Icon(ic, color: ac, size: 19),
+              AkIcon(ic, color: ac, size: 19),
               const SizedBox(height: 5),
               FullText(
                 '$v',
@@ -1843,7 +1844,7 @@ class _FocusPageState extends State<FocusPage>
                   color: Colors.white,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(
+                child: const AkIcon(
                   Icons.phonelink_erase_rounded,
                   color: AppColors.green,
                   size: 34,
@@ -2078,7 +2079,7 @@ class _FocusPageState extends State<FocusPage>
                   color: c.withValues(alpha: .12),
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: Icon(i, size: 20, color: c),
+                child: AkIcon(i, size: 20, color: c),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -2120,7 +2121,7 @@ class _FocusPageState extends State<FocusPage>
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
     ),
     onPressed: on,
-    icon: Icon(ic, size: 24),
+    icon: AkIcon(ic, size: 24),
     label: Text(
       t,
       style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
@@ -2369,7 +2370,7 @@ class _FocusPageState extends State<FocusPage>
           ),
         ),
         onPressed: _giveUp,
-        icon: const Icon(Icons.stop_rounded),
+        icon: const AkIcon(Icons.stop_rounded),
         label: const Text(
           'إنهاء الجلسة الآن',
           style: TextStyle(fontWeight: FontWeight.w800),
@@ -2480,7 +2481,7 @@ class _FocusPageState extends State<FocusPage>
                 ),
               )
             : () => setState(() => res = null),
-        icon: Icon(r.ok ? Icons.share_rounded : Icons.arrow_forward_rounded),
+        icon: AkIcon(r.ok ? Icons.share_rounded : Icons.arrow_forward_rounded),
         label: Text(
           r.ok ? 'شارك إنجازك' : 'رجوع',
           style: const TextStyle(fontWeight: FontWeight.w800),
@@ -2666,7 +2667,7 @@ class _WastePageState extends State<WastePage> {
                       builder: (_) => const FocusPage(minutes: 60),
                     ),
                   ),
-                  icon: const Icon(Icons.timer_outlined),
+                  icon: const AkIcon(Icons.timer_outlined),
                   label: const Text(
                     'حوّل ساعة لتركيز',
                     style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15),
@@ -2760,7 +2761,7 @@ class _WastePageState extends State<WastePage> {
         ),
         child: Column(
           children: [
-            Icon(ic, color: ac, size: 19),
+            AkIcon(ic, color: ac, size: 19),
             const SizedBox(height: 5),
             FullText(
               v,
@@ -2843,7 +2844,7 @@ class _WastePageState extends State<WastePage> {
                   child: const Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Icon(
+                      AkIcon(
                         Icons.hourglass_bottom_rounded,
                         color: Color(0xFFFCA5A5),
                         size: 16,
@@ -3052,7 +3053,7 @@ class _WastePageState extends State<WastePage> {
                 color: c.withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(11),
               ),
-              child: Icon(i, color: c, size: 19),
+              child: AkIcon(i, color: c, size: 19),
             ),
             const SizedBox(height: 8),
             Text(
@@ -3683,7 +3684,7 @@ class _StudyRoomPageState extends State<StudyRoomPage> {
             ),
             child: Column(
               children: [
-                const Icon(
+                const AkIcon(
                   Icons.hourglass_bottom_rounded,
                   size: 15,
                   color: AppColors.copper,
@@ -3722,7 +3723,7 @@ class _StudyRoomPageState extends State<StudyRoomPage> {
               colors: [Color(0x66E9C987), Color(0x00E9C987)],
             ),
           ),
-          child: const Icon(Icons.groups_outlined, size: 40, color: _ink),
+          child: const AkIcon(Icons.groups_outlined, size: 40, color: _ink),
         ),
         const SizedBox(height: 8),
         const Text(
@@ -3756,7 +3757,7 @@ class _StudyRoomPageState extends State<StudyRoomPage> {
                 color: _gold,
                 borderRadius: BorderRadius.circular(13),
               ),
-              child: const Icon(Icons.phonelink_erase, color: _ink),
+              child: const AkIcon(Icons.phonelink_erase, color: _ink),
             ),
             const SizedBox(width: 12),
             const Expanded(

@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../data/rtdb.dart';
@@ -558,7 +559,7 @@ class _GemsPageState extends State<GemsPage> {
             color: AppColors.greenLight,
             borderRadius: BorderRadius.circular(10),
           ),
-          child: const Icon(
+          child: const AkIcon(
             Icons.storefront_rounded,
             size: 18,
             color: AppColors.green,
@@ -652,7 +653,7 @@ class _GemsPageState extends State<GemsPage> {
         padding: const EdgeInsets.symmetric(vertical: 13),
       ),
       onPressed: busy ? null : onTap,
-      icon: gem ? const Icon(Icons.diamond, size: 18) : const SizedBox.shrink(),
+      icon: gem ? const AkIcon(Icons.diamond, size: 18) : const SizedBox.shrink(),
       label: Text(label, style: const TextStyle(fontWeight: FontWeight.w800)),
     ),
   );
@@ -726,7 +727,7 @@ class _GemsPageState extends State<GemsPage> {
                     const SizedBox(height: 2),
                     Row(
                       children: [
-                        const Icon(
+                        const AkIcon(
                           Icons.diamond,
                           color: Color(0xFF8FE3D0),
                           size: 30,
@@ -759,7 +760,7 @@ class _GemsPageState extends State<GemsPage> {
                         ),
                       ),
                       onPressed: _topup,
-                      icon: const Icon(Icons.add),
+                      icon: const AkIcon(Icons.add),
                       label: const Text(
                         'اشحن',
                         style: TextStyle(fontWeight: FontWeight.w900),
@@ -802,7 +803,7 @@ class _GemsPageState extends State<GemsPage> {
             shape: BoxShape.circle,
             gradient: LinearGradient(colors: [_gold, AppColors.copper]),
           ),
-          child: const Icon(Icons.workspace_premium, color: Colors.white),
+          child: const AkIcon(Icons.workspace_premium, color: Colors.white),
         ),
         title: const Text(
           'Premium',
@@ -878,7 +879,7 @@ class _GemsPageState extends State<GemsPage> {
   Widget _walletCard() => _card([
     _row(
       const Color(0xFF10B981),
-      const Icon(Icons.account_balance_wallet_outlined),
+      const AkIcon(Icons.account_balance_wallet_outlined),
       'تفعيل المحفظة',
       'مرة وحدة وتبقى لك للأبد',
       GemPrice(walletPrice),
@@ -1031,7 +1032,7 @@ class GemPrice extends StatelessWidget {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        const Icon(Icons.diamond, size: 14, color: Color(0xFF0E7490)),
+        const AkIcon(Icons.diamond, size: 14, color: Color(0xFF0E7490)),
         const SizedBox(width: 3),
         Text(
           _ar(value),
@@ -1146,7 +1147,7 @@ class _TopupSheetState extends State<_TopupSheet> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.diamond, color: Color(0xFF0E7490), size: 26),
+            const AkIcon(Icons.diamond, color: Color(0xFF0E7490), size: 26),
             const SizedBox(width: 6),
             Text(
               _ar(widget.gems),
@@ -1296,7 +1297,7 @@ class _PremiumPageState extends State<PremiumPage> {
         await showDialog<bool>(
           context: context,
           builder: (c) => AlertDialog(
-            icon: const Icon(
+            icon: const AkIcon(
               Icons.workspace_premium,
               color: Color(0xFFF59E0B),
               size: 40,
@@ -1470,7 +1471,7 @@ class _PremiumPageState extends State<PremiumPage> {
                         children: [
                           Row(
                             children: [
-                              Icon(
+                              AkIcon(
                                 Icons.workspace_premium,
                                 color: active ? ink : g2,
                                 size: 34,

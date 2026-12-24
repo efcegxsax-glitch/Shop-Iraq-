@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/stages.dart';
 import '../widgets/common.dart';
@@ -74,7 +75,7 @@ InputDecoration authDeco(String label, IconData icon, {Widget? suffix}) {
       color: AppColors.green,
       fontWeight: FontWeight.w800,
     ),
-    prefixIcon: Icon(icon, color: AppColors.muted, size: 20),
+    prefixIcon: AkIcon(icon, color: AppColors.muted, size: 20),
     suffixIcon: suffix,
     filled: true,
     fillColor: _field,
@@ -133,7 +134,7 @@ class _Btn extends StatelessWidget {
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     if (icon != null && !trailingIcon) ...[
-                      Icon(
+                      AkIcon(
                         icon,
                         size: 21,
                         color: light ? AppColors.green : Colors.white,
@@ -154,7 +155,7 @@ class _Btn extends StatelessWidget {
                     ),
                     if (icon != null && trailingIcon) ...[
                       const SizedBox(width: 10),
-                      Icon(
+                      AkIcon(
                         icon,
                         size: 16,
                         color: light ? AppColors.green : Colors.white,
@@ -658,7 +659,7 @@ class _GreenTop extends StatelessWidget {
               PositionedDirectional(
                 start: -18,
                 top: 30,
-                child: Icon(
+                child: AkIcon(
                   Icons.local_library_rounded,
                   size: 150,
                   color: Colors.white.withValues(alpha: .05),
@@ -815,7 +816,7 @@ class _WelcomePageState extends State<WelcomePage> {
                                     child: Row(
                                       mainAxisSize: MainAxisSize.min,
                                       children: [
-                                        Icon(ic, color: Colors.white, size: 14),
+                                        AkIcon(ic, color: Colors.white, size: 14),
                                         const SizedBox(width: 4),
                                         Flexible(
                                           child: FittedBox(
@@ -1000,7 +1001,7 @@ class _ModeSwitch extends StatelessWidget {
           child: Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(ic, size: 19, color: on ? Colors.white : AppColors.green),
+              AkIcon(ic, size: 19, color: on ? Colors.white : AppColors.green),
               const SizedBox(width: 7),
               Flexible(
                 child: AnimatedDefaultTextStyle(
@@ -1970,7 +1971,7 @@ class _AuthPageState extends State<AuthPage> {
         color: AppColors.greenLight,
         border: Border.all(color: AppColors.green.withValues(alpha: .3)),
       ),
-      child: const Icon(Icons.check_rounded, color: AppColors.green, size: 32),
+      child: const AkIcon(Icons.check_rounded, color: AppColors.green, size: 32),
     ),
     child: _card(
       Column(
@@ -2093,7 +2094,7 @@ class _SocialProfilePageState extends State<SocialProfilePage> {
               ? NetImage(p.photo)
               : const ColoredBox(
                   color: AppColors.greenLight,
-                  child: Icon(
+                  child: AkIcon(
                     Icons.person_rounded,
                     color: AppColors.green,
                     size: 30,

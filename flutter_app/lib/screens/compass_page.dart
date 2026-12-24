@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
@@ -680,7 +681,7 @@ class _CompassPageState extends State<CompassPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       onPressed: () => h.start(pick),
-      icon: const Icon(Icons.explore_rounded),
+      icon: const AkIcon(Icons.explore_rounded),
       label: Text(
         'ابدأ $pick دقيقة',
         style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
@@ -784,7 +785,7 @@ class _CompassPageState extends State<CompassPage> {
                 ),
               ),
               onPressed: h.running ? h.pause : h.resume,
-              icon: Icon(
+              icon: AkIcon(
                 h.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
               ),
               label: Text(
@@ -807,7 +808,7 @@ class _CompassPageState extends State<CompassPage> {
               ),
             ),
             onPressed: _stop,
-            icon: const Icon(Icons.stop_rounded),
+            icon: const AkIcon(Icons.stop_rounded),
             label: const Text('إنهاء'),
           ),
         ],
@@ -846,7 +847,7 @@ class _CompassPageState extends State<CompassPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       onPressed: h.clear,
-      icon: const Icon(Icons.replay_rounded),
+      icon: const AkIcon(Icons.replay_rounded),
       label: const Text(
         'رحلة جديدة',
         style: TextStyle(fontWeight: FontWeight.w900),

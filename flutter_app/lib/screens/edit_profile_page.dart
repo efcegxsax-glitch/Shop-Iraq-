@@ -6,6 +6,7 @@ import 'package:image/image.dart' as im;
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/stages.dart';
 import '../widgets/common.dart';
@@ -169,7 +170,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
             child: Row(
               children: [
-                Icon(i, color: AppColors.green),
+                AkIcon(i, color: AppColors.green),
                 const SizedBox(width: 12),
                 Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
               ],
@@ -470,7 +471,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.card, width: 3),
                   ),
-                  child: const Icon(
+                  child: const AkIcon(
                     Icons.photo_camera_rounded,
                     color: Colors.white,
                     size: 17,
@@ -538,7 +539,7 @@ class _EditProfilePageState extends State<EditProfilePage> {
             color: AppColors.bg,
             borderRadius: BorderRadius.circular(11),
           ),
-          child: Icon(icon, color: AppColors.muted, size: 18),
+          child: AkIcon(icon, color: AppColors.muted, size: 18),
         ),
         const SizedBox(width: 10),
         Text(

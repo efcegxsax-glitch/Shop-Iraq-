@@ -10,6 +10,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/note_geom.dart';
 import '../data/notes_store.dart';
 import '../widgets/common.dart';
@@ -318,7 +319,7 @@ class _NotesPageState extends State<NotesPage> {
               },
             ),
             ListTile(
-              leading: const Icon(
+              leading: const AkIcon(
                 Icons.delete_outline,
                 color: Color(0xFFDC2626),
               ),
@@ -346,7 +347,7 @@ class _NotesPageState extends State<NotesPage> {
           shrinkWrap: true,
           children: [
             ListTile(
-              leading: Icon(
+              leading: AkIcon(
                 '${n['folder'] ?? ''}'.isEmpty
                     ? Icons.check
                     : Icons.folder_off_outlined,
@@ -356,7 +357,7 @@ class _NotesPageState extends State<NotesPage> {
             ),
             for (final f in _folders)
               ListTile(
-                leading: Icon(
+                leading: AkIcon(
                   n['folder'] == f ? Icons.check : Icons.folder_outlined,
                 ),
                 title: Text(f),
@@ -507,7 +508,7 @@ class _NotesPageState extends State<NotesPage> {
                                   foregroundColor: AppColors.red,
                                 ),
                                 onPressed: _delFolder,
-                                icon: const Icon(
+                                icon: const AkIcon(
                                   Icons.delete_outline,
                                   size: 18,
                                 ),
@@ -659,7 +660,7 @@ class _NotesPageState extends State<NotesPage> {
                   Expanded(
                     child: TextField(
                       decoration: InputDecoration(
-                        prefixIcon: const Icon(
+                        prefixIcon: const AkIcon(
                           Icons.search_rounded,
                           color: AppColors.green,
                         ),
@@ -692,7 +693,7 @@ class _NotesPageState extends State<NotesPage> {
                       ),
                     ),
                     onPressed: _newSheet,
-                    icon: const Icon(Icons.add_rounded),
+                    icon: const AkIcon(Icons.add_rounded),
                     label: const Text(
                       'دفتر جديد',
                       style: TextStyle(fontWeight: FontWeight.w900),
@@ -712,7 +713,7 @@ class _NotesPageState extends State<NotesPage> {
     child: ChoiceChip(
       avatar: icon == null
           ? null
-          : Icon(icon, size: 16, color: on ? _gold : AppColors.green),
+          : AkIcon(icon, size: 16, color: on ? _gold : AppColors.green),
       label: Text(t),
       selected: on,
       showCheckmark: false,
@@ -1138,7 +1139,7 @@ class _CloudSheetState extends State<_CloudSheet> {
                       IconButton(
                         tooltip: 'حذف من السحابة',
                         onPressed: () => _del(r),
-                        icon: const Icon(Icons.delete_outline),
+                        icon: const AkIcon(Icons.delete_outline),
                       ),
                     ],
                   ),
@@ -2624,7 +2625,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                           },
                         ),
                       ActionChip(
-                        avatar: const Icon(Icons.add, size: 18),
+                        avatar: const AkIcon(Icons.add, size: 18),
                         label: const Text('صفحة'),
                         onPressed: () {
                           final p = ntNewPage('${pg['bg']}', '${pg['col']}');
@@ -2674,7 +2675,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                         redrawLive();
                         re();
                       },
-                      icon: const Icon(Icons.delete_outline),
+                      icon: const AkIcon(Icons.delete_outline),
                       label: const Text('حذف هذي الصفحة'),
                     ),
                 ],
@@ -2710,7 +2711,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                     style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
                   ),
                   ListTile(
-                    leading: const Icon(Icons.share_outlined),
+                    leading: const AkIcon(Icons.share_outlined),
                     title: const Text('حفظ الصفحة صورة / مشاركة'),
                     onTap: () {
                       Navigator.pop(c);
@@ -3022,7 +3023,7 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
                       tooltip: 'تم',
                       visualDensity: VisualDensity.compact,
                       onPressed: () => taF.unfocus(),
-                      icon: const Icon(Icons.check, size: 20),
+                      icon: const AkIcon(Icons.check, size: 20),
                     ),
                   ),
                 ),
@@ -3088,12 +3089,12 @@ class _NoteEditorState extends State<NoteEditor> with WidgetsBindingObserver {
         child: pri
             ? FilledButton.tonalIcon(
                 onPressed: f,
-                icon: Icon(i, size: 18),
+                icon: AkIcon(i, size: 18),
                 label: Text(t),
               )
             : TextButton.icon(
                 onPressed: f,
-                icon: Icon(i, size: 18),
+                icon: AkIcon(i, size: 18),
                 label: Text(t),
               ),
       );

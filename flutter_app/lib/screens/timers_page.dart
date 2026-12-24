@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
@@ -519,7 +520,7 @@ class _HarvestPageState extends State<HarvestPage> {
             onPressed: pick >= 300
                 ? null
                 : () => setState(() => pick = math.min(300, pick + 5)),
-            icon: const Icon(Icons.add),
+            icon: const AkIcon(Icons.add),
           ),
         ],
       ),
@@ -581,7 +582,7 @@ class _HarvestPageState extends State<HarvestPage> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
       ),
       onPressed: () => h.start(pick),
-      icon: const Icon(Icons.play_arrow_rounded),
+      icon: const AkIcon(Icons.play_arrow_rounded),
       label: const Text(
         'ابدأ الحصاد',
         style: TextStyle(fontWeight: FontWeight.w900, fontSize: 16),
@@ -640,7 +641,7 @@ class _HarvestPageState extends State<HarvestPage> {
             ),
           ),
           onPressed: h.clear,
-          icon: const Icon(Icons.replay_rounded),
+          icon: const AkIcon(Icons.replay_rounded),
           label: const Text(
             'جلسة جديدة',
             style: TextStyle(fontWeight: FontWeight.w900),
@@ -670,7 +671,7 @@ class _HarvestPageState extends State<HarvestPage> {
                   ),
                 ),
                 onPressed: h.running ? h.pause : h.resume,
-                icon: Icon(
+                icon: AkIcon(
                   h.running ? Icons.pause_rounded : Icons.play_arrow_rounded,
                 ),
                 label: Text(
@@ -696,7 +697,7 @@ class _HarvestPageState extends State<HarvestPage> {
                 ),
               ),
               onPressed: _stop,
-              icon: const Icon(Icons.stop_rounded),
+              icon: const AkIcon(Icons.stop_rounded),
               label: const Text('إنهاء'),
             ),
           ],

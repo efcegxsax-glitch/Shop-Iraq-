@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart' show iraqGovernorates, normalizeGov;
 import '../data/points.dart';
@@ -334,7 +335,7 @@ class _ShopPageState extends State<ShopPage>
     child: IconButton(
       tooltip: tip,
       onPressed: on,
-      icon: Icon(ic, color: Colors.white, size: 21),
+      icon: AkIcon(ic, color: Colors.white, size: 21),
     ),
   );
 
@@ -343,7 +344,7 @@ class _ShopPageState extends State<ShopPage>
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(ic, size: 16),
+        AkIcon(ic, size: 16),
         const SizedBox(width: 4),
         Flexible(child: Text(t, maxLines: 1, overflow: TextOverflow.ellipsis)),
         if (badge > 0) ...[
@@ -554,7 +555,7 @@ class _ShopTabState extends State<_ShopTab> {
         focusedBorder: InputBorder.none,
         filled: false,
         contentPadding: const EdgeInsets.symmetric(vertical: 15),
-        prefixIcon: const Icon(Icons.search_rounded, color: AppColors.green),
+        prefixIcon: const AkIcon(Icons.search_rounded, color: AppColors.green),
         suffixIcon: q.isEmpty
             ? null
             : IconButton(
@@ -563,7 +564,7 @@ class _ShopTabState extends State<_ShopTab> {
                   _q.clear();
                   q = '';
                 }),
-                icon: const Icon(Icons.close_rounded),
+                icon: const AkIcon(Icons.close_rounded),
               ),
         hintText: 'دوّر على منتج',
       ),
@@ -581,7 +582,7 @@ class _ShopTabState extends State<_ShopTab> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(ic, size: 14, color: AppColors.copper),
+          AkIcon(ic, size: 14, color: AppColors.copper),
           const SizedBox(width: 5),
           Flexible(
             child: Text(
@@ -856,7 +857,7 @@ class _ShopTabState extends State<_ShopTab> {
                   ],
                 ),
                 child: ic != null
-                    ? Icon(ic, color: fg, size: 24)
+                    ? AkIcon(ic, color: fg, size: 24)
                     : Text(
                         t.isEmpty ? '?' : t.substring(0, 1),
                         style: TextStyle(
@@ -1144,7 +1145,7 @@ class ShopCard extends StatelessWidget {
                               child: const Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
-                                  Icon(
+                                  AkIcon(
                                     Icons.play_arrow_rounded,
                                     color: Colors.white,
                                     size: 14,
@@ -1264,7 +1265,7 @@ class ShopCard extends StatelessWidget {
                                     child: const SizedBox(
                                       width: 38,
                                       height: 38,
-                                      child: Icon(
+                                      child: AkIcon(
                                         Icons.add_rounded,
                                         color: Colors.white,
                                       ),
@@ -1562,7 +1563,7 @@ class _ProductState extends State<_Product> {
                                   color: Color(0xFFE9C987),
                                   shape: BoxShape.circle,
                                 ),
-                                child: const Icon(
+                                child: const AkIcon(
                                   Icons.play_arrow_rounded,
                                   color: AppColors.greenDark,
                                   size: 28,
@@ -1726,7 +1727,7 @@ class _ProductState extends State<_Product> {
                               Navigator.pop(context);
                               openCart(context);
                             },
-                            icon: const Icon(Icons.bolt_rounded),
+                            icon: const AkIcon(Icons.bolt_rounded),
                             label: const Text('اطلب هسه'),
                           ),
                         ],
@@ -1748,7 +1749,7 @@ class _ProductState extends State<_Product> {
                       ),
                       onPressed: () =>
                           openLink(context, buy, title: '${x['n']}'),
-                      icon: const Icon(Icons.chat_bubble_outline_rounded),
+                      icon: const AkIcon(Icons.chat_bubble_outline_rounded),
                       label: Text(pts > 0 ? 'اسألنا عن المنتج' : 'اطلب المنتج'),
                     ),
                   ],
@@ -1767,7 +1768,7 @@ class _ProductState extends State<_Product> {
     child: IconButton(
       tooltip: tip,
       onPressed: on,
-      icon: Icon(ic, color: Colors.white, size: 20),
+      icon: AkIcon(ic, color: Colors.white, size: 20),
     ),
   );
 
@@ -1779,7 +1780,7 @@ class _ProductState extends State<_Product> {
       backgroundColor: AppColors.card,
       foregroundColor: AppColors.green,
     ),
-    icon: Icon(ic, size: 20),
+    icon: AkIcon(ic, size: 20),
   );
 
   Widget _ticket(IconData ic, String label, String v, Color c, Color bg) =>
@@ -1796,7 +1797,7 @@ class _ProductState extends State<_Product> {
           children: [
             Row(
               children: [
-                Icon(ic, size: 16, color: c),
+                AkIcon(ic, size: 16, color: c),
                 const SizedBox(width: 5),
                 Flexible(
                   child: Text(
@@ -2067,7 +2068,7 @@ class _CartPageState extends State<CartPage> {
               ),
             ),
             child: i < idx || idx == 2
-                ? const Icon(Icons.check_rounded, color: Colors.white, size: 16)
+                ? const AkIcon(Icons.check_rounded, color: Colors.white, size: 16)
                 : Text(
                     '${i + 1}',
                     style: TextStyle(
@@ -2146,7 +2147,7 @@ class _CartPageState extends State<CartPage> {
                 ),
               ],
             ),
-            child: const Icon(
+            child: const AkIcon(
               Icons.check_rounded,
               color: Colors.white,
               size: 60,
@@ -2258,7 +2259,7 @@ class _CartPageState extends State<CartPage> {
           Center(
             child: FilledButton.tonalIcon(
               onPressed: () => Navigator.of(context).maybePop(),
-              icon: const Icon(Icons.storefront_rounded),
+              icon: const AkIcon(Icons.storefront_rounded),
               label: const Text('ارجع للمتجر'),
             ),
           ),
@@ -2463,7 +2464,7 @@ class _CartPageState extends State<CartPage> {
               ),
             ),
             onPressed: _checkout,
-            icon: const Icon(Icons.check_rounded),
+            icon: const AkIcon(Icons.check_rounded),
             label: const Text('إكمال الطلب'),
           ),
         ],
@@ -2486,7 +2487,7 @@ class _CartPageState extends State<CartPage> {
           backgroundColor: AppColors.card,
           foregroundColor: red ? AppColors.red : AppColors.green,
         ),
-        icon: Icon(ic, size: 18),
+        icon: AkIcon(ic, size: 18),
       );
 
   Widget _rc(String a, String b) => Padding(
@@ -2529,7 +2530,7 @@ class _CartPageState extends State<CartPage> {
                 color: AppColors.greenLight,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: Icon(ic, color: AppColors.green, size: 18),
+              child: AkIcon(ic, color: AppColors.green, size: 18),
             ),
             const SizedBox(width: 8),
             Expanded(
@@ -2559,7 +2560,7 @@ class _CartPageState extends State<CartPage> {
           isDense: true,
           filled: true,
           fillColor: AppColors.bg,
-          prefixIcon: Icon(ic, size: 20, color: AppColors.green),
+          prefixIcon: AkIcon(ic, size: 20, color: AppColors.green),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: AppColors.border),
@@ -2600,7 +2601,7 @@ class _CartPageState extends State<CartPage> {
                 children: [
                   Row(
                     children: [
-                      Icon(ic, color: sel ? _gold : AppColors.green),
+                      AkIcon(ic, color: sel ? _gold : AppColors.green),
                       const Spacer(),
                       Icon(
                         sel
@@ -2734,7 +2735,7 @@ class _CartPageState extends State<CartPage> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.send_rounded),
+              : const AkIcon(Icons.send_rounded),
           label: const Text('أرسل الطلب'),
         ),
       ],

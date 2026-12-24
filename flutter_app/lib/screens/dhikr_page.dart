@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/hijri.dart';
 import '../data/points.dart';
@@ -711,7 +712,7 @@ class _DhikrPageState extends State<DhikrPage> {
           showCheckmark: false,
           avatar: icon == null
               ? null
-              : Icon(icon, size: 17, color: on ? _gold : AppColors.green),
+              : AkIcon(icon, size: 17, color: on ? _gold : AppColors.green),
           label: Text(label),
           selectedColor: _ink,
           backgroundColor: AppColors.card,
@@ -1087,7 +1088,7 @@ class _DhikrPageState extends State<DhikrPage> {
                 tooltip: 'سويتها',
                 isSelected: done.contains(c.$1),
                 onPressed: () => _toggleDeed(c.$1),
-                icon: const Icon(Icons.check),
+                icon: const AkIcon(Icons.check),
               ),
             ],
           ),

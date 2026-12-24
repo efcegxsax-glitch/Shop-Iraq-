@@ -15,6 +15,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart' show iraqGovernorates, normalizeGov;
 import '../data/shop_store.dart';
@@ -87,12 +88,12 @@ Widget contactButtons() => Wrap(
     OutlinedButton.icon(
       onPressed: () =>
           launchUrl(Uri.parse(shopIgUrl), mode: LaunchMode.externalApplication),
-      icon: const Icon(Icons.camera_alt_outlined, color: Color(0xFFE1306C)),
+      icon: const AkIcon(Icons.camera_alt_outlined, color: Color(0xFFE1306C)),
       label: const Text('انستكرام @x.hxw'),
     ),
     OutlinedButton.icon(
       onPressed: () => openTelegram(shopTgGroup),
-      icon: const Icon(Icons.send_rounded, color: Color(0xFF229ED9)),
+      icon: const AkIcon(Icons.send_rounded, color: Color(0xFF229ED9)),
       label: const Text('مجموعتنا على التلكرام'),
     ),
   ],
@@ -201,7 +202,7 @@ class _IniTabState extends State<IniTab> {
             color: AppColors.copperLight,
             borderRadius: BorderRadius.circular(12),
           ),
-          child: Icon(ic, color: AppColors.copper, size: 19),
+          child: AkIcon(ic, color: AppColors.copper, size: 19),
         ),
         const SizedBox(width: 8),
         Expanded(
@@ -271,7 +272,7 @@ class _IniTabState extends State<IniTab> {
         ),
         child: Column(
           children: [
-            Icon(ic, color: _gold, size: 18),
+            AkIcon(ic, color: _gold, size: 18),
             const SizedBox(height: 2),
             TweenAnimationBuilder<double>(
               tween: Tween(begin: 0, end: v.toDouble()),
@@ -837,7 +838,7 @@ class _IniTabState extends State<IniTab> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(i, size: 13, color: red ? AppColors.red : AppColors.green),
+          AkIcon(i, size: 13, color: red ? AppColors.red : AppColors.green),
           const SizedBox(width: 3),
           Text(
             t,
@@ -883,7 +884,7 @@ class _IniTabState extends State<IniTab> {
                       if (shopImg(x['img']).isEmpty)
                         const ColoredBox(
                           color: AppColors.greenLight,
-                          child: Icon(
+                          child: AkIcon(
                             Icons.card_giftcard_rounded,
                             size: 56,
                             color: AppColors.green,
@@ -922,7 +923,7 @@ class _IniTabState extends State<IniTab> {
                           child: const Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
+                              AkIcon(
                                 Icons.card_giftcard_rounded,
                                 size: 14,
                                 color: AppColors.greenDark,
@@ -1128,7 +1129,7 @@ class _IniTabState extends State<IniTab> {
                             ),
                           ),
                           onPressed: out ? null : () => iniRequest(context, id),
-                          icon: Icon(
+                          icon: AkIcon(
                             out
                                 ? Icons.block_rounded
                                 : Icons.card_giftcard_rounded,
@@ -1171,7 +1172,7 @@ Widget _thumb(Map x, double size) => ClipRRect(
     child: shopImg(x['img']).isEmpty
         ? const ColoredBox(
             color: AppColors.greenLight,
-            child: Icon(Icons.card_giftcard_rounded, color: AppColors.green),
+            child: AkIcon(Icons.card_giftcard_rounded, color: AppColors.green),
           )
         : NetImage(shopImg(x['img']), fit: BoxFit.cover),
   ),
@@ -1262,7 +1263,7 @@ class _IniDetailState extends State<_IniDetail> {
               color: AppColors.greenLight,
               borderRadius: BorderRadius.circular(10),
             ),
-            child: Icon(ic, size: 17, color: AppColors.green),
+            child: AkIcon(ic, size: 17, color: AppColors.green),
           ),
           const SizedBox(width: 8),
           Expanded(
@@ -1303,7 +1304,7 @@ class _IniDetailState extends State<_IniDetail> {
     child: Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(ic, size: 14, color: AppColors.greenDark),
+        AkIcon(ic, size: 14, color: AppColors.greenDark),
         const SizedBox(width: 4),
         Text(
           t,
@@ -1354,7 +1355,7 @@ class _IniDetailState extends State<_IniDetail> {
                     : const ColoredBox(
                         color: AppColors.greenLight,
                         child: Center(
-                          child: Icon(
+                          child: AkIcon(
                             Icons.card_giftcard_rounded,
                             size: 72,
                             color: AppColors.green,
@@ -1837,7 +1838,7 @@ class _IniDetailState extends State<_IniDetail> {
                         ),
                         onPressed: () =>
                             openLink(context, link, title: '${x['t']}'),
-                        icon: const Icon(Icons.chat_bubble_outline_rounded),
+                        icon: const AkIcon(Icons.chat_bubble_outline_rounded),
                         label: const Text('رابط المبادرة'),
                       ),
                     ],
@@ -1868,7 +1869,7 @@ class _IniDetailState extends State<_IniDetail> {
                         ),
                       ),
                       onPressed: () => iniRequest(context, id),
-                      icon: const Icon(Icons.card_giftcard_rounded),
+                      icon: const AkIcon(Icons.card_giftcard_rounded),
                       label: const Text('اطلبه مجاناً'),
                     ),
                 ],
@@ -1885,7 +1886,7 @@ class _IniDetailState extends State<_IniDetail> {
     decoration: cardDecoration(radius: 20),
     child: Column(
       children: [
-        Icon(ic, color: AppColors.copper, size: 32),
+        AkIcon(ic, color: AppColors.copper, size: 32),
         const SizedBox(height: 6),
         Text(t, textAlign: TextAlign.center),
       ],
@@ -2100,7 +2101,7 @@ class _IniFormState extends State<_IniForm> {
         InputDecoration(
           labelText: l,
           hintText: h,
-          prefixIcon: Icon(i),
+          prefixIcon: AkIcon(i),
           isDense: true,
           border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         );
@@ -2274,7 +2275,7 @@ class _IniFormState extends State<_IniForm> {
               minimumSize: const Size.fromHeight(50),
             ),
             onPressed: _send,
-            icon: const Icon(Icons.send_rounded),
+            icon: const AkIcon(Icons.send_rounded),
             label: const Text('إرسال'),
           ),
         ],
@@ -2509,7 +2510,7 @@ class _TgGatePageState extends State<TgGatePage> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(i, color: c, size: 20),
+          AkIcon(i, color: c, size: 20),
           const SizedBox(width: 8),
           Expanded(child: Text(t, style: const TextStyle(height: 1.5))),
         ],
@@ -2538,7 +2539,7 @@ class _TgGatePageState extends State<TgGatePage> {
           : ListView(
               padding: const EdgeInsets.all(18),
               children: [
-                const Icon(
+                const AkIcon(
                   Icons.send_rounded,
                   size: 56,
                   color: Color(0xFF229ED9),

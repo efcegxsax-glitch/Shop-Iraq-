@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
@@ -73,7 +74,7 @@ class _NewsPageState extends State<NewsPage> {
                 trailing: IconButton(
                   tooltip: 'المحفوظة',
                   onPressed: () => setState(() => _savedOnly = !_savedOnly),
-                  icon: Icon(
+                  icon: AkIcon(
                     _savedOnly ? Icons.bookmark : Icons.bookmark_border,
                     color: AppColors.copper,
                   ),
@@ -168,6 +169,8 @@ class SearchBox extends StatelessWidget {
     ),
     child: Row(
       children: [
+        const AkIcon(Icons.search, color: AppColors.text, size: 19),
+        const SizedBox(width: 7),
         Expanded(
           child: TextField(
             controller: controller,
@@ -186,7 +189,6 @@ class SearchBox extends StatelessWidget {
             ),
           ),
         ),
-        const Icon(Icons.search, color: AppColors.text, size: 22),
       ],
     ),
   );
@@ -296,7 +298,7 @@ class NewsTile extends StatelessWidget {
                             listenable: data,
                             builder: (_, _) => InkResponse(
                               onTap: () => data.toggleBookmark(item.id),
-                              child: Icon(
+                              child: AkIcon(
                                 data.isBookmarked(item.id)
                                     ? Icons.bookmark
                                     : Icons.bookmark_border,
@@ -345,7 +347,7 @@ class NewsDetailsPage extends StatelessWidget {
             listenable: data,
             builder: (_, _) => IconButton(
               onPressed: () => data.toggleBookmark(item.id),
-              icon: Icon(
+              icon: AkIcon(
                 data.isBookmarked(item.id)
                     ? Icons.bookmark
                     : Icons.bookmark_border,

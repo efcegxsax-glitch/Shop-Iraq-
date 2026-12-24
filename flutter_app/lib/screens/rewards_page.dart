@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/points.dart';
@@ -448,7 +449,7 @@ class _RewardsPageState extends State<RewardsPage> {
           PositionedDirectional(
             bottom: -30,
             end: -20,
-            child: Icon(
+            child: AkIcon(
               Icons.emoji_events_rounded,
               size: 150,
               color: Colors.white.withValues(alpha: .035),
@@ -461,7 +462,7 @@ class _RewardsPageState extends State<RewardsPage> {
               children: [
                 Row(
                   children: [
-                    const Icon(
+                    const AkIcon(
                       Icons.workspace_premium_rounded,
                       color: _gold,
                       size: 20,
@@ -679,7 +680,7 @@ class _RewardsPageState extends State<RewardsPage> {
       ),
       child: Row(
         children: [
-          Icon(ic, color: _gold, size: 18),
+          AkIcon(ic, color: _gold, size: 18),
           const SizedBox(width: 6),
           Text(
             v,
@@ -718,7 +719,7 @@ class _RewardsPageState extends State<RewardsPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(ic, size: 16, color: c),
+          AkIcon(ic, size: 16, color: c),
           const SizedBox(width: 6),
           Text(
             t,
@@ -785,7 +786,7 @@ class _RewardsPageState extends State<RewardsPage> {
                 width: 2.5,
               ),
             ),
-            child: Icon(
+            child: AkIcon(
               reach ? Icons.check_rounded : Icons.lock_outline_rounded,
               size: 15,
               color: reach ? _gold : AppColors.muted,
@@ -835,7 +836,7 @@ class _RewardsPageState extends State<RewardsPage> {
                                 )
                               : Container(
                                   color: AppColors.copperLight,
-                                  child: const Icon(
+                                  child: const AkIcon(
                                     Icons.card_giftcard,
                                     size: 36,
                                     color: AppColors.copper,
@@ -955,7 +956,7 @@ class _RewardsPageState extends State<RewardsPage> {
                               ),
                             ),
                             onPressed: () => _order(x),
-                            icon: const Icon(Icons.card_giftcard, size: 18),
+                            icon: const AkIcon(Icons.card_giftcard, size: 18),
                             label: const Text('اطلبها'),
                           ),
                         )
@@ -1227,7 +1228,7 @@ class _OrderSheetState extends State<_OrderSheet> {
         InputDecoration(
           labelText: l,
           hintText: h,
-          prefixIcon: Icon(i, color: AppColors.green, size: 20),
+          prefixIcon: AkIcon(i, color: AppColors.green, size: 20),
           isDense: true,
           filled: true,
           fillColor: AppColors.card,
@@ -1315,7 +1316,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                                   )
                                 : Container(
                                     color: AppColors.copperLight,
-                                    child: const Icon(
+                                    child: const AkIcon(
                                       Icons.card_giftcard,
                                       color: AppColors.copper,
                                     ),
@@ -1472,7 +1473,7 @@ class _OrderSheetState extends State<_OrderSheet> {
                       height: 16,
                       child: CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.send),
+                  : const AkIcon(Icons.send),
               label: Text(busy ? 'جاي يرسل...' : 'أكد الطلب'),
             ),
           ],

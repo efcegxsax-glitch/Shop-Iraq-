@@ -8,6 +8,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/timetable.dart';
 import '../data/app_data.dart';
 import '../data/auth.dart';
@@ -317,7 +318,7 @@ class _TutorPageState extends State<TutorPage> {
           mainAxisSize: MainAxisSize.min,
           children: [
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const AkIcon(Icons.photo_camera_outlined),
               title: const Text('صوّر السؤال'),
               onTap: () => Navigator.pop(c, ImageSource.camera),
             ),
@@ -609,7 +610,7 @@ class _TutorPageState extends State<TutorPage> {
     child: IconButton(
       tooltip: tip,
       onPressed: onTap,
-      icon: Icon(ic, color: onTap == null ? Colors.white38 : Colors.white),
+      icon: AkIcon(ic, color: onTap == null ? Colors.white38 : Colors.white),
     ),
   );
 
@@ -744,7 +745,7 @@ class _TutorPageState extends State<TutorPage> {
                 color: c.withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(13),
               ),
-              child: Icon(i, color: c, size: 22),
+              child: AkIcon(i, color: c, size: 22),
             ),
             const SizedBox(height: 10),
             FullText(
@@ -931,7 +932,7 @@ class _TutorPageState extends State<TutorPage> {
                           backgroundColor: AppColors.greenLight,
                           foregroundColor: AppColors.green,
                         ),
-                        icon: const Icon(Icons.quiz_rounded),
+                        icon: const AkIcon(Icons.quiz_rounded),
                         label: const Text('ابدأ اختبار مفاجئ'),
                       ),
                     ),
@@ -1167,7 +1168,7 @@ class _TutorPageState extends State<TutorPage> {
                         : AppColors.chip,
                   ),
                   child: st == 1 || st == 2
-                      ? Icon(
+                      ? AkIcon(
                           st == 1 ? Icons.check_rounded : Icons.close_rounded,
                           color: Colors.white,
                           size: 16,
@@ -1227,7 +1228,7 @@ class _TutorPageState extends State<TutorPage> {
                 color: const Color(0xFF1C8FC7).withValues(alpha: .12),
                 borderRadius: BorderRadius.circular(13),
               ),
-              child: const Icon(Icons.quiz_rounded, color: Color(0xFF1C8FC7)),
+              child: const AkIcon(Icons.quiz_rounded, color: Color(0xFF1C8FC7)),
             ),
             const SizedBox(width: 10),
             const Expanded(
@@ -1248,7 +1249,7 @@ class _TutorPageState extends State<TutorPage> {
             IconButton(
               tooltip: 'إلغاء',
               onPressed: () => setState(() => picking = false),
-              icon: const Icon(Icons.close_rounded, color: AppColors.muted),
+              icon: const AkIcon(Icons.close_rounded, color: AppColors.muted),
             ),
           ],
         ),
@@ -1360,7 +1361,7 @@ class _TutorPageState extends State<TutorPage> {
                               child: const CircleAvatar(
                                 radius: 11,
                                 backgroundColor: Colors.black54,
-                                child: Icon(
+                                child: AkIcon(
                                   Icons.close,
                                   size: 14,
                                   color: Colors.white,
@@ -1441,7 +1442,7 @@ class _TutorPageState extends State<TutorPage> {
         child: SizedBox(
           width: 40,
           height: 40,
-          child: Icon(
+          child: AkIcon(
             ic,
             size: 21,
             color: on
@@ -1480,7 +1481,7 @@ class _TutorPageState extends State<TutorPage> {
                   : null,
               color: can ? null : AppColors.chip,
             ),
-            child: Icon(
+            child: AkIcon(
               busy ? Icons.stop_rounded : Icons.arrow_upward_rounded,
               color: can ? (busy ? Colors.white : _gold) : AppColors.muted,
               size: 24,

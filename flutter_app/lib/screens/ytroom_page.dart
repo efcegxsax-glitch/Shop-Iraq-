@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../data/rtdb.dart';
@@ -598,7 +599,7 @@ class _YtRoomsPageState extends State<YtRoomsPage> {
             color: AppColors.copper,
             borderRadius: BorderRadius.circular(9),
           ),
-          child: Icon(i, size: 16, color: Colors.white),
+          child: AkIcon(i, size: 16, color: Colors.white),
         ),
         const SizedBox(width: 8),
         Text(
@@ -721,7 +722,7 @@ class _YtRoomsPageState extends State<YtRoomsPage> {
                                   ),
                                 ],
                               ),
-                              child: const Icon(
+                              child: const AkIcon(
                                 Icons.live_tv_rounded,
                                 color: Colors.white,
                                 size: 28,
@@ -843,7 +844,7 @@ class _YtRoomsPageState extends State<YtRoomsPage> {
                                       _declineInvite('${x['rid']}');
                                       setState(() => invites.remove(x));
                                     },
-                                    icon: const Icon(Icons.close),
+                                    icon: const AkIcon(Icons.close),
                                   ),
                                 ],
                               ),
@@ -956,7 +957,7 @@ class _YtRoomsPageState extends State<YtRoomsPage> {
                                   color: AppColors.green,
                                   borderRadius: BorderRadius.circular(12),
                                 ),
-                                child: const Icon(
+                                child: const AkIcon(
                                   Icons.live_tv_rounded,
                                   color: Color(0xFFE9C987),
                                 ),
@@ -966,7 +967,7 @@ class _YtRoomsPageState extends State<YtRoomsPage> {
                               trailing: IconButton(
                                 tooltip: 'احذف الغرفة',
                                 onPressed: () => _forget('${r['rid']}'),
-                                icon: const Icon(Icons.delete_outline),
+                                icon: const AkIcon(Icons.delete_outline),
                               ),
                             ),
                           ),
@@ -2219,7 +2220,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
             },
           ),
           ListTile(
-            leading: const Icon(Icons.tune),
+            leading: const AkIcon(Icons.tune),
             title: const Text('ميزات الغرفة (تشغيل وإطفاء)'),
             onTap: () {
               Navigator.pop(c);
@@ -2379,7 +2380,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
           const SizedBox(height: 10),
           FilledButton.icon(
             onPressed: _share,
-            icon: const Icon(Icons.share),
+            icon: const AkIcon(Icons.share),
             label: const Text('دز رابط الغرفة'),
           ),
         ],
@@ -2752,7 +2753,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
           onPressed: _mark,
         ),
         ActionChip(
-          avatar: const Icon(
+          avatar: const AkIcon(
             Icons.edit_note,
             size: 17,
             color: Color(0xFF2563EB),
@@ -2874,7 +2875,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                     IconButton(
                       tooltip: 'إلغاء التثبيت',
                       onPressed: () => _pin(false),
-                      icon: const Icon(Icons.close, size: 18),
+                      icon: const AkIcon(Icons.close, size: 18),
                     ),
                 ],
               ),
@@ -2928,7 +2929,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                       key = '';
                       _follow();
                     },
-                    icon: const Icon(Icons.groups),
+                    icon: const AkIcon(Icons.groups),
                     label: const Text('ارجع للكل'),
                   ),
                 if (behind)
@@ -2966,7 +2967,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
           children: [
             FilledButton.tonalIcon(
               onPressed: yv.busy ? null : () async => yv.join(await _myName()),
-              icon: const Icon(Icons.mic_none, size: 18),
+              icon: const AkIcon(Icons.mic_none, size: 18),
               label: Text(yv.busy ? 'ثواني...' : 'انضم للصوت'),
               style: FilledButton.styleFrom(
                 visualDensity: VisualDensity.compact,
@@ -3014,7 +3015,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                     child: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Icon(
+                        AkIcon(
                           peers[u]?['m'] == true ? Icons.mic_off : Icons.mic,
                           size: 14,
                           color: tone(yv.stateOf(u)),
@@ -3033,7 +3034,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
           IconButton.filledTonal(
             tooltip: yv.muted ? 'افتح المايك' : 'كتم',
             onPressed: yv.toggleMute,
-            icon: Icon(yv.muted ? Icons.mic_off : Icons.mic),
+            icon: AkIcon(yv.muted ? Icons.mic_off : Icons.mic),
             color: yv.muted ? const Color(0xFFDC2626) : null,
           ),
           IconButton.filledTonal(
@@ -3285,24 +3286,24 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                       ? [
                           TextButton.icon(
                             onPressed: () => _addVideo(v, title, true),
-                            icon: const Icon(Icons.play_arrow, size: 18),
+                            icon: const AkIcon(Icons.play_arrow, size: 18),
                             label: const Text('شغّل للكل'),
                           ),
                           TextButton.icon(
                             onPressed: () => _addVideo(v, title, false),
-                            icon: const Icon(Icons.add, size: 18),
+                            icon: const AkIcon(Icons.add, size: 18),
                             label: const Text('للقائمة'),
                           ),
                         ]
                       : [
                           TextButton.icon(
                             onPressed: () => _addVideo(v, title, false),
-                            icon: const Icon(Icons.add, size: 18),
+                            icon: const AkIcon(Icons.add, size: 18),
                             label: const Text('للقائمة'),
                           ),
                           TextButton.icon(
                             onPressed: () => _soloVideo(v, title),
-                            icon: const Icon(Icons.play_arrow, size: 18),
+                            icon: const AkIcon(Icons.play_arrow, size: 18),
                             label: const Text('شوفه لوحدك'),
                           ),
                           TextButton.icon(
@@ -3324,7 +3325,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
     padding: const EdgeInsets.fromLTRB(2, 14, 2, 8),
     child: Row(
       children: [
-        Icon(i, size: 18, color: AppColors.red),
+        AkIcon(i, size: 18, color: AppColors.red),
         const SizedBox(width: 6),
         Expanded(
           child: Text(t, style: const TextStyle(fontWeight: FontWeight.w900)),
@@ -3349,7 +3350,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                 onSubmitted: (_) => _find(),
                 decoration: InputDecoration(
                   hintText: 'دوّر بيوتيوب أو الصق رابط',
-                  prefixIcon: const Icon(Icons.search),
+                  prefixIcon: const AkIcon(Icons.search),
                   isDense: true,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
@@ -3375,7 +3376,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                   res = null;
                   qC.clear();
                 }),
-                icon: const Icon(Icons.close, size: 18),
+                icon: const AkIcon(Icons.close, size: 18),
                 label: const Text('سد'),
               ),
             ],
@@ -3427,7 +3428,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
               },
               decoration: InputDecoration(
                 hintText: 'دوّر بفيديوهات ${curT.name}',
-                prefixIcon: const Icon(Icons.search),
+                prefixIcon: const AkIcon(Icons.search),
                 isDense: true,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(12),
@@ -3524,7 +3525,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                           IconButton(
                             tooltip: 'شيل',
                             onPressed: () => _remove(k),
-                            icon: const Icon(Icons.delete_outline),
+                            icon: const AkIcon(Icons.delete_outline),
                           ),
                       ],
                     ),
@@ -3570,7 +3571,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
           ),
         ),
       ),
-      IconButton.filled(onPressed: go, icon: const Icon(Icons.send)),
+      IconButton.filled(onPressed: go, icon: const AkIcon(Icons.send)),
       ...extra,
     ],
   );
@@ -3777,7 +3778,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                           if (a['u'] == uid || host)
                             InkWell(
                               onTap: () => _del('notes/${a['id']}'),
-                              child: const Icon(Icons.delete_outline, size: 18),
+                              child: const AkIcon(Icons.delete_outline, size: 18),
                             ),
                         ],
                       ),
@@ -3796,7 +3797,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
             IconButton(
               tooltip: 'احذف',
               onPressed: () => _del('notes/${m['id']}'),
-              icon: const Icon(Icons.delete_outline, size: 20),
+              icon: const AkIcon(Icons.delete_outline, size: 20),
             ),
         ],
       ),
@@ -3858,7 +3859,7 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                   ? IconButton(
                       tooltip: 'احذف',
                       onPressed: () => _del('todo/${i['id']}'),
-                      icon: const Icon(Icons.delete_outline),
+                      icon: const AkIcon(Icons.delete_outline),
                     )
                   : null,
             ),
@@ -3958,12 +3959,12 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
                 children: [
                   TextButton.icon(
                     onPressed: () => _addVideo(sv, _s(c['st']), false),
-                    icon: const Icon(Icons.add, size: 16),
+                    icon: const AkIcon(Icons.add, size: 16),
                     label: const Text('ضيفه للقائمة'),
                   ),
                   TextButton.icon(
                     onPressed: () => _soloVideo(sv, _s(c['st'])),
-                    icon: const Icon(Icons.play_arrow, size: 16),
+                    icon: const AkIcon(Icons.play_arrow, size: 16),
                     label: const Text('شوفه'),
                   ),
                 ],
@@ -3972,13 +3973,13 @@ class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
             if (c['qs'] != null && queue.containsKey(c['qk']))
               TextButton.icon(
                 onPressed: () => _seek(_n(c['qs']), '${c['qk']}'),
-                icon: const Icon(Icons.play_arrow, size: 16),
+                icon: const AkIcon(Icons.play_arrow, size: 16),
                 label: Text(yrClock(_n(c['qs']))),
               ),
             if (c['s'] != null && q != null)
               TextButton.icon(
                 onPressed: () => _seek(_n(c['s']), '${c['k']}'),
-                icon: const Icon(Icons.play_arrow, size: 16),
+                icon: const AkIcon(Icons.play_arrow, size: 16),
                 label: Text(
                   '${yrClock(_n(c['s']))}${c['k'] != key ? ' . ${_cut(_s(q['t'], 'فيديو'), 24)}' : ''}',
                 ),

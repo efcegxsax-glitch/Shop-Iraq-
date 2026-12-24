@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/rtdb.dart';
@@ -221,7 +222,7 @@ class _WalletPageState extends State<WalletPage> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
+                              const AkIcon(
                                 Icons.account_balance_wallet_rounded,
                                 color: _gold,
                                 size: 15,
@@ -405,7 +406,7 @@ class _WalletPageState extends State<WalletPage> {
                 color: Colors.white.withValues(alpha: .1),
                 border: Border.all(color: _gold.withValues(alpha: .6)),
               ),
-              child: Icon(icon, color: _gold, size: 22),
+              child: AkIcon(icon, color: _gold, size: 22),
             ),
             const SizedBox(height: 6),
             FittedBox(
@@ -576,7 +577,7 @@ class _WalletPageState extends State<WalletPage> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Icon(icon, color: c, size: 15),
+              AkIcon(icon, color: c, size: 15),
               const SizedBox(width: 4),
               Flexible(
                 child: Text(
@@ -711,7 +712,7 @@ class _WalletPageState extends State<WalletPage> {
                         border: Border.all(color: AppColors.copper, width: 2),
                       ),
                       child: pts >= _pointsOffers[i]
-                          ? const Icon(
+                          ? const AkIcon(
                               Icons.check_rounded,
                               color: Colors.white,
                               size: 13,
@@ -936,7 +937,7 @@ class _WalletPageState extends State<WalletPage> {
                           decoration: cardDecoration(radius: 16),
                           child: Row(
                             children: [
-                              Icon(i, color: AppColors.green, size: 20),
+                              AkIcon(i, color: AppColors.green, size: 20),
                               const SizedBox(width: 8),
                               Expanded(
                                 child: Text(
@@ -1024,7 +1025,7 @@ class _WalletPageState extends State<WalletPage> {
                       );
                       if (widget.sampleUser == null) _load();
                     },
-                    icon: Icon(
+                    icon: AkIcon(
                       miss > 0
                           ? Icons.diamond_rounded
                           : Icons.lock_open_rounded,
@@ -1135,7 +1136,7 @@ Widget _sheetHead(IconData icon, String title, String sub) => Column(
             color: _sInk,
             borderRadius: BorderRadius.circular(15),
           ),
-          child: Icon(icon, color: _sGold, size: 24),
+          child: AkIcon(icon, color: _sGold, size: 24),
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -1166,7 +1167,7 @@ Widget _sheetHead(IconData icon, String title, String sub) => Column(
 InputDecoration _sField(String hint, {IconData? icon}) => InputDecoration(
   hintText: hint,
   counterText: '',
-  prefixIcon: icon == null ? null : Icon(icon),
+  prefixIcon: icon == null ? null : AkIcon(icon),
   filled: true,
   fillColor: AppColors.card,
   border: OutlineInputBorder(
@@ -1302,7 +1303,7 @@ class _CodeSheetState extends State<CodeSheet> {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.check_rounded),
+              : const AkIcon(Icons.check_rounded),
           label: Text(busy ? 'دا أتأكد من الكود...' : 'تأكيد الإيداع'),
         ),
         _sErr(err),
@@ -1565,7 +1566,7 @@ class _SendSheetState extends State<SendSheet> {
                         height: 18,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.send_rounded),
+                    : const AkIcon(Icons.send_rounded),
                 label: Text(
                   busy
                       ? 'دا أحوّل...'

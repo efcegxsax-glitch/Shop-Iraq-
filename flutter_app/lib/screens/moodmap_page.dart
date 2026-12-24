@@ -5,6 +5,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/points.dart';
@@ -403,7 +404,7 @@ class _MoodMapPageState extends State<MoodMapPage> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(ic, size: 13, color: c),
+          AkIcon(ic, size: 13, color: c),
           const SizedBox(width: 4),
           Text(
             t,
@@ -544,13 +545,13 @@ class _MoodMapPageState extends State<MoodMapPage> {
                       padding: const EdgeInsets.only(bottom: 6),
                       child: IconButton.filledTonal(
                         onPressed: () => _zoom(k),
-                        icon: Icon(i),
+                        icon: AkIcon(i),
                       ),
                     ),
                   IconButton.filledTonal(
                     tooltip: 'رجّع الخارطة',
                     onPressed: () => _fit(c.biggest),
-                    icon: const Icon(Icons.center_focus_strong),
+                    icon: const AkIcon(Icons.center_focus_strong),
                   ),
                 ],
               ),
@@ -770,7 +771,7 @@ class _MoodMapPageState extends State<MoodMapPage> {
                   IconButton(
                     tooltip: 'سد',
                     onPressed: () => setState(() => sel = ''),
-                    icon: const Icon(Icons.close),
+                    icon: const AkIcon(Icons.close),
                   ),
                 ],
               ),

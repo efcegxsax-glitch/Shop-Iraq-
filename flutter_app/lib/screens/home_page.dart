@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
@@ -47,7 +48,7 @@ class HomePage extends StatelessWidget {
                 ),
               ],
               const SizedBox(height: 12),
-              const _CategoryChips(),
+              _CategoryChips(onNews: onShowAllNews),
               const SizedBox(height: 12),
               _HeroCarousel(stories: data.topStories),
               if (data.urgentLine != null) ...[
@@ -103,7 +104,7 @@ class _Notice extends StatelessWidget {
     ),
     child: Row(
       children: [
-        Icon(icon, size: 18, color: AppColors.muted),
+        AkIcon(icon, size: 18, color: AppColors.muted),
         const SizedBox(width: 8),
         Expanded(
           child: Text(
@@ -125,117 +126,128 @@ class _Header extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Container(
-          width: 62,
-          height: 62,
-          decoration: BoxDecoration(
-            shape: BoxShape.circle,
-            border: Border.all(color: AppColors.copper, width: 2),
-            image: const DecorationImage(
-              image: AssetImage('assets/images/logo.png'),
-              fit: BoxFit.cover,
+    final search = SearchBox(
+      hint: 'ابحث عن خبر...',
+      onSubmitted: (q) =>
+          _push(context, NewsPage(initialQuery: q.trim(), showBack: true)),
+    );
+    final bell = GestureDetector(
+      onTap: () => _push(context, const NotificationsPage()),
+      child: Stack(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(15),
+              color: AppColors.card,
+              border: Border.all(color: AppColors.border),
+            ),
+            child: const AkIcon(
+              Icons.notifications_none_rounded,
+              size: 23,
+              color: AppColors.text,
             ),
           ),
-        ),
-        const SizedBox(width: 8),
-        const Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'أكاديمي',
-              style: TextStyle(
-                fontSize: 26,
-                fontWeight: FontWeight.w800,
-                color: AppColors.green,
-                height: 1.1,
-              ),
-            ),
-            Text(
-              'AKADMY',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: AppColors.copper,
-                letterSpacing: 6,
-                height: 1.2,
-              ),
-            ),
-            Text(
-              'أخبار وزارة التربية أولاً بأول',
-              style: TextStyle(fontSize: 12.5, color: AppColors.muted),
-            ),
-          ],
-        ),
-        Container(
-          width: 1,
-          height: 46,
-          margin: const EdgeInsets.symmetric(horizontal: 10),
-          color: AppColors.border,
-        ),
-        Expanded(
-          child: SearchBox(
-            hint: 'ابحث عن خبر...',
-            onSubmitted: (q) => _push(
-              context,
-              NewsPage(initialQuery: q.trim(), showBack: true),
-            ),
-          ),
-        ),
-        const SizedBox(width: 8),
-        GestureDetector(
-          onTap: () => _push(context, const NotificationsPage()),
-          child: Stack(
-            children: [
-              Container(
-                width: 44,
-                height: 44,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: AppColors.card,
-                  border: Border.all(color: AppColors.border),
-                ),
-                child: const Icon(
-                  Icons.notifications_none_rounded,
-                  color: AppColors.text,
-                ),
-              ),
-              ListenableBuilder(
-                listenable: AppData.instance,
-                builder: (_, _) {
-                  final n = AppData.instance.unreadNotifs;
-                  if (n == 0) return const SizedBox.shrink();
-                  return Positioned(
-                    top: 0,
-                    left: 0,
-                    child: Container(
-                      constraints: const BoxConstraints(minWidth: 18),
-                      height: 18,
-                      padding: const EdgeInsets.symmetric(horizontal: 4),
-                      alignment: Alignment.center,
-                      decoration: BoxDecoration(
-                        color: AppColors.red,
-                        borderRadius: BorderRadius.circular(9),
-                        border: Border.all(color: AppColors.bg, width: 1.5),
-                      ),
-                      child: Text(
-                        n > 99 ? '+99' : arabicDigits(n),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 10,
-                          fontWeight: FontWeight.w800,
-                          height: 1.1,
-                        ),
-                      ),
+          ListenableBuilder(
+            listenable: AppData.instance,
+            builder: (_, _) {
+              final n = AppData.instance.unreadNotifs;
+              if (n == 0) return const SizedBox.shrink();
+              return Positioned(
+                top: 0,
+                left: 0,
+                child: Container(
+                  constraints: const BoxConstraints(minWidth: 18),
+                  height: 18,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: AppColors.red,
+                    borderRadius: BorderRadius.circular(9),
+                    border: Border.all(color: AppColors.bg, width: 1.5),
+                  ),
+                  child: Text(
+                    n > 99 ? '+99' : arabicDigits(n),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w800,
+                      height: 1.1,
                     ),
-                  );
-                },
-              ),
-            ],
+                  ),
+                ),
+              );
+            },
           ),
-        ),
-      ],
+        ],
+      ),
+    );
+    return LayoutBuilder(
+      builder: (context, bounds) {
+        final stacked =
+            bounds.maxWidth < 315 ||
+            MediaQuery.textScalerOf(context).scale(20) > 24;
+        return Column(
+          children: [
+            Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: AppColors.copper, width: 1.4),
+                    image: const DecorationImage(
+                      image: AssetImage('assets/images/logo.png'),
+                      fit: BoxFit.cover,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const SizedBox(
+                  width: 82,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'أكاديمي',
+                          style: TextStyle(
+                            fontSize: 23,
+                            height: 1.1,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.green,
+                          ),
+                        ),
+                        SizedBox(height: 4),
+                        Text(
+                          'AKADMY',
+                          textDirection: TextDirection.ltr,
+                          style: TextStyle(
+                            fontSize: 10,
+                            height: 1.1,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.copper,
+                            letterSpacing: 5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                if (stacked) const Spacer() else Expanded(child: search),
+                const SizedBox(width: 8),
+                bell,
+              ],
+            ),
+            if (stacked) ...[const SizedBox(height: 10), search],
+          ],
+        );
+      },
     );
   }
 }
@@ -245,24 +257,25 @@ class _Header extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 class _CategoryChips extends StatelessWidget {
-  const _CategoryChips();
+  final VoidCallback onNews;
+  const _CategoryChips({required this.onNews});
 
   @override
   Widget build(BuildContext context) {
-    final items = <(IconData, String, VoidCallback?)>[
-      (Icons.newspaper_outlined, 'الأخبار', null),
+    final items = <(AkArt, String, VoidCallback)>[
+      (AkArt.news, 'الأخبار', onNews),
       (
-        Icons.edit_outlined,
+        AkArt.exams,
         'الامتحانات',
         () => _push(context, const ExamsPage(pushed: true)),
       ),
       (
-        Icons.bar_chart_rounded,
+        AkArt.results,
         'النتائج',
         () => _push(context, const ResultsPage(pushed: true)),
       ),
       (
-        Icons.domain_outlined,
+        AkArt.schools,
         'المدارس',
         () => _push(
           context,
@@ -270,7 +283,7 @@ class _CategoryChips extends StatelessWidget {
         ),
       ),
       (
-        Icons.school_outlined,
+        AkArt.scholarships,
         'المنح',
         () => _push(
           context,
@@ -286,29 +299,25 @@ class _CategoryChips extends StatelessWidget {
             child: GestureDetector(
               onTap: items[i].$3,
               child: Container(
-                height: 58,
-                padding: const EdgeInsets.symmetric(horizontal: 3),
+                constraints: const BoxConstraints(minHeight: 68),
+                padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 8),
                 decoration: BoxDecoration(
-                  color: i == 0 ? AppColors.green : AppColors.card,
+                  color: i == 0 ? AppColors.greenLight : AppColors.card,
                   borderRadius: BorderRadius.circular(16),
                   border: Border.all(
-                    color: i == 0 ? AppColors.green : AppColors.border,
+                    color: i == 0 ? const Color(0xff93c9a6) : AppColors.border,
                   ),
                 ),
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(
-                      items[i].$1,
-                      color: i == 0 ? Colors.white : AppColors.text,
-                      size: 20,
-                    ),
-                    const SizedBox(height: 3),
+                    AkIcon.art(items[i].$1, size: 27),
+                    const SizedBox(height: 6),
                     FullText(
                       items[i].$2,
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: i == 0 ? Colors.white : AppColors.text,
+                        color: i == 0 ? AppColors.greenDark : AppColors.text,
                         fontSize: 12.5,
                         fontWeight: FontWeight.w700,
                       ),
@@ -486,7 +495,7 @@ class _HeroSlide extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              Icon(
+                              AkIcon(
                                 item.isUrgent
                                     ? Icons.campaign_rounded
                                     : Icons.star_rounded,
@@ -548,7 +557,7 @@ class _HeroSlide extends StatelessWidget {
                               ),
                               SizedBox(width: 8),
                               Icon(
-                                Icons.arrow_back,
+                                Icons.arrow_forward,
                                 color: Colors.white,
                                 size: 16,
                               ),
@@ -612,19 +621,7 @@ class _UrgentAlert extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Container(
-              width: 40,
-              height: 40,
-              decoration: BoxDecoration(
-                color: AppColors.copper,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              child: const Icon(
-                Icons.campaign_outlined,
-                color: Colors.white,
-                size: 24,
-              ),
-            ),
+            AkIcon.art(AkArt.announcement, size: 25),
             const SizedBox(width: 8),
             const Text(
               'تنبيه عاجل',
@@ -651,7 +648,7 @@ class _UrgentAlert extends StatelessWidget {
               ),
             ),
             if (line.news != null)
-              const Icon(Icons.chevron_left, color: AppColors.copper),
+              const Icon(Icons.chevron_right, color: AppColors.copper),
           ],
         ),
       ),
@@ -696,33 +693,29 @@ class _ServicesGrid extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final items = <(String, String, IconData, String, Widget)>[
+    final items = <(String, String, AkArt, Widget)>[
       (
         'النتائج',
         'نتائج الامتحانات فور صدورها',
-        Icons.bar_chart_rounded,
-        'assets/images/results.png',
+        AkArt.results,
         const ResultsPage(pushed: true),
       ),
       (
         'الجداول',
         'جداول الامتحانات والمواعيد',
-        Icons.calendar_month_outlined,
-        'assets/images/schedules.png',
+        AkArt.timetable,
         const ExamsPage(pushed: true),
       ),
       (
         'العطل',
         'العطل الرسمية وتعليمات الدوام',
-        Icons.event_outlined,
-        'assets/images/holidays.png',
+        AkArt.holidays,
         const HolidaysPage(pushed: true),
       ),
       (
         'القبول',
         'إعلانات القبول والتقديم',
-        Icons.school_outlined,
-        'assets/images/admission.png',
+        AkArt.admission,
         const NewsPage(initialCategory: 'admission', showBack: true),
       ),
     ];
@@ -730,8 +723,7 @@ class _ServicesGrid extends StatelessWidget {
       title: items[i].$1,
       subtitle: items[i].$2,
       icon: items[i].$3,
-      image: items[i].$4,
-      onTap: () => _push(context, items[i].$5),
+      onTap: () => _push(context, items[i].$4),
     );
     return Column(
       children: [
@@ -756,20 +748,18 @@ class _ServicesGrid extends StatelessWidget {
 class _ServiceCard extends StatelessWidget {
   final String title;
   final String subtitle;
-  final IconData icon;
-  final String image;
+  final AkArt icon;
   final VoidCallback onTap;
   const _ServiceCard({
     required this.title,
     required this.subtitle,
     required this.icon,
-    required this.image,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final short = MediaQuery.sizeOf(context).height < 740;
+    final compact = MediaQuery.sizeOf(context).width < 360;
     return Material(
       color: AppColors.card,
       borderRadius: BorderRadius.circular(18),
@@ -777,81 +767,41 @@ class _ServiceCard extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Container(
-          decoration: cardDecoration(),
-          child: Stack(
+          decoration: cardDecoration(radius: 18),
+          padding: EdgeInsets.symmetric(
+            vertical: 10,
+            horizontal: compact ? 8 : 12,
+          ),
+          constraints: BoxConstraints(minHeight: compact ? 74 : 82),
+          child: Row(
             children: [
-              Positioned(
-                left: 0,
-                top: 0,
-                bottom: 0,
-                width: 72,
-                child: Stack(
-                  fit: StackFit.expand,
+              Expanded(
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Image.asset(image, fit: BoxFit.cover, cacheWidth: 220),
-                    const DecoratedBox(
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          begin: Alignment.centerLeft,
-                          end: Alignment.centerRight,
-                          colors: [Color(0x00FFFFFF), AppColors.card],
-                          stops: [0.55, 1],
-                        ),
+                    Text(
+                      title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      subtitle,
+                      style: const TextStyle(
+                        fontSize: 12,
+                        height: 1.3,
+                        color: AppColors.muted,
                       ),
                     ),
                   ],
                 ),
               ),
-              Padding(
-                padding: EdgeInsets.fromLTRB(
-                  62,
-                  short ? 7 : 10,
-                  10,
-                  short ? 7 : 10,
-                ),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: short ? 50 : 66),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Row(
-                        children: [
-                          Container(
-                            width: 32,
-                            height: 32,
-                            decoration: BoxDecoration(
-                              color: AppColors.green,
-                              borderRadius: BorderRadius.circular(11),
-                            ),
-                            child: Icon(icon, color: Colors.white, size: 18),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: FullText(
-                              title,
-                              style: const TextStyle(
-                                fontSize: 15,
-                                fontWeight: FontWeight.w800,
-                                color: AppColors.text,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        subtitle,
-                        style: const TextStyle(
-                          fontSize: 11,
-                          height: 1.3,
-                          color: AppColors.muted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
+              const SizedBox(width: 6),
+              AkIcon.art(icon, size: compact ? 36 : 48),
             ],
           ),
         ),
@@ -917,11 +867,7 @@ class _WeekAgendaState extends State<_WeekAgenda> {
         children: [
           Row(
             children: [
-              const Icon(
-                Icons.calendar_month_outlined,
-                color: AppColors.copper,
-                size: 22,
-              ),
+              AkIcon.art(AkArt.agenda, size: 25),
               const SizedBox(width: 6),
               const Expanded(
                 child: Column(
@@ -987,7 +933,7 @@ class _WeekAgendaState extends State<_WeekAgenda> {
                 children: [
                   Row(
                     children: [
-                      Icon(
+                      AkIcon(
                         status.isOff
                             ? Icons.beach_access_outlined
                             : Icons.school_outlined,
@@ -1037,7 +983,7 @@ class _WeekAgendaState extends State<_WeekAgenda> {
     tooltip: tip,
     onPressed: onTap,
     visualDensity: VisualDensity.compact,
-    icon: Icon(icon, color: AppColors.text, size: 24),
+    icon: AkIcon(icon, color: AppColors.text, size: 24),
   );
 
   Widget _dayTile(DateTime d, AppData data) {
@@ -1124,17 +1070,22 @@ class _SectionTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     return Row(
       children: [
-        const Icon(Icons.newspaper_outlined, color: AppColors.copper, size: 26),
+        const AkIcon(
+          Icons.newspaper_outlined,
+          color: AppColors.copper,
+          size: 26,
+        ),
         const SizedBox(width: 6),
-        const Text(
-          'آخر الأخبار',
-          style: TextStyle(
-            fontSize: 21,
-            fontWeight: FontWeight.w800,
-            color: AppColors.green,
+        const Expanded(
+          child: FullText(
+            'آخر الأخبار',
+            style: TextStyle(
+              fontSize: 21,
+              fontWeight: FontWeight.w800,
+              color: AppColors.green,
+            ),
           ),
         ),
-        const Spacer(),
         TextButton.icon(
           onPressed: onMore,
           iconAlignment: IconAlignment.end,

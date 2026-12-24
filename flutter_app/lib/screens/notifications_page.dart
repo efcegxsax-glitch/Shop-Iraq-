@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/models.dart';
 import '../data/push.dart';
@@ -58,7 +59,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
             onPressed: () => Navigator.of(
               context,
             ).push(MaterialPageRoute(builder: (_) => const PushSettingsPage())),
-            icon: const Icon(Icons.tune),
+            icon: const AkIcon(Icons.settings_outlined),
           ),
           IconButton(
             tooltip: 'تعليم الكل مقروء',
@@ -68,7 +69,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
           IconButton(
             tooltip: 'حذف الكل',
             onPressed: _clearAll,
-            icon: const Icon(Icons.delete_sweep_outlined),
+            icon: AkIcon.art(AkArt.delete),
           ),
         ],
       ),
@@ -210,7 +211,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
                   CircleAvatar(
                     radius: 20,
                     backgroundColor: color.withValues(alpha: .12),
-                    child: Icon(
+                    child: AkIcon(
                       _typeIcon[n.type] ?? Icons.notifications_none,
                       color: color,
                       size: 22,
@@ -303,7 +304,7 @@ class _NotificationsPageState extends State<NotificationsPage> {
     child: Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        Icon(icon, color: Colors.white),
+        AkIcon(icon, color: Colors.white),
         Text(label, style: const TextStyle(color: Colors.white, fontSize: 12)),
       ],
     ),
@@ -496,7 +497,7 @@ class _PhoneCard extends StatelessWidget {
               color: ok ? AppColors.greenLight : AppColors.alertBg,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: Icon(
+            child: AkIcon(
               ok ? Icons.notifications_active : Icons.notifications_off,
               color: ok ? AppColors.green : AppColors.red,
             ),

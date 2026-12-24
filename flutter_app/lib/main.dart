@@ -2,7 +2,6 @@ import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/services.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'data/wallet_ops.dart';
@@ -31,6 +30,7 @@ import 'screens/teachers_page.dart';
 import 'screens/news_pages.dart';
 import 'screens/section_pages.dart';
 import 'screens/table_page.dart';
+import 'widgets/ak_icon.dart';
 import 'widgets/ban_layer.dart';
 import 'widgets/call_layer.dart';
 import 'widgets/common.dart';
@@ -244,11 +244,11 @@ class _HomeShellState extends State<HomeShell> {
 
   /// The bar, right to left: home sits in the middle.
   static const _tabs = [
-    (1, _NavIcon.news, 'الأخبار'),
-    (2, _NavIcon.results, 'النتائج'),
-    (0, _NavIcon.home, 'الرئيسية'),
-    (3, _NavIcon.exams, 'الامتحانات'),
-    (4, _NavIcon.more, 'المزيد'),
+    (1, AkArt.news, 'الأخبار'),
+    (2, AkArt.results, 'النتائج'),
+    (0, AkArt.home, 'الرئيسية'),
+    (3, AkArt.exams, 'الامتحانات'),
+    (4, AkArt.more, 'المزيد'),
   ];
 
   @override
@@ -330,79 +330,8 @@ class _NavBar extends StatelessWidget {
   );
 }
 
-/// The bar's own icons, drawn line by line: a soft rounded outline, and
-/// when the tab is chosen its shapes fill with a light tint of the colour.
-class _NavIcon extends StatelessWidget {
-  /// Each icon: (path, fills when chosen).
-  final List<(String, bool)> paths;
-  final Color color;
-  final bool selected;
-  const _NavIcon(this.paths, this.color, this.selected);
-
-  static const home = [
-    (
-      'M9.02 2.84 3.63 7.04C2.73 7.74 2 9.23 2 10.36v7.41C2 20.09 3.89 22 6.21 22h11.58C20.11 22 22 20.09 22 17.78V10.5c0-1.21-.81-2.76-1.8-3.45l-6.18-4.33c-1.4-.98-3.65-.93-5 .12Z',
-      true,
-    ),
-    ('M12 17.99v-3', false),
-  ];
-  static const news = [
-    (
-      'M21 7v10c0 3-1.5 5-5 5H8c-3.5 0-5-2-5-5V7c0-3 1.5-5 5-5h8c3.5 0 5 2 5 5Z',
-      true,
-    ),
-    ('M14.5 4.5v2c0 1.1.9 2 2 2h2', false),
-    ('M8 13h4', false),
-    ('M8 17h8', false),
-  ];
-  static const results = [
-    ('M2 22h20', false),
-    ('M9.75 4v18h4.5V4c0-1.1-.45-2-1.8-2h-.9c-1.35 0-1.8.9-1.8 2Z', true),
-    ('M3 10v12h4V10c0-1.1-.4-2-1.6-2h-.8C3.4 8 3 8.9 3 10Z', true),
-    ('M17 15v7h4v-7c0-1.1-.4-2-1.6-2h-.8c-1.2 0-1.6.9-1.6 2Z', true),
-  ];
-  static const exams = [
-    ('M9 22h6c5 0 7-2 7-7V9c0-5-2-7-7-7H9C4 2 2 4 2 9v6c0 5 2 7 7 7Z', true),
-    ('M12.37 8.88h5.25', false),
-    ('M6.38 8.88l.75.75 2.25-2.25', false),
-    ('M12.37 15.88h5.25', false),
-    ('M6.38 15.88l.75.75 2.25-2.25', false),
-  ];
-  static const more = [
-    ('M5 10h2c2 0 3-1 3-3V5c0-2-1-3-3-3H5C3 2 2 3 2 5v2c0 2 1 3 3 3Z', true),
-    (
-      'M17 10h2c2 0 3-1 3-3V5c0-2-1-3-3-3h-2c-2 0-3 1-3 3v2c0 2 1 3 3 3Z',
-      false,
-    ),
-    (
-      'M17 22h2c2 0 3-1 3-3v-2c0-2-1-3-3-3h-2c-2 0-3 1-3 3v2c0 2 1 3 3 3Z',
-      true,
-    ),
-    ('M5 22h2c2 0 3-1 3-3v-2c0-2-1-3-3-3H5c-2 0-3 1-3 3v2c0 2 1 3 3 3Z', false),
-  ];
-
-  @override
-  Widget build(BuildContext context) {
-    final hex =
-        '#${(color.toARGB32() & 0xFFFFFF).toRadixString(16).padLeft(6, '0')}';
-    final b = StringBuffer('<svg viewBox="0 0 24 24">');
-    for (final (d, fills) in paths) {
-      final fill = selected && fills
-          ? 'fill="$hex" fill-opacity=".22"'
-          : 'fill="none"';
-      b.write(
-        '<path d="$d" $fill stroke="$hex" '
-        'stroke-width="${selected ? 1.9 : 1.6}" '
-        'stroke-linecap="round" stroke-linejoin="round"/>',
-      );
-    }
-    b.write('</svg>');
-    return SvgPicture.string(b.toString(), width: 24, height: 24);
-  }
-}
-
 class _NavItem extends StatelessWidget {
-  final List<(String, bool)> icon;
+  final AkArt icon;
   final String label;
   final bool selected, line;
   final VoidCallback onTap;
@@ -473,7 +402,7 @@ class _NavItem extends StatelessWidget {
                       scale: selected ? 1.12 : 1,
                       duration: const Duration(milliseconds: 260),
                       curve: Curves.easeOutBack,
-                      child: _NavIcon(icon, color, selected),
+                      child: AkIcon.art(icon, color: color, size: 23),
                     ),
                     const SizedBox(height: 3),
                     FittedBox(
