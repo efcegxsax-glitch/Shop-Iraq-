@@ -119,3 +119,29 @@ jobs:
       - name: Icon and navigation tests
         if: always() && !cancelled()
         run: flutter test --no-pub --reporter expanded test/ak_icon_test.dart
+  regressions:
+    name: Existing app tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 23
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Run complete Flutter test suite
+        shell: bash
+        run: flutter test --no-pub --reporter expanded --concurrency 4 2>&1 | tee tests.log
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: icons-regressions
+          retention-days: 1
+          path: flutter_app/tests.log

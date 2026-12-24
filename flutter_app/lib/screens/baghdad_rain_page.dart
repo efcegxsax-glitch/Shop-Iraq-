@@ -237,8 +237,9 @@ class _BaghdadRainPageState extends State<BaghdadRainPage>
       ),
     );
     if (!mounted || save != true) return;
-    if (rest == timer.rest && minutes == timer.duration ~/ BaghdadClock.minute)
+    if (rest == timer.rest && minutes == timer.duration ~/ BaghdadClock.minute) {
       return;
+    }
     if (await _confirmReset() && mounted) {
       timer.reset();
       timer.choose(minutes, isRest: rest);
@@ -475,11 +476,13 @@ class _BaghdadRainPageState extends State<BaghdadRainPage>
   String get _pointsLabel {
     if (timer.owner == null) return 'سجّل دخولك لكسب النقاط';
     if (timer.pending > 0) return '${timer.pending} بانتظار المزامنة';
-    if (timer.rest)
+    if (timer.rest) {
       return 'نقاط اليوم  ${timer.today} / ${BaghdadClock.dailyLimit}';
+    }
     if (timer.finished) return 'نقاط الجلسة  ${timer.earned}';
-    if (timer.today >= BaghdadClock.dailyLimit)
+    if (timer.today >= BaghdadClock.dailyLimit) {
       return 'اكتمل حدّ اليوم • 40 نقطة';
+    }
     if (!timer.active) return 'نقطة كل 10 دقايق دراسة';
     return 'نقاط الجلسة  ${timer.earned} / ${timer.earned + timer.possible}';
   }

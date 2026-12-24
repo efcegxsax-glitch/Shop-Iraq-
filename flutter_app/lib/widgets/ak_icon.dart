@@ -129,6 +129,7 @@ class AkIcon extends Icon {
     super.color,
     super.semanticLabel,
     super.textDirection,
+    super.shadows,
   }) : artwork = null;
 
   AkIcon.art(
@@ -190,9 +191,6 @@ class AkIcon extends Icon {
     Icons.volume_off_outlined: AkArt.mute,
     Icons.tune: AkArt.tune,
     Icons.bookmark_rounded: AkArt.bookmark,
-    Icons.bookmark_border: AkArt.bookmark,
-    Icons.bookmark_outline: AkArt.bookmark,
-    Icons.bookmark_outline_rounded: AkArt.bookmark,
     Icons.share: AkArt.share,
     Icons.share_outlined: AkArt.share,
     Icons.ios_share_rounded: AkArt.share,
@@ -228,13 +226,7 @@ class AkIcon extends Icon {
     final alpha = ((theme.opacity ?? 1.0) * (fg?.a ?? 1.0))
         .clamp(0.0, 1.0)
         .toDouble();
-    final emptyBookmark =
-        icon == Icons.bookmark_border ||
-        icon == Icons.bookmark_outline ||
-        icon == Icons.bookmark_outline_rounded;
-
-    // Preserve outline vs saved state and contrast on dark button surfaces.
-    if (emptyBookmark) return super.build(context);
+    // Unfilled bookmarks keep their outline. Light controls need contrast.
     final light =
         artwork == null && fg != null && fg.r > .85 && fg.g > .8 && fg.b > .7;
     final image = Image.asset(
@@ -245,7 +237,7 @@ class AkIcon extends Icon {
       filterQuality: FilterQuality.medium,
       excludeFromSemantics: true,
       errorBuilder: (context, error, stack) =>
-          Icon(art.fallback, size: side, color: color),
+          Icon(icon, size: side, color: light ? const Color(0xFF154A2F) : color),
     );
     Widget child = light
         ? DecoratedBox(
@@ -256,6 +248,22 @@ class AkIcon extends Icon {
             child: Padding(padding: EdgeInsets.all(side * .11), child: image),
           )
         : image;
+    if (shadows case final glow?) {
+      child = DecoratedBox(
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          boxShadow: [
+            for (final shadow in glow)
+              BoxShadow(
+                color: shadow.color,
+                blurRadius: shadow.blurRadius,
+                offset: shadow.offset,
+              ),
+          ],
+        ),
+        child: child,
+      );
+    }
     if (alpha < 1) child = Opacity(opacity: alpha, child: child);
     return Semantics(
       label: semanticLabel,
