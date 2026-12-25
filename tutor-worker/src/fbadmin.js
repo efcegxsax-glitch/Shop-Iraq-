@@ -59,7 +59,16 @@ export function makeAuth(env, fetchFn = fetch, nowFn = Date.now) {
             const j = await r.json().catch(() => ({}));
             const u = j && Array.isArray(j.users) ? j.users[0] : null;
             if (!u) return null;
-            return { emailVerified: u.emailVerified === true, createdAt: Number(u.createdAt) || 0, providers: (u.providerUserInfo || []).map((x) => x && x.providerId).filter(Boolean) };
+            return { email: String(u.email || ''), emailVerified: u.emailVerified === true, createdAt: Number(u.createdAt) || 0, providers: (u.providerUserInfo || []).map((x) => x && x.providerId).filter(Boolean) };
+        },
+        // changes one sign-in account (the panel's استرجاع الحساب): { email, emailVerified, password } -> {} or { error }
+        async update(uid, fields) {
+            if (!sa || !pid) throw new Error('no_sa');
+            const t = await saToken(sa, fetchFn, nowFn());
+            const r = await fetchFn('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(pid) + '/accounts:update', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + t }, body: JSON.stringify({ localId: String(uid), ...fields }) });
+            if (r.ok) return {};
+            const j = await r.json().catch(() => ({}));
+            return { error: String((j && j.error && j.error.message) || 'auth_' + r.status).slice(0, 80) };
         },
     };
 }

@@ -31,6 +31,7 @@ import { isTgName, tgNameOf, parseTgInfo, parseTgPosts, tgOldest, tgPushText } f
 import { makeDb, makeAuth } from './fbadmin.js';
 import { modPush } from './modpush.js';
 import { routeCron, cronPeriod } from './cron.js';
+import { recoverAccount } from './recover.js';
 import { phoneInfo, phoneClaim } from './phone.js';
 import { spin as wheelSpin } from './wheel.js';
 import { featOn, GRADE_SYSTEM, gradePrompt, cleanGrade, SUMMARY_SYSTEM, cleanSummary, ytIdOf, ytTranscript } from './premium.js';
@@ -1096,6 +1097,17 @@ export default {
             if (r.status === 404) return json(200, { found: false }, headers);
             if (!r.ok) return json(502, { error: 'onesignal', status: r.status }, headers);
             return json(200, { found: true, ...diagTrim(await r.json().catch(() => ({}))) }, headers);
+        }
+
+        // admin only: استرجاع الحساب, a new sign-in email or a temporary password for a student who lost their account (src/recover.js)
+        if (body.mode === 'adminrecover') {
+            if (!env.ADMIN_EMAIL || who.email !== String(env.ADMIN_EMAIL).toLowerCase()) return json(403, { error: 'admin' }, headers);
+            const db = makeDb(env), au = makeAuth(env);
+            if (!db.ok || !au.ok) return json(503, { error: 'no_sa' }, headers);
+            try {
+                const r = await recoverAccount({ db, auth: au, admin: who.email, target: String(body.uid || ''), way: String(body.way || ''), email: body.email, pk: String(body.pk || ''), now: Date.now() });
+                return json(r.error ? 400 : 200, r, headers);
+            } catch { return json(503, { error: 'auth' }, headers); }
         }
 
         // admin only: cancel pushes that were scheduled for later (their OneSignal ids)
