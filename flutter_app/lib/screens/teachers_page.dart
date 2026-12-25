@@ -450,12 +450,17 @@ class _TeachersPageState extends State<TeachersPage> {
                         ? _YtLogo(size: 19, on: tab == i)
                         : _TgLogo(size: 22, on: tab == i),
                     const SizedBox(width: 8),
-                    Text(
-                      i == 0 ? 'يوتيوب' : 'تلكرام',
-                      style: TextStyle(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w900,
-                        color: tab == i ? AppColors.text : AppColors.muted,
+                    Flexible(
+                      child: Text(
+                        i == 0 ? 'يوتيوب' : 'تلكرام',
+                        maxLines: 1,
+                        overflow: TextOverflow.fade,
+                        softWrap: false,
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                          color: tab == i ? AppColors.text : AppColors.muted,
+                        ),
                       ),
                     ),
                     const SizedBox(width: 6),
