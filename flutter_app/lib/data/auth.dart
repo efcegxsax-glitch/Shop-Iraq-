@@ -1106,6 +1106,14 @@ class Auth extends ChangeNotifier {
   /// A call to the Worker as the signed-in student (same as the website's
   /// workerCall). Throws when signed out, refused or offline.
   Future<Map> workerCall(Map<String, dynamic> body) async {
+    final (code, j) = await workerPost(body);
+    if (code != 200) throw Exception('worker $code');
+    return j;
+  }
+
+  /// Same as [workerCall], but a refusal comes back as its status and
+  /// body (`{error: ...}`) instead of throwing. Throws when signed out or offline.
+  Future<(int, Map)> workerPost(Map<String, dynamic> body) async {
     final url = await _workerUrl();
     final t = await token();
     if (url.isEmpty || t == null) throw Exception('signin');
@@ -1119,9 +1127,11 @@ class Auth extends ChangeNotifier {
           body: jsonEncode(body),
         )
         .timeout(const Duration(seconds: 30));
-    if (r.statusCode != 200) throw Exception('worker ${r.statusCode}');
-    final j = jsonDecode(utf8.decode(r.bodyBytes));
-    return j is Map ? j : {};
+    Object? j;
+    try {
+      j = jsonDecode(utf8.decode(r.bodyBytes));
+    } catch (_) {}
+    return (r.statusCode, j is Map ? j : const {});
   }
 
   /// Asks the Worker to send a push notification (as the website does after a message).

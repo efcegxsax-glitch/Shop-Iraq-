@@ -13,13 +13,20 @@ Widget? g3dView({
   required String src,
   required G3dLink link,
   required void Function(Map msg) onMsg,
-}) => _G3dFrame(src: src, link: link, onMsg: onMsg);
+  bool mic = false,
+}) => _G3dFrame(src: src, link: link, onMsg: onMsg, mic: mic);
 
 class _G3dFrame extends StatefulWidget {
   final String src;
   final G3dLink link;
   final void Function(Map msg) onMsg;
-  const _G3dFrame({required this.src, required this.link, required this.onMsg});
+  final bool mic;
+  const _G3dFrame({
+    required this.src,
+    required this.link,
+    required this.onMsg,
+    this.mic = false,
+  });
   @override
   State<_G3dFrame> createState() => _G3dFrameState();
 }
@@ -65,7 +72,7 @@ class _G3dFrameState extends State<_G3dFrame> {
       x.style.border = '0';
       x.style.width = '100%';
       x.style.height = '100%';
-      x.allow = 'fullscreen';
+      x.allow = widget.mic ? 'microphone; autoplay; fullscreen' : 'fullscreen';
       f = x;
     },
   );

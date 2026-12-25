@@ -17,6 +17,7 @@ import '../data/nutrition.dart';
 import '../data/money.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
+import 'voice_page.dart';
 
 // المعلم الذكي: the same tutor server as the website (the Worker, or the
 // address in siteConfig/tutorUrl). A question (text or a photo) goes with
@@ -591,6 +592,19 @@ class _TutorPageState extends State<TutorPage> {
                   ],
                 ),
               ),
+              if (!off && ready)
+                Padding(
+                  padding: EdgeInsetsDirectional.only(
+                    end: msgs.isNotEmpty ? 8 : 0,
+                  ),
+                  child: _glass(
+                    Icons.call_rounded,
+                    'مكالمة صوتية ويا $voiceTeacher',
+                    () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const VoicePage()),
+                    ),
+                  ),
+                ),
               if (msgs.isNotEmpty)
                 _glass(
                   Icons.add_comment_outlined,
@@ -686,6 +700,8 @@ class _TutorPageState extends State<TutorPage> {
             );
           },
         ),
+        const SizedBox(height: 12),
+        const VoiceCallCard(),
         const SizedBox(height: 14),
         Container(
           padding: const EdgeInsets.all(12),

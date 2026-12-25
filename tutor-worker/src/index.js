@@ -19,7 +19,7 @@
 import * as TJ from './tgjoin.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
-import { GoogleGenAI, ApiError as GeminiError } from '@google/genai';
+import { GoogleGenAI, Modality, ApiError as GeminiError } from '@google/genai';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
 import { cleanExam, uuidOf } from './exam.js';
@@ -32,6 +32,7 @@ import { makeDb, makeAuth } from './fbadmin.js';
 import { modPush } from './modpush.js';
 import { routeCron, cronPeriod } from './cron.js';
 import { recoverAccount } from './recover.js';
+import { voiceStart, voiceEnd, voiceLeft, geminiTokenMaker } from './voice.js';
 import { phoneInfo, phoneClaim } from './phone.js';
 import { spin as wheelSpin } from './wheel.js';
 import { featOn, GRADE_SYSTEM, gradePrompt, cleanGrade, SUMMARY_SYSTEM, cleanSummary, ytIdOf, ytTranscript } from './premium.js';
@@ -1100,6 +1101,26 @@ export default {
         }
 
         // admin only: استرجاع الحساب, a new sign-in email or a temporary password for a student who lost their account (src/recover.js)
+        // المكالمة الصوتية: a one-use Gemini Live token for one call, and the day's minutes (src/voice.js)
+        if (body.mode === 'voicestart' || body.mode === 'voiceend' || body.mode === 'voiceleft') {
+            if (env.PER_CALL && body.mode === 'voicestart') {
+                const { success } = await env.PER_CALL.limit({ key: 'vc' + uid });
+                if (!success) return json(429, { error: 'slow_down' }, headers);
+            }
+            const db = makeDb(env);
+            if (!db.ok) return json(503, { error: 'no_db' }, headers);
+            try {
+                const now = Date.now();
+                const r = body.mode === 'voicestart' ? await voiceStart({ db, env, uid, body, now, makeToken: geminiTokenMaker(GoogleGenAI, Modality, env) })
+                    : body.mode === 'voiceend' ? await voiceEnd({ db, uid, body, now }) : await voiceLeft({ db, uid, now });
+                const { status, ...rest } = r;
+                return json(status, rest, headers);
+            } catch (e) {
+                console.error('voice', e && e.message);
+                return json(503, { error: 'voice' }, headers);
+            }
+        }
+
         if (body.mode === 'adminrecover') {
             if (!env.ADMIN_EMAIL || who.email !== String(env.ADMIN_EMAIL).toLowerCase()) return json(403, { error: 'admin' }, headers);
             const db = makeDb(env), au = makeAuth(env);

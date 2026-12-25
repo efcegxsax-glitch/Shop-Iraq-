@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>المكالمة الصوتية</title>
+<!-- المكالمة الصوتية for the Flutter app (voice3d/head.js, voice3d/call.js). The app holds the sign-in and asks the Worker
+     for a one-use Gemini Live token; this page shows the 3D teacher and runs the call.
+       in:  {t:'info', left (seconds left today), name, teacher, on}, {t:'token', token, model, sec, id}, {t:'fail', e}
+       out: {t:'ok'} (loaded), {t:'fail', e}, {t:'start'} (the student tapped call), {t:'end', id, used, why}, {t:'text'} -->
+<style>
+@font-face{font-family:T;src:url(assets/assets/fonts/Tajawal-Regular.ttf)}
+@font-face{font-family:T;font-weight:900;src:url(assets/assets/fonts/Tajawal-ExtraBold.ttf)}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden}
+body{font-family:T,system-ui,sans-serif;color:#fff;background:radial-gradient(circle at 50% 30%,#2d7a52 0%,#154A2F 55%,#0d2e1d 100%);display:flex;flex-direction:column;user-select:none}
+#top{text-align:center;padding:calc(env(safe-area-inset-top) + 14px) 16px 0}
+#pill{display:inline-block;background:#0004;border-radius:20px;padding:4px 12px;font-size:12.5px;font-weight:900;min-height:24px}
+#name{font-size:23px;font-weight:900;margin-top:8px}
+#st{font-size:13.5px;opacity:.85;min-height:20px}
+#stage{flex:1;position:relative;min-height:160px}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+#load{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:14px;opacity:.8}
+#wave{display:flex;gap:4px;justify-content:center;align-items:center;height:40px}
+#wave i{width:5px;border-radius:3px;background:#ffffffcc;height:6px;transition:height .08s}
+#sub{margin:6px 18px 0;background:#0005;border-radius:16px;padding:10px 14px;font-size:15px;line-height:1.7;min-height:78px;max-height:120px;overflow:hidden}
+#sub small{display:block;font-size:11.5px;opacity:.7}
+#ctl{display:flex;justify-content:center;gap:26px;align-items:center;padding:16px 0 4px}
+.cb{width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:23px;background:#ffffff22;border:0;color:#fff}
+.cb.off{background:#fff;color:#154A2F}
+#go{width:74px;height:74px;font-size:30px;background:#2fb36b}
+#go.on{background:#D9573B}
+#go:disabled{opacity:.5}
+#lab{display:flex;justify-content:center;gap:42px;font-size:11.5px;opacity:.85;padding-bottom:calc(env(safe-area-inset-bottom) + 12px)}
+</style>
+</head>
+<body>
+<div id="top"><div id="pill"></div><div id="name">ست نور</div><div id="st">جاري التحميل...</div></div>
+<div id="stage"><canvas id="c"></canvas><div id="load">⏳</div></div>
+<div id="wave"></div>
+<div id="sub"><small>💡</small>اضغط الزر الأخضر وابدي احجي ويا ست نور بصوتك، مثل التلفون.</div>
+<div id="ctl"><button class="cb" id="mute" aria-label="كتم">🎙️</button><button class="cb" id="go" aria-label="اتصال" disabled>📞</button><button class="cb" id="txt" aria-label="الكتابة">💬</button></div>
+<div id="lab"><span id="lmute">كتم</span><span id="lgo">اتصال</span><span>الكتابة</span></div>
+<script type="module">
+import { makeHead } from './voice3d/head.js';
+import { startCall } from './voice3d/call.js';
+const $ = (id) => document.getElementById(id);
+const out = (m) => {
+    const s = JSON.stringify(m);
+    try { if (window.G3D && window.G3D.postMessage) window.G3D.postMessage(s); } catch (e) {}
+    try { if (window.parent !== window) window.parent.postMessage({ g3d: s }, '*'); } catch (e) {}
+};
+const q = new URLSearchParams(location.search);
+// tests only: a local stand-in for Gemini
+const wsBase = /^ws:\/\/(localhost|127\.0\.0\.1):\d+/.test(q.get('ws') || '') ? q.get('ws') : '';
+const bars = Array.from({ length: 15 }, () => $('wave').appendChild(document.createElement('i')));
+let head = null, call = null, info = { left: 0, on: true }, callId = '', muted = false, waiting = false, timer = 0, endsAt = 0;
+let lastWho = '', line = '';
+
+const mmss = (s) => Math.floor(s / 60) + ':' + String(Math.max(0, Math.floor(s % 60))).padStart(2, '0');
+function pill() {
+    const left = endsAt ? Math.max(0, (endsAt - Date.now()) / 1000) : info.left;
+    $('pill').textContent = info.on === false ? 'المكالمة متوقفة هسه' : '⏱ ' + mmss(left) + (endsAt ? ' باقي بالمكالمة' : ' باقي اليوم');
+}
+function say(who, text) {
+    if (who !== lastWho) { line = ''; lastWho = who; }
+    line = (line + text).slice(-220);
+    $('sub').innerHTML = '';
+    const sm = document.createElement('small');
+    sm.textContent = who === 'me' ? 'إنت:' : ($('name').textContent + ':');
+    $('sub').append(sm, document.createTextNode(line));
+}
+function note(t) { lastWho = ''; $('sub').innerHTML = ''; const sm = document.createElement('small'); sm.textContent = '💡'; $('sub').append(sm, document.createTextNode(t)); }
+function level(v) {
+    if (head) head.setTalk(v);
+    bars.forEach((b, i) => { b.style.height = (6 + v * 40 * (0.45 + 0.55 * Math.abs(Math.sin(i * 1.7 + Date.now() / 140)))) + 'px'; b.style.background = v > 0.05 ? '#E8C27A' : '#ffffffcc'; });
+}
+function idle() {
+    $('go').classList.remove('on'); $('go').textContent = '📞'; $('lgo').textContent = 'اتصال';
+    $('go').disabled = info.on === false || info.left < 20;
+    $('st').textContent = info.left < 20 ? 'خلصت دقايقك اليوم، باچر نكمل 👋' : 'جاهزة تحجي وياك';
+    endsAt = 0; pill();
+}
+const WHY = {
+    hangup: '', time: 'خلص وقت المكالمة. عاشت إيدك! 👏', mic: 'لازم تسمح للتطبيق يستخدم المايك حتى تحجي.', net: 'انقطع الاتصال، تأكد من النت وجرب مرة ثانية.',
+    closed: 'انتهت المكالمة.', limit: 'خلصت دقايقك اليوم، باچر نكمل 👋', off: 'المكالمة الصوتية متوقفة هسه.', signin: 'سجّل دخولك حتى تحجي ويا ست نور.',
+};
+function ended(why, used) {
+    clearInterval(timer);
+    call = null;
+    if (head) head.setListen(false);
+    level(0);
+    out({ t: 'end', id: callId, used, why });
+    info.left = Math.max(0, info.left - used);
+    callId = '';
+    idle();
+    const k = String(why).split(':')[0];
+    if (WHY[k] !== undefined) { if (WHY[k]) note(WHY[k]); }
+    else note('ما كدرت أتصل هسه، جرب بعد شوية.');
+}
+function begin(m) {
+    waiting = false;
+    callId = m.id;
+    endsAt = Date.now() + m.sec * 1000;
+    info.left = m.sec + (info.left > m.sec ? info.left - m.sec : 0);
+    $('go').disabled = false; $('go').classList.add('on'); $('go').textContent = '✆'; $('lgo').textContent = 'إنهاء';
+    $('st').textContent = 'دا تتصل...';
+    note('ثانية وتجاوبك...');
+    timer = setInterval(pill, 1000);
+    call = startCall({
+        token: m.token, model: m.model, sec: m.sec, wsBase,
+        onLevel: level,
+        onState: (s) => {
+            $('st').textContent = s === 'speaking' ? '🗣️ تحجي... (كاطعها بأي وقت)' : s === 'listening' ? '🟢 تسمعك...' : 'دا تتصل...';
+            if (head) head.setListen(s === 'listening');
+        },
+        onText: say,
+        onEnd: ended,
+    });
+    call.mute(muted);
+}
+function handle(m) {
+    if (!m || typeof m !== 'object') return;
+    if (m.t === 'info') {
+        info = { ...info, ...m };
+        if (m.teacher) $("name").textContent = String(m.teacher).slice(0, 30);
+        if (!call && !waiting) idle();
+        pill();
+    } else if (m.t === 'token' && waiting && m.token) begin(m);
+    else if (m.t === 'fail') {
+        waiting = false;
+        if (m.e === 'limit') info.left = 0;
+        idle();
+        note(WHY[m.e] || 'ما كدرت أتصل هسه، جرب بعد شوية.');
+    }
+}
+window.g3d = (s) => { try { handle(JSON.parse(s)); } catch (e) {} };
+window.addEventListener('message', (e) => { if (e.source === window.parent && e.data && typeof e.data.g3dIn === 'string') window.g3d(e.data.g3dIn); });
+
+$('go').onclick = () => {
+    if (call) { call.hangup(); return; }
+    if (waiting) return;
+    waiting = true;
+    $('go').disabled = true;
+    $('st').textContent = 'دا تتصل...';
+    // the page's own tap starts the sound, so phones let it play
+    try { const a = new AudioContext(); a.resume().then(() => a.close()); } catch (e) {}
+    out({ t: 'start' });
+};
+$('mute').onclick = () => {
+    muted = !muted;
+    $('mute').classList.toggle('off', muted);
+    $('mute').textContent = muted ? '🔇' : '🎙️';
+    $('lmute').textContent = muted ? 'مكتوم' : 'كتم';
+    if (call) call.mute(muted);
+};
+$('txt').onclick = () => { if (call) call.hangup(); out({ t: 'text' }); };
+
+try {
+    head = await makeHead($('c'), new URL('voice3d/teacher.glb', location.href).href);
+    $('load').remove();
+    idle();
+    out({ t: 'ok' });
+} catch (e) {
+    $('load').textContent = 'ما كدرت أحمّل الشخصية';
+    $('go').disabled = false;
+    out({ t: 'fail', e: String(e && e.message || e).slice(0, 120) });
+}
+window.__voice = { handle, get call() { return call; } };
+</script>
+</body>
+</html>
