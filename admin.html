@@ -602,6 +602,22 @@
 
                 <div class="card">
                     <div class="card-head">
+                        <div class="ic"><i data-lucide="phone-call"></i></div>
+                        <div>
+                            <h3>المكالمة الصوتية (ست نور)</h3>
+                            <p>الطالب يحجي بصوته ويا شخصية 3D تجاوبه بالعراقي (Gemini Live). السيرفر يحسب الدقايق لكل طالب باليوم، والمفتاح يبقى بالسيرفر بس.</p>
+                        </div>
+                    </div>
+                    <div class="sw-row"><div class="sw-text"><strong>شغّالة للطلاب</strong></div><label class="switch"><input type="checkbox" id="vc_on" aria-label="المكالمة الصوتية شغالة"><span class="track"></span></label></div>
+                    <div class="field"><label for="vc_min">دقايق كل طالب باليوم</label><input type="number" id="vc_min" min="0" max="240" step="1" dir="ltr"></div>
+                    <div class="field"><label for="vc_voice">الصوت</label>
+                        <select id="vc_voice"><option value="Aoede">Aoede (بنت، هادي)</option><option value="Kore">Kore (بنت، واضح)</option><option value="Leda">Leda (بنت، شبابي)</option><option value="Zephyr">Zephyr (بنت، فرحان)</option><option value="Puck">Puck (ولد)</option><option value="Charon">Charon (ولد، عميق)</option><option value="Fenrir">Fenrir (ولد)</option><option value="Orus">Orus (ولد)</option></select></div>
+                    <div class="field"><label for="vc_model">الموديل (اختياري، فارغ = السيرفر يختار الأحسن)</label><input type="text" id="vc_model" placeholder="gemini-...-live" dir="ltr" autocomplete="off"></div>
+                    <button class="btn" id="vc_save">حفظ</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">
                         <div class="ic"><i data-lucide="search"></i></div>
                         <div>
                             <h3>بحث يوتيوب بغرف المشاهدة</h3>
@@ -7476,6 +7492,24 @@
             });
         }
 
+        // ---------- voice calls with ست نور (siteConfig/voice: on, min, voice, model; read by the Worker, src/voice.js) ----------
+        function loadVoiceCfg() {
+            onValue(ref(db, 'siteConfig/voice'), (snap) => {
+                const v = snap.val() || {};
+                el('vc_on').checked = v.on !== false;
+                if (document.activeElement !== el('vc_min')) el('vc_min').value = Number.isFinite(Number(v.min)) && v.min !== '' && v.min != null ? Number(v.min) : 10;
+                el('vc_voice').value = ['Aoede', 'Kore', 'Leda', 'Zephyr', 'Puck', 'Charon', 'Fenrir', 'Orus'].includes(v.voice) ? v.voice : 'Aoede';
+                if (document.activeElement !== el('vc_model')) el('vc_model').value = typeof v.model === 'string' ? v.model : '';
+            });
+            el('vc_save').addEventListener('click', async () => {
+                const min = Math.floor(Number(el('vc_min').value));
+                if (!Number.isFinite(min) || min < 0 || min > 240) { toast('الدقايق من 0 لـ 240', false); return; }
+                const model = el('vc_model').value.trim().replace(/^models\//, '');
+                if (model && !/^[a-z0-9.\-]{3,80}$/.test(model)) { toast('اسم الموديل مو صحيح', false); return; }
+                try { await set(ref(db, 'siteConfig/voice'), { on: el('vc_on').checked, min, voice: el('vc_voice').value, model: model || null }); toast('انحفظت إعدادات المكالمة'); } catch (e) { toast('فشل الحفظ', false); }
+            });
+        }
+
         // ---------- YouTube search key for the study rooms (siteConfig/ytKey) ----------
         function loadYtKey() {
             onValue(ref(db, 'siteConfig/ytKey'), (snap) => { if (document.activeElement !== el('ytk_key')) el('ytk_key').value = snap.val() || ''; });
@@ -7849,6 +7883,7 @@
             loadUniAdmin();
             loadYtKey();
             loadTutorUrl();
+            loadVoiceCfg();
             loadGemShop();
             loadShopAdmin();
             loadChal();
