@@ -84,6 +84,8 @@ class _ForestPageState extends State<ForestPage>
   @override
   String get sessionKey => 'isp_forest_session';
   @override
+  String get logKind => 'forest';
+  @override
   List<String> get words => forestWords;
   @override
   String get awayText => 'طلعت من التطبيق أثناء الجلسة';

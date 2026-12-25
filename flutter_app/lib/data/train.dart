@@ -379,6 +379,7 @@ class TrainSession extends ChangeNotifier {
       _loggedMins += m;
       unawaited(
         Points.instance.logActivity(
+          kind: 'train',
           points: due > 0 ? due : 0,
           minutes: m,
           studySessions: arrive ? 1 : 0,

@@ -1613,7 +1613,12 @@ class _FocusPageState extends State<FocusPage>
       );
     }
     await pts.add(cm + golden);
-    await pts.logActivity(points: cm + golden, studySessions: 1, minutes: cm);
+    await pts.logActivity(
+      kind: 'focus',
+      points: cm + golden,
+      studySessions: 1,
+      minutes: cm,
+    );
     if (_gov.isNotEmpty) await govWarAdd(_gov, cm);
   }
 

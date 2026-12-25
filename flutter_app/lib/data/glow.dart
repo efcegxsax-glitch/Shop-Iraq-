@@ -281,15 +281,22 @@ class GlowTimer extends ChangeNotifier {
       dayMins += m;
       unawaited(
         Points.instance.logActivity(
+          kind: 'glow',
           points: pay,
           minutes: m,
           studySessions: end && e >= 60000 ? 1 : 0,
         ),
       );
     } else if (end && e >= 60000) {
-      unawaited(Points.instance.logActivity(points: pay, studySessions: 1));
+      unawaited(
+        Points.instance.logActivity(
+          kind: 'glow',
+          points: pay,
+          studySessions: 1,
+        ),
+      );
     } else if (pay > 0) {
-      unawaited(Points.instance.logActivity(points: pay));
+      unawaited(Points.instance.logActivity(kind: 'glow', points: pay));
     }
   }
 

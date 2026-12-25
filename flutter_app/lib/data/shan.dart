@@ -380,6 +380,7 @@ class ShanTimer extends ChangeNotifier {
       if (m > 0 || pay > 0 || end) {
         unawaited(
           Points.instance.logActivity(
+            kind: 'shan',
             points: pay,
             minutes: m,
             studySessions: end && e >= 60000 ? 1 : 0,

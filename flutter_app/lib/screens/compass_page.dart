@@ -44,6 +44,7 @@ Future<void> _sendToAccount({
   if (!Auth.instance.signedIn) return;
   if (points > 0) await Points.instance.add(points);
   await Points.instance.logActivity(
+    kind: 'compass',
     points: points,
     minutes: minutes,
     studySessions: done ? 1 : 0,

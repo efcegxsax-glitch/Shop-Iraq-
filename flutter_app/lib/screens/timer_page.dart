@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/ak_icon.dart';
+import '../data/study_log.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot.dart';
@@ -253,6 +254,16 @@ class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
         todayM += f;
         totalN++;
         totalM += f;
+        // a whole focus round, for جلساتي
+        final end = R['end'] as int;
+        unawaited(
+          StudyLog.instance.line(
+            'timer',
+            start: end - f * 60000,
+            end: end,
+            minutes: f,
+          ),
+        );
       }
       final long = (R['round'] as int) >= r;
       R['ph'] = long ? 'l' : 's';

@@ -452,7 +452,12 @@ class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
     await pts.saveStats(stats);
     if (total > 0) {
       await pts.add(total);
-      await pts.logActivity(points: total, studySessions: 1, minutes: cm);
+      await pts.logActivity(
+        kind: 'garden',
+        points: total,
+        studySessions: 1,
+        minutes: cm,
+      );
     }
   }
 

@@ -15,6 +15,7 @@ import '../data/mods.dart';
 import '../data/auth.dart';
 import 'account_pages.dart';
 import 'leaderboard_page.dart';
+import 'sessions_page.dart';
 import 'calm_page.dart';
 import 'compass_page.dart';
 import 'cards_page.dart';
@@ -1128,6 +1129,12 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'تطور درجاتي',
         'سجّل درجاتك وشوف تطورك',
         page: GradesPage(),
+      ),
+      const MoreItem(
+        AkArt.agenda,
+        'جلساتي',
+        'كل جلسة درستها بأي مؤقت، بوقتها ودقايقها',
+        page: SessionsPage(),
       ),
       const MoreItem(
         AkArt.month,

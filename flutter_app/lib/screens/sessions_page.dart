@@ -1,0 +1,384 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../data/auth.dart';
+import '../data/study_log.dart';
+import '../widgets/ak_icon.dart';
+import '../widgets/common.dart';
+import '../data/models.dart';
+import 'account_pages.dart';
+
+// جلساتي: every study session from every timer, kept in the student's
+// account (study_log.dart). Today, the week and the timer used most on top,
+// then the sessions by day.
+
+const _days = [
+  'الاثنين',
+  'الثلاثاء',
+  'الأربعاء',
+  'الخميس',
+  'الجمعة',
+  'السبت',
+  'الأحد',
+];
+const _months = [
+  'كانون الثاني',
+  'شباط',
+  'آذار',
+  'نيسان',
+  'أيار',
+  'حزيران',
+  'تموز',
+  'آب',
+  'أيلول',
+  'تشرين الأول',
+  'تشرين الثاني',
+  'كانون الأول',
+];
+
+String _mins(int m) {
+  if (m < 60) return '${arabicDigits(m)} دقيقة';
+  final h = m ~/ 60, r = m % 60;
+  final hs = h == 1
+      ? 'ساعة'
+      : h == 2
+      ? 'ساعتين'
+      : '${arabicDigits(h)} ساعات';
+  return r == 0 ? hs : '$hs و${arabicDigits(r)} د';
+}
+
+String _clock(int ms) {
+  final t = DateTime.fromMillisecondsSinceEpoch(ms);
+  final h = t.hour % 12 == 0 ? 12 : t.hour % 12;
+  final mm = t.minute.toString().padLeft(2, '0');
+  return '$h:$mm ${t.hour < 12 ? 'ص' : 'م'}';
+}
+
+DateTime _day(int ms) {
+  final t = DateTime.fromMillisecondsSinceEpoch(ms);
+  return DateTime(t.year, t.month, t.day);
+}
+
+class SessionsPage extends StatefulWidget {
+  /// Test data instead of the account.
+  final List<StudyLine>? sample;
+  final DateTime? today;
+  const SessionsPage({super.key, this.sample, this.today});
+
+  @override
+  State<SessionsPage> createState() => _SessionsPageState();
+}
+
+class _SessionsPageState extends State<SessionsPage> {
+  List<StudyLine> _all = [];
+  bool _loading = true, _failed = false;
+
+  bool get _signedIn => widget.sample != null || Auth.instance.signedIn;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  Future<void> _load() async {
+    if (widget.sample != null) {
+      setState(() {
+        _all = [...widget.sample!]..sort((a, b) => b.end.compareTo(a.end));
+        _loading = false;
+      });
+      return;
+    }
+    if (!Auth.instance.signedIn) {
+      setState(() => _loading = false);
+      return;
+    }
+    setState(() {
+      _loading = true;
+      _failed = false;
+    });
+    try {
+      final l = await StudyLog.instance.mine();
+      if (mounted) setState(() => _all = l);
+    } catch (_) {
+      if (mounted) setState(() => _failed = true);
+    }
+    if (mounted) setState(() => _loading = false);
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: const Text('جلساتي')),
+    body: Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 600),
+        child: !_signedIn
+            ? _signIn(context)
+            : _loading
+            ? const Center(
+                child: CircularProgressIndicator(color: AppColors.green),
+              )
+            : RefreshIndicator(
+                color: AppColors.green,
+                onRefresh: _load,
+                child: ListView(
+                  key: const Key('sessions-list'),
+                  padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
+                  children: [
+                    _summary(),
+                    if (_failed)
+                      _empty(
+                        'ما كدرنا نجيب جلساتك، اسحب للأسفل وجرّب مرة ثانية',
+                      )
+                    else if (_all.isEmpty)
+                      _empty(
+                        'بعد ما عندك جلسات. شغّل أي مؤقت وادرس، وكل جلسة تخلصها تنحفظ هنا.',
+                      )
+                    else
+                      ..._byDay(),
+                  ],
+                ),
+              ),
+      ),
+    ),
+  );
+
+  Widget _signIn(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Icon(Icons.lock_outline, size: 48, color: AppColors.muted),
+          const SizedBox(height: 10),
+          const Text(
+            'سجّل دخولك حتى تنحفظ جلساتك بحسابك',
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          FilledButton(
+            style: FilledButton.styleFrom(backgroundColor: AppColors.green),
+            onPressed: () =>
+                Navigator.of(context)
+                    .push(MaterialPageRoute(builder: (_) => const LoginPage())),
+            child: const Text('سجّل دخول'),
+          ),
+        ],
+      ),
+    ),
+  );
+
+  Widget _empty(String t) => Padding(
+    padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 12),
+    child: Column(
+      children: [
+        AkIcon.art(AkArt.timer, size: 56),
+        const SizedBox(height: 12),
+        Text(
+          t,
+          textAlign: TextAlign.center,
+          style: const TextStyle(color: AppColors.muted, height: 1.5),
+        ),
+      ],
+    ),
+  );
+
+  Widget _summary() {
+    final today = widget.today ?? DateTime.now();
+    final d0 = DateTime(today.year, today.month, today.day);
+    final w0 = d0.subtract(const Duration(days: 6));
+    var dm = 0, dn = 0, wm = 0;
+    final byKind = <String, int>{};
+    for (final l in _all) {
+      final d = _day(l.end);
+      if (d == d0) {
+        dm += l.minutes;
+        dn++;
+      }
+      if (!d.isBefore(w0)) {
+        wm += l.minutes;
+        byKind[l.kind] = (byKind[l.kind] ?? 0) + l.minutes;
+      }
+    }
+    final top = byKind.entries.isEmpty
+        ? null
+        : (byKind.entries.toList()..sort((a, b) => b.value - a.value)).first;
+    Widget tile(String label, String value, {Key? key}) => Expanded(
+      child: Container(
+        key: key,
+        padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 6),
+        decoration: BoxDecoration(
+          color: Colors.white.withValues(alpha: 0.12),
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          children: [
+            FullText(
+              value,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              label,
+              style: const TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [AppColors.green, AppColors.greenDark],
+        ),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              tile('اليوم', _mins(dm), key: const Key('sessions-today')),
+              const SizedBox(width: 8),
+              tile('جلسات اليوم', arabicDigits(dn)),
+              const SizedBox(width: 8),
+              tile('آخر 7 أيام', _mins(wm), key: const Key('sessions-week')),
+            ],
+          ),
+          if (top != null) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                AkIcon.art(studyKinds[top.key]?.$2 ?? AkArt.timer, size: 22),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'أكثر مؤقت هذا الأسبوع: ${studyKinds[top.key]?.$1 ?? 'جلسة دراسة'}',
+                    key: const Key('sessions-top'),
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  List<Widget> _byDay() {
+    final today = widget.today ?? DateTime.now();
+    final d0 = DateTime(today.year, today.month, today.day);
+    final out = <Widget>[];
+    DateTime? cur;
+    var dayMins = 0;
+    var head = -1;
+    for (final l in _all) {
+      final d = _day(l.end);
+      if (d != cur) {
+        if (head >= 0) out[head] = _dayHead(cur!, d0, dayMins);
+        cur = d;
+        dayMins = 0;
+        head = out.length;
+        out.add(const SizedBox.shrink());
+      }
+      dayMins += l.minutes;
+      out.add(_row(l));
+    }
+    if (head >= 0) out[head] = _dayHead(cur!, d0, dayMins);
+    return out;
+  }
+
+  Widget _dayHead(DateTime d, DateTime d0, int mins) {
+    final diff = d0.difference(d).inDays;
+    final name = diff == 0
+        ? 'اليوم'
+        : diff == 1
+        ? 'البارحة'
+        : '${_days[d.weekday - 1]} ${arabicDigits(d.day)} ${_months[d.month - 1]}';
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(4, 16, 4, 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              name,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
+            ),
+          ),
+          Text(
+            _mins(mins),
+            style: const TextStyle(
+              color: AppColors.green,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _row(StudyLine l) => Container(
+    margin: const EdgeInsets.only(bottom: 8),
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(16),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            color: AppColors.greenLight,
+            borderRadius: BorderRadius.circular(13),
+          ),
+          alignment: Alignment.center,
+          child: AkIcon.art(l.art, size: 28),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(l.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+              const SizedBox(height: 2),
+              Text(
+                '${_clock(l.start)} ← ${_clock(l.end)}',
+                style: const TextStyle(fontSize: 12, color: AppColors.muted),
+              ),
+            ],
+          ),
+        ),
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [
+            Text(
+              _mins(l.minutes),
+              style: const TextStyle(
+                fontWeight: FontWeight.w800,
+                color: AppColors.green,
+              ),
+            ),
+            if (l.points > 0)
+              Text(
+                '+${arabicDigits(l.points)} نقطة',
+                style: const TextStyle(fontSize: 12, color: AppColors.copper),
+              ),
+          ],
+        ),
+      ],
+    ),
+  );
+}

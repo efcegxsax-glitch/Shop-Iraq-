@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
 import 'rtdb.dart';
+import 'study_log.dart';
 
 // Points and study time, written exactly as the website writes them
 // (js/app.js: addPointsAtomic, _pointsPlan, _walletWrite, logDailyActivity,
@@ -248,6 +249,14 @@ class Points {
       if (!saved) return confirmed;
       if (a.uid == uid) {
         unawaited(_mirrorWindow(uid, day, points, minutes, end));
+        unawaited(
+          StudyLog.instance.track(
+            'window',
+            minutes: minutes,
+            points: points,
+            end: end,
+          ),
+        );
       }
       return true;
     });
@@ -339,13 +348,25 @@ class Points {
   /// Told of every study minute logged (أبو الهمّة counts the day's minutes).
   static void Function(int minutes)? onMinutes;
 
+  /// [kind]: the timer (study_log.dart), for the student's جلساتي.
   Future<void> logActivity({
     int points = 0,
     int studySessions = 0,
     int tasksDone = 0,
     int minutes = 0,
+    String? kind,
   }) async {
     if (minutes > 0) onMinutes?.call(minutes);
+    if (kind != null) {
+      unawaited(
+        StudyLog.instance.track(
+          kind,
+          minutes: minutes,
+          points: points,
+          end: studySessions > 0,
+        ),
+      );
+    }
     final a = Auth.instance;
     if (!a.signedIn) return;
     if (minutes > 0) await _leaderboardMinutes(minutes);

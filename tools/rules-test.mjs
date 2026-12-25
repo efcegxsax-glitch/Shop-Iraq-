@@ -1301,6 +1301,22 @@ await no('history with a distance that cannot be', set(ref(db('f30'), 'flightHis
 await no('history written for someone else', set(ref(db('f31'), 'flightHistory/f30/y1y1y1y1y'), { oa: 1, oo: 1, da: 2, do: 2, on: 'a', dn: 'b', s: now, du: 100000, dist: 10, st: 'done' }));
 await ok('delete all my history (account deletion)', (async () => { await seed('flightHistory/f40/z1z1z1z1z', { oa: 1, oo: 1, da: 2, do: 2, on: 'a', dn: 'b', s: now, du: 100000, dist: 10, st: 'done' }); return set(ref(db('f40'), 'flightHistory/f40'), null); })());
 await no('delete someone else whole history', set(ref(db('f41'), 'flightHistory/f40'), null));
+
+// ----- studyLog: جلساتي -----
+const sl = (m, ago = 0, k = 'room') => ({ k, s: now - ago - m * 60000 - 1000, e: now - ago, m, p: Math.floor(m / 10) });
+await ok('a finished session goes to my log', set(ref(db('s10'), 'studyLog/s10/0abcdefgh1234'), sl(50)));
+await ok('read my log', get(ref(db('s10'), 'studyLog/s10')));
+await no('read someone else log', get(ref(db('s11'), 'studyLog/s10')));
+await no('a line written for someone else', set(ref(db('s11'), 'studyLog/s10/0abcdefgh9999'), sl(50)));
+await no('change a line', set(ref(db('s10'), 'studyLog/s10/0abcdefgh1234'), sl(90)));
+await no('more minutes than the time it took', set(ref(db('s10'), 'studyLog/s10/0abcdefgh5555'), { k: 'room', s: now - 10 * 60000, e: now, m: 50, p: 5 }));
+await no('a session that ends tomorrow', set(ref(db('s10'), 'studyLog/s10/0abcdefgh6666'), sl(50, -86400000)));
+await no('a line with something extra', set(ref(db('s10'), 'studyLog/s10/0abcdefgh7777'), { ...sl(25), x: 1 }));
+await no('a bad timer name', set(ref(db('s10'), 'studyLog/s10/0abcdefgh8888'), sl(25, 0, 'Room!')));
+await no('more than 720 minutes', set(ref(db('s10'), 'studyLog/s10/0abcdefgh8889'), sl(800)));
+await ok('delete one line of mine', set(ref(db('s10'), 'studyLog/s10/0abcdefgh1234'), null));
+await ok('delete all my log (account deletion)', (async () => { await seed('studyLog/s12/0abcdefgh1111', sl(30)); return set(ref(db('s12'), 'studyLog/s12'), null); })());
+await no('delete someone else whole log', (async () => { await seed('studyLog/s13/0abcdefgh1111', sl(30)); return set(ref(db('s14'), 'studyLog/s13'), null); })());
 await ok('delete my history entry', set(ref(db('f30'), 'flightHistory/f30/solo1solo1s'), null));
 await ok('admin reads flights', get(ref(db('adm'), 'flightGrid')));
 

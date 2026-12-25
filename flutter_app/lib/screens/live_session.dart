@@ -32,6 +32,9 @@ mixin LiveSession<T extends StatefulWidget>
 
   /// prefs key of a running session (website: FOREST_KEY / GW_KEY).
   String get sessionKey;
+
+  /// The timer in جلساتي (study_log.dart).
+  String get logKind;
   List<String> get words;
 
   /// "طلعت من التطبيق أثناء ..." and so on.
@@ -240,7 +243,12 @@ mixin LiveSession<T extends StatefulWidget>
     await onWin(f, cm);
     if (total > 0) {
       await pts.add(total);
-      await pts.logActivity(points: total, studySessions: 1, minutes: cm);
+      await pts.logActivity(
+        kind: logKind,
+        points: total,
+        studySessions: 1,
+        minutes: cm,
+      );
     }
     if (cm > 0) await govWarAdd(f.g, cm);
   }

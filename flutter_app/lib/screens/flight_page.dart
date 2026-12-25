@@ -581,7 +581,13 @@ class _FlightPageState extends State<FlightPage>
     try {
       final cm = await Points.instance.credit(mins);
       if (cm > 0) {
-        unawaited(Points.instance.logActivity(studySessions: 1, minutes: cm));
+        unawaited(
+          Points.instance.logActivity(
+            kind: 'flight',
+            studySessions: 1,
+            minutes: cm,
+          ),
+        );
       }
     } catch (_) {}
     hist = await store.history();

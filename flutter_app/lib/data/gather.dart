@@ -305,7 +305,12 @@ class GtApi {
     final cm = await p.credit(minutes);
     if (cm <= 0) return 0;
     await p.add(cm);
-    await p.logActivity(points: cm, studySessions: 1, minutes: cm);
+    await p.logActivity(
+      kind: 'gather',
+      points: cm,
+      studySessions: 1,
+      minutes: cm,
+    );
     await _a.patchAs('gather/$id/m/${_a.uid}', {
       'mins': math.min(1440, mins0 + cm),
     });

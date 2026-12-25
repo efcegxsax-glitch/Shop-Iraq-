@@ -414,6 +414,7 @@ class RoomTimer extends ChangeNotifier {
     if (total > 0 || pay > 0 || end) {
       unawaited(
         Points.instance.logActivity(
+          kind: 'room',
           points: pay,
           minutes: total,
           studySessions: end && e >= 60000 ? 1 : 0,

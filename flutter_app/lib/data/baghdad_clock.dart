@@ -245,6 +245,7 @@ class BaghdadClock extends ChangeNotifier {
     if (Auth.instance.uid == owner) {
       try {
         await ledger.logActivity(
+          kind: 'baghdad',
           points: ok ? pts : 0,
           minutes: minutes,
           studySessions: end ? 1 : 0,

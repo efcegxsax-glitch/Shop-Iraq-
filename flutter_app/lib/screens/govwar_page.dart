@@ -83,6 +83,8 @@ class _GovWarPageState extends State<GovWarPage>
   @override
   String get sessionKey => 'isp_gwar_session';
   @override
+  String get logKind => 'govwar';
+  @override
   List<String> get words => warWords;
   @override
   String get awayText => 'طلعت من التطبيق أثناء الهجوم';

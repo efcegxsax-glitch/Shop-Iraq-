@@ -2035,6 +2035,26 @@ rules = {
         "$other": {".validate": False},
     }}},
 
+    # studyLog/{uid}/{id}: جلساتي, one line per study session from any timer (flutter_app
+    # lib/data/study_log.dart). Only the student and the admin read it. Lines are only added (never
+    # changed); the student can delete them, or the whole log (account deletion). A line can't
+    # claim more minutes than the time between its start and end, nor end in the future.
+    "studyLog": {"$uid": {".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!newData.exists()")), "$id": {
+        ".write": ors(ADMIN, ands(OWNER, "!data.exists()"), ands(OWNER, "!newData.exists()")),
+        ".validate": "!newData.exists() || (" + ands(
+            "$id.matches(/^[a-z0-9]{10,24}$/)",
+            "newData.hasChildren(['k', 's', 'e', 'm', 'p'])",
+            "newData.child('e').val() <= now + 60000",
+            "newData.child('e').val() - newData.child('s').val() >= newData.child('m').val() * 60000",
+            "newData.child('e').val() - newData.child('s').val() <= 86400000") + ")",
+        "k": {".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/)"},
+        "s": {".validate": "newData.isNumber()"},
+        "e": {".validate": "newData.isNumber()"},
+        "m": {".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 720"},
+        "p": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"},
+        "$other": {".validate": False},
+    }}},
+
     # ----- usage numbers and error reports (also before signing in) -----
     # anyone (signed in or not) pings with these fields only, each small
     "devices": {"$id": {
