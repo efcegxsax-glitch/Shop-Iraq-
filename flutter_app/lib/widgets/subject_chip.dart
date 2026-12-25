@@ -12,11 +12,15 @@ class SubjectChip extends StatelessWidget {
     final r = await showModalBottomSheet<String>(
       context: context,
       backgroundColor: AppColors.card,
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .8,
+      ),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
+      isScrollControlled: true,
       builder: (c) => SafeArea(
-        child: Padding(
+        child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(16, 18, 16, 12),
           child: Column(
             mainAxisSize: MainAxisSize.min,

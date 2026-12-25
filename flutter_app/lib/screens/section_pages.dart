@@ -7,6 +7,7 @@ import '../widgets/free_turn.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot.dart';
 import '../widgets/screen_on.dart';
+import '../widgets/subject_float.dart';
 import 'daily_pages.dart';
 import 'extra_pages.dart';
 import 'yt_study_page.dart';
@@ -1033,6 +1034,14 @@ class ResultsPage extends StatelessWidget {
 // ---------------------------------------------------------------------------
 
 /// One entry on the More page.
+/// The timers whose minutes go to جلساتي get the subject button (المؤقت has
+/// its own under the clock).
+const subjectTimers = {
+  'قطار الدراسة', 'ضوّي العراق', 'شناشيل', 'غرفتي', 'مطر بغداد',
+  'شباك العاصفة', 'ساعة الحصاد', 'بوصلة الدراسة', 'وضع التركيز', 'شجرتي',
+  'غابة العراق', 'حرب المحافظات', 'الرحلة الجوية', 'تجمع دراسي', 'غرفتنا', //
+};
+
 class MoreItem {
   final AkArt artwork;
   final String title;
@@ -1048,6 +1057,9 @@ class MoreItem {
 
   /// A timer: the phone may turn sideways while it is open.
   final bool turns;
+
+  Widget _withSubject(Widget p) =>
+      subjectTimers.contains(title) ? SubjectFloat(child: p) : p;
   const MoreItem(
     this.artwork,
     this.title,
@@ -1069,9 +1081,7 @@ class MoreItem {
       MaterialPageRoute(
         builder: (_) => needsLogin && !Auth.instance.signedIn
             ? const LoginPage()
-            : turns
-            ? FreeTurn(child: page!)
-            : page!,
+            : _withSubject(turns ? FreeTurn(child: page!) : page!),
       ),
     );
   }

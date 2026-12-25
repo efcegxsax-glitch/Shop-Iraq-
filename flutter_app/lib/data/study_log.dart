@@ -115,6 +115,10 @@ class StudyLog {
 
   Future<void> _queue = Future.value();
 
+  /// For tests: a queue left waiting by an earlier test's clock.
+  @visibleForTesting
+  void debugResetQueue() => _queue = Future.value();
+
   static const _kSub = 'isp_subject';
 
   /// The subject the next sessions are studied under ('' none).

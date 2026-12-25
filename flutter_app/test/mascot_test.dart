@@ -167,9 +167,16 @@ void main() {
     expect(find.text(msg.t), findsOneWidget);
     expect(find.byType(Owl), findsOneWidget);
     // poke him: he answers with a reaction line
-    await t.tap(find.byType(Owl), warnIfMissed: false);
-    for (var i = 0; i < 5; i++) {
-      await t.pump(const Duration(milliseconds: 50));
+    // he moves on the real clock, so on a busy machine a tap can miss him
+    for (
+      var tries = 0;
+      tries < 3 && find.text(msg.t).evaluate().isNotEmpty;
+      tries++
+    ) {
+      await t.tap(find.byType(Owl), warnIfMissed: false);
+      for (var i = 0; i < 5; i++) {
+        await t.pump(const Duration(milliseconds: 50));
+      }
     }
     expect(find.text(msg.t), findsNothing);
     // "بعدين": he goes away
