@@ -746,6 +746,45 @@ class Auth extends ChangeNotifier {
     return null;
   }
 
+  /// A new password (غيّر كلمة السر): the current one first, then the new
+  /// one. Null when changed, otherwise the message to show. Firebase signs
+  /// the other phones out; this one keeps going with the new tokens.
+  Future<String?> changePassword(String current, String next) async {
+    if (next.length < 6) return 'كلمة السر الجديدة لازم 6 أحرف أو أكثر';
+    if (next == current) return 'كلمة السر الجديدة نفس القديمة';
+    final who = await confirmOwner(password: current);
+    if (who != null) return who;
+    try {
+      final r = await _client.post(
+        Uri.parse(
+          'https://identitytoolkit.googleapis.com/v1/accounts:update?key=$apiKey',
+        ),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({
+          'idToken': _idToken,
+          'password': next,
+          'returnSecureToken': true,
+        }),
+      );
+      final j = jsonDecode(r.body) as Map;
+      if (r.statusCode != 200) {
+        final m = '${j['error']?['message'] ?? ''}';
+        return m.contains('WEAK_PASSWORD')
+            ? 'كلمة السر الجديدة ضعيفة، خليها أطول'
+            : 'ما تغيّرت، جرب مرة ثانية';
+      }
+      _idToken = '${j['idToken']}';
+      _refreshToken = '${j['refreshToken']}';
+      _expires = DateTime.now().add(
+        Duration(seconds: (int.tryParse('${j['expiresIn']}') ?? 3600) - 120),
+      );
+      await _persist();
+      return null;
+    } catch (_) {
+      return 'تعذر الاتصال بالخادم، تحقق من اتصالك بالإنترنت';
+    }
+  }
+
   /// Deletes the sign-in account itself (after [confirmOwner]), then signs
   /// out. False when Firebase refused.
   Future<bool> deleteSignIn() async {

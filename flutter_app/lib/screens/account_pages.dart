@@ -1,3 +1,4 @@
+import 'change_password_page.dart';
 import 'delete_account_page.dart';
 
 import 'package:flutter/services.dart';
@@ -311,6 +312,12 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           icon: const Icon(Icons.logout_rounded, size: 20),
                           label: const Text('تسجيل خروج'),
+                        ),
+                        TextButton.icon(
+                          key: const Key('change-password'),
+                          onPressed: () => _open(const ChangePasswordPage()),
+                          icon: const Icon(Icons.key_rounded, size: 19),
+                          label: const Text('غيّر كلمة السر'),
                         ),
                         TextButton.icon(
                           key: const Key('delete-account'),
