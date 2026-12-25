@@ -1,3 +1,5 @@
+import 'delete_account_page.dart';
+
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -309,6 +311,18 @@ class _ProfilePageState extends State<ProfilePage> {
                           ),
                           icon: const Icon(Icons.logout_rounded, size: 20),
                           label: const Text('تسجيل خروج'),
+                        ),
+                        TextButton.icon(
+                          key: const Key('delete-account'),
+                          onPressed: () => _open(const DeleteAccountPage()),
+                          style: TextButton.styleFrom(
+                            foregroundColor: AppColors.red,
+                          ),
+                          icon: const Icon(
+                            Icons.person_remove_outlined,
+                            size: 19,
+                          ),
+                          label: const Text('حذف حسابي'),
                         ),
                         const SizedBox(height: 16),
                         Row(

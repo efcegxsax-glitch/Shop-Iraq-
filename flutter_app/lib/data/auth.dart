@@ -659,6 +659,114 @@ class Auth extends ChangeNotifier {
     notifyListeners();
   }
 
+  // ----- deleting the account (website: openDeleteAccount / deleteAccount) -----
+
+  /// How this account signs in: 'password', 'google.com', 'apple.com'...
+  Future<List<String>> signInWays() async {
+    final t = await token();
+    if (t == null) return [];
+    try {
+      final r = await _client.post(
+        Uri.parse(
+          'https://identitytoolkit.googleapis.com/v1/accounts:lookup?key=$apiKey',
+        ),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'idToken': t}),
+      );
+      if (r.statusCode != 200) return [];
+      final u = (jsonDecode(r.body)['users'] as List).first as Map;
+      return [
+        for (final p in (u['providerUserInfo'] as List? ?? const []))
+          '${(p as Map)['providerId']}',
+      ];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  /// Firebase deletes only after a fresh sign-in: the password again, or
+  /// the same Google / Apple / Facebook account. Null when it is the owner,
+  /// otherwise the message to show ('' when they closed the window).
+  Future<String?> confirmOwner({String? password, String? provider}) async {
+    final me = uid;
+    if (me == null) return 'سجّل دخول أول';
+    Map j;
+    try {
+      if (password != null) {
+        if (password.isEmpty) return 'اكتب كلمة السر';
+        final r = await _client.post(
+          Uri.parse(
+            'https://identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=$apiKey',
+          ),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({
+            'email': email,
+            'password': password,
+            'returnSecureToken': true,
+          }),
+        );
+        j = jsonDecode(r.body) as Map;
+        if (r.statusCode != 200) {
+          final m = '${j['error']?['message'] ?? ''}';
+          return m.contains('TOO_MANY')
+              ? 'محاولات كثيرة، جرب بعد شوية'
+              : m.contains('PASSWORD') || m.contains('CREDENTIAL')
+              ? 'كلمة السر غلط'
+              : 'ما كدرت أتأكد منك، تأكد من النت';
+        }
+        j = {
+          'uid': j['localId'],
+          'idToken': j['idToken'],
+          'refreshToken': j['refreshToken'],
+          'exp':
+              DateTime.now().millisecondsSinceEpoch +
+              (int.tryParse('${j['expiresIn']}') ?? 3600) * 1000,
+        };
+      } else {
+        j = jsonDecode(await socialPopup(provider ?? 'google.com')) as Map;
+        if (j['ok'] != true) {
+          final code = '${j['code'] ?? ''}';
+          return code.contains('closed') || code.contains('cancel')
+              ? ''
+              : 'ما كدرت أتأكد منك، جرب مرة ثانية';
+        }
+      }
+    } catch (_) {
+      return 'ما كدرت أتأكد منك، تأكد من النت';
+    }
+    if ('${j['uid']}' != me) {
+      return 'هذا مو نفس الحساب، اختار الحساب اللي داخل بيه';
+    }
+    _idToken = '${j['idToken']}';
+    _refreshToken = '${j['refreshToken']}';
+    _expires = DateTime.fromMillisecondsSinceEpoch(
+      (j['exp'] as num?)?.toInt() ?? 0,
+    ).subtract(const Duration(minutes: 2));
+    await _persist();
+    return null;
+  }
+
+  /// Deletes the sign-in account itself (after [confirmOwner]), then signs
+  /// out. False when Firebase refused.
+  Future<bool> deleteSignIn() async {
+    final t = _idToken;
+    if (t == null) return false;
+    try {
+      final r = await _client.post(
+        Uri.parse(
+          'https://identitytoolkit.googleapis.com/v1/accounts:delete?key=$apiKey',
+        ),
+        headers: {'Content-Type': 'application/json'},
+        body: jsonEncode({'idToken': t}),
+      );
+      if (r.statusCode != 200) return false;
+    } catch (_) {
+      return false;
+    }
+    await signOut();
+    return true;
+  }
+
   // ----- helpers -----
 
   static String phoneKey(String p) {
