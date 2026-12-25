@@ -2905,6 +2905,9 @@
           "p": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
           },
+          "sub": {
+            ".validate": "newData.isString() && newData.val().length <= 40 && newData.val().length >= 1"
+          },
           "$other": {
             ".validate": false
           }

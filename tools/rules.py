@@ -2036,7 +2036,7 @@ rules = {
     }}},
 
     # studyLog/{uid}/{id}: جلساتي, one line per study session from any timer (flutter_app
-    # lib/data/study_log.dart). Only the student and the admin read it. Lines are only added (never
+    # lib/data/study_log.dart), with the subject when one was picked. Only the student and the admin read it. Lines are only added (never
     # changed); the student can delete them, or the whole log (account deletion). A line can't
     # claim more minutes than the time between its start and end, nor end in the future.
     "studyLog": {"$uid": {".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!newData.exists()")), "$id": {
@@ -2052,6 +2052,8 @@ rules = {
         "e": {".validate": "newData.isNumber()"},
         "m": {".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 720"},
         "p": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"},
+        # the subject the student picked for the session (optional, 1-40 letters)
+        "sub": {".validate": s_max("newData", 40) + " && newData.val().length >= 1"},
         "$other": {".validate": False},
     }}},
 
