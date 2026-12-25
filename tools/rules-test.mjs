@@ -1314,6 +1314,10 @@ await no('a session that ends tomorrow', set(ref(db('s10'), 'studyLog/s10/0abcde
 await no('a line with something extra', set(ref(db('s10'), 'studyLog/s10/0abcdefgh7777'), { ...sl(25), x: 1 }));
 await no('a bad timer name', set(ref(db('s10'), 'studyLog/s10/0abcdefgh8888'), sl(25, 0, 'Room!')));
 await no('more than 720 minutes', set(ref(db('s10'), 'studyLog/s10/0abcdefgh8889'), sl(800)));
+await ok('a line with its subject', set(ref(db('s10'), 'studyLog/s10/0abcdefgh2222'), { ...sl(30), sub: 'الرياضيات' }));
+await no('an empty subject', set(ref(db('s10'), 'studyLog/s10/0abcdefgh3333'), { ...sl(30), sub: '' }));
+await no('a subject too long', set(ref(db('s10'), 'studyLog/s10/0abcdefgh4444'), { ...sl(30), sub: 'م'.repeat(41) }));
+await no('a subject that is not text', set(ref(db('s10'), 'studyLog/s10/0abcdefgh4445'), { ...sl(30), sub: 5 }));
 await ok('delete one line of mine', set(ref(db('s10'), 'studyLog/s10/0abcdefgh1234'), null));
 await ok('delete all my log (account deletion)', (async () => { await seed('studyLog/s12/0abcdefgh1111', sl(30)); return set(ref(db('s12'), 'studyLog/s12'), null); })());
 await no('delete someone else whole log', (async () => { await seed('studyLog/s13/0abcdefgh1111', sl(30)); return set(ref(db('s14'), 'studyLog/s13'), null); })());

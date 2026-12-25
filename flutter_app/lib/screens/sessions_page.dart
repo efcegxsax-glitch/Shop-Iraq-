@@ -202,6 +202,15 @@ class _SessionsPageState extends State<SessionsPage> {
       for (var i = 13; i >= 7; i--) DateTime(d0.year, d0.month, d0.day - i),
     ].fold(0, (a, d) => a + (mins[d] ?? 0));
     final top = days.map((d) => mins[d] ?? 0).fold(1, math.max);
+    // this week by subject, most first
+    final bySub = <String, int>{};
+    for (final l in _all) {
+      if (l.sub.isEmpty || _day(l.end).isBefore(days.first)) continue;
+      bySub[l.sub] = (bySub[l.sub] ?? 0) + l.minutes;
+    }
+    final subs = bySub.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final subTop = subs.isEmpty ? 1 : subs.first.value;
     const short = {
       6: 'سبت',
       7: 'أحد',
@@ -295,6 +304,45 @@ class _SessionsPageState extends State<SessionsPage> {
               ],
             ),
           ),
+          if (subs.isNotEmpty) ...[
+            const SizedBox(height: 14),
+            const Text(
+              'حسب المادة',
+              key: Key('sessions-by-subject'),
+              style: TextStyle(fontWeight: FontWeight.w900),
+            ),
+            const SizedBox(height: 6),
+            for (final e in subs.take(6))
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 3),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 86,
+                      child: Text(
+                        e.key,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 12.5),
+                      ),
+                    ),
+                    Expanded(
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(6),
+                        child: LinearProgressIndicator(
+                          value: e.value / subTop,
+                          minHeight: 8,
+                          backgroundColor: AppColors.chip,
+                          color: AppColors.green,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(_hm(e.value), style: const TextStyle(fontSize: 12)),
+                  ],
+                ),
+              ),
+          ],
         ],
       ),
     );
@@ -474,7 +522,10 @@ class _SessionsPageState extends State<SessionsPage> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(l.name, style: const TextStyle(fontWeight: FontWeight.w800)),
+              Text(
+                l.sub.isEmpty ? l.name : '${l.name} · ${l.sub}',
+                style: const TextStyle(fontWeight: FontWeight.w800),
+              ),
               const SizedBox(height: 2),
               Text(
                 '${_clock(l.start)} ← ${_clock(l.end)}',

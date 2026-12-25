@@ -2,6 +2,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
+import 'subject_chip.dart';
+
 /// The phone's screen stays on while a timer page is open (a student
 /// studying from the screen shouldn't see it go dark). Counted, because a
 /// timer can open another on top, and وضع التركيز also holds it itself.
@@ -77,6 +79,7 @@ void showTimerSettings(BuildContext context) {
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
               ),
               const SizedBox(height: 8),
+              const SubjectChip(),
               SwitchListTile(
                 key: const Key('screen-on-switch'),
                 value: ScreenOn.enabled,

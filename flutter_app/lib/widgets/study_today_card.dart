@@ -7,6 +7,7 @@ import '../data/auth.dart';
 import '../data/study_goal.dart';
 import '../screens/sessions_page.dart';
 import 'common.dart';
+import 'subject_chip.dart';
 
 String _mins(int m) => minutesText(m);
 
@@ -236,6 +237,10 @@ class _StudyTodayCardState extends State<StudyTodayCard>
                     child: const Text('جلساتي'),
                   ),
                 ],
+              ),
+              const Align(
+                alignment: AlignmentDirectional.centerStart,
+                child: SubjectChip(),
               ),
               if (s.streak == 0 && !done)
                 const Text(

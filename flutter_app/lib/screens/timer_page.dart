@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/subject_chip.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/study_log.dart';
@@ -406,6 +407,7 @@ class _TimerPageState extends State<TimerPage>
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
+                            const Center(child: SubjectChip()),
                             if (mode == 'focus') ...[
                               _head(Icons.timer_outlined, 'نوع المؤقت'),
                               _presetGrid(),

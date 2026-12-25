@@ -1,3 +1,4 @@
+import 'data/study_log.dart';
 import 'widgets/screen_on.dart';
 
 import 'package:cupertino_ui/cupertino_ui.dart'
@@ -64,6 +65,7 @@ void main() {
   if (kIsWeb) Auth.rememberInviteRef(Uri.base);
   // a ban is checked once the saved session is back
   ScreenOn.init();
+  StudyLog.instance.loadSubject();
   Auth.instance.restore().then((_) {
     BanWatch.instance.start();
     BaghdadClock.followAccount();

@@ -16,6 +16,12 @@ import 'auth.dart';
 // on the phone (isp_slog_open) and write the line when the session ends,
 // or once it has been still for [quiet] (left halfway, the app closed...).
 
+/// The subjects a student can study under (the line's sub).
+const studySubjects = [
+  'الرياضيات', 'الفيزياء', 'الكيمياء', 'الأحياء', 'العربي', 'الإنكليزي',
+  'الإسلامية', 'الاجتماعيات', 'الحاسوب', 'الفرنسي', 'العلوم', 'غيرها', //
+];
+
 /// The timers, by the key a line keeps.
 const studyKinds = <String, (String, AkArt)>{
   'room': ('غرفتي', AkArt.myRoom),
@@ -39,7 +45,11 @@ const studyKinds = <String, (String, AkArt)>{
 class StudyLine {
   final String id, kind;
   final int start, end, minutes, points;
+
+  /// The subject picked for it ('' when none).
+  final String sub;
   const StudyLine({
+    this.sub = '',
     required this.id,
     required this.kind,
     required this.start,
@@ -63,6 +73,7 @@ class StudyLine {
       end: n('e'),
       minutes: n('m'),
       points: n('p'),
+      sub: v['sub'] is String ? v['sub'] as String : '',
     );
   }
 
@@ -72,7 +83,11 @@ class StudyLine {
     'm': minutes,
     'p': points,
   };
-  Map<String, Object> toJson() => {'k': kind, ..._nums};
+  Map<String, Object> toJson() => {
+    'k': kind,
+    ..._nums,
+    if (sub.isNotEmpty) 'sub': sub,
+  };
 }
 
 class StudyLog {
@@ -100,6 +115,33 @@ class StudyLog {
 
   Future<void> _queue = Future.value();
 
+  static const _kSub = 'isp_subject';
+
+  /// The subject the next sessions are studied under ('' none).
+  String subject = '';
+  final subjectChanged = ValueNotifier<String>('');
+
+  Future<void> loadSubject() async {
+    try {
+      subject = (await SharedPreferences.getInstance()).getString(_kSub) ?? '';
+      subjectChanged.value = subject;
+    } catch (_) {}
+  }
+
+  /// A new subject: the sessions still open are closed under the old one,
+  /// so the minutes from now go to the new one.
+  Future<void> setSubject(String sub) => _run(() async {
+    if (sub == subject) return;
+    final open = await _open();
+    for (final e in open.entries) {
+      await _write(e.key, e.value);
+    }
+    await _keep({});
+    subject = sub;
+    subjectChanged.value = sub;
+    await (await SharedPreferences.getInstance()).setString(_kSub, sub);
+  });
+
   /// Minutes and points of [kind], counted now; [end] closes the session.
   Future<void> track(
     String kind, {
@@ -118,7 +160,7 @@ class StudyLog {
       open.remove(kind);
     }
     final m = math.max(0, minutes);
-    final o = open[kind] ?? _Open(me, t - m * 60000, 0, 0, t);
+    final o = open[kind] ?? _Open(me, t - m * 60000, 0, 0, t, subject);
     o.m += m;
     o.p += math.max(0, points);
     o.at = t;
@@ -141,7 +183,7 @@ class StudyLog {
   }) => _run(() async {
     final me = uid();
     if (me == null) return;
-    await _write(kind, _Open(me, start, minutes, points, end));
+    await _write(kind, _Open(me, start, minutes, points, end, subject));
   });
 
   /// Writes the sessions left open for [quiet] or more (on opening جلساتي).
@@ -189,6 +231,7 @@ class StudyLog {
             end: e.value.at,
             minutes: e.value.m,
             points: e.value.p,
+            sub: e.value.sub,
           ),
     ];
   }
@@ -208,6 +251,7 @@ class StudyLog {
       end: e,
       minutes: m,
       points: o.p.clamp(0, 10000),
+      sub: o.sub.length > 40 ? o.sub.substring(0, 40) : o.sub,
     );
     final path = 'studyLog/$me/${line.id}';
     try {
@@ -260,13 +304,28 @@ class StudyLog {
 class _Open {
   final String u;
   int s, m, p, at;
-  _Open(this.u, this.s, this.m, this.p, this.at);
+  final String sub;
+  _Open(this.u, this.s, this.m, this.p, this.at, [this.sub = '']);
 
   static _Open? fromJson(Object? v) {
     if (v is! Map || v['u'] is! String) return null;
     int n(String k) => v[k] is num ? (v[k] as num).toInt() : 0;
-    return _Open(v['u'] as String, n('s'), n('m'), n('p'), n('at'));
+    return _Open(
+      v['u'] as String,
+      n('s'),
+      n('m'),
+      n('p'),
+      n('at'),
+      v['sub'] is String ? v['sub'] as String : '',
+    );
   }
 
-  Map<String, Object> toJson() => {'u': u, 's': s, 'm': m, 'p': p, 'at': at};
+  Map<String, Object> toJson() => {
+    'u': u,
+    's': s,
+    'm': m,
+    'p': p,
+    'at': at,
+    if (sub.isNotEmpty) 'sub': sub,
+  };
 }

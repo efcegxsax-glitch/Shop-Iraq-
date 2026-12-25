@@ -175,4 +175,62 @@ void main() {
     await t.pump();
     expect(find.textContaining('بعد ما عندك جلسات'), findsOneWidget);
   });
+
+  test('the subject goes with the session, and a new one closes it', () async {
+    await log.setSubject('الفيزياء');
+    await log.track('room', minutes: 20);
+    clock += 20 * min;
+    await log.setSubject('الكيمياء');
+    expect(put, hasLength(1));
+    expect(put.values.single['sub'], 'الفيزياء');
+    expect(put.values.single['m'], 20);
+    await log.track('room', minutes: 15, end: true);
+    final last = put.values.last;
+    expect(last['sub'], 'الكيمياء');
+    expect(last['m'], 15);
+    await log.setSubject('');
+    await log.track('glow', minutes: 10, end: true);
+    expect(put.values.last.containsKey('sub'), isFalse);
+    expect(
+      (await SharedPreferences.getInstance()).getString('isp_subject'),
+      '',
+    );
+  });
+
+  testWidgets('جلساتي: the subject on the line and by subject', (t) async {
+    final today = DateTime(2026, 12, 25, 20);
+    StudyLine l(int h, int m, String sub) => StudyLine(
+      id: 'l$h$sub',
+      kind: 'timer',
+      start: DateTime(2026, 12, 25, h).millisecondsSinceEpoch - m * min,
+      end: DateTime(2026, 12, 25, h).millisecondsSinceEpoch,
+      minutes: m,
+      points: 0,
+      sub: sub,
+    );
+    await t.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: SessionsPage(
+            sample: [
+              l(9, 50, 'الرياضيات'),
+              l(12, 30, 'العربي'),
+              l(15, 40, 'الرياضيات'),
+            ],
+            today: today,
+          ),
+        ),
+      ),
+    );
+    await t.pump();
+    expect(find.byKey(const Key('sessions-by-subject')), findsOneWidget);
+    expect(find.text('1:30'), findsOneWidget, reason: 'math: 90 minutes');
+    await t.scrollUntilVisible(
+      find.text('المؤقت · العربي'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('المؤقت · العربي'), findsOneWidget);
+  });
 }
