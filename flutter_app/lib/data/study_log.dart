@@ -33,6 +33,7 @@ const studyKinds = <String, (String, AkArt)>{
   'forest': ('غابة العراق', AkArt.forest),
   'govwar': ('حرب المحافظات', AkArt.teams),
   'gather': ('تجمع دراسي', AkArt.gathering),
+  'rooms': ('غرفتنا', AkArt.rooms),
 };
 
 class StudyLine {

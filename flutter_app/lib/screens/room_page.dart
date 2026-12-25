@@ -11,6 +11,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
+import '../data/room_earn.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
 import '../data/rtdb.dart';
@@ -2195,6 +2196,7 @@ class _RoomSceneState extends State<RoomScene>
       t?.cancel();
     }
     StudyClock.roomStudying = false;
+    unawaited(earn.leave());
     if (joined && !gone) Auth.instance.putAs('rmRooms/$rid/members/$uid', null);
     me.save(push: true);
   }
@@ -2419,7 +2421,11 @@ class _RoomSceneState extends State<RoomScene>
     setState(() {});
   }
 
+  /// Points and minutes, like غرفتي (room_earn.dart).
+  final earn = RoomEarn();
+
   void _minute() {
+    if (Auth.instance.signedIn) unawaited(earn.minute());
     final before = me.min;
     me.min++;
     me.save(push: true);
