@@ -5761,6 +5761,7 @@
         function stLogText(r) {
             const who = (r.name || 'طالب') + (r.num ? ' (رقم ' + r.num + ')' : '');
             const gv = (x) => isGradeStage(x) ? gradeName(x) : (x == null ? '' : x);
+            if (r.k === 'recover') return r.way === 'email' ? 'رجّع حساب ' + who + ' ببريد جديد: من "' + ((r.ch && r.ch.email) || [])[0] + '" إلى "' + ((r.ch && r.ch.email) || [])[1] + '"' : 'رجّع حساب ' + who + ' بكلمة سر مؤقتة';
             if (r.k === 'userEdit') return 'عدّلت حساب ' + who + ': ' + Object.keys(r.ch || {}).map((f) => (ST_LABEL[f] || f) + ' من "' + gv((r.ch[f] || [])[0]) + '" إلى "' + gv((r.ch[f] || [])[1]) + '"').join('، ');
             const t = r.title ? ' "' + r.title + '"' : '';
             if (r.k === 'newsDel') return 'حذف الخبر' + t + ' من كل المستخدمين';
@@ -5848,6 +5849,7 @@
                     <button class="btn-sm" type="button" onclick="freeDevices('${uid}')">فك ربط أجهزته</button>
                     <button class="btn-sm" type="button" onclick="stPush('${uid}')">دز إشعار للطالب</button>
                     <button class="btn-sm" type="button" onclick="stResetPass('${uid}')">دز رابط تغيير كلمة السر</button>
+                    <button class="btn-sm" type="button" onclick="stRecover('${uid}')" style="background:#B45309;color:#fff">استرجاع الحساب</button>
                     ${stImg(u.avatar) ? `<button class="btn-sm" type="button" onclick="stNoPhoto('${uid}')">احذف صورته</button>` : ''}
                 </div>
                 <div class="flex gap-2" style="flex-wrap:wrap;align-items:center;margin-top:8px">
@@ -5947,6 +5949,54 @@
             if (!e) { toast('ما عنده إيميل', false); return; }
             if (!(await ask({ icon: 'key-round', title: 'دز رابط تغيير كلمة السر؟', text: 'يوصل على ' + e + '. حساب Google ما يحتاجه.', ok: 'دز' }))) return;
             try { const m = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js'); await m.sendPasswordResetEmail(auth, e); toast('انرسل الرابط على إيميله'); } catch (x) { toast('ما انرسل: ' + ((x && x.code) || x), false); }
+        };
+        // استرجاع الحساب: a student lost their account (forgot the password, lost the email). The Worker changes the sign-in
+        // account (tutor-worker/src/recover.js): a new email the student owns now, or a temporary password shown here once.
+        function stPick(o) {
+            return new Promise((resolve) => {
+                const bg = document.createElement('div');
+                bg.className = 'ax-bg';
+                bg.innerHTML = `<div class="ax ${o.tone || 'warn'}" role="alertdialog" aria-modal="true">
+                    <span class="ax-ic"><i data-lucide="${escapeHtml(o.icon || 'life-buoy')}"></i></span>
+                    <b class="ax-t">${escapeHtml(o.title || '')}</b>
+                    ${o.text ? `<p class="ax-p" style="white-space:pre-line;text-align:start">${escapeHtml(o.text)}</p>` : ''}
+                    ${o.code ? `<input class="ax-in" readonly dir="ltr" value="${escapeHtml(o.code)}" style="font:700 20px monospace;text-align:center;letter-spacing:2px">` : ''}
+                    <div class="ax-btns" style="flex-wrap:wrap">${o.btns.map((b, i) => `<button class="${i === o.btns.length - 1 ? 'ax-no' : 'ax-ok'}" data-i="${i}">${escapeHtml(b)}</button>`).join('')}</div>
+                </div>`;
+                const done = (i) => { bg.classList.add('out'); setTimeout(() => bg.remove(), 180); resolve(i); };
+                bg.addEventListener('click', (e) => { const b = e.target.closest('button[data-i]'); if (b) done(Number(b.dataset.i)); else if (e.target === bg) done(-1); });
+                document.body.appendChild(bg);
+                requestAnimationFrame(() => bg.classList.add('on'));
+                if (window.lucide) lucide.createIcons();
+            });
+        }
+        const REC_ERR = { taken: 'هذا البريد عليه حساب ثاني', bad_email: 'البريد مو صحيح', same: 'هذا نفس بريده الحالي', no_email: 'حسابه بدون بريد (داخل بـ Google بس)، يدخل بنفس حساب Google', not_found: 'ما لكيت حساب الدخول مالته', no_sa: 'مفتاح الخادم مو مضاف (FIREBASE_SERVICE_ACCOUNT)', admin: 'هذا الحساب مو حساب اللوحة' };
+        const recErr = (e) => { const m = String((e && e.message) || ''); const k = Object.keys(REC_ERR).find((x) => m.endsWith(' ' + x) || m === x); return k ? REC_ERR[k] : m || 'فشل، تأكد من النت'; };
+        window.stRecover = async (uid) => {
+            const u = usersData[uid] || {};
+            const way = await stPick({
+                title: 'استرجاع حساب ' + (u.fullName || 'الطالب'),
+                text: 'قبل لا ترجعه، تأكد إنه صاحب الحساب. اسأله وقارن ويا البطاقة:\n• رقم الطالب: ' + (u.studentNumber || '—') + '\n• الاسم الكامل والمحافظة والمرحلة\n• رقم الهاتف المسجّل\n• نقاطه تقريباً، وأسماء بعض أصدقائه\n\nالبريد الحالي: ' + (u.email || '—'),
+                btns: ['بريد جديد', 'كلمة سر مؤقتة', 'إلغاء'],
+            });
+            if (way === 0) {
+                const e = await ask({ icon: 'mail', tone: 'warn', title: 'بريد الدخول الجديد', text: 'بريد يملكه الطالب هسه. يدخل بيه بنفس كلمة السر، وإذا ناسيها دزله رابط تغيير كلمة السر أو انطيه كلمة سر مؤقتة.', input: 'name@gmail.com', ok: 'غيّر البريد' });
+                if (!e) return;
+                try {
+                    const r = await workerPost({ mode: 'adminrecover', uid, way: 'email', email: e, pk: stPhoneKey(u.phone) });
+                    if (usersData[uid]) usersData[uid].email = r.email;
+                    toast('تغيّر بريد الدخول إلى ' + r.email);
+                    setTimeout(stRender, 500);
+                } catch (err) { toast(recErr(err), false); }
+            } else if (way === 1) {
+                if (!(await ask({ icon: 'key-round', tone: 'warn', title: 'تسوي كلمة سر مؤقتة؟', text: 'كلمة السر القديمة تبطل، ويطلع من حسابه بكل الأجهزة. الجديدة تطلع هنا مرة وحدة بس، ما تنحفظ بأي مكان.', ok: 'سوّي' }))) return;
+                try {
+                    const r = await workerPost({ mode: 'adminrecover', uid, way: 'pass' });
+                    setTimeout(stRender, 500);
+                    const i = await stPick({ icon: 'key-round', tone: 'primary', title: 'كلمة السر المؤقتة', text: 'انطيها للطالب بنفسه (مو بمكان عام). يدخل بـ ' + r.email + ' أو رقم هاتفه، وبعدين يغيّرها.', code: r.pass, btns: ['انسخ', 'تمام'] });
+                    if (i === 0) { try { await navigator.clipboard.writeText(r.pass); toast('انسخت'); } catch (e) { toast('انسخها بيدك', false); } }
+                } catch (err) { toast(recErr(err), false); }
+            }
         };
         window.stNoPhoto = async (uid) => {
             if (!(await ask({ icon: 'image-off', title: 'تحذف صورته؟', ok: 'احذف' }))) return;
