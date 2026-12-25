@@ -2883,6 +2883,34 @@
         }
       }
     },
+    "studyLog": {
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
+        ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && !newData.exists()))",
+        "$id": {
+          ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && !data.exists()) || ((auth != null && auth.uid == $uid) && !newData.exists()))",
+          ".validate": "!newData.exists() || (($id.matches(/^[a-z0-9]{10,24}$/) && newData.hasChildren(['k', 's', 'e', 'm', 'p']) && newData.child('e').val() <= now + 60000 && newData.child('e').val() - newData.child('s').val() >= newData.child('m').val() * 60000 && newData.child('e').val() - newData.child('s').val() <= 86400000))",
+          "k": {
+            ".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/)"
+          },
+          "s": {
+            ".validate": "newData.isNumber()"
+          },
+          "e": {
+            ".validate": "newData.isNumber()"
+          },
+          "m": {
+            ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 720"
+          },
+          "p": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 10000"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
     "devices": {
       "$id": {
         ".write": true,
