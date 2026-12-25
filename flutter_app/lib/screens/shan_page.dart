@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/shan.dart';
@@ -37,7 +38,8 @@ class ShanPage extends StatefulWidget {
   State<ShanPage> createState() => _ShanPageState();
 }
 
-class _ShanPageState extends State<ShanPage> with WidgetsBindingObserver {
+class _ShanPageState extends State<ShanPage>
+    with KeepScreenOn<ShanPage>, WidgetsBindingObserver {
   late final ShanTimer timer = ShanTimer(
     clock: widget.clock,
     sync: !widget.offline,

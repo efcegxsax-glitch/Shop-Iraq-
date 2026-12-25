@@ -7,6 +7,7 @@ import 'package:latlong2/latlong.dart' as ll;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/glow.dart';
@@ -36,7 +37,8 @@ class GlowPage extends StatefulWidget {
   State<GlowPage> createState() => _GlowPageState();
 }
 
-class _GlowPageState extends State<GlowPage> with WidgetsBindingObserver {
+class _GlowPageState extends State<GlowPage>
+    with KeepScreenOn<GlowPage>, WidgetsBindingObserver {
   late final GlowTimer timer = GlowTimer(clock: widget.clock);
   final live = GlowLive();
   final scene = GlowSceneController();

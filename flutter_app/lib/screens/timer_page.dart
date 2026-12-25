@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/study_log.dart';
 import '../data/models.dart';
@@ -76,7 +77,8 @@ class TimerPage extends StatefulWidget {
   State<TimerPage> createState() => _TimerPageState();
 }
 
-class _TimerPageState extends State<TimerPage> with McHold<TimerPage> {
+class _TimerPageState extends State<TimerPage>
+    with KeepScreenOn<TimerPage>, McHold<TimerPage> {
   @override
   String get mcHold => 'timer';
 

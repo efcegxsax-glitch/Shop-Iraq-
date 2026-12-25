@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
@@ -307,7 +308,8 @@ class HarvestPage extends StatefulWidget {
   State<HarvestPage> createState() => _HarvestPageState();
 }
 
-class _HarvestPageState extends State<HarvestPage> {
+class _HarvestPageState extends State<HarvestPage>
+    with KeepScreenOn<HarvestPage> {
   int pick = 60;
   final h = HarvestClock.instance;
   static const _choices = [20, 40, 60, 90, 120, 180];

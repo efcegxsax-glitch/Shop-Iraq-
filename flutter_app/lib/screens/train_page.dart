@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/train.dart';
@@ -54,7 +55,7 @@ class TrainPage extends StatefulWidget {
   State<TrainPage> createState() => _TrainPageState();
 }
 
-class _TrainPageState extends State<TrainPage> {
+class _TrainPageState extends State<TrainPage> with KeepScreenOn<TrainPage> {
   String route = trainRoutes.first.id;
   int mins = 45;
   final code = TextEditingController();

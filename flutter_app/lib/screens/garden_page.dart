@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
@@ -126,7 +127,8 @@ class GardenPage extends StatefulWidget {
   State<GardenPage> createState() => _GardenPageState();
 }
 
-class _GardenPageState extends State<GardenPage> with McHold<GardenPage> {
+class _GardenPageState extends State<GardenPage>
+    with KeepScreenOn<GardenPage>, McHold<GardenPage> {
   @override
   String get mcHold => 'busy';
 

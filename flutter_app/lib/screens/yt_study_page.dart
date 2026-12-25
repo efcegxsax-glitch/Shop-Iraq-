@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:material_ui/material_ui.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
@@ -42,7 +43,8 @@ class YtStudyPage extends StatefulWidget {
   State<YtStudyPage> createState() => _YtStudyPageState();
 }
 
-class _YtStudyPageState extends State<YtStudyPage> {
+class _YtStudyPageState extends State<YtStudyPage>
+    with KeepScreenOn<YtStudyPage> {
   final input = TextEditingController();
   YoutubePlayerController? ctl;
   Map user = {};

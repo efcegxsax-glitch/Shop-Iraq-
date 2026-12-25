@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
@@ -346,7 +347,8 @@ class CompassPage extends StatefulWidget {
   State<CompassPage> createState() => _CompassPageState();
 }
 
-class _CompassPageState extends State<CompassPage> {
+class _CompassPageState extends State<CompassPage>
+    with KeepScreenOn<CompassPage> {
   final h = CompassClock.instance;
   int pick = 60;
   final _link = G3dLink();

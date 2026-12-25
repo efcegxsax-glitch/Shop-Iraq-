@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/my_room.dart';
@@ -46,7 +47,8 @@ class MyRoomPage extends StatefulWidget {
   State<MyRoomPage> createState() => _MyRoomPageState();
 }
 
-class _MyRoomPageState extends State<MyRoomPage> with WidgetsBindingObserver {
+class _MyRoomPageState extends State<MyRoomPage>
+    with KeepScreenOn<MyRoomPage>, WidgetsBindingObserver {
   late final RoomTimer timer = RoomTimer(
     clock: widget.clock,
     sync: !widget.offline,

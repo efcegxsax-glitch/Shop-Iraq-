@@ -7,6 +7,7 @@ import 'dart:async';
 import 'package:flutter/scheduler.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/flight_math.dart';
@@ -42,7 +43,10 @@ class FlightPage extends StatefulWidget {
 }
 
 class _FlightPageState extends State<FlightPage>
-    with SingleTickerProviderStateMixin, McHold<FlightPage> {
+    with
+        KeepScreenOn<FlightPage>,
+        SingleTickerProviderStateMixin,
+        McHold<FlightPage> {
   @override
   String get mcHold => 'busy';
 

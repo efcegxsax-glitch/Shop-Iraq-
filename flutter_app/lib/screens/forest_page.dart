@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/iraq_live.dart';
@@ -55,7 +56,11 @@ class ForestPage extends StatefulWidget {
 }
 
 class _ForestPageState extends State<ForestPage>
-    with WidgetsBindingObserver, LiveSession<ForestPage>, McHold<ForestPage> {
+    with
+        KeepScreenOn<ForestPage>,
+        WidgetsBindingObserver,
+        LiveSession<ForestPage>,
+        McHold<ForestPage> {
   @override
   String get mcHold => 'busy';
 

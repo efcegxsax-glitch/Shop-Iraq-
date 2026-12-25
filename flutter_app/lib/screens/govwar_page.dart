@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/iraq_live.dart';
@@ -63,7 +64,11 @@ class GovWarPage extends StatefulWidget {
 }
 
 class _GovWarPageState extends State<GovWarPage>
-    with WidgetsBindingObserver, LiveSession<GovWarPage>, McHold<GovWarPage> {
+    with
+        KeepScreenOn<GovWarPage>,
+        WidgetsBindingObserver,
+        LiveSession<GovWarPage>,
+        McHold<GovWarPage> {
   @override
   String get mcHold => 'busy';
 

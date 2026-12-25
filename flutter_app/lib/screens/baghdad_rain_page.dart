@@ -5,6 +5,7 @@ import 'dart:ui' show ImageFilter;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/baghdad_clock.dart';
 import '../data/baghdad_weather.dart';
@@ -29,7 +30,7 @@ class BaghdadRainPage extends StatefulWidget {
 }
 
 class _BaghdadRainPageState extends State<BaghdadRainPage>
-    with WidgetsBindingObserver {
+    with KeepScreenOn<BaghdadRainPage>, WidgetsBindingObserver {
   late final BaghdadClock timer = widget.clock ?? BaghdadClock.current;
   late final BaghdadWeather weather = BaghdadWeather(silent: widget.silent);
   bool hidden = false, visible = true, canFloat = false;

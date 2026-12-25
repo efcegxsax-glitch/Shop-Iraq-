@@ -5,8 +5,8 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/auth.dart';
@@ -1408,7 +1408,7 @@ class FocusPage extends StatefulWidget {
 }
 
 class _FocusPageState extends State<FocusPage>
-    with WidgetsBindingObserver, McHold<FocusPage> {
+    with KeepScreenOn<FocusPage>, WidgetsBindingObserver, McHold<FocusPage> {
   @override
   String get mcHold => run != null ? 'timer' : 'none';
 
@@ -1529,10 +1529,12 @@ class _FocusPageState extends State<FocusPage>
     _t = Timer.periodic(const Duration(milliseconds: 500), (_) => _tick());
   }
 
-  /// Keep the screen on during a session (website wakeLock).
+  /// Keep the screen on during a session (website wakeLock); the page
+  /// itself holds it too while open.
+  final _session = Object();
   void _wake(bool on) {
     try {
-      (on ? WakelockPlus.enable() : WakelockPlus.disable()).catchError((_) {});
+      on ? ScreenOn.hold(_session) : ScreenOn.release(_session);
     } catch (_) {}
   }
 

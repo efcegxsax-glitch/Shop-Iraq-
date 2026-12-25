@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/gather.dart';
@@ -879,7 +880,7 @@ class GatherRoomPage extends StatefulWidget {
 enum _View { wait, three, flat }
 
 class _GatherRoomPageState extends State<GatherRoomPage>
-    with WidgetsBindingObserver {
+    with KeepScreenOn<GatherRoomPage>, WidgetsBindingObserver {
   Map meta = {}, members = {};
   Map? tm;
   String me = '', name = 'طالب', char = gtChars.first.$1, myKey = '';

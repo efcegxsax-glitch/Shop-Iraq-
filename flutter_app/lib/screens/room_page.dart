@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
@@ -207,7 +208,8 @@ class RoomsPage extends StatefulWidget {
   State<RoomsPage> createState() => _RoomsPageState();
 }
 
-class _RoomsPageState extends State<RoomsPage> with McHold<RoomsPage> {
+class _RoomsPageState extends State<RoomsPage>
+    with KeepScreenOn<RoomsPage>, McHold<RoomsPage> {
   @override
   String get mcHold => 'busy';
 

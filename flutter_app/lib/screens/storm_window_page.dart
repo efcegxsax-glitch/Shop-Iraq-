@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/window_clock.dart';
@@ -29,7 +30,7 @@ class StormWindowPage extends StatefulWidget {
 }
 
 class _StormWindowPageState extends State<StormWindowPage>
-    with WidgetsBindingObserver {
+    with KeepScreenOn<StormWindowPage>, WidgetsBindingObserver {
   late WindowClock clock;
   Squall _kind = Squall.thunder;
   bool _sound = false, _moving = true, _visible = true, _clean = false;

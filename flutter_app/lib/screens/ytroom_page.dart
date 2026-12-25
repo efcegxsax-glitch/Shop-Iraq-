@@ -10,6 +10,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 
+import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
@@ -1023,7 +1024,8 @@ class _Float {
   _Float(this.id, this.w);
 }
 
-class _YtRoomPageState extends State<YtRoomPage> with WidgetsBindingObserver {
+class _YtRoomPageState extends State<YtRoomPage>
+    with KeepScreenOn<YtRoomPage>, WidgetsBindingObserver {
   late final ctl = YoutubePlayerController(
     params: const YoutubePlayerParams(
       showFullscreenButton: true,
