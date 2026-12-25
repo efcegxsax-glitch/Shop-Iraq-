@@ -307,6 +307,7 @@
             if (!ST) return;
             const s = ST;
             try { this._rmYtStop(s, true); } catch (e) {}
+            try { this._rmEarnEnd(s); } catch (e) {}
             ST = null;
             try { clearInterval(s.beat); clearInterval(s.tick); clearInterval(s.dayT); clearTimeout(s.hint); } catch (e) {}
             try { s.un.forEach((u) => { try { u(); } catch (e) {} }); } catch (e) {}
@@ -344,7 +345,27 @@
             if (tp) tp.className = 'rm-timer' + (pm ? (pm.k === 'f' ? ' f' : ' b') : '');
             if (ST.room) ST.room.setTimer(txt, label, sub);
         },
+        // points and study minutes, like غرفتي and the app (flutter_app/lib/data/room_earn.dart): a point every 10 minutes
+        // studied here (the character awake, the page on screen), at most 40 a day; the leaderboard and the day get the minutes
+        _rmEarn() {
+            if (!this.authUid || !ST) return;
+            ST.open = (ST.open || 0) + 1; ST.studied = (ST.studied || 0) + 1;
+            if (ST.open < 10) return;
+            ST.open = 0;
+            const d = this.localDateStr(), k = 'isp:rm:pts';
+            let got = 0; try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.d === d) got = Math.max(0, Number(o.p) || 0); } catch (e) {}
+            const pay = got < 40 ? 1 : 0;
+            try { localStorage.setItem(k, JSON.stringify({ d, p: got + pay })); } catch (e) {}
+            if (pay) this.addPointsAtomic(pay).then(() => this.logDailyActivity({ points: pay, minutes: 10 }));
+            else this.logDailyActivity({ minutes: 10 });
+        },
+        _rmEarnEnd(s) {
+            if (!this.authUid || !s || !s.studied) return;
+            this.logDailyActivity({ minutes: s.open || 0, studySessions: 1 });
+            s.open = 0; s.studied = 0;
+        },
         _rmMinute() {
+            this._rmEarn();
             const me = this._rmMe(), before = me.min; me.min++; this._rmMeSave(true);
             const opened = ART.CHARS.filter((c) => c.unlock > before && c.unlock <= me.min);
             if (opened.length) {
