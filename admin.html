@@ -559,6 +559,37 @@
 
                 <div class="card">
                     <div class="card-head">
+                        <div class="ic"><i data-lucide="hourglass"></i></div>
+                        <div>
+                            <h3>عدّاد الامتحانات الوزارية</h3>
+                            <p>يطلع للطالب بالرئيسية بالتطبيق: «باقي كذا يوم» حسب مرحلته. اتركه فارغ حتى ما يطلع.</p>
+                        </div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label for="cd_g6">السادس الإعدادي</label><input type="date" id="cd_g6"></div>
+                        <div class="field"><label for="cd_g3m">الثالث المتوسط</label><input type="date" id="cd_g3m"></div>
+                        <div class="field"><label for="cd_g6p">السادس الابتدائي</label><input type="date" id="cd_g6p"></div>
+                    </div>
+                    <button class="btn" id="cd_save">حفظ</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="download"></i></div>
+                        <div>
+                            <h3>آخر إصدار للتطبيق</h3>
+                            <p>إذا التطبيق اللي بتلفون الطالب أقدم من هذا الرقم، يطلعله «اكو تحديث جديد» ويا زر يوديه للرابط.</p>
+                        </div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label for="av_v">رقم الإصدار (مثل 1.0.73)</label><input type="text" id="av_v" dir="ltr" maxlength="12" placeholder="1.0.73"></div>
+                        <div class="field"><label for="av_url">رابط التحديث (المتجر أو ملف APK)</label><input type="url" id="av_url" dir="ltr" maxlength="300" placeholder="https://play.google.com/store/apps/details?id=iq.academy.akadmy"></div>
+                    </div>
+                    <button class="btn" id="av_save">حفظ</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">
                         <div class="ic"><i data-lucide="sparkles"></i></div>
                         <div>
                             <h3>المعلم الذكي</h3>
@@ -4146,6 +4177,9 @@
             setFieldIfIdle('cfg_tk_label', cfgGet('ticker.label'));
             setFieldIfIdle('cfg_tk_duration', String(cfgGet('ticker.duration') || 0));
             setFieldIfIdle('cfg_google_cid', cfgGet('google.webClientId'));
+            for (const k of ['g6', 'g3m', 'g6p']) setFieldIfIdle('cd_' + k, cfgGet('examCountdown.' + k));
+            setFieldIfIdle('av_v', cfgGet('app.v'));
+            setFieldIfIdle('av_url', cfgGet('app.url'));
             if (typeof fillPromoForm === 'function') fillPromoForm();
         }
 
@@ -4161,6 +4195,19 @@
                 const name = inp.getAttribute('aria-label') || '';
                 cfgWrite({ [path.replace(/\./g, '/')]: inp.checked }, (inp.checked ? 'تم تشغيل: ' : 'تم إطفاء: ') + name);
             });
+        });
+
+        // the exam countdown (siteConfig/examCountdown) and the latest app version (siteConfig/app), read by the Flutter app
+        el('cd_save').addEventListener('click', () => {
+            const up = {};
+            for (const k of ['g6', 'g3m', 'g6p']) { const v = val('cd_' + k); up['examCountdown/' + k] = /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null; }
+            cfgWrite(up, 'انحفظ عدّاد الامتحانات');
+        });
+        el('av_save').addEventListener('click', () => {
+            const v = val('av_v'), u = val('av_url');
+            if (v && !/^\d{1,3}\.\d{1,3}\.\d{1,4}$/.test(v)) { toast('رقم الإصدار لازم مثل 1.0.73', false); return; }
+            if (u && !/^https:\/\/[^\s]+$/.test(u)) { toast('الرابط لازم يبدي بـ https://', false); return; }
+            cfgWrite({ 'app/v': v || null, 'app/url': u || null }, v ? 'انحفظ آخر إصدار' : 'انشال تنبيه التحديث');
         });
 
         el('cfg_save_brand').addEventListener('click', () => cfgWrite({

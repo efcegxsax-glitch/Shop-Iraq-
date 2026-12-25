@@ -6,6 +6,7 @@ import '../data/models.dart';
 import '../widgets/free_turn.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot.dart';
+import '../widgets/screen_on.dart';
 import 'daily_pages.dart';
 import 'extra_pages.dart';
 import 'yt_study_page.dart';
@@ -1230,6 +1231,12 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'لا تلمس الهاتف: كمّل الجلسة واكسب نقاطها',
         page: FocusPage(),
         turns: true,
+      ),
+      const MoreItem(
+        AkArt.settings,
+        'إعدادات المؤقتات',
+        'خلّي الشاشة شغالة وانت تدرس، أو طفّيها لتوفير البطارية',
+        open: showTimerSettings,
       ),
     ],
   ),

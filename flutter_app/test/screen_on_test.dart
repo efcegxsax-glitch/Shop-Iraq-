@@ -57,4 +57,30 @@ void main() {
       expect(ScreenOn.count, 0);
     });
   }
+
+  testWidgets('the switch in إعدادات المؤقتات is kept', (t) async {
+    SharedPreferences.setMockInitialValues({});
+    await ScreenOn.init();
+    expect(ScreenOn.enabled, isTrue);
+    await t.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (c) => TextButton(
+            onPressed: () => showTimerSettings(c),
+            child: const Text('open'),
+          ),
+        ),
+      ),
+    );
+    await t.tap(find.text('open'));
+    await t.pumpAndSettle();
+    await t.tap(find.byKey(const Key('screen-on-switch')));
+    await t.pumpAndSettle();
+    expect(ScreenOn.enabled, isFalse);
+    expect(
+      (await SharedPreferences.getInstance()).getBool('isp_screen_on'),
+      isFalse,
+    );
+    await ScreenOn.setEnabled(true);
+  });
 }

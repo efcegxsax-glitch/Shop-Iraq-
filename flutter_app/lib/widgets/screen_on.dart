@@ -1,4 +1,5 @@
 import 'package:material_ui/material_ui.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 /// The phone's screen stays on while a timer page is open (a student
@@ -10,12 +11,32 @@ class ScreenOn {
   /// Open holders now (for tests).
   static int get count => _holders.length;
 
+  static const _kOn = 'isp_screen_on';
+
+  /// The student's switch (المؤقتات ← إعدادات المؤقتات); on by default.
+  static bool enabled = true;
+
+  /// Reads the switch (at start).
+  static Future<void> init() async {
+    try {
+      enabled = (await SharedPreferences.getInstance()).getBool(_kOn) ?? true;
+    } catch (_) {}
+  }
+
+  static Future<void> setEnabled(bool on) async {
+    enabled = on;
+    if (_holders.isNotEmpty) _set(on);
+    try {
+      await (await SharedPreferences.getInstance()).setBool(_kOn, on);
+    } catch (_) {}
+  }
+
   static void hold(Object who) {
-    if (_holders.add(who) && _holders.length == 1) _set(true);
+    if (_holders.add(who) && _holders.length == 1 && enabled) _set(true);
   }
 
   static void release(Object who) {
-    if (_holders.remove(who) && _holders.isEmpty) _set(false);
+    if (_holders.remove(who) && _holders.isEmpty && enabled) _set(false);
   }
 
   static void _set(bool on) {
@@ -38,4 +59,40 @@ mixin KeepScreenOn<T extends StatefulWidget> on State<T> {
     ScreenOn.release(this);
     super.dispose();
   }
+}
+
+/// إعدادات المؤقتات: the screen-on switch.
+void showTimerSettings(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    builder: (c) => StatefulBuilder(
+      builder: (c, set) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(8, 16, 8, 12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'إعدادات المؤقتات',
+                style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
+              ),
+              const SizedBox(height: 8),
+              SwitchListTile(
+                key: const Key('screen-on-switch'),
+                value: ScreenOn.enabled,
+                title: const Text('خلّي الشاشة شغالة'),
+                subtitle: const Text(
+                  'الشاشة ما تطفى وانت بأي مؤقت. طفّيه إذا تريد توفّر البطارية.',
+                ),
+                onChanged: (v) async {
+                  await ScreenOn.setEnabled(v);
+                  set(() {});
+                },
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }

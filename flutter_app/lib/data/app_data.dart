@@ -26,6 +26,12 @@ class AppData extends ChangeNotifier {
   Announcement announcement = const Announcement(false, '', 'info');
   bool maintenance = false;
 
+  /// siteConfig/examCountdown: {g6, g3m, g6p} -> 'YYYY-MM-DD'.
+  Map examCountdown = {};
+
+  /// siteConfig/app: the latest version and where to get it.
+  String latestVersion = '', updateUrl = '';
+
   /// siteConfig/features: a part the panel switched off is false.
   Map features = {};
 
@@ -230,6 +236,11 @@ class AppData extends ChangeNotifier {
           : {};
       final m = siteConfig['maintenance'];
       maintenance = m is Map && m['enabled'] == true;
+      final cd = siteConfig['examCountdown'];
+      examCountdown = cd is Map ? cd : {};
+      final ap = siteConfig['app'];
+      latestVersion = ap is Map ? '${ap['v'] ?? ''}' : '';
+      updateUrl = ap is Map ? '${ap['url'] ?? ''}' : '';
     }
     notifyListeners();
   }

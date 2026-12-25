@@ -6,6 +6,7 @@ import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
+import '../widgets/study_today_card.dart';
 import 'news_pages.dart';
 import 'notifications_page.dart';
 import 'section_pages.dart';
@@ -47,8 +48,10 @@ class HomePage extends StatelessWidget {
                   text: 'الموقع بصيانة حالياً، بعض الأشياء ممكن ما تشتغل',
                 ),
               ],
+              const UpdateBanner(),
               const SizedBox(height: 12),
               const _CategoryChips(),
+              const StudyTodayCard(),
               const SizedBox(height: 12),
               _HeroCarousel(stories: data.topStories),
               if (data.urgentLine != null) ...[

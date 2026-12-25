@@ -159,6 +159,11 @@ void main() {
     );
     expect(find.text('أكثر مؤقت هذا الأسبوع: غرفتي'), findsOneWidget);
     expect(find.text('اليوم'), findsWidgets);
+    await t.scrollUntilVisible(
+      find.text('البارحة'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('البارحة'), findsOneWidget);
     expect(find.text('مطر بغداد'), findsOneWidget);
     expect(find.text('+5 نقطة'), findsOneWidget);

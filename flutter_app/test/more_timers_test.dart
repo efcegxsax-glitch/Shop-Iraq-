@@ -17,6 +17,7 @@ void main() {
         'بوصلة الدراسة',
         'المؤقت',
         'وضع التركيز',
+        'إعدادات المؤقتات',
       ],
     );
     final all = [for (final s in moreSections) ...s.$3.map((i) => i.title)];

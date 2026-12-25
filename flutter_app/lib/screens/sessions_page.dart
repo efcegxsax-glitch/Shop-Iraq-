@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 import '../data/auth.dart';
@@ -125,6 +127,7 @@ class _SessionsPageState extends State<SessionsPage> {
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 28),
                   children: [
                     _summary(),
+                    if (!_failed && _all.isNotEmpty) _week(),
                     if (_failed)
                       _empty(
                         'ما كدرنا نجيب جلساتك، اسحب للأسفل وجرّب مرة ثانية',
@@ -181,6 +184,125 @@ class _SessionsPageState extends State<SessionsPage> {
       ],
     ),
   );
+
+  /// The last 7 days as bars, and this week against the one before.
+  Widget _week() {
+    final today = widget.today ?? DateTime.now();
+    final d0 = DateTime(today.year, today.month, today.day);
+    final days = [
+      for (var i = 6; i >= 0; i--) DateTime(d0.year, d0.month, d0.day - i),
+    ];
+    final mins = <DateTime, int>{};
+    for (final l in _all) {
+      final d = _day(l.end);
+      mins[d] = (mins[d] ?? 0) + l.minutes;
+    }
+    final now = days.fold(0, (a, d) => a + (mins[d] ?? 0));
+    final before = [
+      for (var i = 13; i >= 7; i--) DateTime(d0.year, d0.month, d0.day - i),
+    ].fold(0, (a, d) => a + (mins[d] ?? 0));
+    final top = days.map((d) => mins[d] ?? 0).fold(1, math.max);
+    const short = {
+      6: 'سبت',
+      7: 'أحد',
+      1: 'اثنين',
+      2: 'ثلاثاء',
+      3: 'أربعاء',
+      4: 'خميس',
+      5: 'جمعة',
+    };
+    final String cmp;
+    if (before == 0) {
+      cmp = now > 0 ? 'أول أسبوع إلك، كمّل هيج 💪' : '';
+    } else {
+      final pct = ((now - before) * 100 / before).round();
+      cmp = pct > 0
+          ? '▲ أكثر من الأسبوع اللي فات بـ $pct٪'
+          : pct < 0
+          ? '▼ أقل من الأسبوع اللي فات بـ ${-pct}٪'
+          : 'نفس الأسبوع اللي فات';
+    }
+    return Container(
+      key: const Key('sessions-week-chart'),
+      margin: const EdgeInsets.only(top: 12),
+      padding: const EdgeInsets.fromLTRB(14, 14, 14, 10),
+      decoration: cardDecoration(),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'تقرير الأسبوع',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w900,
+              color: AppColors.green,
+            ),
+          ),
+          if (cmp.isNotEmpty)
+            Text(
+              cmp,
+              key: const Key('sessions-week-cmp'),
+              style: TextStyle(
+                fontSize: 12.5,
+                fontWeight: FontWeight.w700,
+                color: cmp.startsWith('▼') ? AppColors.red : AppColors.muted,
+              ),
+            ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 130,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                for (final d in days)
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        FittedBox(
+                          child: Text(
+                            (mins[d] ?? 0) == 0 ? '' : _hm(mins[d]!),
+                            style: const TextStyle(
+                              fontSize: 10.5,
+                              color: AppColors.muted,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 3),
+                        Container(
+                          height: 4 + 86 * (mins[d] ?? 0) / top,
+                          margin: const EdgeInsets.symmetric(horizontal: 5),
+                          decoration: BoxDecoration(
+                            color: d == d0 ? AppColors.copper : AppColors.green,
+                            borderRadius: BorderRadius.circular(6),
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        FittedBox(
+                          child: Text(
+                            d == d0 ? 'اليوم' : short[d.weekday]!,
+                            style: TextStyle(
+                              fontSize: 11,
+                              fontWeight: d == d0
+                                  ? FontWeight.w900
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  /// 95 -> "1:35", 40 -> "40د"
+  static String _hm(int m) =>
+      m < 60 ? '$mد' : '${m ~/ 60}:${(m % 60).toString().padLeft(2, '0')}';
 
   Widget _summary() {
     final today = widget.today ?? DateTime.now();

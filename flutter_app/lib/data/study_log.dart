@@ -175,6 +175,23 @@ class StudyLog {
     return out;
   }
 
+  /// The sessions still adding up on this phone, as lines (not saved yet).
+  Future<List<StudyLine>> openNow() async {
+    final me = uid();
+    return [
+      for (final e in (await _open()).entries)
+        if (e.value.u == me && e.value.m > 0)
+          StudyLine(
+            id: 'open-${e.key}',
+            kind: e.key,
+            start: e.value.s,
+            end: e.value.at,
+            minutes: e.value.m,
+            points: e.value.p,
+          ),
+    ];
+  }
+
   Future<void> _write(String kind, _Open o) async {
     final me = uid();
     var m = o.m;

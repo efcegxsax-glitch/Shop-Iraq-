@@ -1,3 +1,5 @@
+import 'widgets/screen_on.dart';
+
 import 'package:cupertino_ui/cupertino_ui.dart'
     show CupertinoPageTransitionsBuilder;
 import 'package:flutter/foundation.dart' show kIsWeb;
@@ -61,6 +63,7 @@ void main() {
   // a friend's invite link opened on the web: remembered for the sign-up
   if (kIsWeb) Auth.rememberInviteRef(Uri.base);
   // a ban is checked once the saved session is back
+  ScreenOn.init();
   Auth.instance.restore().then((_) {
     BanWatch.instance.start();
     BaghdadClock.followAccount();
