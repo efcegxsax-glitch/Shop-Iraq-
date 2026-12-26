@@ -1045,7 +1045,7 @@
                         <div class="ic"><i data-lucide="user-search"></i></div>
                         <div>
                             <h3>ملف الطالب</h3>
-                            <p>اكتب رقم الطالب، تطلع لك كل تفاصيل حسابه وتكدر تعدّلها (ماعدا الإيميل وكلمة السر). كل تعديل ينسجل: مين عدّل وشنو وقتها.</p>
+                            <p>اكتب رقم الطالب، تطلع لك كل تفاصيل حسابه وتكدر تعدّلها وتزيد أو تنقّص ساعات دراسته (ماعدا الإيميل وكلمة السر). كل تعديل ينسجل: مين عدّل وشنو وقتها.</p>
                         </div>
                     </div>
                     <div class="field">
@@ -2845,7 +2845,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
         import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-        import { getDatabase, ref, set, get, remove, update, onValue, query, limitToLast, serverTimestamp, runTransaction } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
+        import { getDatabase, ref, set, get, remove, update, onValue, query, limitToLast, serverTimestamp, runTransaction, increment } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBTb8xXZka320h1vS9Przl4ygzHXwesUWI",
@@ -5839,6 +5839,7 @@
             if (r.k === 'roomClear') return 'مسح دردشة غرفة المشرفين';
             if (r.k === 'ventDel') return 'حذف فضفضة وكل ردودها';
             if (r.k === 'replyDel') return 'حذف رد على فضفضة';
+            if (r.k === 'hours') return (r.v > 0 ? 'زاد ' : 'نقّص ') + hm(Math.abs(Number(r.v) || 0)) + ' دراسة ' + (r.v > 0 ? 'لـ ' : 'من ') + who + ' بيوم ' + (r.day || '');
             if (r.k === 'modAdd') return 'رفع ' + who + ' مشرف';
             if (r.k === 'modDel') return 'شال الإشراف عن ' + who;
             if (r.k === 'modFx') return (r.v ? 'شغّل' : 'طفّى') + ' إطار العنقاء لـ ' + who;
@@ -5905,6 +5906,17 @@
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${ST_FIELDS.map(input).join('')}</div>
                 <div class="field" style="margin-top:10px"><label>الإيميل (للقراءة فقط، من نظام الدخول)</label><input value="${escapeHtml(u.email || '')}" readonly dir="ltr" style="opacity:.7"></div>
                 <div class="flex gap-2" style="flex-wrap:wrap;margin-top:6px"><button class="btn" type="button" id="st_save">حفظ التعديلات</button><button class="btn-sm" type="button" id="st_reset">رجّع القيم</button><button class="btn-sm" type="button" id="st_diag">فحص إشعارات هذا الطالب</button></div>
+                <div class="card-head" style="margin-top:16px"><div><h3 style="font-size:15px">ساعات الدراسة</h3></div></div>
+                <div id="sth_now"><small>جاي يقرا...</small></div>
+                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:8px">
+                    <div class="field" style="margin:0"><label for="sth_h">ساعات</label><input id="sth_h" inputmode="numeric" dir="ltr" maxlength="2" placeholder="0" autocomplete="off"></div>
+                    <div class="field" style="margin:0"><label for="sth_m">دقايق</label><input id="sth_m" inputmode="numeric" dir="ltr" maxlength="4" placeholder="0" autocomplete="off"></div>
+                    <div class="field" style="margin:0"><label for="sth_day">اليوم</label><input id="sth_day" type="date" value="${ymd(new Date())}" max="${ymd(new Date())}" min="2024-01-01"></div>
+                </div>
+                <div class="flex gap-2" style="flex-wrap:wrap;margin-top:8px">
+                    <button class="btn" type="button" id="sth_add">زيد</button>
+                    <button class="btn" type="button" id="sth_sub" style="background:#DC2626">نقّص</button>
+                </div>
                 <div class="card-head" style="margin-top:16px"><div><h3 style="font-size:15px">تحكم سريع</h3></div></div>
                 <div class="flex gap-2" style="flex-wrap:wrap">
                     <button class="btn-sm" type="button" onclick="setVerified('${uid}', ${ver ? 'false' : 'true'}).then(() => setTimeout(stRender, 500))">${ver ? 'شيل التوثيق' : 'وثّق الحساب ✔'}</button>
@@ -5934,7 +5946,72 @@
             el('st_save').addEventListener('click', stSave);
             el('st_reset').addEventListener('click', stRender);
             el('st_diag').addEventListener('click', stDiag);
+            el('sth_add').addEventListener('click', () => sthSave(uid, 1));
+            el('sth_sub').addEventListener('click', () => sthSave(uid, -1));
+            sthLoad(uid);
             try { lucide.createIcons(); } catch (e) {}
+        }
+        // ---------- the student's study time: add or take away ----------
+        // The same places the app writes it: userActivity/{uid}/{day} (minutes: the finished sessions; cm: the running
+        // counter; screens show one or the higher of the two) and leaderboard/{uid}/wm/{week}, sm/{month}.
+        const sthN = (v) => Math.max(0, Math.round(Number(v) || 0));
+        const sthDay = (a) => Math.max(sthN(a && a.minutes), sthN(a && a.cm));
+        // What to change for `d` minutes (minus: take away), or { err }. The leaderboard moves by what the day's finished
+        // minutes move by, never below 0. The limits are the database's own for the student: past them his next session is refused.
+        function sthPlan(act, lb, day, d, now) {
+            const a = act || {}, min = sthN(a.minutes), cm = sthN(a.cm), have = Math.max(min, cm);
+            if (!d) return { err: 'اكتب كم ساعة أو دقيقة' };
+            if (d < 0 && -d > have) return { err: have ? 'هذا اليوم بيه بس ' + hm(have) + '. نقّص الباقي من يوم ثاني' : 'هذا اليوم ما بيه دراسة، اختار يوم ثاني' };
+            if (have + d > 1440) return { err: 'اليوم ما يصير أكثر من 24 ساعة، وهذا بيه ' + hm(have) };
+            const dMin = d > 0 ? d : -Math.min(-d, min), dCm = d > 0 ? (cm ? d : 0) : -Math.min(-d, cm);
+            const wk = pzKey(new Date(day + 'T12:00:00')), mo = day.slice(0, 7), wm = sthN(((lb || {}).wm || {})[wk]), sm = sthN(((lb || {}).sm || {})[mo]);
+            // the app keeps the last 6 weeks only
+            const old = wk < pzKey(now - 35 * 86400000);
+            const dWm = old ? 0 : dMin > 0 ? dMin : -Math.min(-dMin, wm), dSm = dMin > 0 ? dMin : -Math.min(-dMin, sm);
+            if (dWm > 0 && wm + dWm > 6000) return { err: 'مجموع الأسبوع ما يصير أكثر من 100 ساعة، وهسه ' + hm(wm) };
+            if (dSm > 0 && sm + dSm > 25000) return { err: 'مجموع الشهر وصل الحد الأعلى' };
+            return { dMin, dCm, dWm, dSm, wk, mo, have, to: have + d };
+        }
+        const sthRead = async (uid) => { const [a, l] = await Promise.all([get(ref(db, 'userActivity/' + uid)), get(ref(db, 'leaderboard/' + uid))]); return [a.val() || {}, l.val() || {}]; };
+        async function sthLoad(uid) {
+            let box = el('sth_now'); if (!box) return;
+            try {
+                const [act, lb] = await sthRead(uid);
+                box = el('sth_now'); if (!box || stCur !== uid) return;
+                const t = new Date(), wm = lb.wm || {}, sm = lb.sm || {}, z = (m) => hm(m) || '0', all = Object.keys(sm).reduce((x, k) => x + sthN(sm[k]), 0);
+                const days = Object.keys(act).filter((k) => /^\d{4}-\d{2}-\d{2}$/.test(k) && sthDay(act[k])).sort().reverse().slice(0, 14);
+                const chip = (n, v) => `<span style="display:inline-block;background:var(--panel-2);border:1px solid var(--border);border-radius:99px;padding:3px 10px;font-size:12px;margin:2px">${n}: <b>${escapeHtml(v)}</b></span>`;
+                box.innerHTML = `<div>${chip('اليوم', z(sthDay(act[ymd(t)])))}${chip('هذا الأسبوع', z(sthN(wm[pzKey(t)])))}${chip('هذا الشهر', z(sthN(sm[ymd(t).slice(0, 7)])))}${chip('الكل', z(all))}</div>`
+                    + (days.length ? `<div style="font-size:12.5px;opacity:.75;margin:8px 2px 4px">آخر أيام درس بيها (اضغط يوم حتى تختاره):</div><div style="display:flex;flex-wrap:wrap;gap:6px">${days.map((k) => `<button class="btn-sm" type="button" data-sthd="${k}">${k.slice(5)} · ${hm(sthDay(act[k]))}</button>`).join('')}</div>` : '<div style="font-size:12.5px;opacity:.75;margin:8px 2px">ما عنده دراسة مسجّلة</div>');
+                box.querySelectorAll('[data-sthd]').forEach((b) => b.addEventListener('click', () => { el('sth_day').value = b.dataset.sthd; }));
+            } catch (e) { box = el('sth_now'); if (box) box.innerHTML = '<small style="color:#DC2626">ما كدرت أقرا ساعاته</small>'; }
+        }
+        let sthBusy = false;
+        async function sthSave(uid, sign) {
+            if (sthBusy || stCur !== uid) return;
+            const h = stDigits(val('sth_h')) || '0', m = stDigits(val('sth_m')) || '0', day = val('sth_day'), t = new Date();
+            if (!/^[0-9]{1,2}$/.test(h) || !/^[0-9]{1,4}$/.test(m)) { toast('الساعات والدقايق أرقام بس', false); return; }
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(day) || day > ymd(t)) { toast('اختار يوم صحيح، مو بالمستقبل', false); return; }
+            const d = sign * (Number(h) * 60 + Number(m)), name = String((usersData[uid] || {}).fullName || 'الطالب');
+            sthBusy = true;
+            try {
+                let [act, lb] = await sthRead(uid), p = sthPlan(act[day], lb, day, d, t.getTime());
+                if (p.err) { toast(p.err, false); return; }
+                if (!(await ask({ icon: 'clock', tone: 'warn', title: (d > 0 ? 'تزيد ' : 'تنقّص ') + hm(Math.abs(d)) + '؟', text: name + '\nيوم ' + day + ': ' + (hm(p.have) || '0') + '  ←  ' + (hm(p.to) || '0') + '\nيتغير وياه ترتيب المتقدمون والتحديات. النقاط ما تتغير.', ok: d > 0 ? 'زيد' : 'نقّص' }))) return;
+                // he may have studied while the question was open
+                [act, lb] = await sthRead(uid); p = sthPlan(act[day], lb, day, d, Date.now());
+                if (p.err) { toast(p.err, false); return; }
+                const a = 'userActivity/' + uid + '/' + day + '/', l = 'leaderboard/' + uid + '/', up = { [a + 'date']: day, ...stLog(uid, 'hours', { v: d, day }) };
+                if (p.dMin) up[a + 'minutes'] = increment(p.dMin);
+                if (p.dCm) up[a + 'cm'] = increment(p.dCm);
+                if (p.dWm) up[l + 'wm/' + p.wk] = increment(p.dWm);
+                if (p.dSm) up[l + 'sm/' + p.mo] = increment(p.dSm);
+                await update(ref(db), up);
+                toast((d > 0 ? 'انزادت ' : 'انقصت ') + hm(Math.abs(d)));
+                if (stCur === uid && el('sth_h')) { el('sth_h').value = ''; el('sth_m').value = ''; }
+                sthLoad(uid);
+            } catch (e) { toast('ما انحفظ: ' + (e.message || e), false); }
+            finally { sthBusy = false; }
         }
         async function stSave() {
             const uid = stCur, u = usersData[uid]; if (!u) return;
