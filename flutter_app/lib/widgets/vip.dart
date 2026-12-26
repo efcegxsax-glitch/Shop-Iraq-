@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'ak_icon.dart';
 import '../data/mods.dart';
+import 'marks.dart';
 
 /// A moderator's marks, the same as the website's (css "VIP", app.modBadge,
 /// app.gname): the name in metal gold with a glint that crosses it every few
@@ -11,7 +12,7 @@ import '../data/mods.dart';
 /// take turns, a soft glow breathes behind), and «مشرف» in a gold tag.
 
 /// One slow clock for all the marks on a screen part.
-mixin _Clock<T extends StatefulWidget> on State<T>, TickerProvider {
+mixin SlowClock<T extends StatefulWidget> on State<T>, TickerProvider {
   Duration get period;
   late final AnimationController clock = AnimationController(
     vsync: this,
@@ -58,7 +59,7 @@ class GoldName extends StatefulWidget {
 }
 
 class _GoldNameState extends State<GoldName>
-    with SingleTickerProviderStateMixin, _Clock {
+    with SingleTickerProviderStateMixin, SlowClock {
   @override
   Duration get period => const Duration(seconds: 5);
 
@@ -163,7 +164,7 @@ class VipBadge extends StatefulWidget {
 }
 
 class _VipBadgeState extends State<VipBadge>
-    with SingleTickerProviderStateMixin, _Clock {
+    with SingleTickerProviderStateMixin, SlowClock {
   @override
   Duration get period => const Duration(seconds: 4);
 
@@ -190,7 +191,7 @@ class _VipBadgeState extends State<VipBadge>
             ),
             Positioned.fill(
               child: RepaintBoundary(
-                child: CustomPaint(painter: _VipLight(clock)),
+                child: CustomPaint(painter: VipLight(clock)),
               ),
             ),
           ],
@@ -314,9 +315,9 @@ class _VipPlate extends CustomPainter {
 
 /// The light that slides across (first 45% of the cycle, then rest) and the
 /// two sparkles that take turns. Nothing is drawn while it rests.
-class _VipLight extends CustomPainter {
+class VipLight extends CustomPainter {
   final Animation<double> clock;
-  _VipLight(this.clock) : super(repaint: clock);
+  VipLight(this.clock) : super(repaint: clock);
 
   @override
   void paint(Canvas canvas, Size s) {
@@ -378,7 +379,7 @@ class _VipLight extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_VipLight old) => old.clock != clock;
+  bool shouldRepaint(VipLight old) => old.clock != clock;
 }
 
 /// «مشرف» in a small gold-edged tag, with a shield and tick.
@@ -509,6 +510,9 @@ class ModName extends StatelessWidget {
         children: [
           n,
           if (mod) VipBadge(height: size.clamp(16.0, 22.0)),
+          if (ModStore.instance.isCheat(uid))
+            CheatBadge(height: size.clamp(17.0, 22.0)),
+          if (ModStore.instance.isBanned(uid)) const BanTag(),
           ...trailing,
           if (mod && tag)
             SizedBox(

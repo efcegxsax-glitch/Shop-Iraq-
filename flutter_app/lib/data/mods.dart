@@ -15,6 +15,10 @@ class ModStore extends ChangeNotifier {
 
   Map mods = {};
   bool roomOn = false;
+
+  /// The panel's marks everyone sees (marks/{uid} = {b: banned until (0 =
+  /// for good), c: true = a cheater}).
+  Map marks = {};
   Timer? _t;
   bool _started = false;
 
@@ -43,13 +47,18 @@ class ModStore extends ChangeNotifier {
     final a = Auth.instance;
     if (!a.signedIn) return;
     try {
-      final r = await Future.wait([a.getAs('mods'), a.getAs('modRoom/cfg/on')]);
-      apply(r[0], r[1] == true);
+      final r = await Future.wait([
+        a.getAs('mods'),
+        a.getAs('modRoom/cfg/on'),
+        a.getAs('marks').catchError((_) => null),
+      ]);
+      apply(r[0], r[1] == true, marks: r[2]);
     } catch (_) {}
   }
 
   /// Sets what was read (also for tests).
-  void apply(Object? m, bool on) {
+  void apply(Object? m, bool on, {Object? marks}) {
+    this.marks = marks is Map ? marks : {};
     mods = m is Map ? m : {};
     roomOn = on;
     notifyListeners();
@@ -58,6 +67,19 @@ class ModStore extends ChangeNotifier {
   bool isMod(String? uid) {
     final m = uid == null ? null : mods[uid];
     return m is Map && m['on'] == true;
+  }
+
+  /// Banned now: «باند» beside the name and the BAN picture for the photo.
+  bool isBanned(String? uid) {
+    final m = uid == null ? null : marks[uid];
+    final b = m is Map ? m['b'] : null;
+    return b is num && (b <= 0 || b > DateTime.now().millisecondsSinceEpoch);
+  }
+
+  /// Marked «غشاش» from the panel.
+  bool isCheat(String? uid) {
+    final m = uid == null ? null : marks[uid];
+    return m is Map && m['c'] == true;
   }
 
   /// The phoenix frame: every moderator unless the panel turned it off.

@@ -707,6 +707,15 @@ rules = {
     }},
     # listened to from the start, before signing in
     "studyRoom": {".read": True, "$uid": {".write": ors(OWNER, ADMIN)}},
+    # marks/{uid} = {b: banned until (0 = for good), c: true = marked a cheater}: what every student sees on the name (the reason stays in bannedUsers)
+    "marks": {".read": SIGNED, ".write": ADMIN, "$uid": {
+        "b": {".validate": "newData.isNumber()"}, "c": {".validate": "newData.val() === true"}, "$other": {".validate": False}}},
+    # timerStop/{uid} = {at, m, done}: the panel ends the student's running timer with a message; the app writes done once
+    "timerStop": {".read": ADMIN, ".write": ADMIN, "$uid": {
+        ".read": OWNER, ".validate": "newData.hasChildren(['at', 'm'])",
+        "at": {".validate": "newData.isNumber()"}, "m": {".validate": s_max("newData", 200)},
+        "done": {".write": ands(OWNER, "data.parent().child('at').exists()", "!data.exists()", "newData.exists()"), ".validate": "newData.val() == now"},
+        "$other": {".validate": False}}},
     "focusLive": {".read": True, "$uid": {".read": True, ".write": ors(OWNER, ADMIN)}},
     "blockedUsers": {"$uid": {".read": OWNER, ".write": ors(OWNER, ADMIN), "$other": {".read": "auth != null && auth.uid == $other"}}},
 

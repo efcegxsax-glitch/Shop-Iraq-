@@ -6,6 +6,7 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
+import 'one_timer.dart';
 import 'points.dart';
 import 'study_block.dart';
 
@@ -182,7 +183,7 @@ class WindowClock extends ChangeNotifier {
   /// goes on after a pause, or after a session's end starts the next ([ago]:
   /// «كمّل» was pressed on the notification that long ago).
   void start({int? minutes, int ago = 0}) {
-    if (!ready || running || _closed) return;
+    if (!ready || running || _closed || !OneTimer.ok(_kind)) return;
     if (!active) {
       len = blockFix(minutes ?? BlockLen.last);
       goal = len;

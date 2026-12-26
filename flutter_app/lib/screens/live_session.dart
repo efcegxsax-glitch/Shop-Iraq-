@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../data/auth.dart';
 import '../data/iraq_live.dart';
 import '../data/models.dart';
+import '../data/one_timer.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
 
@@ -60,6 +61,12 @@ mixin LiveSession<T extends StatefulWidget>
 
   Future<void> initSession() async {
     WidgetsBinding.instance.addObserver(this);
+    OneTimer.watch(
+      this,
+      logKind,
+      () => run != null,
+      () => lose('الإدارة أنهت الجلسة'),
+    );
     final p = await SharedPreferences.getInstance();
     if (p.getString(sessionKey) != null) {
       await p.remove(sessionKey);
@@ -81,6 +88,7 @@ mixin LiveSession<T extends StatefulWidget>
 
   void disposeSession() {
     WidgetsBinding.instance.removeObserver(this);
+    OneTimer.forget(this);
     _timer?.cancel();
     if (run != null) {
       lose(awayText.replaceFirst('التطبيق', 'الصفحة'), closing: true);
@@ -115,6 +123,7 @@ mixin LiveSession<T extends StatefulWidget>
     if (!Auth.instance.signedIn) return toast('سجّل دخولك أول');
     final gov = myGov;
     if (gov.isEmpty) return toast('حدد محافظتك من حسابك أول');
+    if (!OneTimer.ok(logKind)) return;
     setState(() => starting = true);
     final free = await Points.instance.sessionFree();
     if (!mounted) return;
@@ -130,7 +139,7 @@ mixin LiveSession<T extends StatefulWidget>
       sessionKey,
       jsonEncode({'start': now, 'dur': r.dur}),
     );
-    unawaited(Points.instance.sessionLock(now + r.dur + 60000, gov));
+    unawaited(Points.instance.sessionLock(now + r.dur + 60000, gov, logKind));
     if (!mounted) return;
     setState(() {
       run = r;

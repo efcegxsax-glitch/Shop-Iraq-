@@ -19,6 +19,7 @@ import '../data/models.dart' show timeAgo;
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
 import '../widgets/phoenix.dart';
+import '../widgets/vip.dart';
 import '../widgets/report_sheet.dart';
 import 'account_pages.dart' show Avatar, LoginPage;
 import 'chat_pages.dart' show ChatThreadPage, MyProfile, filterBadWords;
@@ -738,8 +739,10 @@ Future<void> showAuthorSheet(BuildContext context, Map o) async {
             ),
           ),
           const SizedBox(height: 8),
-          Text(
-            name,
+          ModName(
+            uid: uid,
+            name: name,
+            center: true,
             style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
           ),
           if ('${o['authorGov'] ?? ''}'.isNotEmpty)

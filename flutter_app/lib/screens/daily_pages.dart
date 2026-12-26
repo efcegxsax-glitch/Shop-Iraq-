@@ -12,6 +12,7 @@ import '../data/app_data.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/iraq_live.dart';
+import '../data/one_timer.dart';
 import '../data/points.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
@@ -1431,6 +1432,12 @@ class _FocusPageState extends State<FocusPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    OneTimer.watch(
+      this,
+      'focus',
+      () => run != null,
+      () => _break('الإدارة أنهت الجلسة'),
+    );
     _init();
   }
 
@@ -1453,6 +1460,7 @@ class _FocusPageState extends State<FocusPage>
   @override
   void dispose() {
     WidgetsBinding.instance.removeObserver(this);
+    OneTimer.forget(this);
     if (run != null) _stop();
     _t?.cancel();
     _sc.dispose();
@@ -1479,7 +1487,7 @@ class _FocusPageState extends State<FocusPage>
   }
 
   Future<void> _start() async {
-    if (run != null || starting) return;
+    if (run != null || starting || !OneTimer.ok('focus')) return;
     setState(() => starting = true);
     final a = Auth.instance;
     var free = true;
@@ -1501,7 +1509,9 @@ class _FocusPageState extends State<FocusPage>
     );
     if (a.signedIn) {
       if (_gov.isNotEmpty) {
-        unawaited(Points.instance.sessionLock(now + r.dur + 60000, _gov));
+        unawaited(
+          Points.instance.sessionLock(now + r.dur + 60000, _gov, 'focus'),
+        );
       }
       unawaited(
         a

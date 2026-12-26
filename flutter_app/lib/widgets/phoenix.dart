@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/mods.dart';
+import 'marks.dart';
 
 // إطار العنقاء: the moderators' photo frame (website js/phoenix.js). A
 // rose-gold ring engraved with curling flames, four rubies, a small crown with
@@ -900,6 +901,7 @@ class PhxAvatar extends StatelessWidget {
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: ModStore.instance,
     builder: (_, _) {
+      if (ModStore.instance.isBanned(uid)) return BanFace(size: diameter);
       if (!ModStore.instance.hasPhx(uid)) return child;
       final f = PhoenixFrame(diameter: diameter, size: size, child: child);
       return room

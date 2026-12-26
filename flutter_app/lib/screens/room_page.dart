@@ -13,6 +13,7 @@ import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/room_earn.dart';
 import '../data/auth.dart';
+import '../data/one_timer.dart';
 import '../data/points.dart';
 import '../data/rtdb.dart';
 import '../data/study_clock.dart';
@@ -2064,6 +2065,10 @@ class _RoomSceneState extends State<RoomScene>
     super.initState();
     myChar = me.c;
     lastTouch = _wall;
+    OneTimer.watch(this, 'rooms', () => StudyClock.roomStudying, () {
+      _halted = true;
+      StudyClock.roomStudying = false;
+    });
     model.day = rmDaylight(DateTime.now());
     _ticker = createTicker((e) {
       final dt = ((e - _last).inMicroseconds / 1e6).clamp(0.0, 0.1);
@@ -2196,13 +2201,20 @@ class _RoomSceneState extends State<RoomScene>
       t?.cancel();
     }
     StudyClock.roomStudying = false;
+    OneTimer.forget(this);
     unawaited(earn.leave());
     if (joined && !gone) Auth.instance.putAs('rmRooms/$rid/members/$uid', null);
     me.save(push: true);
   }
 
-  void _studyFlag() =>
-      StudyClock.roomStudying = joined && st == 's' && !idle && visible;
+  /// The panel ended my studying in this visit.
+  bool _halted = false;
+
+  void _studyFlag() => StudyClock.roomStudying = OneTimer.counts(
+    'rooms',
+    joined && st == 's' && !idle && visible && !_halted,
+    StudyClock.roomStudying,
+  );
 
   Map<String, dynamic> _rec() => {
     'c': myChar,
@@ -2392,7 +2404,9 @@ class _RoomSceneState extends State<RoomScene>
       _state('z', auto: true);
       _toast(context, 'نمت الشخصية... المس الشاشة وصحّيها');
     }
-    if (st == 's' && visible) {
+    // not beside another timer (one_timer.dart)
+    _studyFlag();
+    if (StudyClock.roomStudying) {
       secs++;
       if (secs % 60 == 0) _minute();
     }

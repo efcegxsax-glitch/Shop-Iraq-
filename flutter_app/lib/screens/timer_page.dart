@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../widgets/subject_chip.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
+import '../data/one_timer.dart';
 import '../data/study_log.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
@@ -132,11 +133,17 @@ class _TimerPageState extends State<TimerPage>
   @override
   void initState() {
     super.initState();
+    OneTimer.watch(this, 'timer', () => OneTimer.timerRuns(runs, _now), () {
+      OneTimer.pauseRuns(runs, _now);
+      _save();
+      if (mounted) setState(() {});
+    });
     _load();
   }
 
   @override
   void dispose() {
+    OneTimer.forget(this);
     _tick?.cancel();
     super.dispose();
   }
@@ -291,6 +298,10 @@ class _TimerPageState extends State<TimerPage>
     if (!manual && !late) _alert(msg);
   }
 
+  void _alertText(String t) => ScaffoldMessenger.of(context)
+    ..hideCurrentSnackBar()
+    ..showSnackBar(SnackBar(content: Text(t)));
+
   void _alert(String msg) {
     if (sound) SystemSound.play(SystemSoundType.alert);
     if (vib) HapticFeedback.heavyImpact();
@@ -319,6 +330,14 @@ class _TimerPageState extends State<TimerPage>
       }
       R['running'] = false;
     } else {
+      if (!OneTimer.ok('timer')) return;
+      // the page's own three clocks: one of them at a time too
+      for (final e in runs.entries) {
+        if (e.key != mode && OneTimer.timerRuns({'x': e.value}, _now)) {
+          _alertText('عندك مؤقت ثاني شغّال بهاي الصفحة، وقفه أول');
+          return;
+        }
+      }
       if (R['ph'] != 'sw' && (R['left'] as int) <= 0) R.addAll(_newRun(mode));
       R['running'] = true;
       if (R['ph'] == 'sw') {

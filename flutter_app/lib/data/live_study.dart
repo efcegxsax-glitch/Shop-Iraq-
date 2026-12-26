@@ -5,12 +5,11 @@ import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../screens/chat_pages.dart' show MyProfile;
-import '../screens/compass_page.dart' show CompassClock;
 import '../screens/daily_pages.dart' show focusKey;
-import '../screens/timers_page.dart' show HarvestClock;
 import 'auth.dart';
 import 'iraq_live.dart';
 import 'models.dart';
+import 'one_timer.dart';
 import 'points.dart';
 import 'study_clock.dart';
 
@@ -53,18 +52,13 @@ class LiveStudy {
   static final instance = LiveStudy._();
 
   /// Timers that live with their page say here whether they run.
-  static final _watched = <Object, bool Function()>{};
+  /// (one_timer.dart keeps them, with their kinds).
   static void watch(Object who, bool Function() running) =>
-      _watched[who] = running;
-  static void forget(Object who) => _watched.remove(who);
+      OneTimer.watch(who, '', running);
 
   /// A timer that isn't on focusLive by itself is running on this phone.
   static Future<bool> studying() async {
-    if (HarvestClock.instance.running ||
-        CompassClock.instance.running ||
-        _watched.values.any((f) => f())) {
-      return true;
-    }
+    if (OneTimer.kinds().any((k) => k != 'timer')) return true;
     try {
       final f = jsonDecode(
         (await SharedPreferences.getInstance()).getString(focusKey) ?? 'null',
@@ -81,7 +75,8 @@ class LiveStudy {
 
   Timer? _t;
   bool _busy = false, _mine = false;
-  int _sent = 0;
+  int _sent = 0, _since = 0;
+  String _kind = '';
 
   void start() =>
       _t ??= Timer.periodic(const Duration(seconds: 15), (_) => beat());
@@ -111,6 +106,17 @@ class LiveStudy {
     try {
       final now = Points.instance.now();
       final on = await studying();
+      if (on) {
+        await OneTimer.checkStop();
+        await OneTimer.onlyOne();
+      }
+      // the panel sees which timer it is, and since when
+      final kind = OneTimer.kinds().firstOrNull ?? '';
+      if (on && (kind != _kind || !_mine)) {
+        _kind = kind;
+        _since = now;
+        _sent = 0;
+      }
       if (on ? now - _sent < 60000 && _mine : !_mine) return;
       final cur = await get(path);
       if (liveTaken(cur, now)) {
@@ -128,6 +134,8 @@ class LiveStudy {
         'until': now + liveAhead,
         'dev': await a.deviceId(),
         't': liveTag,
+        if (kind.isNotEmpty) 'k': kind,
+        's': _since,
       })) {
         _mine = true;
         _sent = now;
@@ -140,7 +148,7 @@ class LiveStudy {
 
   @visibleForTesting
   void debugReset() {
-    _watched.clear();
+    OneTimer.debugReset();
     _mine = _busy = false;
     _sent = 0;
     debugGet = null;

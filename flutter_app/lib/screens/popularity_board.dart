@@ -11,6 +11,7 @@ import '../data/popularity.dart';
 import '../data/stages.dart';
 import '../widgets/common.dart';
 import '../widgets/phoenix.dart';
+import '../widgets/marks.dart';
 import '../widgets/vip.dart';
 import 'account_pages.dart';
 import 'leaderboard_page.dart' show LbEntry;
@@ -430,7 +431,15 @@ class _PopularityBoardState extends State<PopularityBoard> {
                             shape: BoxShape.circle,
                             color: _roseLight,
                           ),
-                          child: Avatar(src: e.avatar, name: e.name, size: 44),
+                          child: BanPic(
+                            uid: e.uid,
+                            size: 44,
+                            child: Avatar(
+                              src: e.avatar,
+                              name: e.name,
+                              size: 44,
+                            ),
+                          ),
                         ),
                         const SizedBox(height: 4),
                         Text(

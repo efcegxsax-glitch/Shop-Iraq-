@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
+import '../data/one_timer.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
 import '../widgets/float_clock.dart';
@@ -83,7 +84,7 @@ class HarvestClock extends ChangeNotifier {
   /// The next part of a long session ([ago]: «كمّل» was pressed on the
   /// notification that long ago).
   void more({int ago = 0}) {
-    if (!waiting) return;
+    if (!waiting || !OneTimer.ok(_kind)) return;
     hold += blockMax;
     _look?.cancel();
     _from = now() - ago;
@@ -127,6 +128,7 @@ class HarvestClock extends ChangeNotifier {
   }
 
   void start(int minutes) {
+    if (!OneTimer.ok(_kind)) return;
     goal = minutes;
     hold = blockMax;
     unawaited(BlockAlarm.drop(_kind));
@@ -152,7 +154,7 @@ class HarvestClock extends ChangeNotifier {
 
   void resume() {
     if (waiting) return more();
-    if (!active || _from != null) return;
+    if (!active || _from != null || !OneTimer.ok(_kind)) return;
     _from = now();
     _run();
     _alarm();

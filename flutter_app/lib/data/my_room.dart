@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
-import 'live_study.dart';
+import 'one_timer.dart';
 import 'points.dart';
 import 'study_block.dart';
 
@@ -136,7 +136,7 @@ class RoomTimer extends ChangeNotifier {
   /// Off in tests: no account reads or writes.
   final bool sync;
   RoomTimer({this.clock, this.sync = true}) {
-    if (sync) LiveStudy.watch(this, () => running);
+    if (sync) OneTimer.watch(this, 'room', () => running, finish);
   }
 
   int get now => clock?.call() ?? Points.instance.now();
@@ -280,7 +280,7 @@ class RoomTimer extends ChangeNotifier {
   /// Starts a session of [minutes] (25, 50 or 90; the last chosen if
   /// none is given).
   Future<void> start({int? minutes}) async {
-    if (run != null) return;
+    if (run != null || !OneTimer.ok(_kind)) return;
     final t = now;
     final m = minutes ?? BlockLen.last;
     run = RoomRun(start: t, base: saved, runAt: t)..blockStart(m);
@@ -307,7 +307,7 @@ class RoomTimer extends ChangeNotifier {
 
   Future<void> resume() async {
     final r = run;
-    if (r == null || r.running || ended) return;
+    if (r == null || r.running || ended || !OneTimer.ok(_kind)) return;
     r.runAt = now;
     _alarm();
     await _save();
@@ -320,7 +320,7 @@ class RoomTimer extends ChangeNotifier {
   /// the notification that long ago).
   Future<void> more({int ago = 0}) async {
     final r = run;
-    if (r == null || !ended) return;
+    if (r == null || !ended || !OneTimer.ok(_kind)) return;
     final t = now;
     final e = r.elapsed(t);
     // the minute it ended: nothing between counts
@@ -524,7 +524,7 @@ class RoomTimer extends ChangeNotifier {
 
   @override
   void dispose() {
-    LiveStudy.forget(this);
+    OneTimer.forget(this);
     _tick?.cancel();
     super.dispose();
   }

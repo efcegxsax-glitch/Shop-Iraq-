@@ -5,7 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'auth.dart';
 import 'live.dart';
-import 'live_study.dart';
+import 'one_timer.dart';
 import 'points.dart';
 
 /// قطار الدراسة: friends ride one train that moves only while they study.
@@ -194,6 +194,9 @@ class TrainSession extends ChangeNotifier {
 
   /// Seconds I studied on this train, and the points it gave.
   int studySecs = 0, points = 0;
+
+  /// My minutes count now (not beside another timer: one_timer.dart).
+  bool _counting = false;
   int _paid = 0, _loggedMins = 0, _lastStop = -1;
   bool _bonus = false;
 
@@ -234,7 +237,10 @@ class TrainSession extends ChangeNotifier {
 
   void start() {
     if (_seeded || _live != null) return;
-    LiveStudy.watch(this, () => onBoard && myState == 's' && !arrived);
+    OneTimer.watch(this, 'train', () => _counting && !arrived, () {
+      setPaused(true);
+      _counting = false;
+    });
     final n = _live = LiveNode('trains/$tid');
     n.addListener(() {
       if (!n.ready) return;
@@ -340,11 +346,12 @@ class TrainSession extends ChangeNotifier {
   void _second() {
     if (closed || !loaded) return;
     // never more than the trip's own length, however slow the train goes
-    if (started &&
-        !arrived &&
-        onBoard &&
-        myState == 's' &&
-        studySecs < mins * 60) {
+    _counting = OneTimer.counts(
+      'train',
+      started && !arrived && onBoard && myState == 's' && studySecs < mins * 60,
+      _counting,
+    );
+    if (_counting) {
       studySecs++;
     }
     _checkStops();
@@ -406,7 +413,7 @@ class TrainSession extends ChangeNotifier {
 
   @override
   void dispose() {
-    LiveStudy.forget(this);
+    OneTimer.forget(this);
     _stopTimers();
     _live?.dispose();
     super.dispose();

@@ -11,7 +11,7 @@ import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/gather.dart';
-import '../data/live_study.dart';
+import '../data/one_timer.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
 import '../widgets/embed/g3d.dart';
@@ -894,6 +894,10 @@ class _GatherRoomPageState extends State<GatherRoomPage>
   _View view = _View.wait;
   bool loading = true, ready3d = false, gone = false, visible = true;
   int study = 0, lastRx = 0;
+
+  /// My minutes count now; [_halted]: the shared timer the panel ended for me.
+  bool _counting = false;
+  String? _halted;
   String _lastSeats = '';
   Widget? _g3d;
   final _rnd = math.Random();
@@ -906,7 +910,10 @@ class _GatherRoomPageState extends State<GatherRoomPage>
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     if (widget.sample == null) {
-      LiveStudy.watch(this, () => visible && gtTimerOn(tm, now));
+      OneTimer.watch(this, 'gather', () => _counting, () {
+        _halted = '$tm';
+        _counting = false;
+      });
     }
     _start();
   }
@@ -1087,7 +1094,13 @@ class _GatherRoomPageState extends State<GatherRoomPage>
     if (gone || !mounted) return;
     final on = gtTimerOn(tm, now);
     final current = ModalRoute.of(context)?.isCurrent ?? true;
-    if (on && visible && current) {
+    // not beside another timer, nor after the panel ended this one
+    _counting = OneTimer.counts(
+      'gather',
+      on && visible && current && _halted != '$tm',
+      _counting,
+    );
+    if (_counting) {
       study++;
     } else {
       _pay();
@@ -1132,7 +1145,7 @@ class _GatherRoomPageState extends State<GatherRoomPage>
 
   @override
   void dispose() {
-    LiveStudy.forget(this);
+    OneTimer.forget(this);
     _leave();
     WidgetsBinding.instance.removeObserver(this);
     msg.dispose();

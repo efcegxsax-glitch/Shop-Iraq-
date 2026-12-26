@@ -11,7 +11,9 @@ import '../data/push.dart';
 import '../data/auth.dart';
 import '../data/calls.dart';
 import '../data/models.dart';
+import '../data/mods.dart';
 import '../widgets/common.dart';
+import '../widgets/marks.dart';
 import '../widgets/mascot.dart';
 import 'account_pages.dart';
 import 'chat_media.dart';
@@ -546,7 +548,19 @@ class _ChatListPageState extends State<ChatListPage> {
     );
   }
 
+  /// A banned friend's chat goes from my list once I opened it.
+  void _dropBanned(String other) {
+    if (!ModStore.instance.isBanned(other)) return;
+    setState(() => _chats.removeWhere((x) => '${x['otherUid']}' == other));
+    unawaited(
+      Auth.instance
+          .putAs('userChats/${Auth.instance.uid}/$other', null)
+          .then((_) => _load()),
+    );
+  }
+
   Widget _chatRow(Map c) {
+    final other = '${c['otherUid']}';
     final name = _nameOf(c);
     final unread = c['unread'] == true;
     final at = (c['lastAt'] as num?)?.toInt() ?? 0;
@@ -596,7 +610,12 @@ class _ChatListPageState extends State<ChatListPage> {
                 ),
               ),
             );
-            _load();
+            if (!mounted) return;
+            if (ModStore.instance.isBanned(other)) {
+              _dropBanned(other);
+            } else {
+              _load();
+            }
           },
           child: Padding(
             padding: const EdgeInsets.all(10),
@@ -619,10 +638,14 @@ class _ChatListPageState extends State<ChatListPage> {
                       shape: BoxShape.circle,
                       color: AppColors.card,
                     ),
-                    child: Avatar(
-                      src: '${c['otherAvatar'] ?? ''}',
-                      name: name,
+                    child: BanPic(
+                      uid: other,
                       size: 48,
+                      child: Avatar(
+                        src: '${c['otherAvatar'] ?? ''}',
+                        name: name,
+                        size: 48,
+                      ),
                     ),
                   ),
                 ),
@@ -643,10 +666,9 @@ class _ChatListPageState extends State<ChatListPage> {
                               ),
                             ),
                           Expanded(
-                            child: Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            child: MarkedName(
+                              uid: other,
+                              name: name,
                               style: TextStyle(
                                 fontSize: 15,
                                 fontWeight: unread
@@ -794,6 +816,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
   int _clearAt = 0;
   int _readAt = 0;
   bool _blockedByOther = false;
+  bool get _banned => ModStore.instance.isBanned(widget.otherUid);
   bool _loaded = false;
   int _lastId = 0;
   Timer? _poll;
@@ -1192,7 +1215,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
             Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 600),
-                child: _blockedByOther
+                child: _banned || _blockedByOther
                     ? SafeArea(
                         top: false,
                         child: Container(
@@ -1203,12 +1226,19 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                             color: AppColors.alertBg,
                             borderRadius: BorderRadius.circular(18),
                           ),
-                          child: const Row(
+                          child: Row(
                             children: [
-                              Icon(Icons.block_rounded, color: AppColors.red),
-                              SizedBox(width: 8),
+                              const Icon(
+                                Icons.block_rounded,
+                                color: AppColors.red,
+                              ),
+                              const SizedBox(width: 8),
                               Expanded(
-                                child: Text('هذا المستخدم قيّد التواصل معك'),
+                                child: Text(
+                                  _banned
+                                      ? 'هذا الحساب باند. راح تنشال المحادثة من قائمتك'
+                                      : 'هذا المستخدم قيّد التواصل معك',
+                                ),
                               ),
                             ],
                           ),
@@ -1256,10 +1286,14 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 shape: BoxShape.circle,
                 gradient: LinearGradient(colors: [_gold, AppColors.copper]),
               ),
-              child: Avatar(
-                src: widget.otherAvatar,
-                name: widget.otherName,
+              child: BanPic(
+                uid: widget.otherUid,
                 size: 42,
+                child: Avatar(
+                  src: widget.otherAvatar,
+                  name: widget.otherName,
+                  size: 42,
+                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -1267,9 +1301,10 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  FullText(
-                    widget.otherName,
-                    maxLines: 1,
+                  MarkedName(
+                    uid: widget.otherUid,
+                    name: widget.otherName,
+                    fit: true,
                     style: const TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,
@@ -1298,7 +1333,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 ],
               ),
             ),
-            if (!_blockedByOther)
+            if (!_banned && !_blockedByOther)
               Material(
                 color: _gold,
                 shape: RoundedRectangleBorder(
@@ -1335,10 +1370,14 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               shape: BoxShape.circle,
               gradient: LinearGradient(colors: [_gold, AppColors.copper]),
             ),
-            child: Avatar(
-              src: widget.otherAvatar,
-              name: widget.otherName,
+            child: BanPic(
+              uid: widget.otherUid,
               size: 84,
+              child: Avatar(
+                src: widget.otherAvatar,
+                name: widget.otherName,
+                size: 84,
+              ),
             ),
           ),
           const SizedBox(height: 12),

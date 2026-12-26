@@ -21,6 +21,7 @@ import 'data/push.dart';
 import 'data/reminders.dart';
 import 'data/rtdb.dart';
 import 'data/live_study.dart';
+import 'data/one_timer.dart';
 import 'data/study_clock.dart';
 import 'data/timetable.dart';
 import 'screens/daily_pages.dart';
@@ -69,6 +70,7 @@ void main() {
   StudyLog.instance.loadSubject();
   Auth.instance.restore().then((_) {
     BanWatch.instance.start();
+    OneTimer.start();
     BaghdadClock.followAccount();
     WindowClock.followAccount();
     // money a friend sent is added to the balance (also every few minutes)

@@ -6,7 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
-import 'live_study.dart';
+import 'one_timer.dart';
 import 'points.dart';
 import 'study_block.dart';
 
@@ -167,7 +167,9 @@ class ShanTimer extends ChangeNotifier {
   /// Off in tests: no account reads or writes.
   final bool sync;
   ShanTimer({this.clock, this.sync = true}) {
-    if (sync) LiveStudy.watch(this, () => run?.running == true && !full);
+    if (sync) {
+      OneTimer.watch(this, 'shan', () => run?.running == true && !full, finish);
+    }
   }
 
   int get now => clock?.call() ?? Points.instance.now();
@@ -289,7 +291,7 @@ class ShanTimer extends ChangeNotifier {
 
   /// Starts a session of [minutes] (25, 50 or 90; the last chosen if none).
   Future<void> start({int? minutes}) async {
-    if (run != null) return;
+    if (run != null || !OneTimer.ok(_kind)) return;
     final t = now;
     final m = minutes ?? BlockLen.last;
     unawaited(BlockLen.pick(m));
@@ -318,7 +320,7 @@ class ShanTimer extends ChangeNotifier {
   /// pressed on the notification that long ago).
   Future<void> resume({int ago = 0}) async {
     final r = run;
-    if (r == null || r.running) return;
+    if (r == null || r.running || !OneTimer.ok(_kind)) return;
     if (ended) r.nextBlock();
     r.runAt = now - ago;
     _alarm();
@@ -479,7 +481,7 @@ class ShanTimer extends ChangeNotifier {
 
   @override
   void dispose() {
-    LiveStudy.forget(this);
+    OneTimer.forget(this);
     _tick?.cancel();
     super.dispose();
   }

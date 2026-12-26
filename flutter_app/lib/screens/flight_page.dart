@@ -12,8 +12,8 @@ import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/flight_math.dart';
 import '../data/flight_store.dart';
+import '../data/one_timer.dart';
 import '../data/points.dart';
-import '../data/study_clock.dart';
 import '../widgets/common.dart';
 import '../widgets/flight_scene.dart';
 import '../widgets/tile_map.dart';
@@ -85,6 +85,7 @@ class _FlightPageState extends State<FlightPage>
   @override
   void initState() {
     super.initState();
+    OneTimer.watch(this, 'flight', _flying, _end);
     scene.onEvent = _event;
     _ticker = createTicker((_) => scene.frame())..start();
     map.addListener(_moved);
@@ -93,6 +94,7 @@ class _FlightPageState extends State<FlightPage>
 
   @override
   void dispose() {
+    OneTimer.forget(this);
     _ticker.dispose();
     _hudT?.cancel();
     _syncT?.cancel();
@@ -411,12 +413,7 @@ class _FlightPageState extends State<FlightPage>
       return;
     }
     if (_starting) return;
-    if (await StudyClock.studyingNow()) {
-      _toast(
-        'عندك مؤقت المذاكرة أو جلسة ثانية شغالة، كمّلها أو وقفها أول. الوقت ينحسب مرة وحدة',
-      );
-      return;
-    }
+    if (!OneTimer.ok('flight')) return;
     setState(() => _starting = true);
     final (f, note) = await store.create(
       Flight(
@@ -550,8 +547,20 @@ class _FlightPageState extends State<FlightPage>
         ],
       ),
     );
+    if (ok == true) _end();
+  }
+
+  /// My flight is in the air and its minutes count.
+  bool _flying() {
+    final f = scene.hero, h = _hold;
+    if (f == null || finished) return false;
+    final el = store.now() - f.s;
+    return el < f.du && !(h != null && h.fid == f.fid && h.waiting(el, f.du));
+  }
+
+  void _end() {
     final f = scene.hero;
-    if (ok != true || f == null || !mounted) return;
+    if (f == null || !mounted) return;
     unawaited(store.end(f, 'cancel'));
     unawaited(BlockAlarm.clear('flight'));
     scene.hero = null;

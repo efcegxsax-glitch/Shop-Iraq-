@@ -11,6 +11,7 @@ import '../data/points.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
 import '../widgets/phoenix.dart';
+import '../widgets/marks.dart';
 import '../widgets/vip.dart';
 import 'account_pages.dart';
 import 'forum_page.dart';
@@ -1022,7 +1023,11 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            Avatar(src: x.$1.avatar, name: x.$1.name, size: 40),
+            BanPic(
+              uid: x.$1.uid,
+              size: 40,
+              child: Avatar(src: x.$1.avatar, name: x.$1.name, size: 40),
+            ),
             const SizedBox(width: 10),
             Expanded(
               child: Column(

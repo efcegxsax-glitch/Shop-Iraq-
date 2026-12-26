@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
 import 'models.dart';
+import 'one_timer.dart';
 import 'points.dart';
 import 'study_block.dart';
 import 'rtdb.dart';
@@ -129,7 +130,12 @@ class GlowRun with BlockRun {
 /// The timer and my day: kept on the phone, so it survives closing the app.
 class GlowTimer extends ChangeNotifier {
   final int Function()? clock;
-  GlowTimer({this.clock});
+  GlowTimer({this.clock}) {
+    // a test's own clock: no other timers to ask about
+    if (clock == null) {
+      OneTimer.watch(this, _kind, () => run?.running == true && !full, finish);
+    }
+  }
 
   int get now => clock?.call() ?? Points.instance.now();
 
@@ -191,7 +197,7 @@ class GlowTimer extends ChangeNotifier {
 
   /// Starts a session of [minutes] (25, 50 or 90; the last chosen if none).
   Future<void> start(String gov, {(double, double)? ll, int? minutes}) async {
-    if (run != null) return;
+    if (run != null || !OneTimer.ok(_kind)) return;
     final m = minutes ?? BlockLen.last;
     unawaited(BlockLen.pick(m));
     unawaited(BlockAlarm.drop(_kind));
@@ -227,7 +233,7 @@ class GlowTimer extends ChangeNotifier {
   /// pressed on the notification that long ago).
   Future<void> resume({int ago = 0}) async {
     final r = run;
-    if (r == null || r.running) return;
+    if (r == null || r.running || !OneTimer.ok(_kind)) return;
     if (ended) r.nextBlock();
     r.runAt = now - ago;
     _alarm();
@@ -418,6 +424,7 @@ class GlowTimer extends ChangeNotifier {
         'until': now + 3 * 60000,
         'dev': await a.deviceId(),
         't': glowTag,
+        'k': _kind,
         if (name.isNotEmpty) 'n': name,
         // when I started, minus my breaks: others see how long I study
         's': now - r.elapsed(now),
@@ -434,6 +441,7 @@ class GlowTimer extends ChangeNotifier {
 
   @override
   void dispose() {
+    OneTimer.forget(this);
     _stopTimers();
     super.dispose();
   }

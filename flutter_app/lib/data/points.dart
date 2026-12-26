@@ -481,12 +481,14 @@ class Points {
     return true;
   }
 
-  Future<void> sessionLock(int until, String gov) async {
+  Future<void> sessionLock(int until, String gov, [String kind = '']) async {
     final a = Auth.instance;
     await a.putAs('focusLive/${a.uid}', {
       'gov': gov,
       'until': until,
       'dev': await a.deviceId(),
+      if (kind.isNotEmpty) 'k': kind,
+      's': now(),
     });
   }
 

@@ -11,6 +11,7 @@ import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
+import '../data/one_timer.dart';
 import '../data/points.dart';
 import '../widgets/alarm/alarm.dart';
 import '../widgets/common.dart';
@@ -164,6 +165,12 @@ class _GardenPageState extends State<GardenPage>
   void initState() {
     super.initState();
     seed = 1 + _rnd.nextInt(1000000);
+    OneTimer.watch(
+      this,
+      'garden',
+      () => run != null,
+      () => _fail('الإدارة أنهت الجلسة'),
+    );
     _life = AppLifecycleListener(onHide: _onHide, onShow: _onShow);
     _scene = g3dView(
       // ?v=: a new version of the app loads the new 3D code, not a cached one
@@ -202,6 +209,7 @@ class _GardenPageState extends State<GardenPage>
 
   @override
   void dispose() {
+    OneTimer.forget(this);
     unawaited(alarmStop());
     _timer?.cancel();
     _slowT?.cancel();
@@ -286,6 +294,7 @@ class _GardenPageState extends State<GardenPage>
       _toast('سجّل دخولك حتى تزرع وتكسب نقاط');
       return;
     }
+    if (!OneTimer.ok('garden')) return;
     setState(() => starting = true);
     final free = await Points.instance.sessionFree();
     if (!mounted) return;
@@ -307,7 +316,7 @@ class _GardenPageState extends State<GardenPage>
       _sessionKey,
       jsonEncode({'start': now, 'dur': r.dur}),
     );
-    unawaited(Points.instance.sessionLock(now + r.dur + 60000, _gov));
+    unawaited(Points.instance.sessionLock(now + r.dur + 60000, _gov, 'garden'));
     if (!mounted) return;
     setState(() {
       run = r;

@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
 import 'my_room.dart' show roomBlock, roomDayCap;
+import 'one_timer.dart';
 import 'points.dart';
 import 'study_block.dart';
 
@@ -167,6 +168,8 @@ class BaghdadClock extends ChangeNotifier {
 
   void start() {
     if (!ready || running || _closed) return;
+    // a break beside another timer is fine: it counts nothing
+    if (!rest && !OneTimer.ok('baghdad')) return;
     if (finished) reset();
     _from = _now();
     phase = RainPhase.running;
