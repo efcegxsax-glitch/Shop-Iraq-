@@ -466,6 +466,7 @@
                 <button class="tab" data-tab="notices"><span class="tab-ic"><i data-lucide="siren"></i></span><span>مركز التنبيهات</span><b class="tab-badge hidden" id="ntBadge"></b></button>
                 <button class="tab" data-tab="reports"><span class="tab-ic"><i data-lucide="flag"></i></span><span>البلاغات</span><b class="tab-badge hidden" id="rpBadge"></b></button>
                 <button class="tab" data-tab="tamper"><span class="tab-ic"><i data-lucide="shield-alert"></i></span><span>تنبيهات التلاعب</span><b class="tab-badge hidden" id="tmBadge"></b></button>
+                <button class="tab" data-tab="cheat"><span class="tab-ic"><i data-lucide="scan-eye"></i></span><span>مراقبة الغش</span></button>
                 <button class="tab" data-tab="ideas"><span class="tab-ic"><i data-lucide="lightbulb"></i></span><span>شكاوي وأفكار</span><b class="tab-badge hidden" id="idBadge"></b></button>
                 <button class="tab" data-tab="vent"><span class="tab-ic"><i data-lucide="feather"></i></span><span>فضفضة</span><b class="tab-badge hidden" id="vtBadge"></b></button>
                 <button class="tab" data-tab="orders"><span class="tab-ic"><i data-lucide="package-check"></i></span><span>طلبات المتجر</span><b class="tab-badge hidden" id="ordBadge"></b></button>
@@ -2580,6 +2581,37 @@
                 </div>
             </div>
 
+            <div id="sec-cheat" class="hidden">
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="timer"></i></div>
+                        <div>
+                            <h3>منو يدرس هسه <span id="chN" style="opacity:.7"></span></h3>
+                            <p>كل طالب شغّال عنده مؤقت، ويا اسم المؤقت ومن شوكت. "أنهِ مؤقته" يوقفه عنده خلال ربع دقيقة إذا تطبيقه مفتوح، أو أول ما يفتحه، ويشوف رسالتك.</p>
+                        </div>
+                    </div>
+                    <input type="search" id="ch_q" placeholder="ابحث بالاسم أو رقم الطالب" autocomplete="off" aria-label="بحث بين اللي يدرسون" style="margin-bottom:10px">
+                    <div id="chLive"></div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="scan-eye"></i></div>
+                        <div>
+                            <h3>كشف الغش</h3>
+                            <p>يفحص جلسات الطلاب اللي درسوا هذا الأسبوع ويطلّع: اللي انحسبله مؤقتين بنفس الوقت، واللي درس أكثر من 14 ساعة بيوم واحد. راجع التفاصيل قبل ما تحكم.</p>
+                        </div>
+                    </div>
+                    <div class="flex gap-2" style="flex-wrap:wrap;align-items:center"><select id="ch_days" aria-label="المدة" style="max-width:150px"><option value="1">آخر يوم</option><option value="3">آخر 3 أيام</option><option value="7" selected>آخر 7 أيام</option></select><button class="btn" type="button" id="ch_scan" style="width:auto">افحص هسه</button></div>
+                    <div id="chScan" style="margin-top:12px"></div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="badge-alert"></i></div>
+                        <div><h3>المعلّمين «غشاش»</h3><p>كل الطلاب يشوفون شارة غشاش الحمرة يم اسمهم.</p></div>
+                    </div>
+                    <div id="chMarked"></div>
+                </div>
+            </div>
             <div id="sec-tamper" class="hidden">
                 <div class="card">
                     <div class="card-head">
@@ -2721,7 +2753,7 @@
                 tab.addEventListener('click', () => {
                     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
                     tab.classList.add('active');
-                    ['notices', 'site', 'users', 'student', 'mods', 'news', 'newsbot', 'res', 'notif', 'motiv', 'imgs', 'ticker', 'exams', 'tests', 'prizes', 'holidays', 'polls', 'errors', 'forest', 'war', 'uni', 'voice', 'dreams', 'topup', 'store', 'rw', 'chal', 'orders', 'spots', 'vent', 'ideas', 'auction', 'reports', 'tamper', 'premium', 'ban'].forEach(k => el('sec-' + k).classList.toggle('hidden', k !== tab.dataset.tab));
+                    ['notices', 'site', 'users', 'student', 'mods', 'news', 'newsbot', 'res', 'notif', 'motiv', 'imgs', 'ticker', 'exams', 'tests', 'prizes', 'holidays', 'polls', 'errors', 'forest', 'war', 'uni', 'voice', 'dreams', 'topup', 'store', 'rw', 'chal', 'orders', 'spots', 'vent', 'ideas', 'auction', 'reports', 'tamper', 'cheat', 'premium', 'ban'].forEach(k => el('sec-' + k).classList.toggle('hidden', k !== tab.dataset.tab));
                 });
             });
 
@@ -4001,7 +4033,7 @@
 
         // ---------- Tamper alerts ----------
         // tamper/{id} = { u, k, at, d }: a student's app reporting that it was used by hand (a refused write to a protected place, a fake premium flag).
-        const TM_KINDS = { denied_write: 'حاول يكتب بمكان محمي', fake_premium: 'غيّر علامة Premium بالجهاز بدون اشتراك', unknown: 'تصرف غير رسمي' };
+        const TM_KINDS = { denied_write: 'حاول يكتب بمكان محمي', fake_premium: 'غيّر علامة Premium بالجهاز بدون اشتراك', two_timers: 'مشغّل أكثر من مؤقت بنفس الوقت (بقى واحد والباقي وقفوا)', unknown: 'تصرف غير رسمي' };
         let tamperData = {}, tamperSeen = null;
         function attachTamper() {
             onValue(ref(db, 'tamper'), (snap) => {
@@ -4057,6 +4089,113 @@
             await window.banUser(r.u);
         };
         window.tmRemove = (id) => update(ref(db), { ['tamper/' + id]: null }).then(() => toast('انحذف التنبيه')).catch(() => toast('فشل', false));
+
+        // ---------- مراقبة الغش ----------
+        // marks/{uid} = { b: banned until (0 = for good), c: true = a cheater }: what every student sees. The ban part always follows
+        // bannedUsers (syncMarks), whichever button banned or freed the account; the reason stays private.
+        let marksData = null, bannedReady = false, liveData = {}, stopData = {}, cheatOn = false, scanOut = null;
+        const isCheat = (uid) => !!(marksData && marksData[uid] && marksData[uid].c === true);
+        function syncMarks() {
+            if (!marksData || !bannedReady) return;
+            const upd = {};
+            Object.keys(bannedUsersData).forEach((u) => {
+                const b = Number((bannedUsersData[u] || {}).until) || 0;
+                if ((marksData[u] || {}).b !== b) upd['marks/' + u + '/b'] = b;
+            });
+            Object.keys(marksData).forEach((u) => { if ((marksData[u] || {}).b !== undefined && !bannedUsersData[u]) upd['marks/' + u + '/b'] = null; });
+            if (Object.keys(upd).length) update(ref(db), upd).catch((e) => console.warn('marks', e));
+        }
+        window.cheatMark = async (uid, on) => {
+            const [name] = userLine(uid);
+            if (!(await ask(on ? { icon: 'badge-alert', title: 'تحط شارة غشاش على ' + name + '؟', text: 'كل الطلاب راح يشوفون «غشاش» بالأحمر يم اسمه، لحد ما تشيلها.', ok: 'حط الشارة' } : { icon: 'badge-check', tone: 'warn', title: 'تشيل شارة غشاش عن ' + name + '؟', ok: 'شيلها' }))) return;
+            try { await update(ref(db), { ['marks/' + uid + '/c']: on ? true : null, ...stLog(uid, 'cheat', { v: !!on }) }); toast(on ? 'انحطت الشارة على ' + name : 'انشالت الشارة'); } catch (e) { console.warn(e); toast('ما انحفظ، تأكد إن القواعد الجديدة منشورة', false); }
+        };
+        const CH_KINDS = { room: 'غرفتي', glow: 'ضوّي العراق', shan: 'شناشيل', window: 'شباك العاصفة', baghdad: 'مطر بغداد', harvest: 'ساعة الحصاد', compass: 'بوصلة الدراسة', flight: 'الرحلة الجوية', train: 'قطار الدراسة', timer: 'المؤقت', focus: 'وضع التركيز', garden: 'شجرتي', forest: 'غابة العراق', govwar: 'حرب المحافظات', gather: 'تجمع دراسي', rooms: 'غرفتنا' };
+        // an app from before this update doesn't say which timer it is, and can't be stopped from here
+        const chKind = (v) => CH_KINDS[v.k] || (v.t === 'glow' ? CH_KINDS.glow : v.t === 'st' ? 'مؤقت دراسة' : 'غابة أو حرب أو شجرة أو تركيز');
+        const chTime = (t) => new Date(t).toLocaleTimeString('ar-IQ', { hour: 'numeric', minute: '2-digit' });
+        const chBtns = (uid) => `<button class="btn-sm" type="button" onclick="tmOpenFile(${jsArg(uid)})">افتح ملفه</button>
+            <button class="btn-sm" type="button" style="color:#DC2626" onclick="cheatMark(${jsArg(uid)}, ${isCheat(uid) ? 'false' : 'true'})">${isCheat(uid) ? 'شيل غشاش' : 'غشاش'}</button>`;
+        const chTag = '<span class="pl-tag2" style="background:#DC2626">غشاش</span>';
+        const chHead = (uid) => { const u = usersData[uid] || {}; return `<b>${escapeHtml(u.fullName || 'طالب')}</b> ${isCheat(uid) ? chTag : ''}<span style="font-size:12px;opacity:.7">#${escapeHtml(String(u.studentNumber || '?'))}</span>`; };
+        const chRow = (uid, body, btns) => `<div class="row-item" style="flex-direction:column;align-items:stretch;gap:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${chHead(uid)}</div>${body}<div style="display:flex;gap:8px;flex-wrap:wrap">${btns}</div></div>`;
+        function chStopNote(uid, v) {
+            const s = stopData[uid]; if (!s || !s.at || Date.now() - s.at > 86400000 || (v && s.done && (v.s || 0) > s.done)) return '';
+            return `<div style="font-size:12.5px;color:${s.done ? '#16A34A' : '#D97706'}">${s.done ? 'انتهى مؤقته ووصلته الرسالة ' + chTime(s.done) : 'انرسل أمر الإنهاء ' + chTime(s.at) + '، بعده ما وصل لتطبيقه'}</div>`;
+        }
+        function renderCheat() {
+            if (!cheatOn) return;
+            const now = Date.now(), q = val('ch_q').trim();
+            const all = Object.keys(liveData).filter((u) => (liveData[u] || {}).until > now);
+            const ids = all.filter((u) => { const x = usersData[u] || {}; return !q || String(x.fullName || '').includes(q) || String(x.studentNumber || '') === q; }).sort((a, b) => (liveData[a].s || now) - (liveData[b].s || now));
+            el('chN').textContent = '(' + all.length + ')';
+            el('chLive').innerHTML = ids.length ? ids.slice(0, 100).map((uid) => {
+                const v = liveData[uid], m = v.s ? Math.max(0, Math.round((now - v.s) / 60000)) : 0;
+                return chRow(uid, `<div style="font-size:13.5px"><b>${escapeHtml(chKind(v))}</b>${v.s ? ' · من ' + chTime(v.s) + ' (' + (hm(m) || 'هسه بدأ') + ')' : ''}</div>${chStopNote(uid, v)}`,
+                    (v.k ? `<button class="del" type="button" onclick="timerStop(${jsArg(uid)})">أنهِ مؤقته</button>` : '<span style="font-size:12px;opacity:.7;align-self:center">تطبيقه قديم، ما ينفصل من هنا</span>') + chBtns(uid));
+            }).join('') + (ids.length > 100 ? '<p class="list-empty">هاي أول 100، استعمل البحث للباقي</p>' : '') : `<p class="list-empty">${q ? 'ماكو أحد بهذا الاسم يدرس هسه' : 'محد يدرس هسه'}</p>`;
+            const mk = Object.keys(marksData || {}).filter(isCheat);
+            el('chMarked').innerHTML = mk.length ? mk.map((u) => chRow(u, '', chBtns(u))).join('') : '<p class="list-empty">محد عليه شارة</p>';
+            renderScan();
+        }
+        window.timerStop = async (uid) => {
+            const [name] = userLine(uid), v = liveData[uid] || {}, t = chKind(v);
+            const m = await ask({ icon: 'timer-off', title: 'تنهي مؤقت ' + name + '؟', text: 'المؤقت: ' + t + '\nالدقايق اللي انحسبتله قبل الإنهاء تبقى، وتكدر تنقصها من ملفه (ساعات الدراسة).', input: 'السبب اللي يشوفه الطالب', ok: 'أنهِ المؤقت' });
+            if (m === null) return;
+            try { await update(ref(db), { ['timerStop/' + uid]: { at: serverTimestamp(), m: m || 'الإدارة أنهت جلستك.' }, ...stLog(uid, 'timerStop', { t }) }); toast('انرسل أمر الإنهاء لـ ' + name); } catch (e) { console.warn(e); toast('ما انرسل، تأكد إن القواعد الجديدة منشورة', false); }
+        };
+        // Two lines that count more minutes together than the time from the first's start to the last's end can only have run at once.
+        // (Lines that merely overlap may be one timer paused while the other ran.)
+        function chCheck(log, from) {
+            const L = Object.values(log || {}).filter((r) => r && r.e > from && r.e > r.s && r.m > 0).sort((a, b) => a.s - b.s), out = [], days = {};
+            let extra = 0;
+            for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length && L[j].s < L[i].e; j++) {
+                const a = L[i], b = L[j], span = (Math.max(a.e, b.e) - a.s) / 60000, x = Math.floor(a.m + b.m - span);
+                if (x < 5) continue;
+                extra += x;
+                out.push(`${new Date(b.s).toLocaleDateString('ar-IQ', { weekday: 'long' })} ${chTime(b.s)}: ${CH_KINDS[a.k] || a.k} (${hm(a.m)}) + ${CH_KINDS[b.k] || b.k} (${hm(b.m)}) بنفس الوقت، ${hm(x)} زايدة`);
+            }
+            L.forEach((r) => { const d = ymd(new Date(r.e)); days[d] = (days[d] || 0) + r.m; });
+            const long = Object.keys(days).filter((d) => days[d] > 14 * 60).map((d) => `يوم ${d}: ${hm(days[d])} دراسة`);
+            return { two: out, long, extra };
+        }
+        async function chScanRun() {
+            const btn = el('ch_scan'); btn.disabled = true;
+            try {
+                const lb = (await get(ref(db, 'leaderboard'))).val() || {}, from = Date.now() - Number(el('ch_days').value) * 86400000;
+                const last = (u) => Math.max(0, ...Object.values((lb[u] || {}).wm || {}).map(Number));
+                const ids = Object.keys(lb).filter((u) => usersData[u] && last(u) > 0).sort((a, b) => last(b) - last(a)), top = ids.slice(0, 400), found = [];
+                let bad = 0;
+                for (let i = 0; i < top.length; i += 20) {
+                    el('chScan').innerHTML = `<p class="list-empty">جاي يفحص ${i} من ${top.length}...</p>`;
+                    await Promise.all(top.slice(i, i + 20).map(async (u) => {
+                        try { const r = chCheck((await get(ref(db, 'studyLog/' + u))).val(), from); if (r.two.length || r.long.length) found.push({ u, ...r }); } catch (e) { bad++; }
+                    }));
+                }
+                scanOut = { n: top.length, all: ids.length, bad, found: found.sort((a, b) => b.extra - a.extra || b.long.length - a.long.length) };
+                renderScan();
+            } catch (e) { console.warn(e); el('chScan').innerHTML = '<p class="list-empty">ما كمل الفحص، جرّب مرة ثانية</p>'; }
+            btn.disabled = false;
+        }
+        function renderScan() {
+            if (!scanOut) return;
+            const o = scanOut;
+            el('chScan').innerHTML = `<p style="font-size:13px;opacity:.8;margin-bottom:8px">انفحص ${o.n} طالب${o.all > o.n ? ' (أكثر ناس درسوا، من أصل ' + o.all + ')' : ''}${o.bad ? '، و' + o.bad + ' ما انقرت جلساتهم' : ''}. ${o.found.length ? 'طلع ' + o.found.length + ' يحتاج مراجعة:' : 'ماكو شي مشبوه.'}</p>` + o.found.map((f) => {
+                const li = [...f.two.slice(0, 6), ...(f.two.length > 6 ? ['و' + (f.two.length - 6) + ' مرات ثانية'] : []), ...f.long];
+                return chRow(f.u, `<ul style="font-size:13px;line-height:1.9;margin:0;padding-inline-start:18px;list-style:disc">${li.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`, chBtns(f.u) + (bannedUsersData[f.u] ? '' : `<button class="del" type="button" onclick="chBan(${jsArg(f.u)})">احظره</button>`));
+            }).join('');
+        }
+        window.chBan = async (uid) => { el('ban_reason').value = 'غش بساعات الدراسة'; await window.banUser(uid); renderScan(); };
+        // who is studying is read only once the section is opened
+        document.querySelector('.tab[data-tab="cheat"]').addEventListener('click', () => {
+            if (cheatOn) return renderCheat();
+            cheatOn = true;
+            onValue(ref(db, 'focusLive'), (s) => { liveData = s.val() || {}; renderCheat(); }, () => {});
+            onValue(ref(db, 'timerStop'), (s) => { stopData = s.val() || {}; renderCheat(); }, () => {});
+            setInterval(renderCheat, 30000);
+        });
+        el('ch_q').addEventListener('input', renderCheat);
+        el('ch_scan').addEventListener('click', chScanRun);
 
         function attachReports() { onValue(ref(db, 'reports'), (s) => { reportsData = s.val() || {}; renderReports(); }); }
         window.rpFilter = (m) => { rpMode = m; renderReports(); };
@@ -5217,7 +5356,8 @@
                 storeProductsData = snap.exists() ? entriesWithKey(snap.val()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) : [];
                 renderStoreProductsAdminList();
             });
-            onValue(ref(db, 'bannedUsers'), (snap) => { bannedUsersData = snap.val() || {}; renderBanned(); renderBanSearch(); }, () => {});
+            onValue(ref(db, 'bannedUsers'), (snap) => { bannedUsersData = snap.val() || {}; bannedReady = true; renderBanned(); renderBanSearch(); syncMarks(); }, () => {});
+            onValue(ref(db, 'marks'), (snap) => { marksData = snap.val() || {}; syncMarks(); renderCheat(); }, () => {});
             onValue(ref(db, 'bannedDevices'), (snap) => { bannedDevicesData = snap.val() || {}; }, () => {});
             // bans from before (by student number) no longer do anything; they can be cleared here
             onValue(ref(db, 'bannedStudents'), (snap) => {
@@ -5840,6 +5980,8 @@
             if (r.k === 'ventDel') return 'حذف فضفضة وكل ردودها';
             if (r.k === 'replyDel') return 'حذف رد على فضفضة';
             if (r.k === 'hours') return (r.v > 0 ? 'زاد ' : 'نقّص ') + hm(Math.abs(Number(r.v) || 0)) + ' دراسة ' + (r.v > 0 ? 'لـ ' : 'من ') + who + ' بيوم ' + (r.day || '');
+            if (r.k === 'cheat') return (r.v ? 'حط شارة غشاش على ' : 'شال شارة غشاش عن ') + who;
+            if (r.k === 'timerStop') return 'أنهى مؤقت ' + who + (r.t ? ' (' + r.t + ')' : '');
             if (r.k === 'modAdd') return 'رفع ' + who + ' مشرف';
             if (r.k === 'modDel') return 'شال الإشراف عن ' + who;
             if (r.k === 'modFx') return (r.v ? 'شغّل' : 'طفّى') + ' إطار العنقاء لـ ' + who;
@@ -5921,6 +6063,7 @@
                 <div class="flex gap-2" style="flex-wrap:wrap">
                     <button class="btn-sm" type="button" onclick="setVerified('${uid}', ${ver ? 'false' : 'true'}).then(() => setTimeout(stRender, 500))">${ver ? 'شيل التوثيق' : 'وثّق الحساب ✔'}</button>
                     ${banned ? `<button class="btn-sm" type="button" onclick="unbanUser('${uid}').then(() => setTimeout(stRender, 500))">ارفع الحظر</button>` : `<button class="btn-sm" type="button" style="color:#DC2626" onclick="stBan('${uid}')">احظر الحساب</button>`}
+                    <button class="btn-sm" type="button" style="color:#DC2626" onclick="cheatMark('${uid}', ${isCheat(uid) ? 'false' : 'true'}).then(() => setTimeout(stRender, 500))">${isCheat(uid) ? 'شيل شارة غشاش' : 'حط شارة غشاش'}</button>
                     <button class="btn-sm" type="button" onclick="freeDevices('${uid}')">فك ربط أجهزته</button>
                     <button class="btn-sm" type="button" onclick="stPush('${uid}')">دز إشعار للطالب</button>
                     <button class="btn-sm" type="button" onclick="stResetPass('${uid}')">دز رابط تغيير كلمة السر</button>
