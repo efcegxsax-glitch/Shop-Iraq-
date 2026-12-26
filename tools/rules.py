@@ -323,6 +323,11 @@ MOD_ON = "(auth != null && root.child('mods/' + auth.uid + '/on').val() === true
 NEWSP = MODP('secNews')
 COMMP = MODP('secComm')
 BANP = MODP('secBan')
+# secCheat = 1 · الغش والتلاعب, secStudy = 5 · المحتوى الدراسي, secOrders = 6 · طلبات المتجر, secComms = 7 · التواصل والتحفيز
+CHEATP = MODP('secCheat')
+STUDYP = MODP('secStudy')
+ORDP = MODP('secOrders')
+COMMSP = MODP('secComms')
 # a vent post's side records, removed by the community moderator together with the post itself
 VENT_GONE = "(" + MODP('secComm') + " && !newData.exists() && !newData.parent().parent().child('vent/' + $pid).exists())"
 # a moderator never acts on the admin or on another moderator
@@ -380,9 +385,12 @@ rules = {
 
     # ----- content published from the admin panel -----
     **{k: {".read": True, ".write": ADMIN, "$id": {".write": NEWSP}} for k in ["ticker", "carousel", "holidays"]},
-    **{k: public_admin for k in ["resources", "siteConfig", "settings",
-                                  "examSchedule", "dayStatus",
-                                  "forestConfig", "govWarConfig", "auctionHistory", "admission", "voiceNote", "voiceNoteAudio", "ytChannels", "tgChannels", "motivPlans", "motivTemplates", "exams"]},
+    # the study content moderator: handouts, exams, the exam table, item by item; the admission calculator whole
+    **{k: {".read": True, ".write": ADMIN, "$id": {".write": STUDYP}} for k in ["resources", "examSchedule", "exams"]},
+    "admission": {".read": True, ".write": ors(ADMIN, STUDYP)},
+    # the communication moderator: motivation messages, the voice note, the forest and war bots
+    **{k: {".read": True, ".write": ors(ADMIN, COMMSP)} for k in ["forestConfig", "govWarConfig", "voiceNote", "voiceNoteAudio", "motivPlans", "motivTemplates"]},
+    **{k: public_admin for k in ["siteConfig", "settings", "dayStatus", "auctionHistory", "ytChannels", "tgChannels"]},
     # news: the admin does everything; a moderator may publish (own, plain, now-dated) or delete if that permission is on
     "news": {
         ".read": True, ".write": ADMIN,
@@ -399,7 +407,7 @@ rules = {
     # notifications: the admin writes; a moderator may only remove one together with deleting its news
     "notifications": {
         ".read": True, ".write": ADMIN,
-        "$id": {".write": ors(ADMIN, NEWSP, ands(COMMP, "!data.exists()"), ands(MODP('delNews'), "data.exists()", "!newData.exists()"))},
+        "$id": {".write": ors(ADMIN, NEWSP, COMMSP, ands(ors(COMMP, STUDYP), "!data.exists()"), ands(MODP('delNews'), "data.exists()", "!newData.exists()"))},
     },
     # a deleted news id stays here, so phones that saved older news drop it too
     "newsGone": {
@@ -412,7 +420,7 @@ rules = {
         ".read": SIGNED, ".write": ADMIN,
         "$uid": {".validate": "!newData.exists() || newData.hasChildren(['on', 'p', 'at'])",
                  "on": {".validate": "newData.isBoolean()"},
-                 "p": {"$k": {".validate": "newData.isBoolean() && $k.matches(/^(pubNews|pushNews|delNews|delVent|room|roomAdmin|secNews|secComm|secBan)$/)"}},
+                 "p": {"$k": {".validate": "newData.isBoolean() && $k.matches(/^(pubNews|pushNews|delNews|delVent|room|roomAdmin|secNews|secComm|secBan|secCheat|secStudy|secOrders|secComms)$/)"}},
                  "at": {".validate": "newData.isNumber()"},
                  "by": {".validate": "newData.isString() && newData.val().length < 120"},
                  # إطار العنقاء round the photo: shown unless the panel turns it off (fx = false)
@@ -491,6 +499,7 @@ rules = {
     "resourceFiles": {
         ".read": True, ".write": ADMIN,
         "$id": {
+            ".write": STUDYP,
             ".validate": "newData.isString() ? newData.val().length < 10000000 : newData.hasChildren()",
             "$i": {".validate": "newData.isString() && newData.val().length < 1500000"},
         },
@@ -498,11 +507,11 @@ rules = {
     # exam files (past-paper PDFs) in 1 MB pieces, so there is no size limit; the notes read out of a handout are admin-only
     "examFiles": {
         ".read": True, ".write": ADMIN,
-        "$id": {"$i": {".validate": "newData.isString() && newData.val().length < 1500000"}},
+        "$id": {".write": STUDYP, "$i": {".validate": "newData.isString() && newData.val().length < 1500000"}},
     },
     "examSrc": {
         ".read": ADMIN, ".write": ADMIN,
-        "$id": {"$i": {".validate": "newData.isString() && newData.val().length < 1500000"}},
+        "$id": {".read": STUDYP, ".write": STUDYP, "$i": {".validate": "newData.isString() && newData.val().length < 1500000"}},
     },
     "bannedStudents": signed_admin,
     # bans by account, and the phones that account used (an id the app keeps on the phone); a
@@ -540,8 +549,8 @@ rules = {
         },
     },
     # voice note counters (anyone, one step at a time) and who listened (signed-in, own row; admin reads)
-    "voiceNoteStats": {".read": True, "$id": {"plays": {".write": True, ".validate": counter()}, "done": {".write": True, ".validate": counter()}}},
-    "voiceListeners": {".read": ADMIN, "$id": {"$uid": {".write": OWNER, ".validate": s_max("newData.child('n')", 60) + " && newData.child('at').isNumber()"}}},
+    "voiceNoteStats": {".read": True, "$id": {".write": ands(COMMSP, "!newData.exists()"), "plays": {".write": True, ".validate": counter()}, "done": {".write": True, ".validate": counter()}}},
+    "voiceListeners": {".read": ADMIN, "$id": {".read": COMMSP, ".write": ands(COMMSP, "!newData.exists()"), "$uid": {".write": OWNER, ".validate": s_max("newData.child('n')", 60) + " && newData.child('at').isNumber()"}}},
 
     # ----- students -----
     # a student's full record (email, phone, balance, grades, phones used) is theirs and the
@@ -570,7 +579,7 @@ rules = {
             "bs": {".write": ors(OWNER, ADMIN), ".validate": s_max('newData', 60)},
             "bt": {".write": ors(OWNER, ADMIN), ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9-]{4,24}$/)"},
             "bi": {".write": ors(OWNER, ADMIN), ".validate": "newData.isString() && newData.val().matches(/^tr_[0-9]+_[0-9]+$/)"},
-            "dev": {".read": BANP, ".write": ors(OWNER, ADMIN)},
+            "dev": {".read": ors(BANP, CHEATP), ".write": ors(OWNER, ADMIN)},
             "$field": {".write": ors(OWNER, ADMIN)},
         },
     },
@@ -795,28 +804,30 @@ rules = {
     "studyRoom": {".read": True, "$uid": {".write": ors(OWNER, ADMIN)}},
     # marks/{uid} = {b: banned until (0 = for good), c: true = marked a cheater}: what every student sees on the name (the reason stays in bannedUsers)
     "marks": {".read": SIGNED, ".write": ADMIN, "$uid": {
-        "b": {".validate": "newData.isNumber()"}, "c": {".validate": "newData.val() === true"}, "$other": {".validate": False}}},
+        "b": {".write": ands(BANP, NOT_STAFF('$uid')), ".validate": "newData.isNumber()"},
+        "c": {".write": ands(CHEATP, NOT_STAFF('$uid')), ".validate": "newData.val() === true"}, "$other": {".validate": False}}},
     # timerStop/{uid} = {at, m, done}: the panel ends the student's running timer with a message; the app writes done once
-    "timerStop": {".read": ADMIN, ".write": ADMIN, "$uid": {
-        ".read": OWNER, ".validate": "newData.hasChildren(['at', 'm'])",
+    "timerStop": {".read": CHEATP, ".write": ADMIN, "$uid": {
+        ".read": OWNER, ".write": ands(CHEATP, NOT_STAFF('$uid')), ".validate": "newData.hasChildren(['at', 'm'])",
         "at": {".validate": "newData.isNumber()"}, "m": {".validate": s_max("newData", 200)},
         "done": {".write": ands(OWNER, "data.parent().child('at').exists()", "!data.exists()", "newData.exists()"), ".validate": "newData.val() == now"},
         "$other": {".validate": False}}},
     # ----- fair play -----
     "lbCap": {".read": ADMIN, ".write": ADMIN, "$k": {".validate": "newData.isNumber()"}},
     # the Worker's rounds (src/cheatscan.js) and the panel's settings for them; the suspicion scores
-    "cheatWatch": {".read": ADMIN, ".write": ADMIN},
-    "cheatScore": {".read": ADMIN, ".write": ADMIN},
+    "cheatWatch": {".read": CHEATP, ".write": ADMIN, "ok": {"$uid": {".write": CHEATP}}},
+    "cheatScore": {".read": CHEATP, ".write": ADMIN, "$uid": {".write": CHEATP}},
     # warns/{uid} = {at, k, m, n, u, seen}: the last penalty; the app shows it and writes seen once
-    "warns": {".read": ADMIN, ".write": ADMIN, "$uid": {
-        ".read": OWNER, ".validate": "newData.hasChildren(['at', 'k'])",
+    # the cheating moderator gives a warning or the cheater badge (or takes one back); zeroing a day is the admin's
+    "warns": {".read": CHEATP, ".write": ADMIN, "$uid": {
+        ".read": OWNER, ".write": ands(CHEATP, NOT_STAFF('$uid'), "(!newData.exists() || newData.child('k').val() == 'warn' || newData.child('k').val() == 'cheat')"), ".validate": "newData.hasChildren(['at', 'k'])",
         "at": {".validate": "newData.isNumber()"}, "k": {".validate": "newData.isString() && newData.val().matches(/^(warn|zero|cheat|ban)$/)"},
         "m": {".validate": s_max("newData", 300)}, "n": {".validate": "newData.isNumber()"},
         "u": {".validate": True},
         "seen": {".write": ands(OWNER, "data.parent().child('at').exists()", "!data.exists()", "newData.exists()"), ".validate": "newData.val() == now"},
         "$other": {".validate": False}}},
     # appeals/{uid}, or appeals/{phone} from the ban screen (signed out there): the student's objection, one a day; the panel answers in st, re
-    "appeals": {".read": ADMIN, ".write": ADMIN, ".indexOn": ["st"], "$id": {
+    "appeals": {".read": CHEATP, ".write": ADMIN, ".indexOn": ["st"], "$id": {
         ".read": "auth != null && auth.uid == $id",
         ".write": ands("newData.exists()", ors(ands("auth != null", "auth.uid == $id", "newData.child('uid').val() == auth.uid"),
                        ands("$id.matches(/^[a-z0-9]{16,40}$/)", "root.child('bannedDevices/' + $id).exists()", "newData.child('uid').val() == root.child('bannedDevices/' + $id + '/uid').val()")),
@@ -826,14 +837,15 @@ rules = {
         "uid": {".validate": "newData.isString()"}, "at": {".validate": "newData.isNumber()"},
         "k": {".validate": "newData.isString() && newData.val().matches(/^(stop|warn|zero|cheat|ban)$/)"},
         "t": {".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 500"},
-        "st": {".validate": "newData.isString() && newData.val().matches(/^(new|ok|no)$/)"}, "re": {".validate": s_max("newData", 300)},
+        "st": {".write": ands(CHEATP, "data.exists()", "newData.exists()"), ".validate": "newData.isString() && newData.val().matches(/^(new|ok|no)$/)"},
+        "re": {".write": ands(CHEATP, "data.parent().exists()"), ".validate": s_max("newData", 300)},
         "$other": {".validate": False}}},
     "focusLive": {".read": True, "$uid": {".read": True, ".write": ors(OWNER, ADMIN)}},
     "blockedUsers": {"$uid": {".read": OWNER, ".write": ors(OWNER, ADMIN), "$other": {".read": "auth != null && auth.uid == $other"}}},
 
     # ----- money -----
     # scheduled pushes (their OneSignal ids, to cancel them) are for the panel only
-    "pushSchedule": {".read": ADMIN, ".write": ADMIN},
+    "pushSchedule": {".read": ors(ADMIN, COMMSP), ".write": ors(ADMIN, COMMSP)},
     # weekly prizes: the winners of each week are public; each winner's own prize claim is theirs to read and to mark claimed
     "weeklyPrizes": {".read": True, ".write": ADMIN, "$wk": {".validate": "$wk.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/)"}},
     # ----- عجلة الحظ (js/wheel.js, the Worker's "spin") -----
@@ -942,9 +954,9 @@ rules = {
     },
     # a student's app reports something that only a tampered app would do (a refused write to a protected place, a fake premium flag); the panel shows it live
     "tamper": {
-        ".read": ADMIN, ".write": ADMIN, ".indexOn": ["at"],
+        ".read": CHEATP, ".write": ADMIN, ".indexOn": ["at"],
         "$id": {
-            ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.child('u').val() == auth.uid", "newData.parent().parent().child('tamperLast/' + auth.uid).val() == now")),
+            ".write": ors(ADMIN, ands(CHEATP, "!newData.exists()"), ands(SIGNED, "!data.exists()", "newData.child('u').val() == auth.uid", "newData.parent().parent().child('tamperLast/' + auth.uid).val() == now")),
             ".validate": "!newData.exists() || (" + ands("newData.hasChildren(['u', 'k', 'at'])", "newData.child('k').isString() && newData.child('k').val().matches(/^[a-z_]{2,24}$/)",
                                                          "newData.child('at').val() == now", "(!newData.child('d').exists() || " + s_max("newData.child('d')", 300) + ")") + ")",
             "u": {".validate": "newData.isString()"}, "k": {".validate": "true"}, "at": {".validate": "true"}, "d": {".validate": "true"},
@@ -1357,7 +1369,7 @@ rules = {
     # write, or cash on delivery) and reads their own; only the admin changes them after that.
     # shopMine/{uid} lists a student's order ids.
     "shopOrders": {
-        ".read": ADMIN,
+        ".read": ORDP,
         "$id": {
             ".read": ors(ADMIN, "auth != null && data.child('u').val() == auth.uid"),
             ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.child('u').val() == auth.uid")),
@@ -1372,7 +1384,8 @@ rules = {
                 ors(ands("newData.child('pay').val() == 'points'", "newData.child('totalP').val() > 0",
                          paid("newData.child('totalP').val()", "'s:' + $id")),
                     "newData.child('pay').val() == 'cash'"))),
-            "st": {".validate": "newData.isString() && newData.val().matches(/^(new|prep|sent|done|cancel)$/)"},
+            "st": {".write": ands(ORDP, "data.exists()", "(newData.val() != 'cancel' || data.parent().child('pay').val() != 'points')"),
+                   ".validate": "newData.isString() && newData.val().matches(/^(new|prep|sent|done|cancel)$/)"},
             "note": {".validate": s_max("newData", 300)},
         },
     },
@@ -1838,7 +1851,7 @@ rules = {
     # ----- forest, governorate war, golden hour, dreams, polls -----
     "forest": {
         ".read": True,
-        "govs": {"$g": {".write": SIGNED, ".validate": ors(ADMIN, ands(
+        "govs": {"$g": {".write": SIGNED, ".validate": ors(ADMIN, COMMSP, ands(
             "newData.child('t').isNumber()", "newData.child('t').val() == (data.child('t').exists() ? data.child('t').val() : 0) + 1",
             "newData.child('m').isNumber()", "newData.child('m').val() >= (data.child('m').exists() ? data.child('m').val() : 0)",
             "newData.child('m').val() <= (data.child('m').exists() ? data.child('m').val() : 0) + 90"))}},
@@ -1847,7 +1860,7 @@ rules = {
     },
     "govWar": {
         ".read": True,
-        "$wk": {"$g": {".write": SIGNED, ".validate": ors(ADMIN, ands(
+        "$wk": {"$g": {".write": SIGNED, ".validate": ors(ADMIN, COMMSP, ands(
             "newData.child('sessions').val() == (data.child('sessions').exists() ? data.child('sessions').val() : 0) + 1",
             "newData.child('minutes').isNumber()", "newData.child('minutes').val() >= (data.child('minutes').exists() ? data.child('minutes').val() : 0)",
             "newData.child('minutes').val() <= (data.child('minutes').exists() ? data.child('minutes').val() : 0) + 90"))}},
@@ -1904,30 +1917,30 @@ rules = {
 
     # ----- study places: students suggest (spotsPending), the admin approves into spots; ratings,
     # and who is studying at a place now (each student writes only their own row) -----
-    "spots": {".read": True, ".write": ADMIN, ".indexOn": ["g"], "$id": SPOT},
-    "spotImgs": {".read": True, ".write": ADMIN, "$id": {".validate": s_max("newData", 400000)}},
+    "spots": {".read": True, ".write": ADMIN, ".indexOn": ["g"], "$id": dict(SPOT, **{".write": STUDYP})},
+    "spotImgs": {".read": True, ".write": ADMIN, "$id": {".write": STUDYP, ".validate": s_max("newData", 400000)}},
     "spotsPending": {
-        ".read": ADMIN,
+        ".read": STUDYP,
         "$id": {
             ".read": ors(ADMIN, "auth != null && data.child('by').val() == auth.uid"),
-            ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.child('by').val() == auth.uid")),
+            ".write": ors(ADMIN, ands(STUDYP, "!newData.exists()"), ands(SIGNED, "!data.exists()", "newData.child('by').val() == auth.uid")),
             ".validate": "!newData.exists() || " + SPOT_OK,
             **SPOT_FIELDS,
         },
     },
     "spotsPendingImgs": {"$id": {
-        ".read": ADMIN,
-        ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.parent().parent().child('spotsPending/' + $id + '/by').val() == auth.uid")),
+        ".read": ors(ADMIN, STUDYP),
+        ".write": ors(ADMIN, ands(STUDYP, "!newData.exists()"), ands(SIGNED, "!data.exists()", "newData.parent().parent().child('spotsPending/' + $id + '/by').val() == auth.uid")),
         ".validate": "!newData.exists() || (" + s_max("newData", 400000) + ")",
     }},
-    "spotRates": {".read": True, "$sid": {"$uid": {
+    "spotRates": {".read": True, "$sid": {".write": ands(STUDYP, "!newData.exists()"), "$uid": {
         ".write": ors(OWNER, ADMIN),
         ".validate": "!newData.exists() || (" + ands("root.child('spots/' + $sid).exists()", "newData.child('s').isNumber()",
                                                       "newData.child('s').val() >= 1", "newData.child('s').val() <= 5",
                                                       "newData.child('at').val() == now", s_max("newData.child('n')", 40)) + ")",
         "c": {".validate": s_max("newData", 200)},
     }}},
-    "spotHere": {".read": True, "$sid": {"$uid": {
+    "spotHere": {".read": True, "$sid": {".write": ands(STUDYP, "!newData.exists()"), "$uid": {
         ".write": ors(OWNER, ADMIN),
         ".validate": "!newData.exists() || (" + ands("root.child('spots/' + $sid).exists()", "newData.child('t').val() == now", s_max("newData.child('n')", 40)) + ")",
     }}},
@@ -2162,7 +2175,7 @@ rules = {
     # lib/data/study_log.dart), with the subject when one was picked. Only the student and the admin read it. Lines are only added (never
     # changed); the student can delete them, or the whole log (account deletion). A line can't
     # claim more minutes than the time between its start and end, nor end in the future.
-    "studyLog": {"$uid": {".indexOn": ["e"], ".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!newData.exists()")), "$id": {
+    "studyLog": {"$uid": {".indexOn": ["e"], ".read": ors(OWNER, ADMIN, CHEATP), ".write": ors(ADMIN, ands(OWNER, "!newData.exists()")), "$id": {
         ".write": ors(ADMIN, ands(OWNER, "!data.exists()"), ands(OWNER, "!newData.exists()")),
         ".validate": "!newData.exists() || (" + ands(
             "$id.matches(/^[a-z0-9]{10,24}$/)",
@@ -2193,8 +2206,8 @@ rules = {
     }},
     "stats": {"daily": {"$d": {"opens": {".read": True, ".write": True, ".validate": counter()}}}},
     "newsViews": {"$k": {".read": True, ".write": True, ".validate": counter()}},
-    "errors": {"$k": {
-        ".read": True, ".write": "newData.exists()",
+    "errors": {".read": CHEATP, ".write": ands(CHEATP, "!newData.exists()"), "$k": {
+        ".read": True, ".write": ors("newData.exists()", ands(CHEATP, "!newData.exists()")),
         ".validate": "$k.length <= 40 && newData.child('msg').isString() && newData.child('msg').val().length <= 600 && newData.child('n').isNumber()",
         "msg": {".validate": s_max("newData", 600)}, "n": {".validate": "newData.isNumber()"},
         "src": {".validate": s_max("newData", 400)}, "stack": {".validate": s_max("newData", 1500)}, "view": {".validate": s_max("newData", 40)},

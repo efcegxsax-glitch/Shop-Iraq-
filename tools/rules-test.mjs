@@ -1897,6 +1897,104 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await no('a removed mod is refused', set(ref(db('sc'), 'vent/vp2'), null));
 }
 
+// ----- the other four panel sections: secCheat (1), secStudy (5), secOrders (6), secComms (7) -----
+{
+    await seed('mods/q1', { on: true, p: { secCheat: true }, at: now });
+    await seed('mods/q5', { on: true, p: { secStudy: true }, at: now });
+    await seed('mods/q6', { on: true, p: { secOrders: true }, at: now });
+    await seed('mods/q7', { on: true, p: { secComms: true }, at: now });
+    await seed('mods/qoff', { on: false, p: { secCheat: true, secStudy: true, secOrders: true, secComms: true }, at: now });
+    await seed('admins/boss3', true);
+    await seed('users/k1', { fullName: 'طالب', email: 'k@x.iq', dev: { abcdefabcdef999999: true }, points: 100 });
+    await seed('tamper/tm1', { u: 'k1', k: 'clock', at: now });
+    await seed('studyLog/k1/s1', { s: now - 3600000, e: now, m: 60 });
+    await seed('appeals/k1', { uid: 'k1', at: now, k: 'warn', t: 'ما غشيت والله', st: 'new' });
+    await seed('cheatScore/k1', { s: 70, at: now });
+    await seed('shopOrders/o1', { u: 'k1', name: 'x', phone: '07700000000', gov: 'بغداد', addr: 'x', items: { a: 1 }, totalD: 5000, totalP: 0, pay: 'cash', st: 'new', at: now });
+    await seed('shopOrders/o2', { u: 'k1', name: 'x', phone: '07700000000', gov: 'بغداد', addr: 'x', items: { a: 1 }, totalD: 0, totalP: 900, pay: 'points', st: 'new', at: now });
+    await seed('spotsPending/sp1', { n: 'مكتبة', by: 'k1' }); await seed('spotsPendingImgs/sp1', 'data:x');
+    await seed('errors/e1', { msg: 'x', n: 1 });
+    await seed('voiceListeners/vn1/k1', { n: 'x', at: now }); await seed('voiceNoteStats/vn1', { plays: 3 });
+    // 1 · cheating
+    await ok('cheat mod reads the tamper alerts', get(ref(db('q1'), 'tamper')));
+    await ok('cheat mod clears one', set(ref(db('q1'), 'tamper/tm1'), null));
+    await ok('cheat mod reads a study log', get(ref(db('q1'), 'studyLog/k1')));
+    await ok('cheat mod reads the phones', get(ref(db('q1'), 'users/k1/dev')));
+    await no('cheat mod reads the whole record', get(ref(db('q1'), 'users/k1')));
+    await ok('cheat mod reads the scores, warnings and appeals', Promise.all([get(ref(db('q1'), 'cheatScore')), get(ref(db('q1'), 'warns')), get(ref(db('q1'), 'appeals')), get(ref(db('q1'), 'cheatWatch')), get(ref(db('q1'), 'timerStop'))]));
+    await ok('cheat mod warns a student (logged)', update(ref(db('q1')), { 'warns/k1': { at: TS, k: 'warn', n: 1, m: 'انذار' }, 'auditLog/cq1': { at: TS, by: { t: 'mod', u: 'q1' }, k: 'penal', uid: 'k1' } }));
+    await ok('cheat mod puts the cheater badge', update(ref(db('q1')), { 'warns/k1': { at: TS, k: 'cheat', n: 3 }, 'marks/k1/c': true }));
+    await no('cheat mod zeroes a day (the admin\'s)', set(ref(db('q1'), 'warns/k1'), { at: now, k: 'zero', n: 2 }));
+    await no('cheat mod takes minutes away', update(ref(db('q1')), { 'userActivity/k1/2026-12-26/minutes': 0 }));
+    await no('cheat mod bans (not their section)', update(ref(db('q1')), { 'warns/k1': { at: TS, k: 'ban', n: 4 } }));
+    await no('cheat mod badges another mod', set(ref(db('q1'), 'marks/q5/c'), true));
+    await no('cheat mod warns the admin', set(ref(db('q1'), 'warns/boss3'), { at: now, k: 'warn', n: 1 }));
+    await ok('cheat mod ends a timer', set(ref(db('q1'), 'timerStop/k1'), { at: TS, m: 'انتهت' }));
+    await ok('cheat mod clears a score', update(ref(db('q1')), { 'cheatWatch/ok/k1': { at: now }, 'cheatScore/k1': null }));
+    await ok('cheat mod writes a scan result', set(ref(db('q1'), 'cheatScore/k1'), { s: 20, at: now }));
+    await no('cheat mod changes who gets the alerts', set(ref(db('q1'), 'cheatWatch/cfg/to/q1'), true));
+    await ok('cheat mod answers an appeal', update(ref(db('q1')), { 'appeals/k1/st': 'no', 'appeals/k1/re': 'باقية' }));
+    await no('cheat mod writes an appeal of their own', set(ref(db('q1'), 'appeals/zz1'), { uid: 'zz1', at: now, k: 'warn', t: 'نص طويل', st: 'new' }));
+    await ok('cheat mod reads and clears the errors', get(ref(db('q1'), 'errors')).then(() => set(ref(db('q1'), 'errors/e1'), null)));
+    await ok('cheat mod clears all errors', set(ref(db('q1'), 'errors'), null));
+    await no('cheat mod writes a fake error list', set(ref(db('q1'), 'errors'), { a: { msg: 'x', n: 1 } }));
+    await no('cheat mod gives points', set(ref(db('q1'), 'users/k1/points'), 9999));
+    // 5 · study content
+    await ok('study mod publishes a handout', update(ref(db('q5')), { 'resources/r1': { id: 'r1', title: 'ملزمة' }, 'resourceFiles/r1': 'data:application/pdf;base64,AAAA' }));
+    await ok('study mod uploads a big handout in pieces', set(ref(db('q5'), 'resourceFiles/r2/0'), 'AAAA'));
+    await ok('study mod adds an exam and its file', update(ref(db('q5')), { 'exams/x1': { id: 'x1', t: 'امتحان' }, 'examFiles/x1/0': 'AAAA', 'examSrc/x1/0': 'نص' }));
+    await ok('study mod reads an exam source', get(ref(db('q5'), 'examSrc/x1')));
+    await ok('study mod adds to the exam table', set(ref(db('q5'), 'examSchedule/e1'), { id: 'e1', subject: 'رياضيات' }));
+    await ok('study mod sets the admission numbers', set(ref(db('q5'), 'admission'), { outside: 1, at: now }));
+    await ok('study mod reads the suggested places', get(ref(db('q5'), 'spotsPending')));
+    await ok('study mod approves a place', update(ref(db('q5')), { 'spots/sp1': { n: 'مكتبة', g: 'بغداد', t: 'lib', lat: 33.3, lng: 44.4, by: 'k1', at: now }, 'spotImgs/sp1': 'data:x', 'spotsPending/sp1': null, 'spotsPendingImgs/sp1': null }));
+    await ok('study mod deletes a place with its ratings', update(ref(db('q5')), { 'spots/sp1': null, 'spotImgs/sp1': null, 'spotRates/sp1': null, 'spotHere/sp1': null }));
+    await no('study mod pays the 50 points', set(ref(db('q5'), 'users/k1/points'), 150));
+    await no('study mod wipes all handouts', set(ref(db('q5'), 'resources'), null));
+    await no('study mod writes news', set(ref(db('q5'), 'news/7'), { id: 7, title: 'x' }));
+    await ok('study mod tells everyone about a handout', set(ref(db('q5'), 'notifications/r1'), { id: 'r1', title: 'ملزمة' }));
+    await no('study mod deletes a notification', (async () => { await seed('notifications/nq', { id: 1 }); await set(ref(db('q5'), 'notifications/nq'), null); })());
+    // 6 · orders
+    await ok('orders mod reads the orders', get(ref(db('q6'), 'shopOrders')));
+    await ok('orders mod moves an order on', set(ref(db('q6'), 'shopOrders/o1/st'), 'prep'));
+    await ok('orders mod cancels a cash order', set(ref(db('q6'), 'shopOrders/o1/st'), 'cancel'));
+    await no('orders mod cancels a points order (the refund is the admin\'s)', set(ref(db('q6'), 'shopOrders/o2/st'), 'cancel'));
+    await ok('orders mod marks a points order sent', set(ref(db('q6'), 'shopOrders/o2/st'), 'sent'));
+    await no('orders mod marks an order refunded', set(ref(db('q6'), 'shopOrders/o2/refunded'), true));
+    await no('orders mod deletes an order', set(ref(db('q6'), 'shopOrders/o1'), null));
+    await no('orders mod changes the price', set(ref(db('q6'), 'shopOrders/o2/totalP'), 1));
+    await no('orders mod changes the store', set(ref(db('q6'), 'shop/items/z'), { n: 'x' }));
+    // 7 · communication
+    await ok('comms mod sends a notification', set(ref(db('q7'), 'notifications/n9'), { id: 'n9', title: 'تنبيه' }));
+    await ok('comms mod removes one', set(ref(db('q7'), 'notifications/n9'), null));
+    await ok('comms mod schedules a push', set(ref(db('q7'), 'pushSchedule/p1'), { title: 'x', at: now + 3600000 }));
+    await ok('comms mod reads the schedule', get(ref(db('q7'), 'pushSchedule')));
+    await ok('comms mod adds a motivation plan and template', update(ref(db('q7')), { 'motivPlans/p1': { t: 'x' }, 'motivTemplates/t1': { t: 'x' } }));
+    await ok('comms mod publishes the voice note', update(ref(db('q7')), { voiceNote: { id: 'vn2', title: 'x' }, 'voiceNoteAudio/vn2': 'data:audio/webm;base64,AAAA' }));
+    await ok('comms mod sees who listened', get(ref(db('q7'), 'voiceListeners/vn1')));
+    await ok('comms mod removes an old voice note', update(ref(db('q7')), { 'voiceNoteAudio/vn1': null, 'voiceNoteStats/vn1': null, 'voiceListeners/vn1': null }));
+    await ok('comms mod sets the forest bots', set(ref(db('q7'), 'forestConfig/bots'), { on: true }));
+    await ok('comms mod bakes the bots\' trees', set(ref(db('q7'), 'forest/govs/bg'), { t: 50, m: 900 }));
+    await ok('comms mod sets the war bots', update(ref(db('q7')), { 'govWarConfig/bots': { on: true }, 'govWar/2026-12-26/bg': { sessions: 9, minutes: 500 } }));
+    await no('comms mod changes the site settings', set(ref(db('q7'), 'siteConfig/tutorUrl'), 'https://evil'));
+    await no('comms mod gives points', set(ref(db('q7'), 'users/k1/points'), 1));
+    await no('comms mod bans', set(ref(db('q7'), 'bannedUsers/k1'), { by: 'q7' }));
+    await no('comms mod reads the reports', get(ref(db('q7'), 'reports')));
+    // none of them climbs; switched off, all stops
+    for (const m of ['q1', 'q5', 'q6', 'q7']) {
+        await no(m + ' opens another section for themselves', set(ref(db(m), 'mods/' + m + '/p/secNews'), true));
+        await no(m + ' reads the codes', get(ref(db(m), 'topupCodes')));
+        await no(m + ' reads the whole database', get(ref(db(m), '/')));
+        await no(m + ' adds a moderator', set(ref(db(m), 'mods/k1'), { on: true, p: { secCheat: true }, at: now }));
+    }
+    await no('switched-off mod reads the orders', get(ref(db('qoff'), 'shopOrders')));
+    await no('switched-off mod publishes a handout', set(ref(db('qoff'), 'resources/r9'), { id: 'r9', title: 'x' }));
+    await no('switched-off mod warns', set(ref(db('qoff'), 'warns/k1'), { at: now, k: 'warn', n: 1 }));
+    await no('switched-off mod sends a notification', set(ref(db('qoff'), 'notifications/n10'), { id: 'n10', title: 'x' }));
+    await no('a moderator gets an unknown permission', set(ref(db('adm'), 'mods/q1/p/secEverything'), true));
+    await ok('the admin opens a new section', set(ref(db('adm'), 'mods/q1/p/secStudy'), true));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

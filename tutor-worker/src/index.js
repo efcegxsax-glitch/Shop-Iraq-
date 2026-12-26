@@ -30,6 +30,7 @@ import { motivDue } from './motiv.js';
 import { isTgName, tgNameOf, parseTgInfo, parseTgPosts, tgOldest, tgPushText } from './tg.js';
 import { makeDb, makeAuth } from './fbadmin.js';
 import { modPush } from './modpush.js';
+import { MOD_MODES, MOD_PANEL_PUSH_GAP, modAllowed } from './modpanel.js';
 import { routeCron, cronPeriod } from './cron.js';
 import { cheatScan } from './cheatscan.js';
 import { recoverAccount } from './recover.js';
@@ -1014,6 +1015,13 @@ export default {
         if (!uid) return json(401, { error: 'signin' }, headers);
         let body;
         try { body = await req.json(); } catch { return json(400, { error: 'bad_json' }, headers); }
+        // the admin account, or a moderator whose panel sections allow this call (src/modpanel.js)
+        const isAdm = !!env.ADMIN_EMAIL && who.email === String(env.ADMIN_EMAIL).toLowerCase();
+        let modOk = false;
+        if (!isAdm && body && MOD_MODES[body.mode]) {
+            const t = /^Bearer (.+)$/.exec(req.headers.get('Authorization') || '');
+            modOk = modAllowed(body.mode, await dbGet(env, 'mods/' + uid, t ? t[1] : ''), body);
+        }
         // عجلة الحظ: today's spin, drawn here (see src/wheel.js)
         if (body.mode === 'spin') {
             const db = makeDb(env);
@@ -1073,7 +1081,16 @@ export default {
 
         // the admin panel's own push to phones (all students, or one governorate by its tag)
         if (body.mode === 'adminpush') {
-            if (!env.ADMIN_EMAIL || who.email !== String(env.ADMIN_EMAIL).toLowerCase()) return json(403, { error: 'admin' }, headers);
+            if (!isAdm && !modOk) return json(403, { error: 'admin' }, headers);
+            // a moderator: one push every two minutes, and a line with their uid in the audit log
+            const mdb = isAdm ? null : makeDb(env);
+            if (mdb) {
+                if (!mdb.ok) return json(503, { error: 'no_sa' }, headers);
+                const last = Number(await mdb.get('modPanelPush/' + uid).catch(() => 0)) || 0, t0 = Date.now();
+                if (t0 - last < MOD_PANEL_PUSH_GAP) return json(429, { error: 'wait', minutes: Math.ceil((MOD_PANEL_PUSH_GAP - (t0 - last)) / 60000) }, headers);
+                await mdb.put('modPanelPush/' + uid, t0);
+                await mdb.put('auditLog/' + t0 + '_mp' + uid.slice(0, 6), { at: t0, by: { t: 'mod', u: uid }, k: 'modPush', title: str(body.title, 100), to: Array.isArray(body.uids) ? body.uids.length : 0 }).catch(() => {});
+            }
             if (env.PER_CALL) {
                 const { success } = await env.PER_CALL.limit({ key: uid });
                 if (!success) return json(429, { error: 'slow_down' }, headers);
@@ -1152,7 +1169,7 @@ export default {
 
         // admin only: cancel pushes that were scheduled for later (their OneSignal ids)
         if (body.mode === 'admincancel') {
-            if (!env.ADMIN_EMAIL || who.email !== String(env.ADMIN_EMAIL).toLowerCase()) return json(403, { error: 'admin' }, headers);
+            if (!isAdm && !modOk) return json(403, { error: 'admin' }, headers);
             if (!env.ONESIGNAL_REST_API_KEY || !env.ONESIGNAL_APP_ID) return json(503, { error: 'no_key' }, headers);
             const ids = (Array.isArray(body.ids) ? body.ids : []).filter((x) => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)).slice(0, 25);
             const res = await Promise.all(ids.map((id) => fetch('https://api.onesignal.com/notifications/' + id + '?app_id=' + encodeURIComponent(env.ONESIGNAL_APP_ID), { method: 'DELETE', headers: { Authorization: 'Key ' + env.ONESIGNAL_REST_API_KEY } }).then((r) => r.ok).catch(() => false)));
@@ -1246,7 +1263,7 @@ export default {
 
         // admin only: the news bot. "newsrun" = a round now; "newsact" = approve / reject a held post, or publish an ignored one anyway
         if (body.mode === 'newsrun' || body.mode === 'newsact') {
-            if (!env.ADMIN_EMAIL || who.email !== String(env.ADMIN_EMAIL).toLowerCase()) return json(403, { error: 'admin' }, headers);
+            if (!isAdm && !modOk) return json(403, { error: 'admin' }, headers);
             if (env.PER_CALL) {
                 const { success } = await env.PER_CALL.limit({ key: uid });
                 if (!success) return json(429, { error: 'slow_down' }, headers);
@@ -1264,7 +1281,7 @@ export default {
 
         // admin only: the pages of a handout as pictures -> their text (for scanned PDFs)
         if (body.mode === 'examread' || body.mode === 'examgen') {
-            if (!env.ADMIN_EMAIL || who.email !== String(env.ADMIN_EMAIL).toLowerCase()) return json(403, { error: 'admin' }, headers);
+            if (!isAdm && !modOk) return json(403, { error: 'admin' }, headers);
             if (!env.ANTHROPIC_API_KEY) return json(503, { error: 'no_key' }, headers);
             try {
                 if (body.mode === 'examread') {
