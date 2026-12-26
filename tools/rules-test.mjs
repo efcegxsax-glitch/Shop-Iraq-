@@ -1995,6 +1995,25 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('the admin opens a new section', set(ref(db('adm'), 'mods/q1/p/secStudy'), true));
 }
 
+// ----- سلة المحذوفات (trash) -----
+{
+    await seed('mods/tr1', { on: true, p: { secNews: true }, at: now });
+    await seed('mods/troff', { on: false, p: { secNews: true }, at: now });
+    await seed('news/tn1', { id: 1, title: 'خبر' });
+    await ok('a moderator\'s removal goes to the bin in the same write', update(ref(db('tr1')), { 'news/tn1': null, 'trash/b1': { p: 'news/tn1', v: JSON.stringify({ id: 1, title: 'خبر' }), by: 'tr1', n: 'x', at: TS } }));
+    await ok('a too-big one is only noted', set(ref(db('tr1'), 'trash/b2'), { p: 'resourceFiles/x', big: true, by: 'tr1', at: TS }));
+    await no('a line in someone else\'s name', set(ref(db('tr1'), 'trash/b3'), { p: 'news/x', by: 'tr2', at: TS }));
+    await no('an old time', set(ref(db('tr1'), 'trash/b4'), { p: 'news/x', by: 'tr1', at: now - 100000 }));
+    await no('a moderator rubs out a bin line', set(ref(db('tr1'), 'trash/b1'), null));
+    await no('a moderator changes a bin line', set(ref(db('tr1'), 'trash/b1/v'), '{}'));
+    await no('a moderator reads the bin', get(ref(db('tr1'), 'trash')));
+    await no('a student writes in the bin', set(ref(db('u1'), 'trash/b5'), { p: 'news/x', by: 'u1', at: TS }));
+    await no('a switched-off moderator writes in the bin', set(ref(db('troff'), 'trash/b6'), { p: 'news/x', by: 'troff', at: TS }));
+    await no('extra fields', set(ref(db('tr1'), 'trash/b7'), { p: 'news/x', by: 'tr1', at: TS, x: 1 }));
+    await ok('the admin reads the bin', get(ref(db('adm'), 'trash')));
+    await ok('the admin puts a news back and empties its line', update(ref(db('adm')), { 'news/tn1': { id: 1, title: 'خبر' }, 'trash/b1': null }));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

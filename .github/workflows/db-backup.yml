@@ -1,0 +1,39 @@
+# النسخة الاحتياطية اليومية: every night at 3:17 Baghdad time the whole database is saved, encrypted, as a file of the run
+# (Actions -> this workflow -> a run -> Artifacts), kept 30 days. The key is the FIREBASE_SERVICE_ACCOUNT secret: without it the
+# file cannot be opened, even though this repository is public. To put something back: .github/workflows/db-restore.yml.
+name: Back up the database
+on:
+  schedule:
+    - cron: '17 0 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: db-backup
+  cancel-in-progress: false
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Back up
+        id: b
+        run: |
+          set +e
+          OUT=backup.akb node tools/db-backup.mjs
+          c=$?
+          if [ $c -eq 3 ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0; fi
+          exit $c
+      - uses: actions/upload-artifact@v4
+        if: steps.b.outputs.skip != '1'
+        with:
+          name: db-backup
+          path: backup.akb
+          retention-days: 30
+          if-no-files-found: error

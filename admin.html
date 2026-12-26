@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="1e42e29d58">
+    <meta name="admin-build" content="3837ef35a3">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -1122,6 +1122,32 @@
                         <div><h3>شنو سوّوا المشرفين</h3><p>آخر عمليات المشرفين (حذف أخبار، نشر، حذف فضفضة) مع الاسم والوقت</p></div>
                     </div>
                     <div id="md_log"></div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="bar-chart-3"></i></div>
+                        <div><h3>تقرير المشرفين (آخر 7 أيام)</h3><p>لكل مشرف: آخر مرة اشتغل، وكم عملية سوّى، وكم شي حذف وكم واحد حظر. تعرف منو يشتغل صدك ومنو ما يدخل</p></div>
+                    </div>
+                    <div id="md_rep"><p class="list-empty">يحمّل...</p></div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="trash-2"></i></div>
+                        <div><h3>سلة المحذوفات <span id="bin_n" style="opacity:.6;font-weight:500"></span></h3><p>كل شي يحذفه مشرف يجي هنا 7 أيام، وتكدر ترجّعه بزر واحد. بعدين ينمسح وحده</p></div>
+                    </div>
+                    <div id="bin_list"></div>
+                    <div class="flex gap-2" style="margin-top:8px;flex-wrap:wrap"><button class="btn-sm" type="button" id="bin_clear">فرّغ السلة</button></div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="shield-alert"></i></div>
+                        <div><h3>الإيقاف التلقائي للمشرف</h3><p>إذا مشرف حذف أو حظر هالعدد خلال 10 دقايق، ينكفّ وحده فوراً ويوصلك إشعار على تلفونك (نفس التلفونات المحددة بـ«تنبيه لموبايلك» بمراقبة الغش). صفر يعني بلا إيقاف</p></div>
+                    </div>
+                    <div class="field">
+                        <label for="md_auto">العدد (الأصلي 15)</label>
+                        <input id="md_auto" type="number" min="0" max="500" inputmode="numeric" placeholder="15">
+                        <div class="flex gap-2" style="margin-top:8px"><button class="btn" type="button" id="md_auto_save">احفظ</button></div>
+                    </div>
                 </div>
             </div>
             <div id="sec-student" class="hidden">
@@ -3011,7 +3037,7 @@
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
         import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
-        import { getDatabase, ref, set, get, remove, update, onValue, query, limitToLast, serverTimestamp, runTransaction, increment } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
+        import { getDatabase, ref, set as _set, get, remove as _remove, update as _update, onValue, query, limitToLast, orderByChild, startAt, serverTimestamp, runTransaction, increment } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyBTb8xXZka320h1vS9Przl4ygzHXwesUWI",
@@ -3034,6 +3060,32 @@
             ['secStudy', 'r5', '5 · المحتوى الدراسي'], ['secOrders', 'r6', '6 · طلبات المتجر'], ['secComms', 'r7', '7 · التواصل والتحفيز']];
         // what stays with the admin even inside a moderator's section
         const adminOnly = (what) => { toast(what + ' للمدير بس', false); };
+        // سلة المحذوفات: whatever a moderator removes goes, in the same write, to trash/{id} (p: where, v: what it was, as JSON), for the
+        // admin to put back within 7 days. The rules refuse the line in anyone else's name, and the Worker switches off a moderator who removes
+        // too much at once (tutor-worker/src/modwatch.js). Alerts, error lines and the like are not worth keeping.
+        const BIN_SKIP = /^(errors|tamper|cheatScore|cheatWatch|timerStop|voiceListeners|voiceNoteStats|deviceMulti|ventAlerts|pushSchedule|modCap|modPanelPush)(\/|$)/;
+        const BIN_MAX = 1900000;
+        const pathOf = (r) => decodeURIComponent(new URL(r.toString()).pathname).replace(/^\/+|\/+$/g, '');
+        async function binWrite(base, map) {
+            const full = {};
+            for (const k of Object.keys(map)) full[[base, String(k).replace(/^\/+|\/+$/g, '')].filter(Boolean).join('/')] = map[k];
+            // approving a suggested place moves it (spotsPending/x -> spots/x): a move is not a removal
+            const gone = Object.keys(full).filter((k) => full[k] === null && !BIN_SKIP.test(k) && !(/^spotsPending(Imgs)?\//.test(k) && full['spots/' + k.split('/')[1]]));
+            if (gone.length) {
+                const vals = await Promise.all(gone.map((k) => get(ref(db, k)).then((x) => x.val()).catch(() => undefined)));
+                const kept = {}; gone.forEach((k, i) => { if (vals[i] !== null && vals[i] !== undefined) kept[k] = vals[i]; });
+                const unread = gone.some((k, i) => vals[i] === undefined);
+                if (Object.keys(kept).length || unread) {
+                    const v = JSON.stringify(kept), line = { p: gone[0].slice(0, 300), by: MODE.uid, n: String(MODE.name || '').slice(0, 80), at: serverTimestamp() };
+                    if (v.length <= BIN_MAX && Object.keys(kept).length) line.v = v; else line.big = true;
+                    full['trash/' + Date.now() + '_' + Math.random().toString(36).slice(2, 8)] = line;
+                }
+            }
+            return _update(ref(db), full);
+        }
+        const set = (r, v) => (MODE && v === null ? binWrite(pathOf(r), { '': null }) : _set(r, v));
+        const remove = (r) => (MODE ? binWrite(pathOf(r), { '': null }) : _remove(r));
+        const update = (r, o) => (MODE && o && Object.values(o).some((x) => x === null) ? binWrite(pathOf(r), o) : _update(r, o));
         let srvOff = 0;
         onValue(ref(db, '.info/serverTimeOffset'), (s) => { srvOff = Number(s.val()) || 0; });
         // a moderator's action, signed with their own uid (the rules refuse a line in anyone else's name)
@@ -6541,7 +6593,73 @@
             loadRoomAdmin();
             el('md_go').addEventListener('click', modSearch);
             el('md_q').addEventListener('keydown', (e) => { if (e.key === 'Enter') modSearch(); });
-            onValue(ref(db, 'mods'), (s) => { modsData = s.val() || {}; drawMods(); });
+            onValue(ref(db, 'mods'), (s) => { modsData = s.val() || {}; drawMods(); drawModReport(); });
+            onValue(query(ref(db, 'trash'), limitToLast(150)), (s) => { binData = s.val() || {}; drawBin(); drawModReport(); });
+            onValue(query(ref(db, 'auditLog'), orderByChild('at'), startAt(Date.now() - 7 * 86400000)), (s) => { repLog = s.val() || {}; drawModReport(); });
+            onValue(ref(db, 'siteConfig/modAutoOff'), (s) => { const v = s.val(); el('md_auto').value = typeof v === 'number' ? v : ''; });
+            el('md_auto_save').addEventListener('click', async () => {
+                const n = Number(stDigits(val('md_auto')) || 15);
+                if (!Number.isInteger(n) || n < 0 || n > 500) { toast('اكتب رقم من 0 إلى 500', false); return; }
+                try { await set(ref(db, 'siteConfig/modAutoOff'), n); toast(n ? 'انحفظ: ' + n + ' عملية خلال 10 دقايق' : 'انطفى الإيقاف التلقائي'); } catch (e) { toast('تعذر الحفظ', false); }
+            });
+            el('bin_clear').addEventListener('click', async () => {
+                if (!Object.keys(binData).length) return;
+                if (!(await ask({ icon: 'trash-2', tone: 'warn', title: 'تفرّغ السلة؟', text: 'ما تكدر ترجّع اللي بيها بعدين.', ok: 'فرّغ' }))) return;
+                try { await set(ref(db, 'trash'), null); toast('انفرغت السلة'); } catch (e) { toast('تعذر', false); }
+            });
+        }
+        let binData = {}, repLog = {};
+        const BIN_WHAT = [[/^news\//, 'خبر'], [/^notifications\//, 'إشعار'], [/^(resources|resourceFiles)\//, 'ملزمة'], [/^(exams|examFiles|examSrc)\//, 'اختبار'], [/^examSchedule\//, 'امتحان بالجدول'],
+            [/^(spots|spotImgs)\//, 'مكان دراسة'], [/^spotsPending/, 'مكان مقترح'], [/^(vent|ventReplies)\//, 'فضفضة'], [/^forum/, 'سؤال بالمنتدى'], [/^dreams\//, 'حلم'], [/^ideas\//, 'فكرة'],
+            [/^polls\//, 'تصويت'], [/^reports\//, 'بلاغ'], [/^bannedUsers\//, 'حظر (انفك)'], [/^bannedDevices\//, 'حظر جهاز (انفك)'], [/^warns\//, 'إنذار'], [/^marks\//, 'شارة'],
+            [/^(ticker|carousel|holidays)\//, 'إعلان'], [/^(motivPlans|motivTemplates)\//, 'رسالة تحفيز'], [/^voiceNote/, 'بصمة صوتية'], [/^complaints\//, 'شكوى'], [/^shopOrders\//, 'طلب']];
+        const binWhat = (p) => (BIN_WHAT.find(([re]) => re.test(p)) || [0, 'شي'])[1];
+        function binTitle(t) {
+            try { const v = JSON.parse(t.v || '{}'), o = v[t.p]; if (o && typeof o === 'object') return String(o.title || o.t || o.n || o.text || o.q || o.name || '').slice(0, 90); if (typeof o === 'string' && !/^data:/.test(o)) return o.slice(0, 90); } catch (e) {}
+            return '';
+        }
+        function drawBin() {
+            const box = el('bin_list'); if (!box) return;
+            const ids = Object.keys(binData).sort((a, b) => (binData[b].at || 0) - (binData[a].at || 0));
+            el('bin_n').textContent = ids.length ? '(' + ids.length + ')' : '';
+            box.innerHTML = ids.length ? ids.map((id) => {
+                const t = binData[id] || {}, title = binTitle(t);
+                return `<div class="row-item" style="display:block;padding:10px 12px"><div style="font-size:12px;opacity:.7">${escapeHtml(new Date(t.at || 0).toLocaleString('ar-IQ'))} . حذفه: ${escapeHtml(t.n || (usersData[t.by] || {}).fullName || 'مشرف')}</div>
+                    <div style="font-size:13.5px;margin-top:3px"><b>${escapeHtml(binWhat(t.p || ''))}</b>${title ? ': ' + escapeHtml(title) : ''} <small style="opacity:.6" dir="ltr">${escapeHtml(t.p || '')}</small></div>
+                    <div class="flex gap-2" style="margin-top:6px;flex-wrap:wrap">${t.v ? `<button class="btn-sm" type="button" onclick="binBack(${jsArg(id)})">رجّعه</button>` : '<small style="opacity:.7">كبير هواي، ما انحفظ. بس انسجل إنه انحذف</small>'}<button class="btn-sm" type="button" onclick="binDrop(${jsArg(id)})">امسحه من السلة</button></div></div>`;
+            }).join('') : '<p class="list-empty">السلة فارغة</p>';
+        }
+        window.binBack = async (id) => {
+            const t = binData[id]; if (!t || !t.v) return;
+            let map; try { map = JSON.parse(t.v); } catch (e) { toast('ما ينقرا', false); return; }
+            // a news put back must not stay marked as removed for the apps (newsGone)
+            for (const k of Object.keys(map)) { const m = /^news\/([^/]+)$/.exec(k); if (m) map['newsGone/' + m[1]] = null; }
+            try { await update(ref(db), { ...map, ['trash/' + id]: null }); toast('رجع ' + binWhat(t.p || '') + ' مثل ما جان'); } catch (e) { toast('تعذر الإرجاع: ' + (e.message || e), false); }
+        };
+        window.binDrop = async (id) => { try { await set(ref(db, 'trash/' + id), null); } catch (e) { toast('تعذر', false); } };
+        function drawModReport() {
+            const box = el('md_rep'); if (!box) return;
+            const ids = Object.keys(modsData); if (!ids.length) { box.innerHTML = '<p class="list-empty">ما كو مشرفين</p>'; return; }
+            const wk = Date.now() - 7 * 86400000, r = {};
+            for (const id of ids) r[id] = { last: 0, acts: 0, bans: 0, del: 0, off: 0, n: '' };
+            for (const l of Object.values(repLog)) {
+                const u = l && l.by && l.by.t === 'mod' ? l.by.u : (l && l.k === 'modAutoOff' ? l.uid : null);
+                if (!u || !r[u] || !(l.at >= wk)) continue;
+                if (l.k === 'modAutoOff') { r[u].off++; continue; }
+                r[u].last = Math.max(r[u].last, l.at || 0); if (l.by.n) r[u].n = l.by.n;
+                if (l.k !== 'signin') r[u].acts++;
+                if (l.k === 'ban' || l.k === 'ventBan') r[u].bans++;
+            }
+            for (const t of Object.values(binData)) if (t && r[t.by] && t.at >= wk) { r[t.by].del++; r[t.by].last = Math.max(r[t.by].last, t.at || 0); }
+            ids.sort((a, b) => (r[b].acts + r[b].del) - (r[a].acts + r[a].del));
+            const ago = (t) => { if (!t) return 'ما اشتغل هالأسبوع'; const m = Math.round((Date.now() - t) / 60000); return m < 60 ? 'قبل ' + Math.max(1, m) + ' دقيقة' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' ساعة' : 'قبل ' + Math.round(m / 1440) + ' يوم'; };
+            box.innerHTML = ids.map((id) => {
+                const m = modsData[id] || {}, x = r[id], secs = SEC_KEYS.filter(([k]) => (m.p || {})[k] === true).map(([, , t]) => t.split(' · ')[0]).join('، ');
+                return `<div class="row-item" style="display:block;padding:10px 12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">${escapeHtml((usersData[id] || {}).fullName || x.n || 'مشرف')}</b>
+                    <span style="font-size:12px;padding:2px 8px;border-radius:99px;background:${m.on === true ? '#16a34a22;color:#16a34a' : '#dc262622;color:#dc2626'}">${m.on === true ? 'شغّال' : 'مكفوف'}</span></div>
+                    <div style="font-size:12.5px;opacity:.8;margin-top:4px">${secs ? 'أقسامه: ' + escapeHtml(secs) + ' . ' : ''}آخر شغل: ${ago(x.last)}</div>
+                    <div style="font-size:13px;margin-top:4px">${x.acts} عملية . ${x.del} حذف . ${x.bans} حظر${x.off ? ` . <b style="color:#dc2626">انكفّ تلقائياً ${x.off} مرة</b>` : ''}</div></div>`;
+            }).join('');
         }
         function modSearch() {
             const q = stDigits(val('md_q')), box = el('md_res'); if (!q) { toast('اكتب رقم الطالب', false); return; }
@@ -6581,7 +6699,7 @@
                     <div style="margin-top:8px"><button class="btn-sm" type="button" onclick="modDel(${jsArg(id)})" style="color:#dc2626">شيل الإشراف</button></div></div>`;
             }).join('') : '<p class="list-empty">ما كو مشرفين. ارفع أول واحد من فوق.</p>';
         }
-        const stWho = (r) => (r.by && r.by.t === 'mod' ? 'مشرف: ' + (r.by.n || r.by.u || '') : 'لوحة التحكم');
+        const stWho = (r) => (r.by && r.by.t === 'mod' ? 'مشرف: ' + (r.by.n || r.by.u || '') : r.by && r.by.t === 'auto' ? 'النظام' : 'لوحة التحكم');
         function stLogText(r) {
             const who = (r.name || 'طالب') + (r.num ? ' (رقم ' + r.num + ')' : '');
             const gv = (x) => isGradeStage(x) ? gradeName(x) : (x == null ? '' : x);
@@ -6589,6 +6707,8 @@
             if (r.k === 'userEdit') return 'عدّلت حساب ' + who + ': ' + Object.keys(r.ch || {}).map((f) => (ST_LABEL[f] || f) + ' من "' + gv((r.ch[f] || [])[0]) + '" إلى "' + gv((r.ch[f] || [])[1]) + '"').join('، ');
             if (r.k === 'penal') return 'عاقب ' + who + ': ' + (CH_STEP[r.v] || '') + (r.m ? ' (' + hm(r.m) + ')' : '');
             if (r.k === 'appeal') return (r.v ? 'قبل' : 'رفض') + ' اعتراض ' + who;
+            if (r.k === 'modAutoOff') return 'كفّ المشرف ' + ((usersData[r.uid] || {}).fullName || '') + ' تلقائياً: سوّى ' + (r.v || '') + ' حذف أو حظر خلال 10 دقايق';
+            if (r.k === 'modPush') return 'أرسل إشعار: ' + (r.title || '');
             const t = r.title ? ' "' + r.title + '"' : '';
             if (r.k === 'newsDel') return 'حذف الخبر' + t + ' من كل المستخدمين';
             if (r.k === 'newsPub') return 'نشر الخبر' + t;

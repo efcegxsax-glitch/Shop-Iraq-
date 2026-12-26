@@ -489,8 +489,24 @@ rules = {
     # who changed / deleted / published what: the admin panel and moderators write, only the admin reads
     # أخبار تلكرام (worked by the Worker with its own account): the news moderator runs it too
     "newsBot": {".read": NEWSP, ".write": NEWSP},
+    # سلة المحذوفات: what a moderator removes through the panel, kept 7 days for the admin to put back (p: where it was,
+    # v: what it was, as JSON text; big: too big to keep, only noted). A moderator only adds their own line; only the admin reads,
+    # puts back and empties. The Worker counts these lines to switch off a moderator who removes too much at once (src/modwatch.js).
+    "trash": {
+        ".read": ADMIN, ".write": ADMIN, ".indexOn": ["at"],
+        "$id": {
+            ".write": ors(ADMIN, ands(MOD_ON, "!data.exists()", "newData.child('by').val() == auth.uid", "newData.child('at').val() == now")),
+            ".validate": "newData.hasChildren(['p', 'by', 'at'])",
+            "p": {".validate": "newData.isString() && newData.val().length <= 300"},
+            "v": {".validate": "newData.isString() && newData.val().length <= 2000000"},
+            "big": {".validate": "newData.isBoolean()"},
+            "by": {".validate": "newData.isString()"}, "n": {".validate": "newData.isString() && newData.val().length <= 80"},
+            "at": {".validate": "newData.isNumber()"},
+            "$other": {".validate": False},
+        },
+    },
     "auditLog": {
-        ".read": ADMIN, ".write": ADMIN,
+        ".read": ADMIN, ".write": ADMIN, ".indexOn": ["at"],
         "$id": {".write": ors(ADMIN, ands(MOD_ON, "!data.exists()", "newData.child('by/u').val() == auth.uid", "newData.child('at').val() == now",
                                          "newData.child('k').isString() && newData.child('k').val().matches(/^[a-zA-Z]{2,24}$/)"))},
     },

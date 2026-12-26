@@ -306,9 +306,44 @@
       ".read": "(auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secNews').val() === true)",
       ".write": "(auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secNews').val() === true)"
     },
+    "trash": {
+      ".read": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))",
+      ".write": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))",
+      ".indexOn": [
+        "at"
+      ],
+      "$id": {
+        ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && root.child('mods/' + auth.uid + '/on').val() === true) && !data.exists() && newData.child('by').val() == auth.uid && newData.child('at').val() == now))",
+        ".validate": "newData.hasChildren(['p', 'by', 'at'])",
+        "p": {
+          ".validate": "newData.isString() && newData.val().length <= 300"
+        },
+        "v": {
+          ".validate": "newData.isString() && newData.val().length <= 2000000"
+        },
+        "big": {
+          ".validate": "newData.isBoolean()"
+        },
+        "by": {
+          ".validate": "newData.isString()"
+        },
+        "n": {
+          ".validate": "newData.isString() && newData.val().length <= 80"
+        },
+        "at": {
+          ".validate": "newData.isNumber()"
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
     "auditLog": {
       ".read": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))",
       ".write": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))",
+      ".indexOn": [
+        "at"
+      ],
       "$id": {
         ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && root.child('mods/' + auth.uid + '/on').val() === true) && !data.exists() && newData.child('by/u').val() == auth.uid && newData.child('at').val() == now && newData.child('k').isString() && newData.child('k').val().matches(/^[a-zA-Z]{2,24}$/)))"
       }

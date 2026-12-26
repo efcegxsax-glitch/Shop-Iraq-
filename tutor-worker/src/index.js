@@ -31,6 +31,7 @@ import { isTgName, tgNameOf, parseTgInfo, parseTgPosts, tgOldest, tgPushText } f
 import { makeDb, makeAuth } from './fbadmin.js';
 import { modPush } from './modpush.js';
 import { MOD_MODES, MOD_PANEL_PUSH_GAP, modAllowed } from './modpanel.js';
+import { modWatch } from './modwatch.js';
 import { routeCron, cronPeriod } from './cron.js';
 import { cheatScan } from './cheatscan.js';
 import { recoverAccount } from './recover.js';
@@ -829,10 +830,15 @@ async function newsCron(env, ctx, cron) {
 }
 
 // ---- مراقبة الغش: src/cheatscan.js. The alert goes to the accounts the admin chose in the panel (cheatWatch/cfg/to). ----
-async function cheatWatch(env) {
+async function modWatchRun(env) {
     const db = makeDb(env);
-    if (!db.ok) return 'no_sa';
-    const push = async (uids, title, text, key) => {
+    if (!db.ok) return '';
+    try { const r = await modWatch(db, { now: Date.now(), push: adminPhones(env) }); return r.off.length ? 'switched off ' + r.off.map((o) => o.u + ':' + o.n).join(',') + (r.sent ? ', told' : '') : ''; }
+    catch (e) { return 'error ' + String((e && e.message) || e).slice(0, 80); }
+}
+// a push to the admin's own phones (the accounts in cheatWatch/cfg/to)
+function adminPhones(env) {
+    return async (uids, title, text, key) => {
         if (!env.ONESIGNAL_REST_API_KEY || !env.ONESIGNAL_APP_ID) return false;
         const res = await fetch('https://api.onesignal.com/notifications?c=push', {
             method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Key ' + env.ONESIGNAL_REST_API_KEY },
@@ -841,6 +847,11 @@ async function cheatWatch(env) {
         const j = res && await res.json().catch(() => ({}));
         return !!(res && res.ok && j.id);
     };
+}
+async function cheatWatch(env) {
+    const db = makeDb(env);
+    if (!db.ok) return 'no_sa';
+    const push = adminPhones(env);
     try { const r = await cheatScan(db, { now: Date.now(), push }); return r.n + ' looked at, ' + r.alerts.length + ' alerts ' + r.sent; }
     catch (e) { const m = String((e && e.message) || e).slice(0, 80); await db.put('cheatWatch/bad', { at: Date.now(), m }).catch(() => {}); return 'error ' + m; }
 }
@@ -963,7 +974,11 @@ export default {
         // which schedule text arrives (for the panel: the news watcher's own heartbeat carries it; the other two are noted here)
         if (job === 'poll' || job === 'coach') { const d = makeDb(env); if (d.ok) ctx.waitUntil(d.put('newsBot/ticks/' + job, { cron: String(event.cron).slice(0, 40), at: Date.now() }).catch(() => {})); }
         if (job === 'poll') { ctx.waitUntil(ytNotify(env, ctx, event.scheduledTime).then((r) => console.log('yt notify', r))); ctx.waitUntil(tgNotify(env, ctx, event.scheduledTime).then((r) => console.log('tg notify', r))); ctx.waitUntil(motivNotify(env, ctx, event.scheduledTime).then((r) => console.log('motiv notify', r))); }
-        else if (job === 'news') console.log('news bot', await newsCron(env, ctx, String(event.cron).slice(0, 40)));   // awaited: the run may last minutes
+        else if (job === 'news') {
+            // every minute: a moderator who removes or bans too much at once is switched off (src/modwatch.js)
+            ctx.waitUntil(modWatchRun(env).then((r) => { if (r) console.log('mod watch', r); }));
+            console.log('news bot', await newsCron(env, ctx, String(event.cron).slice(0, 40)));
+        }   // awaited: the run may last minutes
         else if (job === 'cheat') console.log('cheat watch', await cheatWatch(env));
         else if (job === 'coach') ctx.waitUntil(coachPush(env, event.scheduledTime).then((r) => console.log('coach push', r)));
         else console.log('unknown schedule, nothing done:', event.cron);

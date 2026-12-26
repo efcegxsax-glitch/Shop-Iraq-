@@ -1,0 +1,56 @@
+# ترجيع من النسخة الاحتياطية. Actions -> Restore the database -> Run workflow:
+#   backup_run: the number of the backup run to take it from (open the run: the number is at the end of its address)
+#   only: what to put back (news, users/abc123, resources, ...) or ALL for the whole database
+#   confirm: leave empty to only see what it would do; write RESTORE to really put it back
+# What is there before the restore is kept with this run (Artifacts -> before-restore), so it can be undone the same way.
+name: Restore the database
+on:
+  workflow_dispatch:
+    inputs:
+      backup_run:
+        description: 'The backup run number'
+        required: true
+      only:
+        description: 'What to put back (for example news), or ALL'
+        required: true
+      confirm:
+        description: 'Write RESTORE to really put it back (empty: only show)'
+        required: false
+        default: ''
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: db-restore
+  cancel-in-progress: false
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: ${{ inputs.backup_run }}
+          github-token: ${{ github.token }}
+          pattern: '*'
+          merge-multiple: true
+          path: in
+      - name: Restore
+        env:
+          ONLY: ${{ inputs.only }}
+          CONFIRM: ${{ inputs.confirm }}
+        run: |
+          f=$(ls in/*.akb | head -1)
+          FILE="$f" BEFORE=before-restore.akb node tools/db-restore.mjs
+      - uses: actions/upload-artifact@v4
+        if: always() && hashFiles('before-restore.akb') != ''
+        with:
+          name: before-restore
+          path: before-restore.akb
+          retention-days: 30
