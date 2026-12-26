@@ -7,12 +7,12 @@ import '../data/study_log.dart';
 import '../widgets/common.dart';
 import '../widgets/embed/g3d.dart';
 
-/// المكالمة الصوتية: the student talks by voice with ست نور, a 3D teacher
+/// المكالمة الصوتية: the student talks by voice with أكاديمي, a 3D teacher
 /// (web/voice3d.html: an iframe on the web, a WebView on phones). The page
 /// runs the call itself (Gemini Live); this screen asks the Worker for each
 /// call's one-use token, gives it to the page, and tells the Worker how long
 /// the call really was, so only those minutes count.
-const voiceTeacher = 'ست نور';
+const voiceTeacher = 'أكاديمي';
 
 /// Who made the parts of the character (web/voice3d/CREDITS.md).
 const voiceCredits =
@@ -316,7 +316,7 @@ class VoiceCallCard extends StatelessWidget {
                   ),
                   SizedBox(height: 2),
                   Text(
-                    'مكالمة صوتية بالعراقي، تشرحلك وتسمعك مثل التلفون',
+                    'تشرحلك مواد السادس وتحفّظك التعاريف بالعراقي',
                     style: TextStyle(color: Colors.white70, fontSize: 12.5),
                   ),
                 ],

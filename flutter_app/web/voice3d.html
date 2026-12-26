@@ -35,10 +35,10 @@ body{font-family:T,system-ui,sans-serif;color:#fff;background:radial-gradient(ci
 </style>
 </head>
 <body>
-<div id="top"><div id="pill"></div><div id="name">ست نور</div><div id="st">جاري التحميل...</div></div>
+<div id="top"><div id="pill"></div><div id="name">أكاديمي</div><div id="st">جاري التحميل...</div></div>
 <div id="stage"><canvas id="c"></canvas><div id="load">⏳</div></div>
 <div id="wave"></div>
-<div id="sub"><small>💡</small>اضغط الزر الأخضر وابدي احجي ويا ست نور بصوتك، مثل التلفون.</div>
+<div id="sub"><small>💡</small>اضغط الزر الأخضر وابدي احجي ويا أكاديمي بصوتك، مثل التلفون.</div>
 <div id="ctl"><button class="cb" id="mute" aria-label="كتم">🎙️</button><button class="cb" id="go" aria-label="اتصال" disabled>📞</button><button class="cb" id="txt" aria-label="الكتابة">💬</button></div>
 <div id="lab"><span id="lmute">كتم</span><span id="lgo">اتصال</span><span>الكتابة</span></div>
 <script type="module">
@@ -83,7 +83,7 @@ function idle() {
 }
 const WHY = {
     hangup: '', time: 'خلص وقت المكالمة. عاشت إيدك! 👏', mic: 'لازم تسمح للتطبيق يستخدم المايك حتى تحجي.', net: 'انقطع الاتصال، تأكد من النت وجرب مرة ثانية.',
-    closed: 'انتهت المكالمة.', limit: 'خلصت دقايقك اليوم، باچر نكمل 👋', off: 'المكالمة الصوتية متوقفة هسه.', signin: 'سجّل دخولك حتى تحجي ويا ست نور.',
+    closed: 'انتهت المكالمة.', limit: 'خلصت دقايقك اليوم، باچر نكمل 👋', off: 'المكالمة الصوتية متوقفة هسه.', signin: 'سجّل دخولك حتى تحجي ويا أكاديمي.',
 };
 function ended(why, used) {
     clearInterval(timer);
