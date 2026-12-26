@@ -27,12 +27,12 @@ class StudyClock {
 
   void start() {
     if (_t != null) return;
-    _last = DateTime.now().millisecondsSinceEpoch;
+    _last = Points.instance.now();
     _t = Timer.periodic(const Duration(seconds: 10), (_) => _tick());
   }
 
   Future<void> _tick() async {
-    final now = DateTime.now().millisecondsSinceEpoch;
+    final now = Points.instance.now();
     // a phone asleep for long is not counted
     final d = max(0, min(now - _last, 70000));
     _last = now;
@@ -43,7 +43,7 @@ class StudyClock {
     _acc -= m * 60000;
     final a = Auth.instance;
     final saved = await a.transact(
-      'userActivity/${a.uid}/${dayKey(DateTime.now())}/cm',
+      'userActivity/${a.uid}/${dayKey(Points.instance.today())}/cm',
       (v) => min(1440, (v is num ? v : 0) + m),
     );
     if (saved == null) _acc += m * 60000;
@@ -69,7 +69,7 @@ class StudyClock {
     }
     try {
       final p = await SharedPreferences.getInstance();
-      final now = DateTime.now().millisecondsSinceEpoch;
+      final now = Points.instance.now();
       final o = jsonDecode(p.getString('isp:tm:flutter:v1') ?? 'null');
       if (o is Map && o['runs'] is Map) {
         // a session counts its first [blockMax] minutes (study_block.dart):

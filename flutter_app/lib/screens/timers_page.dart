@@ -55,7 +55,7 @@ class HarvestClock extends ChangeNotifier {
 
   /// For tests: the clock in milliseconds.
   @visibleForTesting
-  int Function() now = () => DateTime.now().millisecondsSinceEpoch;
+  int Function() now = Points.instance.now;
 
   int goal = 0; // minutes; 0 = no session
   int _acc = 0; // ms counted before the last start
@@ -75,7 +75,7 @@ class HarvestClock extends ChangeNotifier {
   bool get running => _from != null;
   int get elapsedMs {
     final e = _acc + (_from == null ? 0 : now() - _from!);
-    return math.min(e, math.min(goal, hold) * 60000);
+    return math.max(0, math.min(e, math.min(goal, hold) * 60000));
   }
 
   /// At a stop of a long session: counted so far, «كمّل» goes on.
@@ -144,7 +144,7 @@ class HarvestClock extends ChangeNotifier {
 
   void pause() {
     if (_from == null) return;
-    _acc += now() - _from!;
+    _acc += math.max(0, now() - _from!);
     _from = null;
     _tick?.cancel();
     _alarm();
@@ -164,7 +164,7 @@ class HarvestClock extends ChangeNotifier {
   /// Ends the session: the minutes studied still count, the points too.
   Future<void> stop() async {
     if (_from != null) {
-      _acc += now() - _from!;
+      _acc += math.max(0, now() - _from!);
       _from = null;
     }
     _tick?.cancel();
@@ -249,7 +249,7 @@ class HarvestClock extends ChangeNotifier {
     _loggedMin = 0;
     finished = false;
     sink = _sendToAccount;
-    now = () => DateTime.now().millisecondsSinceEpoch;
+    now = Points.instance.now;
   }
 }
 

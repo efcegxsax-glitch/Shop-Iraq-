@@ -1373,6 +1373,48 @@ await no('another answers it', set(ref(db('o2'), 'timerStop/o1/done'), TS));
 await ok('he answers it', set(ref(db('o1'), 'timerStop/o1/done'), TS));
 await no('he answers it twice', set(ref(db('o1'), 'timerStop/o1/done'), TS));
 await ok('panel sees the answers', get(ref(db('adm'), 'timerStop')));
+// fair play: the ranking can't grow faster than 14 hours a day
+{
+    const d = 86400000, K = 'leaderboard/fp1/wm/2026-12-26', grow = (v, k = K) => set(ref(db('fp1'), k), v);
+    await seed('leaderboard/fp1', { wm: { '2026-12-26': 800, '2026-12-19': 5000 }, sm: { '2026-12': 800 } });
+    await ok('no start known: as before', grow(1100));
+    await no('a student sets the start', set(ref(db('fp1'), 'lbCap/2026-12-26'), 1));
+    await ok('panel sets the starts', update(ref(db('adm'), 'lbCap'), { '2026-12-26': now - 0.5 * d, '2027-01-02': now + 6.5 * d, '2026-12': now - 25 * d }));
+    await ok('half a day in: up to 21 hours', grow(1250));
+    await no('more than has passed', grow(1300));
+    await ok('taken away', grow(1000));
+    await ok('an older week stays', update(ref(db('fp1'), 'leaderboard/fp1/wm'), { '2026-12-19': 5000, '2026-12-26': 1100 }));
+    await no('next week filled now', grow(60, 'leaderboard/fp1/wm/2027-01-02'));
+    await ok('the month', grow(1100, 'leaderboard/fp1/sm/2026-12'));
+    await ok('panel is not limited', set(ref(db('adm'), K), 5000));
+    await no('student reads the scores', get(ref(db('fp1'), 'cheatScore')));
+    await no('student writes his score', set(ref(db('fp1'), 'cheatScore/fp1'), null));
+    await no('student reads the watch', get(ref(db('fp1'), 'cheatWatch')));
+}
+await no('nothing to be seen yet', set(ref(db('o1'), 'warns/o1/seen'), TS));
+await ok('panel warns', set(ref(db('adm'), 'warns/o1'), { at: TS, k: 'zero', m: 'x', n: 2, u: { day: '2026-12-26', dMin: -5 } }));
+await ok('he reads his warning', get(ref(db('o1'), 'warns/o1')));
+await no('others read it', get(ref(db('o2'), 'warns/o1')));
+await no('he drops it', set(ref(db('o1'), 'warns/o1'), null));
+await ok('he saw it', set(ref(db('o1'), 'warns/o1/seen'), TS));
+{
+    const A = (uid, o = {}) => ({ uid, at: TS, k: 'warn', t: 'ما غشيت والله', st: 'new', ...o }), nob = env.unauthenticatedContext().database();
+    await no('appeal for someone else', set(ref(db('o2'), 'appeals/o1'), A('o1')));
+    await no('appeal already accepted', set(ref(db('o1'), 'appeals/o1'), A('o1', { st: 'ok' })));
+    await no('appeal too long', set(ref(db('o1'), 'appeals/o1'), A('o1', { t: 'x'.repeat(501) })));
+    await ok('appeal', set(ref(db('o1'), 'appeals/o1'), A('o1')));
+    await no('two in a day', set(ref(db('o1'), 'appeals/o1'), A('o1')));
+    await no('he accepts it himself', set(ref(db('o1'), 'appeals/o1/st'), 'ok'));
+    await ok('panel answers', update(ref(db('adm'), 'appeals/o1'), { st: 'no', re: 'راجعنا' }));
+    await ok('he reads the answer', get(ref(db('o1'), 'appeals/o1')));
+    await no('others read it', get(ref(db('o2'), 'appeals/o1')));
+    const dev = 'fairplaydevice000001';
+    await no('a phone that is not banned', set(ref(nob, 'appeals/' + dev), A('o5', { k: 'ban' })));
+    await seed('bannedDevices/' + dev, { uid: 'o5' });
+    await no('a banned phone for another account', set(ref(nob, 'appeals/' + dev), A('o1', { k: 'ban' })));
+    await ok('a banned phone', set(ref(nob, 'appeals/' + dev), A('o5', { k: 'ban' })));
+    await no('nobody reads it', get(ref(nob, 'appeals/' + dev)));
+}
 await ok('the app reports two timers', U('o1', { 'tamper/two1': { u: 'o1', k: 'two_timers', at: TS, d: 'شناشيل + غرفتي' }, 'tamperLast/o1': TS }));
 await ok('banned student reads own ban', get(ref(db('o2'), 'bannedUsers/o2')));
 await no('others read the ban', get(ref(db('o1'), 'bannedUsers/o2')));

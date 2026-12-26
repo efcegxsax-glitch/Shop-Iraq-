@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../widgets/ak_icon.dart';
 import 'auth.dart';
+import 'points.dart';
 
 // جلساتي: one line per study session, from every timer, in the student's
 // account (studyLog/{uid}/{id}, see tools/rules.py):
@@ -103,7 +104,7 @@ class StudyLog {
   static const maxMinutes = 720;
 
   @visibleForTesting
-  int Function() now = () => DateTime.now().millisecondsSinceEpoch;
+  int Function() now = () => Points.instance.now();
 
   /// For tests: the lines go here instead of the account.
   @visibleForTesting

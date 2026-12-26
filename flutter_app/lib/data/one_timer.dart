@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../screens/compass_page.dart' show CompassClock;
 import '../screens/timers_page.dart' show HarvestClock;
 import '../widgets/common.dart' show appMessengerKey, appNavigatorKey;
+import '../widgets/appeal_sheet.dart';
 import 'auth.dart';
 import 'baghdad_clock.dart';
 import 'flight_hold.dart';
@@ -53,6 +54,7 @@ class OneTimer {
   static Future<void> start() async {
     _p = await SharedPreferences.getInstance();
     on = true;
+    Points.onClockJump = clockJump;
     await checkStop();
   }
 
@@ -107,7 +109,6 @@ class OneTimer {
   /// The timers whose saved run goes on with their page closed.
   static List<String> _saved() {
     final now = Points.instance.now();
-    final wall = DateTime.now().millisecondsSinceEpoch;
     bool block(BlockRun? r, int? runAt, int Function(int) elapsed) =>
         r != null && runAt != null && elapsed(now) < r.capMs;
     final s = ShanRun.fromJson(_json(shanRunKey));
@@ -130,11 +131,11 @@ class OneTimer {
       if (c is Map &&
           c['from'] is num &&
           c['fin'] != true &&
-          n(c['acc']) + wall - n(c['from']) <
+          n(c['acc']) + now - n(c['from']) <
               (n(c['goal']) < n(c['hold']) ? n(c['goal']) : n(c['hold'])) *
                   60000)
         'compass',
-      if (t is Map && timerRuns(t['runs'], wall)) 'timer',
+      if (t is Map && timerRuns(t['runs'], now)) 'timer',
       if (fly) 'flight',
     ];
   }
@@ -265,7 +266,7 @@ class OneTimer {
         case 'timer':
           final o = _json('isp:tm:flutter:v1');
           if (o is Map && o['runs'] is Map) {
-            pauseRuns(o['runs'] as Map, DateTime.now().millisecondsSinceEpoch);
+            pauseRuns(o['runs'] as Map, Points.instance.now());
             await _p?.setString('isp:tm:flutter:v1', jsonEncode(o));
           }
       }
@@ -318,10 +319,11 @@ class OneTimer {
     } catch (_) {}
     final c = appNavigatorKey.currentContext;
     if (c == null || !c.mounted) return;
-    await showDialog<void>(
+    final no = await showDialog<bool>(
       context: c,
       builder: (_) => TimerStopped(message: msg),
     );
+    if (no == true && c.mounted) await openAppeal(c, 'stop');
   }
 
   static String _told = '';
@@ -337,14 +339,33 @@ class OneTimer {
     }
     final names = all.map(nameOf).join(' + ');
     _say('كان عندك أكثر من مؤقت شغّال ($names). بقى واحد بس');
-    final uid = Auth.instance.uid;
-    if (uid == null || _told == names) return;
+    if (_told == names) return;
     _told = names;
+    await tell('two_timers', names);
+  }
+
+  /// The phone's clock was moved forward while a timer ran: nothing is
+  /// counted for it (Points.now), and the panel hears of it.
+  static void clockJump(int ms) {
+    final all = kinds();
+    if (all.isEmpty) return;
+    unawaited(
+      tell(
+        'clock_change',
+        'قدّم ساعة الموبايل ${ms ~/ 60000} دقيقة و${all.map(nameOf).join(' + ')} شغّال',
+      ),
+    );
+  }
+
+  /// A line in the panel's تنبيهات التلاعب.
+  static Future<void> tell(String kind, String detail) async {
+    final uid = Auth.instance.uid;
+    if (uid == null) return;
     const ts = {'.sv': 'timestamp'};
     final id = 'tt${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}';
     try {
       final up = {
-        'tamper/$id': {'u': uid, 'k': 'two_timers', 'at': ts, 'd': names},
+        'tamper/$id': {'u': uid, 'k': kind, 'at': ts, 'd': detail},
         'tamperLast/$uid': ts,
       };
       debugPut != null
@@ -374,6 +395,10 @@ class TimerStopped extends StatelessWidget {
     ),
     actionsAlignment: MainAxisAlignment.center,
     actions: [
+      TextButton(
+        onPressed: () => Navigator.of(context).pop(true),
+        child: const Text('عندي اعتراض'),
+      ),
       FilledButton(
         onPressed: () => Navigator.of(context).pop(),
         child: const Text('فهمت'),

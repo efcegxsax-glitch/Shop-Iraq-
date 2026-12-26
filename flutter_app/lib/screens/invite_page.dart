@@ -5,6 +5,7 @@ import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
+import '../data/rtdb.dart';
 import '../widgets/common.dart';
 import '../widgets/share_card.dart';
 
@@ -56,6 +57,14 @@ String inviteLink(String? uid) =>
 String inviteFull(String text, String link) =>
     text.contains(link) ? text : '$text\n$link';
 
+/// A friend counts once he studied [inviteHours] hours, so made-up accounts
+/// bring no title. [sm]: leaderboard/{friend}/sm, minutes by month.
+const inviteHours = 3;
+bool inviteStudied(Object? sm) =>
+    sm is Map &&
+    sm.values.fold<num>(0, (t, v) => t + (v is num ? v : 0)) >=
+        inviteHours * 60;
+
 /// Progress towards the next title: (next or null, percent).
 ((int, String, IconData)?, int) inviteProgress(int n) {
   final next = inviteMiles.where((m) => m.$1 > n).firstOrNull;
@@ -90,7 +99,8 @@ class InvitePage extends StatefulWidget {
 }
 
 class _InvitePageState extends State<InvitePage> {
-  int? n;
+  int? n; // friends who joined and really studied
+  int waiting = 0; // joined, not studied enough yet
   int style = 0, pal = 0;
   final text = TextEditingController();
   late final String link = inviteLink(
@@ -118,7 +128,21 @@ class _InvitePageState extends State<InvitePage> {
     }
     try {
       final v = await a.getAs('refJoin/${a.uid}');
-      if (mounted) setState(() => n = v is Map ? v.length : 0);
+      final ids = v is Map ? [for (final k in v.keys) '$k'] : <String>[];
+      var ok = 0;
+      for (var i = 0; i < ids.length && i < 200; i += 10) {
+        final rows = await Future.wait([
+          for (final f in ids.skip(i).take(10))
+            Rtdb.instance.get('leaderboard/$f/sm'),
+        ]);
+        ok += rows.where(inviteStudied).length;
+      }
+      if (mounted) {
+        setState(() {
+          n = ok;
+          waiting = ids.length - ok;
+        });
+      }
     } catch (_) {
       if (mounted) setState(() => n = 0);
     }
@@ -394,8 +418,10 @@ class _InvitePageState extends State<InvitePage> {
                             ),
                           ),
                           const SizedBox(height: 4),
-                          const Text(
-                            'صديق دخل من رابطك',
+                          Text(
+                            waiting == 0
+                                ? 'صديق دخل من رابطك ودرس'
+                                : 'صديق درس، و$waiting بعدهم ما كمّلوا $inviteHours ساعات دراسة',
                             style: TextStyle(
                               color: _gold,
                               fontWeight: FontWeight.w700,

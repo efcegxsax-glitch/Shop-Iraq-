@@ -62,7 +62,7 @@ class CompassClock extends ChangeNotifier {
   @visibleForTesting
   CompassSink sink = _sendToAccount;
   @visibleForTesting
-  int Function() now = () => DateTime.now().millisecondsSinceEpoch;
+  int Function() now = Points.instance.now;
 
   int goal = 0; // minutes; 0 = no session
   int _acc = 0; // ms counted before the last start
@@ -319,7 +319,7 @@ class CompassClock extends ChangeNotifier {
     _restored = false;
     onPoint = null;
     sink = _sendToAccount;
-    now = () => DateTime.now().millisecondsSinceEpoch;
+    now = Points.instance.now;
   }
 }
 

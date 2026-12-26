@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
@@ -122,25 +123,91 @@ class Points {
   bool _offsetRead = false;
   Future<void> _queue = Future.value();
 
-  int now() => DateTime.now().millisecondsSinceEpoch + _offset;
+  /// The phone's own clock and a steady counter that no setting can move
+  /// (it only stands still while the phone sleeps). Tests replace them.
+  @visibleForTesting
+  int Function() wall = () => DateTime.now().millisecondsSinceEpoch;
+  @visibleForTesting
+  int Function() steady = _steadyMs;
+  static final _watch = Stopwatch()..start();
+  static int _steadyMs() => _watch.elapsedMilliseconds;
+  @visibleForTesting
+  Future<int?> Function()? debugServer;
+
+  int? _base; // the time when it was last sure, and the counter then
+  int _baseAt = 0;
+  bool _doubt = false; // the clock jumped and the server wasn't reached yet
+  Future<void>? _asking;
+
+  /// Told when the student moved the phone's clock forward ([ms]).
+  static void Function(int ms)? onClockJump;
+
+  /// The time every timer counts by: the server's. When the phone's clock
+  /// jumps (asleep, or changed by hand) the server is asked again; until it
+  /// answers only the steady counter is believed.
+  int now() {
+    final t = wall() + _offset, s = steady(), b = _base;
+    if (b == null) return t;
+    final sure = b + s - _baseAt;
+    if ((t - sure).abs() > 20000) {
+      _asking ??= _ask().whenComplete(() => _asking = null);
+      return sure;
+    }
+    _base = t;
+    _baseAt = s;
+    return t;
+  }
+
+  DateTime today() => DateTime.fromMillisecondsSinceEpoch(now());
+
+  Future<int?> _serverMs() async {
+    final r = await _client
+        .get(Uri.parse('${Rtdb.baseUrl}/siteConfig/x.json'))
+        .timeout(const Duration(seconds: 8));
+    final d = r.headers['date'];
+    return d == null ? null : httpDateMs(d);
+  }
+
+  Future<void> _ask() async {
+    int? s;
+    var reached = false;
+    try {
+      s = await (debugServer ?? _serverMs)();
+      reached = true;
+    } catch (_) {}
+    if (s != null) {
+      final off = s - wall(), moved = _offset - off;
+      final knew = _offsetRead;
+      _offset = off.abs() > 5000 ? off : 0;
+      _offsetRead = true;
+      _doubt = false;
+      if (knew && moved > 120000) onClockJump?.call(moved);
+    } else {
+      // offline: the phone is believed for now, and asked about again later
+      if (reached) _offsetRead = true;
+      _doubt = _offsetRead && !reached;
+    }
+    if (s != null || _base != null) {
+      _base = wall() + _offset;
+      _baseAt = steady();
+    }
+  }
 
   /// The server's clock, from the Date header of a small read (where the
   /// platform lets us see it), so pAt is never "in the future" for the rules.
   Future<void> syncClock() async {
-    if (_offsetRead) return;
-    _offsetRead = true;
-    try {
-      final r = await _client.get(
-        Uri.parse('${Rtdb.baseUrl}/siteConfig/x.json'),
-      );
-      final d = r.headers['date'];
-      if (d != null) {
-        final s = httpDateMs(d);
-        if (s == null) return;
-        final off = s - DateTime.now().millisecondsSinceEpoch;
-        if (off.abs() > 5000) _offset = off;
-      }
-    } catch (_) {}
+    if (_offsetRead && !_doubt) return;
+    await (_asking ??= _ask().whenComplete(() => _asking = null));
+  }
+
+  @visibleForTesting
+  void debugClock() {
+    _offset = 0;
+    _offsetRead = _doubt = false;
+    _base = null;
+    debugServer = null;
+    wall = () => DateTime.now().millisecondsSinceEpoch;
+    steady = _steadyMs;
   }
 
   Future<int> _premiumMult() async {
@@ -149,7 +216,7 @@ class Points {
       final p = await Rtdb.instance.get('premium/${a.uid}');
       if (p is! Map) return 1;
       final until = p['until'];
-      if (until is num && until <= DateTime.now().millisecondsSinceEpoch) {
+      if (until is num && until <= now()) {
         return 1;
       }
       final cfg = await Rtdb.instance.get('premCfg');
@@ -274,7 +341,11 @@ class Points {
     try {
       if (minutes > 0) {
         onMinutes?.call(minutes);
-        await _leaderboardMinutes(minutes, date: DateTime.parse(day));
+        await _leaderboardMinutes(
+          minutes,
+          date: DateTime.parse(day),
+          counted: true,
+        );
       }
       if (Auth.instance.uid == uid) await _twinReport(day, pts, end ? 1 : 0);
     } catch (_) {
@@ -370,7 +441,7 @@ class Points {
     final a = Auth.instance;
     if (!a.signedIn) return;
     if (minutes > 0) await _leaderboardMinutes(minutes);
-    final d = dayKey(DateTime.now());
+    final d = dayKey(today());
     unawaited(_twinReport(d, points, studySessions));
     await a.transact('userActivity/${a.uid}/$d', (cur) {
       final c = cur is Map
@@ -406,11 +477,29 @@ class Points {
   }
 
   /// Study minutes on the leaderboard: this week and this month (website: _lbStudy).
-  Future<void> _leaderboardMinutes(int minutes, {DateTime? date}) async {
+  /// At most [dayMost] minutes of a day count there. [counted]: these are in
+  /// the day's calendar already.
+  static const dayMost = 14 * 60;
+
+  static int dayRoom(int minutes, num had) =>
+      max(0, min(min(300, minutes), dayMost - had.round()));
+
+  Future<void> _leaderboardMinutes(
+    int minutes, {
+    DateTime? date,
+    bool counted = false,
+  }) async {
     final a = Auth.instance;
     final uid = a.uid;
-    final m = min(300, minutes);
-    if (m <= 0) return;
+    if (minutes <= 0) return;
+    final t = date ?? today();
+    num had = 0;
+    try {
+      final v = await a.getAs('userActivity/$uid/${dayKey(t)}/minutes');
+      if (v is num) had = max<num>(0, v - (counted ? minutes : 0));
+    } catch (_) {}
+    final m = dayRoom(minutes, had);
+    if (m <= 0 || a.uid != uid) return;
     Future<void> bump(String node, String key, int keep) =>
         a.transact('leaderboard/$uid/$node', (cur) {
           final o = cur is Map
@@ -423,7 +512,6 @@ class Points {
           }
           return o;
         });
-    final t = date ?? DateTime.now();
     await bump('wm', weekKey(t), 6);
     if (a.uid == uid) await bump('sm', seasonKey(t), 36);
   }
@@ -438,11 +526,7 @@ class Points {
           if (x is List) [for (final v in x) v as num],
       ];
     } catch (_) {}
-    final (got, keep) = studyCredit(
-      minutes,
-      end ?? DateTime.now().millisecondsSinceEpoch,
-      list,
-    );
+    final (got, keep) = studyCredit(minutes, end ?? now(), list);
     await p.setString('isp:cred:v1', jsonEncode(keep));
     return got;
   }

@@ -238,6 +238,10 @@ GOV_RE = "/^(بغداد|البصرة|نينوى|أربيل|السليمانية|
 VENT_BAD = "/.*(شرموط|قحب|منيوك|منيوج|كسمك|كس امك|كسختك|طيزك|طيزه|سكس|نيكني|نياك|xnxx|porn|fuck|pussy|sharmoot|sharmout).*/i"
 VENT_OK_USER = "root.child('ventBan/' + auth.uid).val() != true"
 
+# study minutes in the ranking: at most 14 hours for each day that has passed of the week or month (and one day more). lbCap/{key} is
+# when it began (ms), kept by the Worker and the panel for the weeks to come; a key that isn't there has no such limit.
+LB_CAP = "(!root.child('lbCap/' + $k).isNumber() || (data.exists() && newData.val() <= data.val()) || newData.val() <= 840 + (now - root.child('lbCap/' + $k).val()) / 86400000 * 840)"
+
 # a study place (spots/{id} and spotsPending/{id})
 SPOT_OK = "(" + " && ".join([
     "newData.hasChildren(['n', 't', 'g', 'lat', 'lng', 'by', 'at'])",
@@ -599,8 +603,8 @@ rules = {
             "points": {".validate": ors(ADMIN, "newData.isNumber() && newData.val() == newData.parent().parent().parent().child('users/' + $uid + '/points').val()")},
             # study minutes per week (key = the week's Saturday) and per season (key = year-month): public, only the owner
             # writes them, and a number can only grow by 300 minutes per write
-            "wm": {"$k": {".validate": ors(ADMIN, "$k.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 6000 && newData.val() <= (data.exists() ? data.val() : 0) + 300")}},
-            "sm": {"$k": {".validate": ors(ADMIN, "$k.matches(/^[0-9]{4}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 25000 && newData.val() <= (data.exists() ? data.val() : 0) + 300")}},
+            "wm": {"$k": {".validate": ors(ADMIN, "$k.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 6000 && newData.val() <= (data.exists() ? data.val() : 0) + 300 && " + LB_CAP)}},
+            "sm": {"$k": {".validate": ors(ADMIN, "$k.matches(/^[0-9]{4}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 25000 && newData.val() <= (data.exists() ? data.val() : 0) + 300 && " + LB_CAP)}},
         },
     },
     "popGive": {
@@ -716,6 +720,32 @@ rules = {
         "at": {".validate": "newData.isNumber()"}, "m": {".validate": s_max("newData", 200)},
         "done": {".write": ands(OWNER, "data.parent().child('at').exists()", "!data.exists()", "newData.exists()"), ".validate": "newData.val() == now"},
         "$other": {".validate": False}}},
+    # ----- fair play -----
+    "lbCap": {".read": ADMIN, ".write": ADMIN, "$k": {".validate": "newData.isNumber()"}},
+    # the Worker's rounds (src/cheatscan.js) and the panel's settings for them; the suspicion scores
+    "cheatWatch": {".read": ADMIN, ".write": ADMIN},
+    "cheatScore": {".read": ADMIN, ".write": ADMIN},
+    # warns/{uid} = {at, k, m, n, u, seen}: the last penalty; the app shows it and writes seen once
+    "warns": {".read": ADMIN, ".write": ADMIN, "$uid": {
+        ".read": OWNER, ".validate": "newData.hasChildren(['at', 'k'])",
+        "at": {".validate": "newData.isNumber()"}, "k": {".validate": "newData.isString() && newData.val().matches(/^(warn|zero|cheat|ban)$/)"},
+        "m": {".validate": s_max("newData", 300)}, "n": {".validate": "newData.isNumber()"},
+        "u": {".validate": True},
+        "seen": {".write": ands(OWNER, "data.parent().child('at').exists()", "!data.exists()", "newData.exists()"), ".validate": "newData.val() == now"},
+        "$other": {".validate": False}}},
+    # appeals/{uid}, or appeals/{phone} from the ban screen (signed out there): the student's objection, one a day; the panel answers in st, re
+    "appeals": {".read": ADMIN, ".write": ADMIN, ".indexOn": ["st"], "$id": {
+        ".read": "auth != null && auth.uid == $id",
+        ".write": ands("newData.exists()", ors(ands("auth != null", "auth.uid == $id", "newData.child('uid').val() == auth.uid"),
+                       ands("$id.matches(/^[a-z0-9]{16,40}$/)", "root.child('bannedDevices/' + $id).exists()", "newData.child('uid').val() == root.child('bannedDevices/' + $id + '/uid').val()")),
+                       "newData.child('st').val() == 'new'", "newData.child('at').val() == now", "!newData.child('re').exists()",
+                       "(!data.exists() || data.child('at').val() < now - 86400000)"),
+        ".validate": "newData.hasChildren(['uid', 'at', 'k', 't', 'st'])",
+        "uid": {".validate": "newData.isString()"}, "at": {".validate": "newData.isNumber()"},
+        "k": {".validate": "newData.isString() && newData.val().matches(/^(stop|warn|zero|cheat|ban)$/)"},
+        "t": {".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 500"},
+        "st": {".validate": "newData.isString() && newData.val().matches(/^(new|ok|no)$/)"}, "re": {".validate": s_max("newData", 300)},
+        "$other": {".validate": False}}},
     "focusLive": {".read": True, "$uid": {".read": True, ".write": ors(OWNER, ADMIN)}},
     "blockedUsers": {"$uid": {".read": OWNER, ".write": ors(OWNER, ADMIN), "$other": {".read": "auth != null && auth.uid == $other"}}},
 
@@ -830,7 +860,7 @@ rules = {
     },
     # a student's app reports something that only a tampered app would do (a refused write to a protected place, a fake premium flag); the panel shows it live
     "tamper": {
-        ".read": ADMIN, ".write": ADMIN,
+        ".read": ADMIN, ".write": ADMIN, ".indexOn": ["at"],
         "$id": {
             ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.child('u').val() == auth.uid", "newData.parent().parent().child('tamperLast/' + auth.uid).val() == now")),
             ".validate": "!newData.exists() || (" + ands("newData.hasChildren(['u', 'k', 'at'])", "newData.child('k').isString() && newData.child('k').val().matches(/^[a-z_]{2,24}$/)",
@@ -2048,7 +2078,7 @@ rules = {
     # lib/data/study_log.dart), with the subject when one was picked. Only the student and the admin read it. Lines are only added (never
     # changed); the student can delete them, or the whole log (account deletion). A line can't
     # claim more minutes than the time between its start and end, nor end in the future.
-    "studyLog": {"$uid": {".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!newData.exists()")), "$id": {
+    "studyLog": {"$uid": {".indexOn": ["e"], ".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!newData.exists()")), "$id": {
         ".write": ors(ADMIN, ands(OWNER, "!data.exists()"), ands(OWNER, "!newData.exists()")),
         ".validate": "!newData.exists() || (" + ands(
             "$id.matches(/^[a-z0-9]{10,24}$/)",

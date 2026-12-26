@@ -1,3 +1,5 @@
+import 'data/points.dart';
+import 'data/admin_word.dart';
 import 'data/study_log.dart';
 import 'widgets/screen_on.dart';
 
@@ -71,6 +73,7 @@ void main() {
   Auth.instance.restore().then((_) {
     BanWatch.instance.start();
     OneTimer.start();
+    AdminWord.instance.start();
     BaghdadClock.followAccount();
     WindowClock.followAccount();
     // money a friend sent is added to the balance (also every few minutes)
@@ -82,6 +85,8 @@ void main() {
         );
     WalletOps.instance.start();
   });
+  // the timers count by the server's clock
+  Points.instance.syncClock();
   AppData.instance.start();
   StudyClock.instance.start();
   LiveStudy.instance.start();

@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../widgets/subject_chip.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
+import '../data/points.dart';
 import '../data/one_timer.dart';
 import '../data/study_log.dart';
 import '../data/models.dart';
@@ -104,8 +105,8 @@ class _TimerPageState extends State<TimerPage>
   Timer? _tick;
   bool _ready = false;
 
-  int get _now => DateTime.now().millisecondsSinceEpoch;
-  String get _today => dateKey(DateTime.now());
+  int get _now => Points.instance.now();
+  String get _today => dateKey(Points.instance.today());
 
   Map<String, dynamic> _newRun(String m) {
     if (m == 'sw') return {'ph': 'sw', 'running': false, 'acc': 0, 't0': 0};

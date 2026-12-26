@@ -298,7 +298,7 @@ class WindowClock extends ChangeNotifier {
     final counted = end ? ms ~/ 60000 : ms ~/ block * 20;
     if (!end && counted <= _sentMinutes) return false;
     if (end && counted == 0) return false;
-    final day = dayKey(DateTime.now());
+    final day = dayKey(Points.instance.today());
     if (end && counted == _sentMinutes) {
       _outbox.add((
         id: ++_sequence,

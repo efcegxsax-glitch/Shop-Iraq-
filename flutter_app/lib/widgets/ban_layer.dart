@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'ak_icon.dart';
 import '../data/ban.dart';
+import 'appeal_sheet.dart';
 import 'common.dart';
 
 /// Covers the whole app with the red ban screen while [BanWatch] has a ban.
@@ -67,6 +68,7 @@ class _BanScreenState extends State<BanScreen> with TickerProviderStateMixin {
   )..forward();
   Timer? _tick;
   DateTime _now = DateTime.now();
+  bool _appeal = false;
 
   @override
   void initState() {
@@ -119,6 +121,7 @@ class _BanScreenState extends State<BanScreen> with TickerProviderStateMixin {
   @override
   Widget build(BuildContext context) {
     final b = widget.ban;
+    if (_appeal) return _appealPage();
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light.copyWith(
         statusBarColor: Colors.transparent,
@@ -192,13 +195,26 @@ class _BanScreenState extends State<BanScreen> with TickerProviderStateMixin {
                           .55,
                           Text(
                             b.timed
-                                ? 'بعد ما يخلص الوقت ترجع تكدر تسجّل دخول بحسابك.\nإذا تشوف إن الحظر غلط تواصل ويا إدارة المنصة.'
-                                : 'ما تكدر تستخدم المنصة من هذا الجهاز، ولا تسوي حساب جديد.\nإذا تشوف إن الحظر غلط تواصل ويا إدارة المنصة.',
+                                ? 'بعد ما يخلص الوقت ترجع تكدر تسجّل دخول بحسابك.'
+                                : 'ما تكدر تستخدم المنصة من هذا الجهاز، ولا تسوي حساب جديد.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: Colors.white.withValues(alpha: .78),
                               fontSize: 13,
                               height: 1.8,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _in(
+                          .6,
+                          OutlinedButton.icon(
+                            onPressed: () => setState(() => _appeal = true),
+                            icon: const Icon(Icons.gavel_rounded, size: 18),
+                            label: const Text('الحظر غلط؟ اعترض'),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: Colors.white,
+                              side: const BorderSide(color: Colors.white54),
                             ),
                           ),
                         ),
@@ -213,6 +229,36 @@ class _BanScreenState extends State<BanScreen> with TickerProviderStateMixin {
       ),
     );
   }
+
+  /// The objection. The screen is above the app's pages, so it brings its own
+  /// overlay for the keyboard's tools.
+  Widget _appealPage() => Overlay(
+    initialEntries: [
+      OverlayEntry(
+        builder: (_) => Material(
+          color: const Color(0xFF7F1D1D),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                child: Container(
+                  constraints: const BoxConstraints(maxWidth: 460),
+                  margin: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: AppealSheet(
+                    kind: 'ban',
+                    onClose: () => setState(() => _appeal = false),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
 
   /// The badge, with soft rings pulsing out of it.
   Widget _badge() {
