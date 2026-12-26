@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
+import 'live_study.dart';
 import 'points.dart';
 import 'study_block.dart';
 
@@ -165,7 +166,9 @@ class ShanTimer extends ChangeNotifier {
 
   /// Off in tests: no account reads or writes.
   final bool sync;
-  ShanTimer({this.clock, this.sync = true});
+  ShanTimer({this.clock, this.sync = true}) {
+    if (sync) LiveStudy.watch(this, () => run?.running == true && !full);
+  }
 
   int get now => clock?.call() ?? Points.instance.now();
 
@@ -476,6 +479,7 @@ class ShanTimer extends ChangeNotifier {
 
   @override
   void dispose() {
+    LiveStudy.forget(this);
     _tick?.cancel();
     super.dispose();
   }

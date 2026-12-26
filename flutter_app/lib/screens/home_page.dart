@@ -6,14 +6,22 @@ import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
+import '../widgets/live_study_card.dart';
 import '../widgets/study_today_card.dart';
 import 'news_pages.dart';
 import 'notifications_page.dart';
 import 'section_pages.dart';
 import 'extra_pages.dart';
+import 'timer_page.dart';
 
 void _push(BuildContext context, Widget page) =>
     Navigator.of(context).push(MaterialPageRoute(builder: (_) => page));
+
+/// «ادرس وياهم» opens المؤقت, the way المزيد does.
+void _study(BuildContext context) => moreSections
+    .expand((s) => s.$3)
+    .firstWhere((i) => i.page is TimerPage)
+    .go(context);
 
 class HomePage extends StatelessWidget {
   /// switches the bottom bar to the news tab
@@ -51,6 +59,7 @@ class HomePage extends StatelessWidget {
               const UpdateBanner(),
               const SizedBox(height: 12),
               const _CategoryChips(),
+              LiveStudyCard(onStudy: () => _study(context)),
               const StudyTodayCard(),
               const SizedBox(height: 12),
               _HeroCarousel(stories: data.topStories),

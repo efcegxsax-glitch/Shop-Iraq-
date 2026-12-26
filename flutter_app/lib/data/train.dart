@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 
 import 'auth.dart';
 import 'live.dart';
+import 'live_study.dart';
 import 'points.dart';
 
 /// قطار الدراسة: friends ride one train that moves only while they study.
@@ -233,6 +234,7 @@ class TrainSession extends ChangeNotifier {
 
   void start() {
     if (_seeded || _live != null) return;
+    LiveStudy.watch(this, () => onBoard && myState == 's' && !arrived);
     final n = _live = LiveNode('trains/$tid');
     n.addListener(() {
       if (!n.ready) return;
@@ -404,6 +406,7 @@ class TrainSession extends ChangeNotifier {
 
   @override
   void dispose() {
+    LiveStudy.forget(this);
     _stopTimers();
     _live?.dispose();
     super.dispose();

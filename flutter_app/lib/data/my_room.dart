@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
+import 'live_study.dart';
 import 'points.dart';
 import 'study_block.dart';
 
@@ -134,7 +135,9 @@ class RoomTimer extends ChangeNotifier {
 
   /// Off in tests: no account reads or writes.
   final bool sync;
-  RoomTimer({this.clock, this.sync = true});
+  RoomTimer({this.clock, this.sync = true}) {
+    if (sync) LiveStudy.watch(this, () => running);
+  }
 
   int get now => clock?.call() ?? Points.instance.now();
 
@@ -521,6 +524,7 @@ class RoomTimer extends ChangeNotifier {
 
   @override
   void dispose() {
+    LiveStudy.forget(this);
     _tick?.cancel();
     super.dispose();
   }

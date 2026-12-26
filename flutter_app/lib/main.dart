@@ -20,6 +20,7 @@ import 'data/nutrition.dart';
 import 'data/push.dart';
 import 'data/reminders.dart';
 import 'data/rtdb.dart';
+import 'data/live_study.dart';
 import 'data/study_clock.dart';
 import 'data/timetable.dart';
 import 'screens/daily_pages.dart';
@@ -81,6 +82,7 @@ void main() {
   });
   AppData.instance.start();
   StudyClock.instance.start();
+  LiveStudy.instance.start();
   TimetableStore.instance.startReminders(_lectureNote);
   NutStore.instance.startReminders(_nutNote);
   Mascot.instance.start();

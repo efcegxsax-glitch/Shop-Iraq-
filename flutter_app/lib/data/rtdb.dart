@@ -57,6 +57,21 @@ class Rtdb {
     return null;
   }
 
+  /// The answer as it is now, or ok: false when it didn't come (so an empty
+  /// node isn't mistaken for no internet).
+  Future<({bool ok, Object? v})> read(String path) async {
+    try {
+      final res = await _client
+          .get(Uri.parse('$baseUrl/$path.json'))
+          .timeout(const Duration(seconds: 20));
+      if (res.statusCode == 200) {
+        final Object? v = await decode(utf8.decode(res.bodyBytes));
+        return (ok: true, v: v);
+      }
+    } catch (_) {}
+    return (ok: false, v: null);
+  }
+
   /// The cached copy only (instant, for the first frame).
   Future<dynamic> cached(String path, {Map<String, String>? query}) async {
     final uri = Uri.parse('$baseUrl/$path.json')

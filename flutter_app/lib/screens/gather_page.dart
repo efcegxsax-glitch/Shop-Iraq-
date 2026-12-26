@@ -11,6 +11,7 @@ import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/gather.dart';
+import '../data/live_study.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
 import '../widgets/embed/g3d.dart';
@@ -904,6 +905,9 @@ class _GatherRoomPageState extends State<GatherRoomPage>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    if (widget.sample == null) {
+      LiveStudy.watch(this, () => visible && gtTimerOn(tm, now));
+    }
     _start();
   }
 
@@ -1128,6 +1132,7 @@ class _GatherRoomPageState extends State<GatherRoomPage>
 
   @override
   void dispose() {
+    LiveStudy.forget(this);
     _leave();
     WidgetsBinding.instance.removeObserver(this);
     msg.dispose();
