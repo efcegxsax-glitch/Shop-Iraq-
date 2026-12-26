@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="3837ef35a3">
+    <meta name="admin-build" content="9112a59336">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -447,6 +447,100 @@
         .ax.danger { --ax1: var(--danger); } .ax.primary { --ax1: var(--primary); } .ax.warn { --ax1: #D97706; }
         @keyframes axFade { from { opacity: 0; } } @keyframes axFadeOut { to { opacity: 0; } }
         @keyframes axPop { from { opacity: 0; transform: translateY(20px) scale(.92); } }
+
+        /* ---------- Layout (2026-12): one item per section in the sidebar, the section's pages as tabs above the content ---------- */
+        .tech-badge { display: none !important; }
+        .badges { align-items: center; }
+        .badges .gate-out { position: static; padding: 8px 14px; border-radius: 10px; font-size: 13px; color: var(--text); }
+        .nav-sep { font-size: 12px; font-weight: 800; color: #F59E0B; padding: 14px 12px 4px; border-top: 1px solid var(--border); margin-top: 8px; }
+        body.modmode .nav-sep { display: none; }
+        #panel .nav-group { display: block; }
+        #panel .nav-group-label { display: flex !important; align-items: center; gap: 10px; margin: 0 !important; padding: 11px 12px; border-radius: 12px; font-size: 14.5px; font-weight: 700; color: var(--text); letter-spacing: 0; text-transform: none; cursor: pointer; border: 1px solid transparent; }
+        #panel .nav-group-label:hover { background: var(--panel); border-color: var(--border); }
+        #panel .nav-group.cur > .nav-group-label { background: var(--primary); color: #fff; }
+        #panel .nav-group-label .ng-ic { display: grid; place-items: center; width: 22px; }
+        #panel .nav-group-label .ng-ic svg { width: 18px; height: 18px; }
+        #panel .nav-group-label .ng-t { flex: 1; }
+        #panel .nav-group-label .ng-n { min-width: 22px; height: 22px; padding: 0 6px; border-radius: 99px; background: #DC2626; color: #fff; font-size: 11.5px; font-weight: 800; display: grid; place-items: center; }
+        #panel .nav-group-label .ng-n.hidden { display: none; }
+        #panel .nav-group.cur > .nav-group-label .ng-n { background: #fff; color: #DC2626; }
+        #panel:not(.ns-q) .tab { display: none !important; }
+        #panel.ns-q .nav-group-label, #panel.ns-q .nav-sep { display: none !important; }
+        #panel.ns-q .tab { width: 100%; margin-bottom: 4px; }
+        @media (min-width: 900px) {
+            #panel.sidenav { display: flex !important; flex-direction: column; gap: 3px; width: 250px; }
+            #panel .nav-search { margin-bottom: 8px; }
+        }
+        @media (min-width: 1100px) { #panel.sidenav { width: 260px; } }
+        #subnav { margin-bottom: 16px; }
+        #subnav.hidden { display: none; }
+        .sn-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+        .sn-ic { width: 44px; height: 44px; border-radius: 13px; background: var(--primary); color: #fff; display: grid; place-items: center; flex: none; }
+        .sn-ic svg { width: 22px; height: 22px; }
+        .sn-head h2 { font-size: 21px; font-weight: 900; margin: 0; }
+        .sn-head p { font-size: 13px; color: var(--text2); margin: 3px 0 0; }
+        .sn-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+        .sn-tab { display: inline-flex; align-items: center; gap: 7px; padding: 9px 16px; border-radius: 99px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+        .sn-tab svg { width: 16px; height: 16px; opacity: .8; }
+        .sn-tab:hover { border-color: #64748B; }
+        .sn-tab.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+        .sn-tab b { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: #DC2626; color: #fff; font-size: 11px; display: grid; place-items: center; }
+        .sn-tab.on b { background: #fff; color: #DC2626; }
+        .hm2 h3 { font-size: 16.5px; font-weight: 800; margin: 0 0 12px; }
+        .hm2-row { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--border); margin-top: 8px; }
+        .hm2-e { font-size: 22px; flex: none; }
+        .hm2-row > div { flex: 1; min-width: 0; }
+        .hm2-row b { font-size: 14.5px; display: block; }
+        .hm2-row small { font-size: 12px; color: var(--text2); }
+        .hm2-go { background: var(--primary) !important; color: #fff !important; border-color: var(--primary) !important; padding: 8px 18px !important; font-weight: 800; }
+        .hm2-ok { padding: 14px; text-align: center; color: #4ADE80; font-weight: 700; }
+        .hm2-quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+        .hm2-q { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 18px 10px; border-radius: 16px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font: inherit; font-size: 14.5px; font-weight: 800; cursor: pointer; }
+        .hm2-q:hover { border-color: var(--primary); }
+        .hm2-q svg { width: 28px; height: 28px; color: #60A5FA; }
+        .hm2-nums { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
+        .hm2-num { text-align: center; padding: 14px; border-radius: 14px; background: var(--panel-2); border: 1px solid var(--border); }
+        .hm2-num b { font-size: 24px; display: block; }
+        .hm2-num small { font-size: 12.5px; color: var(--text2); }
+        .hm2-more { margin-top: 10px; background: none; border: 0; color: #60A5FA; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+        .card-head p.cd-long { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; cursor: pointer; }
+        .card-head p.cd-long.cd-open { display: block; -webkit-line-clamp: unset; }
+        .cd-q { display: inline-grid; place-items: center; width: 20px; height: 20px; margin-inline-start: 6px; border-radius: 99px; border: 0; background: var(--panel-2); color: var(--text2); font: inherit; font-size: 12px; font-weight: 800; cursor: pointer; vertical-align: middle; }
+        .cd-q:hover { background: var(--primary); color: #fff; }
+        #mbar, #msheet { display: none; }
+        details.fold { border: 1px dashed var(--border); border-radius: 12px; padding: 10px 14px; }
+        details.fold > summary { cursor: pointer; font-size: 13.5px; font-weight: 700; color: var(--text); list-style: none; }
+        details.fold > summary::-webkit-details-marker { display: none; }
+        details.fold > summary::after { content: " ▾"; color: var(--text2); }
+        details.fold[open] > summary { margin-bottom: 10px; }
+        @media (max-width: 899px) {
+            #panel.sidenav { display: none !important; }
+            body:has(#gate.hidden) #mbar { display: flex; }
+            #mbar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 70; height: 66px; background: #0b1220; box-shadow: 0 -6px 20px rgba(0,0,0,.35); border-top: 1px solid var(--border); justify-content: space-around; align-items: center; padding-bottom: env(safe-area-inset-bottom); }
+            #mbar button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 3px; background: none; border: 0; color: var(--text2); font: inherit; font-size: 11.5px; font-weight: 700; padding: 6px 12px; cursor: pointer; }
+            #mbar button svg { width: 22px; height: 22px; }
+            #mbar button.on { color: #60A5FA; }
+            #mbar b { position: absolute; top: 0; left: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: #DC2626; color: #fff; font-size: 10.5px; display: grid; place-items: center; }
+            #mbar b.hidden { display: none; }
+            #msheet:not(.hidden) { display: block; position: fixed; inset: 0 0 66px 0; z-index: 69; background: rgba(0,0,0,.5); }
+            .ms-card { position: absolute; bottom: 0; left: 0; right: 0; max-height: 78vh; overflow-y: auto; background: var(--panel); border-radius: 22px 22px 0 0; padding: 16px; }
+            #msFind { width: 100%; margin-bottom: 12px; }
+            .ms-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+            .ms-grid button { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 14px 4px; border-radius: 14px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font: inherit; font-size: 12.5px; font-weight: 700; text-align: center; }
+            .ms-grid button svg { width: 22px; height: 22px; color: #60A5FA; }
+            .ms-grid b { position: absolute; top: 5px; left: 6px; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: #DC2626; color: #fff; font-size: 10.5px; display: grid; place-items: center; }
+            .ms-list { display: flex; flex-direction: column; gap: 6px; }
+            .ms-list button { display: flex; align-items: center; gap: 10px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-2); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; text-align: right; }
+            .ms-list button svg { width: 18px; height: 18px; }
+            .ms-list small { display: block; font-size: 11.5px; color: var(--text2); font-weight: 500; }
+            .ms-list p { text-align: center; color: var(--text2); padding: 12px; }
+            .shell { padding-bottom: 90px; }
+            .sn-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+            .sn-tab { white-space: nowrap; }
+            .sn-head h2 { font-size: 18px; }
+            .badges .zoom-ctl { display: none; }
+            .topbar-inner { flex-wrap: nowrap; }
+        }
     </style>
 </head>
 <body>
@@ -484,15 +578,15 @@
             <div class="brand">
                 <div class="brand-icon"><i data-lucide="wrench"></i></div>
                 <div>
-                    <h1>لوحة تحكم المنصة</h1>
+                    <h1>لوحة تحكم أكاديمي</h1>
                     <p>نشر الأخبار والملازم والإشعارات وإدارة صور الموقع</p>
                 </div>
             </div>
             <div class="badges">
                 <span class="alert-wrap"><button type="button" id="alertBtn" class="alert-btn" onclick="admAlerts(event)" aria-label="الإشعارات"><i data-lucide="bell"></i><b id="alertCnt" class="hidden"></b></button><div id="alertMenu" class="alert-menu hidden"></div></span>
                 <span class="zoom-ctl" title="حجم الواجهة"><button type="button" onclick="admZoom(-0.05)" aria-label="تصغير">−</button><b id="zoomVal">100%</b><button type="button" onclick="admZoom(0.05)" aria-label="تكبير">+</button><button type="button" onclick="admZoom(0)" aria-label="تلقائي" style="width:auto;padding:0 8px;font-size:11px">تلقائي</button></span>
-                <span id="versionBadge" class="badge" style="background:#2563EB;color:#fff;">الإصدار 2.2</span>
-                <span id="modeBadge" class="badge" style="background:#334155;color:#CBD5E1;">جاري التحقق...</span>
+                <span id="versionBadge" class="badge tech-badge" style="background:#2563EB;color:#fff;">الإصدار 2.2</span>
+                <span id="modeBadge" class="badge tech-badge" style="background:#334155;color:#CBD5E1;">جاري التحقق...</span>
             </div>
         </div>
     </header>
@@ -501,40 +595,39 @@
         <!-- Side / top navigation -->
         <nav class="sidenav" id="panel">
             <div class="nav-search"><input type="search" id="navSearch" placeholder="ابحث عن قسم..." autocomplete="off" aria-label="بحث بالأقسام"></div>
-            <div class="nav-group" data-g="start">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">ابدي من هنا</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+            <div class="nav-group" data-g="start" data-d="شنو ينتظرك هسه، وشغلات سريعة">
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="layout-grid"></i></span><span class="ng-t">الرئيسية</span><b class="ng-n hidden"></b></div>
                 <button class="tab active" data-tab="home"><span class="tab-ic"><i data-lucide="layout-grid"></i></span><span>الرئيسية</span></button>
                 <button class="tab" data-tab="notices"><span class="tab-ic"><i data-lucide="siren"></i></span><span>مركز التنبيهات</span><b class="tab-badge hidden" id="ntBadge"></b></button>
-                <button class="tab" data-tab="users"><span class="tab-ic"><i data-lucide="chart-column"></i></span><span>الإحصائيات والمستخدمون</span></button>
             </div>
             <div class="nav-group" data-g="r1" data-d="يراقب الغش والتلاعب بالمؤقتات">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">1 · الغش والتلاعب</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="scan-eye"></i></span><span class="ng-t">الغش</span><b class="ng-n hidden"></b></div>
                 <button class="tab" data-tab="cheat"><span class="tab-ic"><i data-lucide="scan-eye"></i></span><span>مراقبة الغش</span><b class="tab-badge hidden" id="chBadge"></b></button>
                 <button class="tab" data-tab="tamper"><span class="tab-ic"><i data-lucide="shield-alert"></i></span><span>تنبيهات التلاعب</span><b class="tab-badge hidden" id="tmBadge"></b></button>
                 <button class="tab" data-tab="errors"><span class="tab-ic"><i data-lucide="bug"></i></span><span>الأخطاء</span><b class="tab-badge hidden" id="errBadge"></b></button>
             </div>
             <div class="nav-group" data-g="r2" data-d="يراجع البلاغات ويحظر ويفك الحظر">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">2 · البلاغات والحظر</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="flag"></i></span><span class="ng-t">البلاغات والحظر</span><b class="ng-n hidden"></b></div>
                 <button class="tab" data-tab="reports"><span class="tab-ic"><i data-lucide="flag"></i></span><span>البلاغات</span><b class="tab-badge hidden" id="rpBadge"></b></button>
                 <button class="tab" data-tab="ban"><span class="tab-ic"><i data-lucide="ban"></i></span><span>حظر طالب</span></button>
             </div>
             <div class="nav-group" data-g="r3" data-d="الفضفضة والأحلام والشكاوي والاستطلاعات">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">3 · المجتمع والدعم النفسي</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="feather"></i></span><span class="ng-t">المجتمع</span><b class="ng-n hidden"></b></div>
                 <button class="tab" data-tab="vent"><span class="tab-ic"><i data-lucide="feather"></i></span><span>فضفضة</span><b class="tab-badge hidden" id="vtBadge"></b></button>
                 <button class="tab" data-tab="dreams"><span class="tab-ic"><i data-lucide="sparkles"></i></span><span>الأحلام</span><b class="tab-badge hidden" id="drBadge"></b></button>
                 <button class="tab" data-tab="ideas"><span class="tab-ic"><i data-lucide="lightbulb"></i></span><span>شكاوي وأفكار</span><b class="tab-badge hidden" id="idBadge"></b></button>
                 <button class="tab" data-tab="polls"><span class="tab-ic"><i data-lucide="vote"></i></span><span>الاستطلاعات</span></button>
             </div>
             <div class="nav-group" data-g="r4" data-d="الأخبار والشريط والعطل وصور الموقع">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">4 · الأخبار والإعلانات</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="newspaper"></i></span><span class="ng-t">الأخبار</span><b class="ng-n hidden"></b></div>
                 <button class="tab" data-tab="news"><span class="tab-ic"><i data-lucide="newspaper"></i></span><span>نشر خبر</span></button>
                 <button class="tab" data-tab="newsbot"><span class="tab-ic"><i data-lucide="radio-tower"></i></span><span>أخبار تلكرام</span><b class="tab-badge hidden" id="nbBadge"></b></button>
                 <button class="tab" data-tab="ticker"><span class="tab-ic"><i data-lucide="megaphone"></i></span><span>الشريط الإخباري</span></button>
                 <button class="tab" data-tab="holidays"><span class="tab-ic"><i data-lucide="party-popper"></i></span><span>العطل الرسمية</span></button>
                 <button class="tab" data-tab="imgs"><span class="tab-ic"><i data-lucide="image"></i></span><span>صور الموقع</span></button>
             </div>
-            <div class="nav-group" data-g="r5" data-d="الملازم والامتحانات والاختبارات والقبول">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">5 · المحتوى الدراسي</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+            <div class="nav-group" data-g="r5" data-d="الملازم والامتحانات والاختبارات والقبول وأماكن الدراسة">
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="book-open"></i></span><span class="ng-t">الدراسة</span><b class="ng-n hidden"></b></div>
                 <button class="tab" data-tab="res"><span class="tab-ic"><i data-lucide="book-open"></i></span><span>ملازم PDF</span></button>
                 <button class="tab" data-tab="exams"><span class="tab-ic"><i data-lucide="calendar-days"></i></span><span>جدول الامتحانات</span></button>
                 <button class="tab" data-tab="tests"><span class="tab-ic"><i data-lucide="file-check-2"></i></span><span>الاختبارات</span></button>
@@ -542,28 +635,42 @@
                 <button class="tab" data-tab="spots"><span class="tab-ic"><i data-lucide="library-big"></i></span><span>أماكن الدراسة</span><b class="tab-badge hidden" id="spBadge"></b></button>
             </div>
             <div class="nav-group" data-g="r6" data-d="يتابع طلبات الطلاب لحد ما تتسلّم">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">6 · طلبات المتجر</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="package-check"></i></span><span class="ng-t">الطلبات</span><b class="ng-n hidden"></b></div>
                 <button class="tab" data-tab="orders"><span class="tab-ic"><i data-lucide="package-check"></i></span><span>طلبات المتجر</span><b class="tab-badge hidden" id="ordBadge"></b></button>
             </div>
             <div class="nav-group" data-g="r7" data-d="الإشعارات والتحفيز والبصمة والألعاب">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">7 · التواصل والتحفيز</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="megaphone"></i></span><span class="ng-t">الإشعارات والتحفيز</span><b class="ng-n hidden"></b></div>
                 <button class="tab" data-tab="notif"><span class="tab-ic"><i data-lucide="bell"></i></span><span>إرسال إشعار</span></button>
                 <button class="tab" data-tab="motiv"><span class="tab-ic"><i data-lucide="flame"></i></span><span>تحفيز</span></button>
                 <button class="tab" data-tab="voice"><span class="tab-ic"><i data-lucide="mic"></i></span><span>بصمة صوتية</span></button>
                 <button class="tab" data-tab="forest"><span class="tab-ic"><i data-lucide="trees"></i></span><span>غابة العراق</span></button>
                 <button class="tab" data-tab="war"><span class="tab-ic"><i data-lucide="swords"></i></span><span>حرب المحافظات</span></button>
             </div>
-            <div class="nav-group" data-g="boss" data-d="ملف الطالب، النقاط، الجوائز، المتجر، الاشتراكات، الأكواد، المشرفون وإعدادات الموقع">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">👑 المدير فقط</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+            <div class="nav-sep">👑 للمدير بس</div>
+            <div class="nav-group" data-g="bS" data-d="ملف كل طالب، والأرقام والمستخدمين">
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="user-search"></i></span><span class="ng-t">الطلاب والإحصائيات</span><b class="ng-n hidden"></b></div>
                 <button class="tab" data-tab="student"><span class="tab-ic"><i data-lucide="user-search"></i></span><span>ملف الطالب</span></button>
+                <button class="tab" data-tab="users"><span class="tab-ic"><i data-lucide="chart-column"></i></span><span>الإحصائيات والمستخدمون</span></button>
+            </div>
+            <div class="nav-group" data-g="bR" data-d="الجوائز والتحديات والمزاد وجوائز الأسبوع">
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="trophy"></i></span><span class="ng-t">الجوائز والتحديات</span><b class="ng-n hidden"></b></div>
                 <button class="tab" data-tab="rw"><span class="tab-ic"><i data-lucide="award"></i></span><span>الجوائز</span><b class="tab-badge hidden" id="rwBadge"></b></button>
                 <button class="tab" data-tab="chal"><span class="tab-ic"><i data-lucide="trophy"></i></span><span>التحديات</span><b class="tab-badge hidden" id="chalBadge"></b></button>
                 <button class="tab" data-tab="auction"><span class="tab-ic"><i data-lucide="gavel"></i></span><span>مزاد النقاط</span></button>
                 <button class="tab" data-tab="prizes"><span class="tab-ic"><i data-lucide="trophy"></i></span><span>جوائز الأسبوع</span></button>
+            </div>
+            <div class="nav-group" data-g="bM" data-d="المتجر واشتراك Premium وأكواد التعبئة">
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="store"></i></span><span class="ng-t">المتجر والاشتراكات</span><b class="ng-n hidden"></b></div>
                 <button class="tab" data-tab="store"><span class="tab-ic"><i data-lucide="store"></i></span><span>متجر</span></button>
                 <button class="tab" data-tab="premium"><span class="tab-ic"><i data-lucide="crown"></i></span><span>اشتراك Premium</span></button>
                 <button class="tab" data-tab="topup"><span class="tab-ic"><i data-lucide="credit-card"></i></span><span>أكواد تعبئة</span></button>
+            </div>
+            <div class="nav-group" data-g="bD" data-d="منو يشرف، وصلاحياته، وشنو سوّى، وسلة المحذوفات">
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="shield-check"></i></span><span class="ng-t">المشرفون</span><b class="ng-n hidden"></b></div>
                 <button class="tab" data-tab="mods"><span class="tab-ic"><i data-lucide="shield-check"></i></span><span>المشرفون</span></button>
+            </div>
+            <div class="nav-group" data-g="bX" data-d="إعدادات الموقع والتطبيق">
+                <div class="nav-group-label" role="button" tabindex="0"><span class="ng-ic"><i data-lucide="sliders-horizontal"></i></span><span class="ng-t">الإعدادات</span><b class="ng-n hidden"></b></div>
                 <button class="tab" data-tab="site"><span class="tab-ic"><i data-lucide="sliders-horizontal"></i></span><span>التحكم بالموقع</span><b class="tab-badge hidden" id="siteBadge"></b></button>
             </div>
         </nav>
@@ -1314,9 +1421,8 @@
             <div id="sec-home">
                 <div class="card hm-hello">
                     <h3>أهلاً بيك 👋</h3>
-                    <p>اللوحة مقسومة على 7 مسؤوليات للمشرفين. كل مشرف يفتح أقسام مسؤوليته بس. ملف الطالب والنقاط والجوائز والمتجر والاشتراكات للمدير بس. الرقم الأحمر يعني اكو شغلات تنتظرك.</p>
+                    <p>هاي الشغلات اللي تنتظرك هسه. تخلصها وتصير القائمة فارغة. والأقسام كلها بالقائمة</p>
                 </div>
-                <div id="hm_grid" class="hm-grid"></div>
             </div>
             <div id="sec-news" class="hidden">
                 <div class="card">
@@ -1328,11 +1434,11 @@
                         </div>
                     </div>
 
-                    <div class="field">
-                        <label>قالب جاهز (اضغط يتعبّى الخبر، وتعدّل عليه)</label>
-                        <div class="flex gap-2" style="flex-wrap:wrap" id="n_tpl"></div>
+                    <details class="field fold">
+                        <summary>📋 قوالب جاهزة: دوس قالب يتعبّى الخبر وتعدّل عليه</summary>
+                                                <div class="flex gap-2" style="flex-wrap:wrap" id="n_tpl"></div>
                         <small style="opacity:.7;line-height:1.8;display:block;margin-top:6px;">الأقواس [ ] بالقالب مكان المعلومة اللي تكتبها (تاريخ، مادة، محافظة...). ما ينشر الخبر وهي بعدها موجودة إلا بعد ما تأكد.</small>
-                    </div>
+                    </details>
                     <div class="field">
                         <label>عنوان الخبر * <span id="n_tc" style="opacity:.6;font-weight:400;"></span></label>
                         <input type="text" id="n_title" maxlength="120" placeholder="مثال: إعلان نتائج الامتحانات النهائية">
@@ -2899,18 +3005,15 @@
                 try { closed = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!Array.isArray(closed)) closed = []; } catch (e) { closed = []; }
                 const groups = Array.from(nav.querySelectorAll('.nav-group'));
                 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(groups.filter((g) => g.classList.contains('closed')).map((g) => g.dataset.g))); } catch (e) {} };
+                // each group is one item: its title opens the group (on its last open page), the pages are tabs above the content
                 groups.forEach((g) => {
+                    g.classList.remove('closed');
                     const lab = g.querySelector('.nav-group-label');
-                    if (closed.includes(g.dataset.g)) { g.classList.add('closed'); lab.setAttribute('aria-expanded', 'false'); }
-                    const flip = () => { const c = g.classList.toggle('closed'); lab.setAttribute('aria-expanded', c ? 'false' : 'true'); save(); };
-                    lab.addEventListener('click', flip);
-                    lab.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
+                    const go = () => window.admGoGroup && window.admGoGroup(g.dataset.g);
+                    lab.addEventListener('click', go);
+                    lab.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
                 });
-                // opening a section from somewhere else (the bell, a link) shows its group
-                nav.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
-                    const g = t.closest('.nav-group');
-                    if (g && g.classList.contains('closed')) { g.classList.remove('closed'); g.querySelector('.nav-group-label').setAttribute('aria-expanded', 'true'); }
-                }));
+                void save; void closed;
                 // the sum of the red numbers of a group's sections, on the group's title
                 const sums = () => groups.forEach((g) => {
                     let n = 0;
@@ -2943,30 +3046,142 @@
             })();
 
 
-            // ---------- Start page: one box for each responsibility, built from the sidebar (so it always matches it) ----------
+            // ---------- Layout: the section's title and its pages as tabs above the content; the start page; the phone's bottom bar ----------
             (() => {
-                const nav = document.getElementById('panel'), grid = document.getElementById('hm_grid');
-                if (!nav || !grid) return;
-                const draw = () => {
-                    const boxes = Array.from(nav.querySelectorAll('.nav-group')).filter((g) => g.dataset.d && !(document.body.classList.contains('modmode') && g.classList.contains('mod-hide')));
-                    grid.innerHTML = boxes.map((g) => {
-                        const title = g.querySelector('.ng-t').textContent, n = g.querySelector('.ng-n');
-                        const num = /^\d/.test(title) ? title.split('·')[0].trim() : '👑';
-                        const name = title.includes('·') ? title.split('·')[1].trim() : title.replace('👑', '').trim();
-                        const links = Array.from(g.querySelectorAll('.tab')).map((t) => {
-                            const ic = t.querySelector('.tab-ic'), nm = t.querySelectorAll('span')[1], bd = t.querySelector('.tab-badge');
-                            return `<button type="button" class="hm-link" data-go="${t.dataset.tab}">${ic ? ic.innerHTML : ''}<span>${nm ? nm.textContent : ''}</span>${bd && !bd.classList.contains('hidden') ? `<b class="tab-badge">${bd.textContent}</b>` : ''}</button>`;
-                        }).join('');
-                        return `<div class="hm-box${g.dataset.g === 'boss' ? ' boss' : ''}"><div class="hm-head"><span class="hm-num">${num}</span><div><b>${name}</b><small>${g.dataset.d}</small></div>${n && !n.classList.contains('hidden') ? `<span class="hm-n">${n.textContent}</span>` : ''}</div><div class="hm-links">${links}</div></div>`;
-                    }).join('');
+                const nav = document.getElementById('panel'), main = document.querySelector('main.content');
+                if (!nav || !main) return;
+                const groups = Array.from(nav.querySelectorAll('.nav-group'));
+                const isMod = () => document.body.classList.contains('modmode');
+                const shown = (x) => !(isMod() && (x.classList.contains('mod-hide') || (x.closest('.nav-group') || x).classList.contains('mod-hide')));
+                const tabsOf = (g) => Array.from(g.querySelectorAll('.tab')).filter(shown);
+                const lab = (t) => ((t.querySelectorAll('span')[1] || {}).textContent || '').trim();
+                const icon = (x) => (x.querySelector('.tab-ic, .ng-ic') || {}).innerHTML || '';
+                const badge = (t) => { const b = t.querySelector('.tab-badge'); return b && !b.classList.contains('hidden') ? (parseInt(b.textContent, 10) || 0) : 0; };
+                const esc = (x) => String(x).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+                const last = {};
+                try { Object.assign(last, JSON.parse(localStorage.getItem('adm_last_tab') || '{}')); } catch (e) {}
+                const open = (tab) => { const t = nav.querySelector('.tab[data-tab="' + tab + '"]'); if (t) { t.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); } closeSheet(); };
+                window.admGoGroup = (k) => {
+                    const g = nav.querySelector('.nav-group[data-g="' + k + '"]'); if (!g) return;
+                    const ts = tabsOf(g); if (!ts.length) return;
+                    open((ts.find((t) => t.dataset.tab === last[k]) || ts[0]).dataset.tab);
                 };
-                grid.addEventListener('click', (e) => {
-                    const b = e.target.closest('[data-go]');
-                    if (b) { nav.querySelector('.tab[data-tab="' + b.dataset.go + '"]')?.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+                // above the content: the section's name, one line about it, and its pages
+                const sub = document.createElement('div');
+                sub.id = 'subnav';
+                main.prepend(sub);
+                const paintSub = () => {
+                    const t = nav.querySelector('.tab.active'); if (!t) return;
+                    const g = t.closest('.nav-group'); if (!g) return;
+                    if (last[g.dataset.g] !== t.dataset.tab) { last[g.dataset.g] = t.dataset.tab; try { localStorage.setItem('adm_last_tab', JSON.stringify(last)); } catch (e) {} }
+                    groups.forEach((x) => x.classList.toggle('cur', x === g));
+                    if (t.dataset.tab === 'home') { sub.innerHTML = ''; sub.className = 'hidden'; return; }
+                    sub.className = '';
+                    const ts = tabsOf(g);
+                    sub.innerHTML = `<div class="sn-head"><span class="sn-ic">${icon(g.querySelector('.nav-group-label'))}</span><div><h2>${esc(g.querySelector('.ng-t').textContent)}</h2>${g.dataset.d ? `<p>${esc(g.dataset.d)}</p>` : ''}</div></div>`
+                        + (ts.length > 1 ? `<div class="sn-tabs" role="tablist">${ts.map((x) => `<button type="button" role="tab" class="sn-tab${x === t ? ' on' : ''}" data-go="${x.dataset.tab}">${icon(x)}<span>${esc(lab(x))}</span>${badge(x) ? `<b>${badge(x)}</b>` : ''}</button>`).join('')}</div>` : '');
+                };
+                sub.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) nav.querySelector('.tab[data-tab="' + b.dataset.go + '"]')?.click(); });
+                nav.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => setTimeout(paintSub, 0)));
+
+                // the start page: what is waiting, quick jobs, today's numbers
+                const SAY = { cheat: ['🕵️', 'شغلة بمراقبة الغش (شك عالي أو اعتراض)'], tamper: ['🛡️', 'تنبيه تلاعب جديد'], errors: ['🐞', 'خطأ جديد بالتطبيق أو الموقع'], reports: ['🚩', 'بلاغ جديد'],
+                    vent: ['🪶', 'فضفضة تنتظر المراجعة'], dreams: ['✨', 'حلم جديد'], ideas: ['💡', 'شكوى أو فكرة جديدة'], spots: ['📚', 'مكان دراسة مقترح ينتظر الموافقة'], newsbot: ['📡', 'خبر من تلكرام ينتظر'],
+                    orders: ['📦', 'طلب جديد بالمتجر'], rw: ['🏅', 'جائزة تنتظر التسليم'], chal: ['🏆', 'شغلة بالتحديات'], site: ['⚙️', 'طلب جديد بالإعدادات'], notices: ['🔔', 'تنبيه جديد بمركز التنبيهات'] };
+                const QUICK = [['news', 'newspaper', 'انشر خبر'], ['notif', 'bell', 'أرسل إشعار'], ['res', 'book-open', 'ارفع ملزمة'], ['student', 'user-search', 'دوّر على طالب'], ['reports', 'flag', 'راجع البلاغات'], ['orders', 'package-check', 'الطلبات'], ['cheat', 'scan-eye', 'مراقبة الغش'], ['vent', 'feather', 'الفضفضة']];
+                const NUMS = [['stat_total', 'كل الطلاب'], ['stat_online', 'متصلين هسه'], ['stat_today', 'نشطين اليوم'], ['as_today', 'فتحوا التطبيق اليوم']];
+                const home = document.getElementById('sec-home');
+                if (home) home.insertAdjacentHTML('beforeend', `<div class="card hm2" data-wide><h3>🔴 يحتاج انتباهك <span id="hm2N"></span></h3><div id="hm2Att"></div></div>
+                    <div class="card hm2" data-wide><h3>⚡ شغلات سريعة</h3><div class="hm2-quick" id="hm2Quick"></div></div>
+                    <div class="card hm2" data-wide id="hm2NumsCard"><h3>📊 هسه</h3><div class="hm2-nums" id="hm2Nums"></div><button type="button" class="hm2-more" data-go="users">كل الإحصائيات ←</button></div>`);
+                const drawHome = () => {
+                    if (!home) return;
+                    const rows = [];
+                    groups.filter(shown).forEach((g) => tabsOf(g).forEach((t) => { const n = badge(t); if (n) rows.push({ t, g, n }); }));
+                    const total = rows.reduce((a, r) => a + r.n, 0);
+                    document.getElementById('hm2N').textContent = total ? '(' + total + ')' : '';
+                    document.getElementById('hm2Att').innerHTML = rows.length ? rows.map(({ t, g, n }) => { const w = SAY[t.dataset.tab] || ['•', 'جديد بـ' + lab(t)];
+                        return `<div class="hm2-row"><span class="hm2-e">${w[0]}</span><div><b>${n} ${esc(w[1])}</b><small>${esc(g.querySelector('.ng-t').textContent)} · ${esc(lab(t))}</small></div><button type="button" class="btn-sm hm2-go" data-go="${t.dataset.tab}">راجع</button></div>`; }).join('')
+                        : '<p class="hm2-ok">✅ ماكو شي ينتظرك هسه. كلشي تمام</p>';
+                    const q = QUICK.filter(([k]) => { const t = nav.querySelector('.tab[data-tab="' + k + '"]'); return t && shown(t); }).slice(0, 4);
+                    document.getElementById('hm2Quick').innerHTML = q.map(([k, ic, tx]) => `<button type="button" class="hm2-q" data-go="${k}"><i data-lucide="${ic}"></i><span>${tx}</span></button>`).join('');
+                    const users = nav.querySelector('.tab[data-tab="users"]'), nc = document.getElementById('hm2NumsCard');
+                    nc.classList.toggle('hidden', !users || !shown(users));
+                    document.getElementById('hm2Nums').innerHTML = NUMS.map(([id, tx]) => `<div class="hm2-num"><b>${esc(((document.getElementById(id) || {}).textContent || '—').trim() || '—')}</b><small>${tx}</small></div>`).join('');
+                    try { lucide.createIcons(); } catch (e) {}
+                };
+                if (home) home.addEventListener('click', (e) => { const b = e.target.closest('[data-go]'); if (b) open(b.dataset.go); });
+
+                // the phone: a bar at the bottom (start, alerts, sections, search) and the sections as squares
+                document.body.insertAdjacentHTML('beforeend', `<nav id="mbar" aria-label="القائمة">
+                    <button type="button" data-m="home"><i data-lucide="layout-grid"></i><span>الرئيسية</span></button>
+                    <button type="button" data-m="bell"><i data-lucide="bell"></i><span>التنبيهات</span><b class="hidden"></b></button>
+                    <button type="button" data-m="secs"><i data-lucide="grid-3x3"></i><span>الأقسام</span><b class="hidden"></b></button>
+                    <button type="button" data-m="find"><i data-lucide="search"></i><span>بحث</span></button></nav>
+                    <div id="msheet" class="hidden"><div class="ms-card"><input type="search" id="msFind" placeholder="ابحث عن قسم: خبر، حظر، ملزمة..." autocomplete="off"><div id="msGrid" class="ms-grid"></div></div></div>`);
+                const sheet = document.getElementById('msheet'), grid = document.getElementById('msGrid'), find = document.getElementById('msFind');
+                function closeSheet() { if (sheet) { sheet.classList.add('hidden'); setTimeout(() => typeof paintBar === 'function' && paintBar(), 0); } }
+                const norm = (x) => String(x || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().trim();
+                const drawSheet = () => {
+                    const q = norm(find.value);
+                    if (q) {
+                        const hits = groups.filter(shown).flatMap((g) => tabsOf(g).filter((t) => norm(lab(t) + ' ' + g.querySelector('.ng-t').textContent).includes(q)).map((t) => ({ t, g })));
+                        grid.className = 'ms-list';
+                        grid.innerHTML = hits.length ? hits.map(({ t, g }) => `<button type="button" data-go="${t.dataset.tab}">${icon(t)}<span>${esc(lab(t))}<small>${esc(g.querySelector('.ng-t').textContent)}</small></span></button>`).join('') : '<p>ما لكيت قسم بهالاسم</p>';
+                    } else {
+                        grid.className = 'ms-grid';
+                        grid.innerHTML = groups.filter(shown).map((g) => { const n = tabsOf(g).reduce((a, t) => a + badge(t), 0);
+                            return `<button type="button" data-g="${g.dataset.g}">${icon(g.querySelector('.nav-group-label'))}<span>${esc(g.querySelector('.ng-t').textContent)}</span>${n ? `<b>${n}</b>` : ''}</button>`; }).join('');
+                    }
+                };
+                sheet.addEventListener('click', (e) => {
+                    const b = e.target.closest('[data-go], [data-g]');
+                    if (b) { if (b.dataset.go) open(b.dataset.go); else window.admGoGroup(b.dataset.g); find.value = ''; return; }
+                    if (e.target === sheet) closeSheet();
                 });
-                draw();
+                find.addEventListener('input', drawSheet);
+                document.getElementById('mbar').addEventListener('click', (e) => {
+                    const b = e.target.closest('[data-m]'); if (!b) return;
+                    const m = b.dataset.m;
+                    if (m === 'home') { closeSheet(); open('home'); }
+                    else if (m === 'bell') { closeSheet(); window.scrollTo({ top: 0 }); window.admAlerts && window.admAlerts(e); }
+                    else { const was = !sheet.classList.contains('hidden'); drawSheet(); if (was && m === 'secs') closeSheet(); else { sheet.classList.remove('hidden'); if (m === 'find') find.focus(); paintBar(); } }
+                });
+                const paintBar = () => {
+                    const n = groups.filter(shown).reduce((a, g) => a + tabsOf(g).reduce((x, t) => x + badge(t), 0), 0), ac = document.getElementById('alertCnt');
+                    const [bb, sb] = [document.querySelector('#mbar [data-m="bell"] b'), document.querySelector('#mbar [data-m="secs"] b')];
+                    const an = ac && !ac.classList.contains('hidden') ? ac.textContent : '';
+                    bb.textContent = an; bb.classList.toggle('hidden', !an);
+                    sb.textContent = n > 99 ? '99+' : String(n); sb.classList.toggle('hidden', !n);
+                    if (!sheet.classList.contains('hidden')) drawSheet();
+                    const atHome = (nav.querySelector('.tab.active') || {}).dataset?.tab === 'home', sh = !sheet.classList.contains('hidden');
+                    document.querySelectorAll('#mbar [data-m]').forEach((x) => x.classList.toggle('on', x.dataset.m === (sh ? (find.value || document.activeElement === find ? 'find' : 'secs') : atHome ? 'home' : 'secs')));
+                };
+
+                // the top bar: the sign-out button sits in it; who is signed in under the name
+                const bar = document.querySelector('.topbar .badges'), out = document.getElementById('gateOut');
+                if (bar && out) { out.textContent = 'خروج'; bar.appendChild(out); }
+                const sayWho = () => { const p = document.querySelector('.brand p'); if (p) p.textContent = isMod() ? 'داخل كمشرف' : 'أهلاً بيك، المدير'; };
+
+                // long card explanations: one line, the rest behind a "؟"
+                document.querySelectorAll('.card-head p').forEach((p) => {
+                    if (p.textContent.trim().length < 90) return;
+                    p.classList.add('cd-long');
+                    const h = p.parentElement && p.parentElement.querySelector('h3'); if (!h) return;
+                    const q = document.createElement('button'); q.type = 'button'; q.className = 'cd-q'; q.textContent = '؟'; q.title = 'الشرح'; q.setAttribute('aria-label', 'الشرح كامل');
+                    q.addEventListener('click', (e) => { e.stopPropagation(); p.classList.toggle('cd-open'); });
+                    p.addEventListener('click', () => p.classList.toggle('cd-open'));
+                    h.appendChild(q);
+                });
+
+                const all = () => { paintSub(); drawHome(); paintBar(); sayWho(); };
+                all();
                 let pend = 0;
-                new MutationObserver(() => { if (!pend) pend = setTimeout(() => { pend = 0; draw(); }, 120); }).observe(nav, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+                const later = () => { if (!pend) pend = setTimeout(() => { pend = 0; all(); }, 120); };
+                new MutationObserver(later).observe(nav, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+                new MutationObserver(later).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+                const ac = document.getElementById('alertCnt'); if (ac) new MutationObserver(later).observe(ac, { childList: true, characterData: true, subtree: true, attributes: true });
+                NUMS.forEach(([id]) => { const x = document.getElementById(id); if (x) new MutationObserver(later).observe(x, { childList: true, characterData: true, subtree: true }); });
             })();
             // ---------- Site control: its cards in four small tabs (cards are only shown or hidden, nothing moves) ----------
             (() => {
