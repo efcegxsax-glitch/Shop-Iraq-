@@ -94,7 +94,7 @@ class _AppealSheetState extends State<AppealSheet> {
       _busy = false;
       _sent = ok;
       if (!ok) {
-        _err = 'ما انرسل. تأكد من النت، وإذا راسل اعتراض اليوم انتظر لباچر.';
+        _err = 'ما انرسل. تأكد من النت، وإذا راسل اعتراض اليوم انتظر لبكرة.';
       }
     });
   }
@@ -146,7 +146,7 @@ class _AppealSheetState extends State<AppealSheet> {
                   maxLines: 7,
                   enabled: !_busy,
                   decoration: InputDecoration(
-                    hintText: 'مثلاً: چنت أدرس وفصل النت...',
+                    hintText: 'مثلاً: كنت أدرس وفصل النت...',
                     errorText: _err.isEmpty ? null : _err,
                     errorMaxLines: 3,
                     border: const OutlineInputBorder(),
