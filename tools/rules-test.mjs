@@ -1785,6 +1785,118 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('the admin publishes a reel', set(ref(db('adm'), 'siteConfig/reels/r2'), { on: true, v: 'https://x.test/b.mp4', at: ['home'] }));
 }
 
+// ----- the panel's sections for moderators (secNews, secComm, secBan): every request is checked here, whatever the page does -----
+{
+    const day = Math.floor(Date.now() / 86400000);
+    await seed('mods/sn', { on: true, p: { secNews: true }, at: now });
+    await seed('mods/sc', { on: true, p: { secComm: true }, at: now });
+    await seed('mods/sb', { on: true, p: { secBan: true }, at: now });
+    await seed('mods/sx', { on: false, p: { secNews: true, secComm: true, secBan: true }, at: now });
+    await seed('admins/boss2', true);
+    await seed('users/st1', { fullName: 'طالب', email: 'a@b.c', phone: '0770', dev: { abcdefabcdef123456: true } });
+    await seed('vent/vp1', { tx: 'نص طويل', m: 'x', at: now }); await seed('ventOwners/vp1', 'st1');
+    await seed('ventAlerts/al1', { u: 'st1', at: now, tx: 'x', kind: 'bad' });
+    await seed('ideas/id1', { t: 'فكرة حلوة', c: 'study', by: 'st1', n: 'x', st: 'new', v: 3, at: now });
+    await seed('complaints/st1/c1', { uid: 'st1', k: 'bug', t: 'مشكلة', st: 'new', at: now });
+    await seed('reports/rp1', { id: 'rp1', reporterUid: 'st2', reason: 'سب', createdAt: now, targetUid: 'st1' });
+    await seed('dreams/dr1', { t: 'حلم', o: 'st1' });
+    await seed('forumThreads/ft1', { id: 1, body: 'x', authorUid: 'st1' }); await seed('forumAnswers/ft1/a1', { id: 1, body: 'x', authorUid: 'st2' });
+    // 4 · news
+    await ok('news mod publishes a news', set(ref(db('sn'), 'news/900'), { id: 900, title: 'خبر', isPinned: true }));
+    await ok('news mod edits it', update(ref(db('sn'), 'news/900'), { title: 'خبر معدل' }));
+    await ok('news mod deletes a news', set(ref(db('sn'), 'news/900'), null));
+    await ok('news mod sends the notification card', set(ref(db('sn'), 'notifications/900'), { id: 900, title: 'x' }));
+    await ok('news mod writes the ticker', set(ref(db('sn'), 'ticker/t1'), { text: 'شريط', active: true }));
+    await ok('news mod reorders the ticker', update(ref(db('sn'), 'ticker'), { 't1/order': 2 }));
+    await ok('news mod adds a holiday', set(ref(db('sn'), 'holidays/h1'), { title: 'عطلة' }));
+    await ok('news mod adds a site picture', set(ref(db('sn'), 'carousel/c1'), { image: 'data:x' }));
+    await ok('news mod runs the news bot', set(ref(db('sn'), 'newsBot/cfg/on'), true));
+    await no('news mod wipes the whole ticker', set(ref(db('sn'), 'ticker'), null));
+    await no('news mod wipes all news', set(ref(db('sn'), 'news'), null));
+    await no('news mod writes siteConfig', set(ref(db('sn'), 'siteConfig/tutorUrl'), 'https://evil.test'));
+    await no('news mod bans', update(ref(db('sn')), { 'bannedUsers/st1': { by: 'sn', reason: 'x' }, 'modCap/sn': { d: day, n: 1 } }));
+    await no('news mod deletes a vent post', set(ref(db('sn'), 'vent/vp1'), null));
+    await no('news mod reads the reports', get(ref(db('sn'), 'reports')));
+    // 3 · community
+    await ok('community mod reads the alerts', get(ref(db('sc'), 'ventAlerts')));
+    await ok('community mod sees who wrote a post', get(ref(db('sc'), 'ventOwners/vp1')));
+    await ok('community mod clears an alert', set(ref(db('sc'), 'ventAlerts/al1'), null));
+    await ok('community mod stops a student writing', set(ref(db('sc'), 'ventBan/st1'), true));
+    await ok('community mod lets them write again', set(ref(db('sc'), 'ventBan/st1'), null));
+    await no('community mod stops another mod writing', set(ref(db('sc'), 'ventBan/sb'), true));
+    await no('community mod stops an admin writing', set(ref(db('sc'), 'ventBan/boss2'), true));
+    await ok('community mod answers an idea', update(ref(db('sc'), 'ideas/id1'), { st: 'review', r: 'نشوفها' }));
+    await no('community mod pays an idea (points are the admin\'s)', update(ref(db('sc'), 'ideas/id1'), { paid: true }));
+    await no('community mod changes the votes', update(ref(db('sc'), 'ideas/id1'), { v: 999 }));
+    await ok('community mod reads the complaints', get(ref(db('sc'), 'complaints')));
+    await ok('community mod answers a complaint', update(ref(db('sc'), 'complaints/st1/c1'), { st: 'fixed', r: 'انحلت' }));
+    await ok('community mod starts a poll', set(ref(db('sc'), 'polls/p9'), { id: 'p9', q: 'سؤال', opts: ['a', 'b'] }));
+    await ok('community mod tells everyone about it', set(ref(db('sc'), 'notifications/p9'), { id: 'p9', title: 'استطلاع' }));
+    await no('community mod deletes a news card', (async () => { await seed('notifications/n77', { id: 1 }); await set(ref(db('sc'), 'notifications/n77'), null); })());
+    await seed('vent/vp3', { tx: 'نص طويل', m: 'x', at: now }); await seed('ventOwners/vp3', 'st1'); await seed('ventCount/vp3', { l: 2, rep: 3 }); await seed('ventReports/vp3/st2', true); await seed('ventReplyOwners/vp3/r1', 'st2'); await seed('ventReactOwners/vp3/st2', true);
+    await ok('community mod clears the reports of a post', update(ref(db('sc')), { 'ventCount/vp3/rep': null, 'ventReports/vp3': null }));
+    await ok('community mod deletes a post with all its records', update(ref(db('sc')), { 'vent/vp3': null, 'ventOwners/vp3': null, 'ventReplies/vp3': null, 'ventReplyOwners/vp3': null, 'ventCount/vp3': null, 'ventReports/vp3': null, 'ventReactOwners/vp3': null }));
+    await seed('vent/vp4', { tx: 'نص طويل', m: 'x', at: now }); await seed('ventOwners/vp4', 'st1'); await seed('ventCount/vp4', { l: 2 });
+    await no('community mod removes who wrote a post that stays', set(ref(db('sc'), 'ventOwners/vp4'), null));
+    await no('community mod wipes the counts of a post that stays', set(ref(db('sc'), 'ventCount/vp4'), null));
+    await seed('ideas/id2', { t: 'فكرة ثانية', c: 'study', by: 'st1', n: 'x', st: 'new', v: 1, at: now }); await seed('ideaVotes/id2/st2', true);
+    await ok('community mod deletes an idea with its votes', update(ref(db('sc')), { 'ideas/id2': null, 'ideaVotes/id2': null }));
+    await no('community mod wipes the votes of an idea that stays', set(ref(db('sc'), 'ideaVotes/id1'), null));
+    await ok('community mod deletes a vent post', set(ref(db('sc'), 'vent/vp1'), null));
+    await ok('community mod deletes a dream', set(ref(db('sc'), 'dreams/dr1'), null));
+    await no('community mod writes news', set(ref(db('sc'), 'news/901'), { id: 901, title: 'x' }));
+    await no('community mod gives points', set(ref(db('sc'), 'users/st1/points'), 99999));
+    await no('community mod reads a student record', get(ref(db('sc'), 'users/st1')));
+    // 2 · reports and bans
+    await ok('ban mod reads the reports', get(ref(db('sb'), 'reports')));
+    await ok('ban mod closes a report', update(ref(db('sb'), 'reports/rp1'), { status: 'done' }));
+    await ok('ban mod reads the phones of a student', get(ref(db('sb'), 'users/st1/dev')));
+    await no('ban mod reads the email and phone number', get(ref(db('sb'), 'users/st1')));
+    await no('ban mod reads all students', get(ref(db('sb'), 'users')));
+    await ok('ban mod bans a student (counted)', update(ref(db('sb')), { 'bannedUsers/st1': { by: 'sb', reason: 'سب', name: 'طالب' }, 'bannedDevices/abcdefabcdef123456': { uid: 'st1' }, 'modCap/sb': { d: day, n: 1 } }));
+    await ok('ban mod reads the bans', get(ref(db('sb'), 'bannedUsers')));
+    await no('a ban without the counter', set(ref(db('sb'), 'bannedUsers/st3'), { by: 'sb', reason: 'x' }));
+    await no('a ban in someone else\'s name', update(ref(db('sb')), { 'bannedUsers/st3': { by: 'sn', reason: 'x' }, 'modCap/sb': { d: day, n: 2 } }));
+    await no('the counter jumps back', update(ref(db('sb')), { 'bannedUsers/st3': { by: 'sb', reason: 'x' }, 'modCap/sb': { d: day, n: 1 } }));
+    await no('the counter on another day', update(ref(db('sb')), { 'bannedUsers/st3': { by: 'sb', reason: 'x' }, 'modCap/sb': { d: day + 1, n: 1 } }));
+    await no('the counter deleted', set(ref(db('sb'), 'modCap/sb'), null));
+    await no('ban mod bans an admin', update(ref(db('sb')), { 'bannedUsers/boss2': { by: 'sb', reason: 'x' }, 'modCap/sb': { d: day, n: 2 } }));
+    await no('ban mod bans another mod', update(ref(db('sb')), { 'bannedUsers/sc': { by: 'sb', reason: 'x' }, 'modCap/sb': { d: day, n: 2 } }));
+    await no('ban mod bans a phone of a student not banned', set(ref(db('sb'), 'bannedDevices/ffffffffffffffff11'), { uid: 'st9' }));
+    await ok('ban mod lifts a ban', update(ref(db('sb')), { 'bannedUsers/st1': null, 'bannedDevices/abcdefabcdef123456': null }));
+    await seed('modCap/sb', { d: day, n: 20 });
+    await no('the 21st ban of the day', update(ref(db('sb')), { 'bannedUsers/st4': { by: 'sb', reason: 'x' }, 'modCap/sb': { d: day, n: 21 } }));
+    await seed('modCap/sb', { d: day - 1, n: 20 });
+    await ok('a new day starts again from one', update(ref(db('sb')), { 'bannedUsers/st4': { by: 'sb', reason: 'x' }, 'modCap/sb': { d: day, n: 1 } }));
+    await ok('the admin resets the counter', set(ref(db('adm'), 'modCap/sb'), null));
+    await ok('ban mod removes a reported thread with its answers', update(ref(db('sb')), { 'forumThreads/ft1': null, 'forumAnswers/ft1': null }));
+    await ok('ban mod frees a phone', set(ref(db('sb'), 'deviceMulti/abcdefabcdef123456'), true));
+    await no('ban mod reads the vent alerts', get(ref(db('sb'), 'ventAlerts')));
+    await no('ban mod writes news', set(ref(db('sb'), 'news/902'), { id: 902, title: 'x' }));
+    // nobody climbs
+    for (const m of ['sn', 'sc', 'sb']) {
+        await no(m + ' opens a permission for themselves', set(ref(db(m), 'mods/' + m + '/p/secBan'), true));
+        await no(m + ' makes a friend a moderator', set(ref(db(m), 'mods/st1'), { on: true, p: { secNews: true }, at: now }));
+        await no(m + ' makes themselves admin', set(ref(db(m), 'admins/' + m), true));
+        await no(m + ' reads the whole database', get(ref(db(m), '/')));
+        await no(m + ' reads the audit log', get(ref(db(m), 'auditLog')));
+        await no(m + ' gives diamonds', set(ref(db(m), 'users/' + m + '/gems'), 1e6));
+        await no(m + ' reads the codes', get(ref(db(m), 'pointCodes')));
+        await no(m + ' changes the store', set(ref(db(m), 'shop/items/x'), { n: 'x' }));
+    }
+    await ok('a mod signs their action in the log', set(ref(db('sb'), 'auditLog/secmodlog1'), { at: TS, by: { u: 'sb', n: 'x' }, k: 'ban' }));
+    await no('a log line in another mod\'s name', set(ref(db('sb'), 'auditLog/secmodlog2'), { at: TS, by: { u: 'sn', n: 'x' }, k: 'ban' }));
+    await no('a mod rubs out a log line', set(ref(db('sb'), 'auditLog/secmodlog1'), null));
+    // switched off: everything stops at once
+    await no('switched-off mod publishes', set(ref(db('sx'), 'news/903'), { id: 903, title: 'x' }));
+    await no('switched-off mod reads the reports', get(ref(db('sx'), 'reports')));
+    await no('switched-off mod deletes a dream', (async () => { await seed('dreams/dr2', { t: 'x', o: 'st1' }); await set(ref(db('sx'), 'dreams/dr2'), null); })());
+    await ok('the admin switches a mod off', set(ref(db('adm'), 'mods/sn/on'), false));
+    await no('right after: the same mod is refused', set(ref(db('sn'), 'ticker/t2'), { text: 'x' }));
+    await ok('the admin removes a mod', set(ref(db('adm'), 'mods/sc'), null));
+    await no('a removed mod is refused', set(ref(db('sc'), 'vent/vp2'), null));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

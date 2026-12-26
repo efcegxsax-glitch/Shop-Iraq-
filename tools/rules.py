@@ -318,6 +318,21 @@ ROOMADM = ands(MODROOM, "root.child('mods/' + auth.uid + '/p/roomAdmin').val() =
 NOT_KICKED = "(!root.child('modRoom/kicked/' + auth.uid).exists() || now - root.child('modRoom/kicked/' + auth.uid).val() > 300000)"
 NOT_SILENT = "!root.child('modRoom/silenced/' + auth.uid).exists()"
 MOD_ON = "(auth != null && root.child('mods/' + auth.uid + '/on').val() === true)"
+# the panel's sections a moderator can be given (they sign in to the panel with their own account; the rules check every request):
+# secNews = 4 · الأخبار والإعلانات, secComm = 3 · المجتمع والدعم النفسي, secBan = 2 · البلاغات والحظر
+NEWSP = MODP('secNews')
+COMMP = MODP('secComm')
+BANP = MODP('secBan')
+# a vent post's side records, removed by the community moderator together with the post itself
+VENT_GONE = "(" + MODP('secComm') + " && !newData.exists() && !newData.parent().parent().child('vent/' + $pid).exists())"
+# a moderator never acts on the admin or on another moderator
+def NOT_STAFF(u):
+    return f"(root.child('admins/' + {u}).val() !== true && !root.child('mods/' + {u}).exists())"
+# a moderator's bans: modCap/{uid} = {d: the day (UTC, days since 1970), n: bans that day}; each ban moves n on by one, at most
+# siteConfig/modBanCap (20 when not set) a day; the ban must carry this counter's step in the same write
+MOD_BAN_CAP = "(root.child('siteConfig/modBanCap').isNumber() ? root.child('siteConfig/modBanCap').val() : 20)"
+CAP_STEP = ("(newData.parent().parent().child('modCap/' + auth.uid + '/n').val() != root.child('modCap/' + auth.uid + '/n').val()"
+            " || newData.parent().parent().child('modCap/' + auth.uid + '/d').val() != root.child('modCap/' + auth.uid + '/d').val())")
 
 
 # ---------- الشعبية (popularity) ----------
@@ -364,14 +379,15 @@ rules = {
     },
 
     # ----- content published from the admin panel -----
-    **{k: public_admin for k in ["resources", "ticker", "siteConfig", "settings",
-                                  "carousel", "holidays", "examSchedule", "dayStatus",
+    **{k: {".read": True, ".write": ADMIN, "$id": {".write": NEWSP}} for k in ["ticker", "carousel", "holidays"]},
+    **{k: public_admin for k in ["resources", "siteConfig", "settings",
+                                  "examSchedule", "dayStatus",
                                   "forestConfig", "govWarConfig", "auctionHistory", "admission", "voiceNote", "voiceNoteAudio", "ytChannels", "tgChannels", "motivPlans", "motivTemplates", "exams"]},
     # news: the admin does everything; a moderator may publish (own, plain, now-dated) or delete if that permission is on
     "news": {
         ".read": True, ".write": ADMIN,
         "$id": {
-            ".write": ors(ADMIN,
+            ".write": ors(ADMIN, NEWSP,
                           ands(MODP('pubNews'), "!data.exists()", "newData.child('id').isNumber()",
                                "newData.child('id').val() > now - 600000", "newData.child('id').val() < now + 600000",
                                "newData.child('isPinned').val() !== true", "newData.child('isUrgent').val() !== true",
@@ -383,12 +399,12 @@ rules = {
     # notifications: the admin writes; a moderator may only remove one together with deleting its news
     "notifications": {
         ".read": True, ".write": ADMIN,
-        "$id": {".write": ors(ADMIN, ands(MODP('delNews'), "data.exists()", "!newData.exists()"))},
+        "$id": {".write": ors(ADMIN, NEWSP, ands(COMMP, "!data.exists()"), ands(MODP('delNews'), "data.exists()", "!newData.exists()"))},
     },
     # a deleted news id stays here, so phones that saved older news drop it too
     "newsGone": {
         ".read": True, ".write": ADMIN,
-        "$id": {".write": ors(ADMIN, ands(MODP('delNews'), "!data.exists()", "newData.val() === true")),
+        "$id": {".write": ors(ADMIN, NEWSP, ands(MODP('delNews'), "!data.exists()", "newData.val() === true")),
                 ".validate": "newData.val() === true"},
     },
     # moderators: the admin panel promotes, switches permissions on and off, removes. Signed-in students read it (for the badge).
@@ -396,7 +412,7 @@ rules = {
         ".read": SIGNED, ".write": ADMIN,
         "$uid": {".validate": "!newData.exists() || newData.hasChildren(['on', 'p', 'at'])",
                  "on": {".validate": "newData.isBoolean()"},
-                 "p": {"$k": {".validate": "newData.isBoolean() && $k.matches(/^(pubNews|pushNews|delNews|delVent|room|roomAdmin)$/)"}},
+                 "p": {"$k": {".validate": "newData.isBoolean() && $k.matches(/^(pubNews|pushNews|delNews|delVent|room|roomAdmin|secNews|secComm|secBan)$/)"}},
                  "at": {".validate": "newData.isNumber()"},
                  "by": {".validate": "newData.isString() && newData.val().length < 120"},
                  # إطار العنقاء round the photo: shown unless the panel turns it off (fx = false)
@@ -463,10 +479,12 @@ rules = {
         }},
     },
     # who changed / deleted / published what: the admin panel and moderators write, only the admin reads
+    # أخبار تلكرام (worked by the Worker with its own account): the news moderator runs it too
+    "newsBot": {".read": NEWSP, ".write": NEWSP},
     "auditLog": {
         ".read": ADMIN, ".write": ADMIN,
         "$id": {".write": ors(ADMIN, ands(MOD_ON, "!data.exists()", "newData.child('by/u').val() == auth.uid", "newData.child('at').val() == now",
-                                         "newData.child('k').isString() && newData.child('k').val().matches(/^(newsPub|newsDel|ventDel|replyDel|roomLock|seatLock|roomMute|roomSilence|roomKick)$/)"))},
+                                         "newData.child('k').isString() && newData.child('k').val().matches(/^[a-zA-Z]{2,24}$/)"))},
     },
     # big files (PDFs) live apart from the lists so opening the app never downloads them
     # a handout is one Base64 string (up to ~7 MB) or, for a big one, pieces resourceFiles/{id}/{0..n-1} of 1 MiB of Base64 each, so there is no size limit
@@ -489,17 +507,29 @@ rules = {
     "bannedStudents": signed_admin,
     # bans by account, and the phones that account used (an id the app keeps on the phone); a
     # banned student's own app reports its phone, so a new account there is refused too
-    "bannedUsers": {"$uid": {".read": ors(OWNER, ADMIN), ".write": ADMIN}},
+    "bannedUsers": {".read": BANP, "$uid": {".read": ors(OWNER, ADMIN),
+        ".write": ors(ADMIN, ands(BANP, NOT_STAFF('$uid'), ors("!newData.exists()", ands("newData.child('by').val() == auth.uid", CAP_STEP))))}},
+    "modCap": {"$uid": {".read": ors(OWNER, ADMIN),
+        ".write": ors(ADMIN, ands(OWNER, BANP, "newData.exists()")),
+        ".validate": ors(ADMIN, ands("newData.hasChildren(['d', 'n'])",
+            "newData.child('d').isNumber() && newData.child('d').val() % 1 == 0",
+            "newData.child('d').val() * 86400000 <= now && newData.child('d').val() * 86400000 + 86400000 > now",
+            "newData.child('n').isNumber() && newData.child('n').val() <= " + MOD_BAN_CAP,
+            "newData.child('n').val() == (data.child('d').val() == newData.child('d').val() ? data.child('n').val() : 0) + 1")),
+        "d": {".validate": "newData.isNumber()"}, "n": {".validate": "newData.isNumber()"}, "$other": {".validate": False}}},
     "bannedDevices": {
+        ".read": BANP,
         "$d": {
             ".read": True,
-            ".write": ors(ADMIN, ands(SIGNED, "root.child('bannedUsers/' + auth.uid).exists()", "!data.exists()", "newData.child('uid').val() == auth.uid")),
+            ".write": ors(ADMIN, ands(BANP, "!newData.exists()"),
+                          ands(BANP, NOT_STAFF("newData.child('uid').val()"), "newData.parent().parent().child('bannedUsers/' + newData.child('uid').val()).exists()"),
+                          ands(SIGNED, "root.child('bannedUsers/' + auth.uid).exists()", "!data.exists()", "newData.child('uid').val() == auth.uid")),
             ".validate": "!newData.exists() || ($d.matches(/^[a-z0-9]{16,40}$/) && newData.child('uid').isString())",
         },
     },
     # one account per phone: the first account signed in on a phone owns it (the panel can free it)
     # phones the panel freed to take more than one account (فك ربط الجهاز): deviceMulti/{id} = true
-    "deviceMulti": {"$d": {".read": True, ".write": ADMIN, ".validate": "$d.matches(/^[a-z0-9]{16,40}$/) && newData.val() === true"}},
+    "deviceMulti": {".read": BANP, "$d": {".read": True, ".write": BANP, ".validate": "$d.matches(/^[a-z0-9]{16,40}$/) && newData.val() === true"}},
     "deviceOwners": {
         "$d": {
             ".read": True,
@@ -540,6 +570,7 @@ rules = {
             "bs": {".write": ors(OWNER, ADMIN), ".validate": s_max('newData', 60)},
             "bt": {".write": ors(OWNER, ADMIN), ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9-]{4,24}$/)"},
             "bi": {".write": ors(OWNER, ADMIN), ".validate": "newData.isString() && newData.val().matches(/^tr_[0-9]+_[0-9]+$/)"},
+            "dev": {".read": BANP, ".write": ors(OWNER, ADMIN)},
             "$field": {".write": ors(OWNER, ADMIN)},
         },
     },
@@ -1416,8 +1447,8 @@ rules = {
     "chatTyping": {"$chat": {".read": CHAT_MEMBER, "$uid": {".write": ands(CHAT_MEMBER, OWNER),
                                                               ".validate": "!newData.exists() || (newData.hasChildren(['s', 'at']) && newData.child('s').val().matches(/^(t|r)$/) && newData.child('at').isNumber())"}}},
     # reports of content or students: one new record per report, written by the reporter; only the admin reads them
-    "reports": {".read": ADMIN, "$id": {
-        ".write": ors(ADMIN, "auth != null && !data.exists() && newData.child('reporterUid').val() == auth.uid"),
+    "reports": {".read": BANP, "$id": {
+        ".write": ors(ADMIN, ands(BANP, "data.exists()"), "auth != null && !data.exists() && newData.child('reporterUid').val() == auth.uid"),
         ".validate": "!newData.exists() || (" + ands(
             "newData.hasChildren(['reporterUid', 'reason', 'createdAt'])",
             "newData.child('reporterUid').isString()", s_max("newData.child('reason')", 400), "newData.child('createdAt').isNumber()",
@@ -1781,7 +1812,7 @@ rules = {
     "forumThreads": {
         ".read": True,
         "$id": {
-            ".write": ors(ADMIN, "auth != null && (data.exists() ? data.child('authorUid').val() == auth.uid : newData.child('authorUid').val() == auth.uid)"),
+            ".write": ors(ADMIN, ands(BANP, "!newData.exists()"), "auth != null && (data.exists() ? data.child('authorUid').val() == auth.uid : newData.child('authorUid').val() == auth.uid)"),
             ".validate": "!newData.exists() || (" + ands(
                 "(!newData.child('body').exists() || " + s_max("newData.child('body')", 3000) + ")",
                 "(!newData.child('title').exists() || " + s_max("newData.child('title')", 150) + ")",
@@ -1796,8 +1827,8 @@ rules = {
     },
     "forumAnswers": {
         ".read": True,
-        "$t": {"$id": {
-            ".write": ors(ADMIN, "auth != null && (data.exists() ? data.child('authorUid').val() == auth.uid : newData.child('authorUid').val() == auth.uid)"),
+        "$t": {".write": ands(BANP, "!newData.exists()"), "$id": {
+            ".write": ors(ADMIN, ands(BANP, "!newData.exists()"), "auth != null && (data.exists() ? data.child('authorUid').val() == auth.uid : newData.child('authorUid').val() == auth.uid)"),
             ".validate": "!newData.exists() || (" + ands(s_max("newData.child('body')", 2000), "(!newData.child('authorGov').exists() || " + s_max("newData.child('authorGov')", 30) + ")") + ")",
             # a "helpful" vote on someone's answer: each student writes only their own mark
             "likes": {"$uid": {".write": OWNER}},
@@ -1825,12 +1856,12 @@ rules = {
     "dreams": {
         ".read": True,
         "$id": {
-            ".write": ors(ADMIN, "auth != null && (data.exists() ? data.child('o').val() == auth.uid && !newData.exists() : newData.child('o').val() == auth.uid)"),
+            ".write": ors(ADMIN, ands(ors(COMMP, BANP), "data.exists()", "!newData.exists()"), "auth != null && (data.exists() ? data.child('o').val() == auth.uid && !newData.exists() : newData.child('o').val() == auth.uid)"),
             ".validate": "!newData.exists() || (newData.child('t').isString() && newData.child('t').val().length <= 120)",
             "amen": {".write": True, ".validate": counter()},
         },
     },
-    "polls": {".read": True, ".write": ADMIN, "$pid": {"counts": {"$i": {".write": True, ".validate": counter()}}}},
+    "polls": {".read": True, ".write": ADMIN, "$pid": {".write": COMMP, "counts": {"$i": {".write": True, ".validate": counter()}}}},
     "pollVotes": {"$pid": {"$voter": {".read": True, ".write": "!data.exists() && ($voter.beginsWith('d_') || (auth != null && auth.uid == $voter))", ".validate": "newData.isNumber()"}}},
 
     # ----- invites: a new student who came through a friend's link writes refJoin/{friend}/{me} once
@@ -1910,18 +1941,18 @@ rules = {
                            "newData.parent().parent().child('ventOwners/' + $id).val() == auth.uid",
                            "newData.parent().parent().child('ventLast/' + auth.uid).val() == now"),
                       ands(SIGNED, "!newData.exists()", "root.child('ventOwners/' + $id).val() == auth.uid"),
-                      ands(MODP('delVent'), "data.exists()", "!newData.exists()")),
+                      ands(ors(MODP('delVent'), COMMP), "data.exists()", "!newData.exists()")),
         ".validate": "!newData.exists() || (" + ands("newData.hasChildren(['tx', 'm', 'at'])", "newData.child('at').val() == now") + ")",
         "tx": {".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 400 && !newData.val().matches(" + VENT_BAD + ")"},
         "m": {".validate": "newData.isString() && newData.val().matches(/^(sad|worry|tired|upset|hope|lost)$/)"},
         "at": {".validate": "newData.isNumber()"},
         "$other": {".validate": False},
     }},
-    "ventOwners": {"$id": {".read": ADMIN, ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.val() == auth.uid"),
+    "ventOwners": {"$id": {".read": COMMP, ".write": ors(ADMIN, ands(COMMP, "!newData.exists()", "!newData.parent().parent().child('vent/' + $id).exists()"), ands(SIGNED, "!data.exists()", "newData.val() == auth.uid"),
                                                           ands(SIGNED, "!newData.exists()", "data.val() == auth.uid"))}},
     "ventLast": {"$uid": {".read": ors(OWNER, ADMIN), ".write": OWNER, ".validate": "newData.val() == now && (!data.exists() || now - data.val() >= 300000)"}},
-    "ventReplies": {".read": SIGNED, "$pid": {".write": ors(ADMIN, ands(MODP('delVent'), "!newData.exists()")), "$rid": {
-        ".write": ors(ADMIN, ands(MODP('delVent'), "data.exists()", "!newData.exists()"), ands(SIGNED, "!data.exists()", VENT_OK_USER, "root.child('vent/' + $pid).exists()",
+    "ventReplies": {".read": SIGNED, "$pid": {".write": ors(ADMIN, ands(ors(MODP('delVent'), COMMP), "!newData.exists()")), "$rid": {
+        ".write": ors(ADMIN, ands(ors(MODP('delVent'), COMMP), "data.exists()", "!newData.exists()"), ands(SIGNED, "!data.exists()", VENT_OK_USER, "root.child('vent/' + $pid).exists()",
                                   "newData.parent().parent().parent().child('ventReplyOwners/' + $pid + '/' + $rid).val() == auth.uid",
                                   "newData.parent().parent().parent().child('ventLastR/' + auth.uid).val() == now")),
         ".validate": "!newData.exists() || (" + ands("newData.child('at').val() == now",
@@ -1929,13 +1960,13 @@ rules = {
                                                           "newData.child('tx').isString() && newData.child('tx').val().length >= 2 && newData.child('tx').val().length <= 200 && !newData.child('tx').val().matches(" + VENT_BAD + ")")) + ")",
         "$other": {".validate": "$other == 'k' || $other == 'tx' || $other == 'at'"},
     }}},
-    "ventReplyOwners": {"$pid": {".write": ADMIN, "$rid": {".read": ADMIN, ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.val() == auth.uid"))}}},
+    "ventReplyOwners": {"$pid": {".write": ors(ADMIN, VENT_GONE), "$rid": {".read": ADMIN, ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.val() == auth.uid"))}}},
     "ventLastR": {"$uid": {".read": ors(OWNER, ADMIN), ".write": OWNER, ".validate": "newData.val() == now && (!data.exists() || now - data.val() >= 15000)"}},
     # one reaction and one report per student per post; the counters move by one with them
-    "ventReactOwners": {"$pid": {".write": ADMIN, "$uid": {".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!data.exists()")),
+    "ventReactOwners": {"$pid": {".write": ors(ADMIN, VENT_GONE), "$uid": {".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!data.exists()")),
                                           ".validate": "newData.isString() && newData.val().matches(/^(hug|power|pray)$/)"}}},
-    "ventReports": {".read": ADMIN, "$pid": {".write": ADMIN, "$uid": {".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!data.exists()")), ".validate": "newData.val() === true"}}},
-    "ventCount": {".read": SIGNED, "$pid": {".write": ADMIN, "$k": {
+    "ventReports": {".read": COMMP, "$pid": {".write": ors(ADMIN, ands(COMMP, "!newData.exists()")), "$uid": {".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!data.exists()")), ".validate": "newData.val() === true"}}},
+    "ventCount": {".read": SIGNED, "$pid": {".write": ors(ADMIN, VENT_GONE, ands(COMMP, "newData.exists()", "!newData.child('rep').exists()")), "$k": {
         ".write": SIGNED,
         ".validate": ors(ADMIN, ands("newData.isNumber()", "newData.val() == (data.exists() ? data.val() : 0) + 1", ors(
             ands("$k.matches(/^(hug|power|pray)$/)", "!root.child('ventReactOwners/' + $pid + '/' + auth.uid).exists()",
@@ -1945,12 +1976,13 @@ rules = {
             ands("$k == 'rc'", "newData.parent().parent().parent().child('ventLastR/' + auth.uid).val() == now")))),
     }}},
     # what the filter stopped (or a post that sounds like the student may hurt themselves)
-    "ventAlerts": {".read": ADMIN, "$id": {
-        ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.child('u').val() == auth.uid")),
+    "ventAlerts": {".read": COMMP, "$id": {
+        ".write": ors(ADMIN, ands(COMMP, "!newData.exists()"), ands(SIGNED, "!data.exists()", "newData.child('u').val() == auth.uid")),
         ".validate": "!newData.exists() || (" + ands("newData.child('at').val() == now", s_max("newData.child('tx')", 500),
                                                       "newData.child('kind').isString() && newData.child('kind').val().matches(/^(bad|sex|danger)$/)") + ")",
     }},
-    "ventBan": {"$uid": {".read": ors(OWNER, ADMIN), ".write": ADMIN}},
+    "ventBan": {".read": COMMP, "$uid": {".read": ors(OWNER, ADMIN),
+        ".write": ors(ADMIN, ands(COMMP, NOT_STAFF('$uid'), "(!newData.exists() || newData.val() === true)"))}},
 
     # ----- صندوق الأفكار: students suggest features and vote; the admin sets the status and
     # answers. One idea every 10 minutes; one vote per student, the count moves with it. -----
@@ -1958,7 +1990,8 @@ rules = {
         ".write": ors(ADMIN,
                       ands(SIGNED, "!data.exists()", "newData.child('by').val() == auth.uid",
                            "newData.parent().parent().child('ideaLast/' + auth.uid).val() == now"),
-                      ands(SIGNED, "!newData.exists()", "data.child('by').val() == auth.uid", "data.child('st').val() == 'new'")),
+                      ands(SIGNED, "!newData.exists()", "data.child('by').val() == auth.uid", "data.child('st').val() == 'new'"),
+                      ands(ors(COMMP, BANP), "data.exists()", "!newData.exists()")),
         ".validate": "!newData.exists() || data.exists() || (" + ands(
             "newData.hasChildren(['t', 'c', 'by', 'n', 'st', 'v', 'at'])", "newData.child('st').val() == 'new'",
             "newData.child('v').val() == 0", "newData.child('at').val() == now") + ")",
@@ -1967,8 +2000,8 @@ rules = {
         "c": {".validate": "newData.isString() && newData.val().matches(/^(study|play|look|store|other)$/)"},
         "n": {".validate": "newData.isString() && newData.val().length <= 30"},
         "by": {".validate": "newData.isString()"},
-        "st": {".validate": "newData.isString() && newData.val().matches(/^(new|review|doing|done|no)$/)"},
-        "r": {".validate": "newData.isString() && newData.val().length <= 300"},
+        "st": {".write": ands(COMMP, "root.child('ideas/' + $id).exists()", "newData.exists()"), ".validate": "newData.isString() && newData.val().matches(/^(new|review|doing|done|no)$/)"},
+        "r": {".write": ands(COMMP, "root.child('ideas/' + $id).exists()"), ".validate": "newData.isString() && newData.val().length <= 300"},
         "paid": {".validate": "newData.isBoolean()"},
         "at": {".validate": "newData.isNumber()"},
         "v": {
@@ -1984,7 +2017,7 @@ rules = {
         },
         "$other": {".validate": False},
     }},
-    "ideaVotes": {"$id": {".write": ADMIN, "$uid": {".read": ors(OWNER, ADMIN), ".write": OWNER,
+    "ideaVotes": {"$id": {".write": ors(ADMIN, ands(ors(COMMP, BANP), "!newData.exists()", "!newData.parent().parent().child('ideas/' + $id).exists()")), "$uid": {".read": ors(OWNER, ADMIN), ".write": OWNER,
                                                     ".validate": "newData.val() === true && root.child('ideas/' + $id).exists()"}}},
     "ideaMine": {"$uid": {".read": OWNER, ".write": ors(OWNER, ADMIN)}},
     "ideaLast": {"$uid": {".read": ors(OWNER, ADMIN), ".write": OWNER, ".validate": "newData.val() == now && (!data.exists() || now - data.val() >= 600000)"}},
@@ -1992,8 +2025,8 @@ rules = {
     # ----- شكاوي ومشاكل: a student reports a bug, a problem or a complaint (text, an optional small photo, an optional phone).
     # complaints/{uid}/{id}: the student creates their own (once, one every 5 minutes) and reads them back with the admin's
     # answer; only the admin reads all of them and changes the status / reply. -----
-    "complaints": {".read": ADMIN, "$uid": {".read": OWNER, ".write": ands(OWNER, "!newData.exists()"), "$id": {
-        ".write": ors(ADMIN, ands(OWNER, "!data.exists()", "newData.child('at').val() == now",
+    "complaints": {".read": COMMP, "$uid": {".read": OWNER, ".write": ands(OWNER, "!newData.exists()"), "$id": {
+        ".write": ors(ADMIN, ands(COMMP, "data.exists()"), ands(OWNER, "!data.exists()", "newData.child('at').val() == now",
                                   "newData.parent().parent().parent().child('complaintLast/' + auth.uid).val() == now"),
                       ands(OWNER, "!newData.exists()")),
         ".validate": "!newData.exists() || data.exists() || (" + ands(

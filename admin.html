@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="8e69a47db6">
+    <meta name="admin-build" content="6a90fabd13">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -416,6 +416,15 @@
         .gate-card h2 { margin: 0 0 6px; text-align: center; font-size: 19px; }
         .gate-card p { margin: 0 0 18px; text-align: center; color: var(--text2); font-size: 13px; line-height: 1.7; }
         .gate-card .f { margin-bottom: 12px; }
+        .gate-tabs { display: flex; gap: 6px; background: rgba(255,255,255,.05); border-radius: 12px; padding: 4px; margin: 4px 0 14px; }
+        .gate-tabs button { flex: 1; border: 0; border-radius: 9px; padding: 8px; background: transparent; color: var(--text2); font: inherit; font-weight: 700; cursor: pointer; }
+        .gate-tabs button.on { background: #2563EB; color: #fff; }
+        .gate-btn.gate-g { margin-top: 8px; background: #fff; color: #1E293B; }
+        /* a moderator signed in: only their sections (the database rules refuse the rest anyway) */
+        body.modmode .nav-group.mod-hide, body.modmode .tab.mod-hide { display: none !important; }
+        #modBar { display: none; background: #1E3A8A; color: #fff; padding: 8px 14px; font-size: 13px; text-align: center; line-height: 1.7; }
+        body.modmode #modBar { display: block; }
+        #modKicked { position: fixed; inset: 0; z-index: 9500; display: none; align-items: center; justify-content: center; background: rgba(2,6,23,.92); color: #fff; text-align: center; padding: 24px; font-size: 16px; line-height: 1.9; }
         .gate-btn { width: 100%; padding: 12px; border: 0; border-radius: 12px; background: var(--primary); color: #fff; font-weight: 800; font-size: 15px; font-family: inherit; cursor: pointer; }
         .gate-btn:disabled { opacity: .6; }
         .gate-err { min-height: 20px; margin-top: 10px; text-align: center; color: #FCA5A5; font-size: 12.5px; font-weight: 700; }
@@ -446,14 +455,26 @@
         <form class="gate-card" onsubmit="event.preventDefault(); gateSignIn();">
             <div class="gate-ic"><i data-lucide="shield-check"></i></div>
             <h2>دخول لوحة التحكم</h2>
+            <div class="gate-tabs" role="tablist"><button type="button" class="on" id="g_tA" onclick="gateTab('a')">المدير</button><button type="button" id="g_tM" onclick="gateTab('m')">مشرف</button></div>
+            <div id="g_admin">
             <p>اكتب كلمة سر لوحة التحكم.</p>
             <input type="text" name="username" value="panel" autocomplete="username" hidden>
             <div class="f"><label for="g_pass">كلمة السر</label><input id="g_pass" type="password" autocomplete="current-password" dir="ltr" required></div>
             <button id="g_btn" class="gate-btn" type="submit">دخول</button>
+            </div>
+            <div id="g_mod" class="hidden">
+                <p>ادخل بنفس حسابك بتطبيق أكاديمي. تطلعلك بس الأقسام اللي فتحها إلك المدير.</p>
+                <div class="f"><label for="g_mem">البريد</label><input id="g_mem" type="email" autocomplete="email" dir="ltr"></div>
+                <div class="f"><label for="g_mpw">كلمة السر</label><input id="g_mpw" type="password" autocomplete="off" dir="ltr"></div>
+                <button id="g_mbtn" class="gate-btn" type="button" onclick="gateModSignIn()">دخول المشرف</button>
+                <button id="g_gbtn" class="gate-btn gate-g" type="button" onclick="gateGoogle()">الدخول بحساب Google</button>
+            </div>
             <div id="g_err" class="gate-err"></div>
         </form>
     </div>
     <button id="gateOut" class="gate-out hidden" onclick="gateSignOut()">تسجيل خروج</button>
+    <div id="modBar" role="status"></div>
+    <div id="modKicked" role="alertdialog"><div><b style="font-size:20px">انسدت صلاحيتك باللوحة</b><br>المدير سكّر الأقسام اللي جانت عندك.<br><button class="gate-btn" style="max-width:220px;margin-top:14px" onclick="gateSignOut()">تمام</button></div></div>
 
     <!-- the news watcher stopped: shown at the top of every section (see loadNewsBotAdmin) -->
     <div id="nbAlarm" role="alert" style="display:none;background:#DC2626;color:#fff;padding:10px 14px;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:700;font-size:14px;text-align:center"><span id="nbAlarmTxt"></span><button type="button" id="nbAlarmGo" style="background:#fff;color:#991B1B;border:0;border-radius:10px;padding:6px 14px;font-weight:800;font-family:inherit;font-size:13px;cursor:pointer">افتح القسم</button></div>
@@ -1069,7 +1090,7 @@
                 <div class="card">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="shield-plus"></i></div>
-                        <div><h3>رفع مشرف</h3><p>اكتب رقم الطالب وارفعه مشرف. يظهر له درع أخضر + كلمة "مشرف" عند اسمه، ويشتغل داخل التطبيق فقط بالصلاحيات اللي تفتحها له.</p></div>
+                        <div><h3>رفع مشرف</h3><p>اكتب رقم الطالب وارفعه مشرف. يظهر له درع أخضر + كلمة "مشرف" عند اسمه، ويشتغل بالصلاحيات اللي تفتحها له بس. إذا فتحتله قسم من أقسام «اللوحة» (2 أو 3 أو 4)، يدخل هاي اللوحة بحسابه نفسه من تبويب «مشرف» ويشوف قسمه بس، وكل شي يسويه ينسجل باسمه. «كفّ المشرف» يقطعه بنفس اللحظة.</p></div>
                     </div>
                     <div class="field">
                         <label for="md_q">رقم الطالب</label>
@@ -2901,7 +2922,7 @@
                 const nav = document.getElementById('panel'), grid = document.getElementById('hm_grid');
                 if (!nav || !grid) return;
                 const draw = () => {
-                    const boxes = Array.from(nav.querySelectorAll('.nav-group')).filter((g) => g.dataset.d);
+                    const boxes = Array.from(nav.querySelectorAll('.nav-group')).filter((g) => g.dataset.d && !(document.body.classList.contains('modmode') && g.classList.contains('mod-hide')));
                     grid.innerHTML = boxes.map((g) => {
                         const title = g.querySelector('.ng-t').textContent, n = g.querySelector('.ng-n');
                         const num = /^\d/.test(title) ? title.split('·')[0].trim() : '👑';
@@ -2989,7 +3010,7 @@
     <script src="js/uni.js"></script>
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-app.js";
-        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
+        import { getAuth, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut, GoogleAuthProvider, signInWithPopup } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-auth.js";
         import { getDatabase, ref, set, get, remove, update, onValue, query, limitToLast, serverTimestamp, runTransaction, increment } from "https://www.gstatic.com/firebasejs/12.18.0/firebase-database.js";
 
         const firebaseConfig = {
@@ -3006,12 +3027,25 @@
         // signed in to the app on the same site (and the other way round).
         const app = initializeApp(firebaseConfig, 'admin-panel');
         const db = getDatabase(app);
+        // MODE: null for the admin; for a moderator signed in with their own account {uid, name, p: their permissions}.
+        // What a moderator may do is decided by the database rules (secNews / secComm / secBan), the page only hides the rest.
+        let MODE = null;
+        const SEC_KEYS = [['secBan', 'r2', '2 · البلاغات والحظر'], ['secComm', 'r3', '3 · المجتمع والدعم النفسي'], ['secNews', 'r4', '4 · الأخبار والإعلانات']];
+        let srvOff = 0;
+        onValue(ref(db, '.info/serverTimeOffset'), (s) => { srvOff = Number(s.val()) || 0; });
+        // a moderator's action, signed with their own uid (the rules refuse a line in anyone else's name)
+        function modAct(k, extra) {
+            if (!MODE) return Promise.resolve();
+            return set(ref(db, 'auditLog/' + Date.now() + '_' + Math.random().toString(36).slice(2, 6)), { at: serverTimestamp(), by: { t: 'mod', u: MODE.uid, n: MODE.name || '' }, k, ...(extra || {}) }).catch(() => {});
+        }
 
         const el = (id) => document.getElementById(id);
         const val = (id) => (el(id)?.value || '').trim();
 
         let toastTimer = null;
+        let modTab = 'home';
         function toast(msg, ok = true) {
+            if (MODE && ok && msg) modAct('act', { msg: String(msg).slice(0, 160), tab: modTab });
             const t = el('toast');
             t.textContent = msg;
             t.style.background = ok ? '#16A34A' : '#DC2626';
@@ -3035,11 +3069,22 @@
             return 'ينتهي بعد ' + (h < 24 ? h + ' ساعة' : Math.ceil(h / 24) + ' يوم') + ' (' + new Date(b.until).toLocaleString('ar-IQ', { dateStyle: 'short', timeStyle: 'short' }) + ')';
         };
         // one write for the account and every phone it used
-        function banWrite(uid, reason, name, until) {
+        async function banWrite(uid, reason, name, until) {
             const rec = { reason: String(reason || '').slice(0, 200), at: serverTimestamp(), ...(until ? { until } : {}) };
-            const upd = { ['bannedUsers/' + uid]: { ...rec, name: String(name || 'طالب').slice(0, 80) } };
-            devsOf(uid).forEach((d) => { if (/^[a-z0-9]{16,40}$/.test(d)) upd['bannedDevices/' + d] = { uid, ...rec }; });
-            return update(ref(db), upd);
+            const upd = { ['bannedUsers/' + uid]: { ...rec, name: String(name || 'طالب').slice(0, 80), ...(MODE ? { by: MODE.uid } : {}) } };
+            let devs = devsOf(uid);
+            if (!devs.length) { try { devs = Object.keys((await get(ref(db, 'users/' + uid + '/dev'))).val() || {}); } catch (e) {} }
+            devs.forEach((d) => { if (/^[a-z0-9]{16,40}$/.test(d)) upd['bannedDevices/' + d] = { uid, ...rec }; });
+            if (MODE) {
+                // modCap/{uid}: at most siteConfig/modBanCap (20) bans a day, counted by the database rules
+                const day = Math.floor((Date.now() + srvOff) / 86400000);
+                const cur = (await get(ref(db, 'modCap/' + MODE.uid))).val() || {};
+                const n = (cur.d === day ? Number(cur.n) || 0 : 0) + 1, cap = Number((siteConfig || {}).modBanCap) || 20;
+                if (n > cap) throw new Error('cap');
+                upd['modCap/' + MODE.uid] = { d: day, n };
+            }
+            await update(ref(db), upd);
+            modAct('ban', { uid, name: String(name || '').slice(0, 80), reason: rec.reason });
         }
 
         function ask(o) {
@@ -3358,8 +3403,10 @@
                     isPinned: el('n_pinned').checked,
                     notifHandled: sendNotif,
                     isRead: false, isBookmarked: false, views: 0,
+                    ...(MODE ? { byMod: MODE.uid } : {}),
                     publishedAt: serverTimestamp()
                 });
+                modAct('newsPub', { id, title: title.slice(0, 100) });
                 if (sendNotif) {
                     await set(ref(db, 'notifications/' + id), {
                         id, title, description: val('n_excerpt'), time: 'الآن', read: false,
@@ -3369,7 +3416,7 @@
                 }
                 let msg = at ? 'انجدول الخبر ويبين ' + new Date(at).toLocaleString('ar-IQ') : 'تم نشر الخبر بنجاح';
                 if (sendNotif) {
-                    const pr = await pushPhones((urgent ? 'عاجل: ' : val('n_category') === 'weather' ? 'الأنواء الجوية: ' : '') + title, val('n_excerpt'), govs, urgent ? 'urgent' : val('n_category') === 'weather' ? 'weather' : 'announcement', { ...(at ? { sendAt: at } : {}), go: 'news', id });
+                    const pr = MODE ? await modPushNews(id) : await pushPhones((urgent ? 'عاجل: ' : val('n_category') === 'weather' ? 'الأنواء الجوية: ' : '') + title, val('n_excerpt'), govs, urgent ? 'urgent' : val('n_category') === 'weather' ? 'weather' : 'announcement', { ...(at ? { sendAt: at } : {}), go: 'news', id });
                     if (at && pr.ok && pr.ids && pr.ids.length) await set(ref(db, 'pushSchedule/' + Date.now()), { title, body: val('n_excerpt'), cat: urgent ? 'urgent' : val('n_category'), at, ids: pr.ids, newsId: id, createdAt: serverTimestamp() }).catch(() => {});
                     msg += pushNote(pr);
                 }
@@ -3473,7 +3520,21 @@
             if (!pr.id) return '، بس ما لكى أي جهاز مطابق للإشعار (الطلاب لازم يحدّثون التطبيق ويفتحونه مرة وحدة وتكون الإشعارات مفعلة)';
             return ' ووصل إشعار للهواتف' + (pr.n ? ' (' + pr.n + ')' : '');
         }
+        // a moderator's push: only for a news they published a moment ago, with both permissions; the Worker checks all of it
+        async function modPushNews(id) {
+            if (!(MODE.p.pubNews === true && MODE.p.pushNews === true)) return { ok: false, why: 'إشعار التلفونات يحتاج صلاحية «نشر الأخبار» و«إرسال إشعار» من المدير' };
+            const cu = String(((siteConfig || {}).tutorUrl) || '').trim().replace(/\/+$/, '');
+            const url = /^https:\/\/[^\s]+$/.test(cu) ? cu : 'https://isp-tutor.efceg-xsax.workers.dev';
+            try {
+                const token = await auth.currentUser.getIdToken();
+                const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ mode: 'modpush', id: String(id) }) });
+                const j = await r.json().catch(() => ({}));
+                if (r.ok) return { ok: true, id: 'mod', n: j.recipients };
+                return { ok: false, why: j.error === 'wait' ? 'تكدر ترسل إشعار بعد ' + (j.minutes || 30) + ' دقيقة' : j.error === 'old' ? 'الإشعار للأخبار اللي تنشر هسه بس' : j.error === 'perm' ? 'ما عندك صلاحية الإشعار' : 'السيرفر ما قبل (' + (j.error || r.status) + ')' };
+            } catch (e) { return { ok: false, why: 'ما وصلت للسيرفر' }; }
+        }
         async function pushPhones(title, body, govs, cat, opts) {
+            if (MODE) return { ok: false, why: 'إشعار التلفونات من هذا القسم للمدير بس' };
             const cu = String(((siteConfig || {}).tutorUrl) || '').trim().replace(/\/+$/, '');
             const url = /^https:\/\/[^\s]+$/.test(cu) ? cu : 'https://isp-tutor.efceg-xsax.workers.dev';
             if (!/^https:\/\/[^\s]+$/.test(String(url || ''))) return { ok: false, why: 'عنوان سيرفر المعلم غير مكتوب' };
@@ -3988,7 +4049,7 @@
         // students who haven't opened the app since, once per visit.
         let directoryDone = false;
         async function fillDirectory() {
-            if (directoryDone || !Object.keys(usersData).length) return;
+            if (MODE || directoryDone || !Object.keys(usersData).length) return;
             directoryDone = true;
             try {
                 const [pubSnap, idxSnap] = await Promise.all([get(ref(db, 'pub')), get(ref(db, 'numIndex'))]);
@@ -4044,13 +4105,13 @@
             const [name] = userLine(uid);
             if (!(await ask({ icon: 'ban', tone: 'warn', title: 'تحظر ' + name + '؟', text: 'يطلع من المنصة فوراً، ويتحظر جهازه هم.', ok: 'احظر' }))) return;
             const reason = val('ban_reason').slice(0, 200), until = banUntil(el('ban_dur').value);
-            try { await banWrite(uid, reason, name, until); toast('تم حظر ' + name + (until ? ' · ' + banLeft({ until }) : '')); el('ban_reason').value = ''; } catch (e) { console.warn(e); toast('فشل الحظر', false); }
+            try { await banWrite(uid, reason, name, until); toast('تم حظر ' + name + (until ? ' · ' + banLeft({ until }) : '')); el('ban_reason').value = ''; } catch (e) { console.warn(e); toast(e && e.message === 'cap' ? 'وصلت حد الحظر اليومي، كلّم المدير' : MODE ? 'فشل الحظر (ما تكدر تحظر مدير أو مشرف)' : 'فشل الحظر', false); }
         };
         window.unbanUser = async (uid) => {
             const upd = { ['bannedUsers/' + uid]: null };
             devsOf(uid).forEach((d) => { upd['bannedDevices/' + d] = null; });
             Object.keys(bannedDevicesData).forEach((d) => { if ((bannedDevicesData[d] || {}).uid === uid) upd['bannedDevices/' + d] = null; });
-            try { await update(ref(db), upd); toast('تم رفع الحظر'); } catch (e) { console.warn(e); toast('فشل رفع الحظر', false); }
+            try { await update(ref(db), upd); modAct('unban', { uid, name: (userLine(uid)[0] || '').slice(0, 80) }); toast('تم رفع الحظر'); } catch (e) { console.warn(e); toast('فشل رفع الحظر', false); }
         };
         // the phone can then take a different account (a shared family phone, a new account)
         // freed for good (deviceMulti): the app no longer ties the phone to one account, until "رجّع ربط الجهاز"
@@ -4469,7 +4530,7 @@
             if (!list.length) { box.innerHTML = '<p class="list-empty">' + (rpMode === 'open' ? 'ماكو بلاغات مفتوحة' : 'ماكو بلاغات') + '</p>'; return; }
             const nm = (uid) => { const u = usersData[uid]; return u ? (u.fullName || 'طالب') : (uid ? 'غير معروف' : ''); };
             box.innerHTML = list.slice(0, 80).map((r) => {
-                const done = r.status === 'done', canDel = r.ref && RP_DEL.test(r.ref), type = r.type || (r.messageId ? 'message' : 'user');
+                const done = r.status === 'done', canDel = r.ref && RP_DEL.test(r.ref) && (!MODE || /^(forumThreads|forumAnswers|dreams|ideas)\//.test(r.ref)), type = r.type || (r.messageId ? 'message' : 'user');
                 return `<div class="row-item" style="flex-direction:column;align-items:stretch;gap:8px;${done ? 'opacity:.6;' : ''}">
                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                         <span class="pl-tag2" style="background:${done ? '#64748B' : '#DC2626'}">${done ? 'تمت' : 'مفتوح'}</span>
@@ -5778,6 +5839,7 @@
                     for (const k of Object.keys(ps)) if (String(ps[k].newsId) === String(key)) { try { await workerPost({ mode: 'admincancel', ids: ps[k].ids || [] }); } catch (e) {} await remove(ref(db, 'pushSchedule/' + k)); }
                 }
                 await update(ref(db), { ['news/' + key]: null, ['notifications/' + key]: null, ['newsGone/' + key]: true });
+                modAct('newsDel', { id: Number(key) || 0, title: String(n.title || '').slice(0, 100) });
                 toast('تم الحذف');
             } catch (e) { toast('فشل الحذف', false); }
         };
@@ -5789,8 +5851,9 @@
 
         function loadLists() {
             attachPointCodes(); attachGemCodes(); attachSched(); attachPrizeList(); attachReports(); attachPremium(); attachTamper(); attachFair();
-            onValue(ref(db, 'users'), (snap) => {
-                usersData = snap.exists() ? snap.val() : {};
+            onValue(ref(db, MODE ? 'pub' : 'users'), (snap) => {
+                const v = snap.exists() ? snap.val() : {};
+                usersData = !MODE ? v : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, { fullName: (x || {}).n || '', studentNumber: (x || {}).s || '', governorate: (x || {}).g || '' }]));
                 renderUsersStats();
                 renderBanSearch(); renderBanned();
                 fillDirectory();
@@ -6410,7 +6473,7 @@
         }
         // ---------- المشرفون ----------
         // mods/{uid} = {on, p:{pubNews, delNews, delVent}, at, by}. The database rules (not the app) decide what a moderator may do, so a switched-off permission really is off.
-        const MOD_PERMS = [['pubNews', 'نشر الأخبار'], ['pushNews', 'إرسال إشعار للكل مع الخبر'], ['room', 'دخول غرفة المشرفين الصوتية'], ['roomAdmin', 'مدير الغرفة: يقفل الغرفة والمقاعد، يكتم ويسكّت ويطرد'], ['delNews', 'حذف الأخبار'], ['delVent', 'حذف الفضفضة والتعليقات']];
+        const MOD_PERMS = [['secBan', 'اللوحة: قسم 2 · البلاغات والحظر (20 حظر باليوم كحد أعلى)'], ['secComm', 'اللوحة: قسم 3 · المجتمع والدعم النفسي'], ['secNews', 'اللوحة: قسم 4 · الأخبار والإعلانات'], ['pubNews', 'نشر الأخبار'], ['pushNews', 'إرسال إشعار للكل مع الخبر'], ['room', 'دخول غرفة المشرفين الصوتية'], ['roomAdmin', 'مدير الغرفة: يقفل الغرفة والمقاعد، يكتم ويسكّت ويطرد'], ['delNews', 'حذف الأخبار'], ['delVent', 'حذف الفضفضة والتعليقات']];
         let modsData = {};
         const modLog = (k, uid, extra) => {
             const u = usersData[uid] || {};
@@ -6530,6 +6593,12 @@
             if (r.k === 'roomKick') return 'طرد ' + (r.name || 'مشرف') + ' من غرفة المشرفين';
             if (r.k === 'roomClear') return 'مسح دردشة غرفة المشرفين';
             if (r.k === 'ventDel') return 'حذف فضفضة وكل ردودها';
+            if (r.k === 'act') return (r.msg || '') + (r.tab ? ' (قسم: ' + (document.querySelector('.tab[data-tab="' + r.tab + '"] span:nth-of-type(2)')?.textContent || r.tab) + ')' : '');
+            if (r.k === 'ban') return 'حظر ' + (r.name || r.uid || 'طالب') + (r.reason ? ' بسبب: ' + r.reason : '');
+            if (r.k === 'unban') return 'رفع الحظر عن ' + (r.name || r.uid || 'طالب');
+            if (r.k === 'ventBan') return 'منع ' + (r.name || 'طالب') + ' من الكتابة بالفضفضة';
+            if (r.k === 'ventUnban') return 'رجّع الكتابة بالفضفضة لـ ' + (r.name || 'طالب');
+            if (r.k === 'signin') return 'دخل للوحة التحكم';
             if (r.k === 'replyDel') return 'حذف رد على فضفضة';
             if (r.k === 'hours') return (r.v > 0 ? 'زاد ' : 'نقّص ') + hm(Math.abs(Number(r.v) || 0)) + ' دراسة ' + (r.v > 0 ? 'لـ ' : 'من ') + who + ' بيوم ' + (r.day || '');
             if (r.k === 'cheat') return (r.v ? 'حط شارة غشاش على ' : 'شال شارة غشاش عن ') + who;
@@ -8085,7 +8154,7 @@
             if (!uid) return '';
             if (vtNames[uid] === undefined) {
                 vtNames[uid] = '...';
-                try { const u = (await get(ref(db, 'users/' + uid))).val() || {}; vtNames[uid] = (u.fullName || 'بدون اسم') + (u.studentNumber ? ' · رقم ' + u.studentNumber : '') + (u.governorate ? ' · ' + u.governorate : ''); } catch (e) { vtNames[uid] = uid; }
+                try { const u = MODE ? (usersData[uid] || {}) : (await get(ref(db, 'users/' + uid))).val() || {}; vtNames[uid] = (u.fullName || 'بدون اسم') + (u.studentNumber ? ' · رقم ' + u.studentNumber : '') + (u.governorate ? ' · ' + u.governorate : ''); } catch (e) { vtNames[uid] = uid; }
                 renderVentAdmin();
             }
             return vtNames[uid];
@@ -8127,7 +8196,7 @@
         }
         window.vtBan = async (uid, on) => {
             if (on && !(await ask({ icon: 'ban', title: 'تمنعه من الكتابة بالفضفضة؟', text: 'يكدر يقرا بس ما يكدر يكتب ولا يرد.', ok: 'امنعه' }))) return;
-            try { await set(ref(db, 'ventBan/' + uid), on ? true : null); toast(on ? 'انمنع من الكتابة' : 'رجعت له الكتابة'); } catch (e) { toast('فشل', false); }
+            try { await set(ref(db, 'ventBan/' + uid), on ? true : null); modAct(on ? 'ventBan' : 'ventUnban', { uid, name: (usersData[uid] || {}).fullName || '' }); toast(on ? 'انمنع من الكتابة' : 'رجعت له الكتابة'); } catch (e) { toast('فشل', false); }
         };
         window.vtAlertDone = async (id) => { try { await set(ref(db, 'ventAlerts/' + id), null); } catch (e) { toast('فشل', false); } };
         window.vtReveal = async (pid) => {
@@ -8238,6 +8307,10 @@
             const x = ideasA.find((y) => y.id === id);
             if (!x) return;
             const r = reply !== undefined ? reply : (el('idr_' + id) ? el('idr_' + id).value.trim().slice(0, 300) : (x.r || ''));
+            if (MODE) {
+                try { await update(ref(db, 'ideas/' + id), { st: 'done', r: r || 'انضافت للتطبيق، شكراً على الفكرة الحلوة' }); toast('صارت انضافت، والـ100 نقطة يعطيها المدير'); } catch (e) { toast('فشل', false); }
+                return;
+            }
             try {
                 await update(ref(db, 'ideas/' + id), { st: 'done', r: r || 'انضافت للتطبيق، شكراً على الفكرة الحلوة', paid: true });
                 // 100 points, once
@@ -8645,6 +8718,12 @@
         function startPanel() {
             if (panelStarted) return;
             panelStarted = true;
+            if (MODE) {
+                loadLists();
+                if (MODE.p.secComm === true) { loadPolls(); loadDreamsAdmin(); loadVentAdmin(); loadIdeasAdmin(); loadComplaintsAdmin(); }
+                if (MODE.p.secNews === true) loadNewsBotAdmin();
+                return;
+            }
             loadLists();
             loadAuction();
             loadDayStatus();
@@ -8687,8 +8766,11 @@
             let ok = false;
             try { ok = await isAdmin(user); } catch (e) { console.warn('Admin check failed:', e); }
             if (!ok) {
-                gateMsg('ما عندك صلاحية الدخول');
-                el('g_btn').disabled = false;
+                let m = null;
+                try { m = (await get(ref(db, 'mods/' + user.uid))).val(); } catch (e) {}
+                if (m && m.on === true && m.p && SEC_KEYS.some(([k]) => m.p[k] === true)) { await enterModMode(user, m); return; }
+                gateMsg(m && m.on === true ? 'إنت مشرف بالتطبيق، بس المدير ما فاتحلك أي قسم باللوحة' : 'ما عندك صلاحية الدخول');
+                el('g_btn').disabled = false; el('g_mbtn').disabled = false; el('g_gbtn').disabled = false;
                 await signOut(auth).catch(() => {});
                 return;
             }
@@ -8720,6 +8802,48 @@
                 gateMsg(c.includes('wrong') || c.includes('invalid') ? 'كلمة السر غلط' : c.includes('weak') ? 'كلمة السر لازم 6 أحرف أو أكثر' : c.includes('too-many') ? 'محاولات كثيرة، انتظر شوية' : 'تعذر الدخول، تأكد من الإنترنت');
                 el('g_btn').disabled = false;
             }
+        };
+        // a moderator: the sidebar keeps only their sections; when the admin changes their permissions the page follows at once
+        async function enterModMode(user, m) {
+            MODE = { uid: user.uid, p: { ...(m.p || {}) }, name: '' };
+            try { MODE.name = String((await get(ref(db, 'pub/' + user.uid + '/n'))).val() || user.displayName || user.email || '').slice(0, 60); } catch (e) {}
+            const groups = new Set(['start', ...SEC_KEYS.filter(([k]) => MODE.p[k] === true).map(([, g]) => g)]);
+            document.querySelectorAll('#panel .nav-group').forEach((g) => g.classList.toggle('mod-hide', !groups.has(g.dataset.g)));
+            document.querySelectorAll('#panel .nav-group[data-g="start"] .tab').forEach((t) => t.classList.toggle('mod-hide', t.dataset.tab !== 'home'));
+            document.body.classList.add('modmode');
+            el('modBar').textContent = 'داخل كمشرف: ' + (MODE.name || user.email || '') + ' · أقسامك: ' + SEC_KEYS.filter(([k]) => MODE.p[k] === true).map(([, , t]) => t).join('، ') + ' · كل شي تسويه ينسجل باسمك';
+            const hello = document.querySelector('#sec-home .hm-hello');
+            if (hello) hello.innerHTML = '<h3>هلا ' + escapeHtml(MODE.name || '') + ' 👋</h3><p>هاي الأقسام اللي فتحها إلك المدير. قاعدة البيانات ترفض أي شي برّاها، وكل عملية تسويها تنسجل باسمك.</p>';
+            document.querySelectorAll('#panel .tab').forEach((t) => t.addEventListener('click', () => { modTab = t.dataset.tab || modTab; }));
+            gateMsg('');
+            el('gate').classList.add('hidden');
+            el('gateOut').classList.remove('hidden');
+            const sig = JSON.stringify(SEC_KEYS.map(([k]) => MODE.p[k] === true).concat([MODE.p.pubNews === true, MODE.p.pushNews === true]));
+            onValue(ref(db, 'mods/' + user.uid), (s) => {
+                const v = s.val();
+                if (!v || v.on !== true || !v.p || !SEC_KEYS.some(([k]) => v.p[k] === true)) { el('modKicked').style.display = 'flex'; return; }
+                const now = JSON.stringify(SEC_KEYS.map(([k]) => v.p[k] === true).concat([v.p.pubNews === true, v.p.pushNews === true]));
+                if (now !== sig) location.reload();
+            }, () => { el('modKicked').style.display = 'flex'; });
+            modAct('signin', {});
+            try { lucide.createIcons(); } catch (e) {}
+            startPanel();
+        }
+        window.gateTab = (t) => {
+            el('g_admin').classList.toggle('hidden', t !== 'a'); el('g_mod').classList.toggle('hidden', t !== 'm');
+            el('g_tA').classList.toggle('on', t === 'a'); el('g_tM').classList.toggle('on', t === 'm'); gateMsg('');
+        };
+        const authErr = (e) => { const c = String(e && e.code || ''); return c.includes('wrong') || c.includes('invalid') || c.includes('user-not-found') ? 'البريد أو كلمة السر غلط' : c.includes('too-many') ? 'محاولات كثيرة، انتظر شوية' : c.includes('popup') ? 'انسدت نافذة Google، جرّب مرة ثانية' : c.includes('unauthorized-domain') ? 'دخول Google ما مفعّل لهذا الموقع، استخدم البريد' : 'ما كدرت أدخلك (' + c + ')'; };
+        window.gateModSignIn = async () => {
+            const em = val('g_mem'), pw = el('g_mpw').value;
+            if (!em || !pw) { gateMsg('اكتب البريد وكلمة السر'); return; }
+            if (em.toLowerCase() === ADMIN_EMAIL) { gateMsg('حساب المدير يدخل من «المدير»'); return; }
+            el('g_mbtn').disabled = true; gateMsg('');
+            try { await signInWithEmailAndPassword(auth, em, pw); } catch (e) { gateMsg(authErr(e)); el('g_mbtn').disabled = false; }
+        };
+        window.gateGoogle = async () => {
+            el('g_gbtn').disabled = true; gateMsg('');
+            try { await signInWithPopup(auth, new GoogleAuthProvider()); } catch (e) { gateMsg(authErr(e)); el('g_gbtn').disabled = false; }
         };
         window.gateSignOut = async () => {
             await signOut(auth).catch(() => {});
