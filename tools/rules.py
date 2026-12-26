@@ -346,6 +346,23 @@ rules = {
         "$uid": {".write": ADMIN},
     },
 
+    # who saw the panel's full-screen videos (siteConfig/reels): each student
+    # writes only their own line {n: times seen, d: watched to the end, t: now};
+    # only the admin reads the counts
+    "reelViews": {
+        ".read": ADMIN,
+        "$reel": {
+            "$uid": {
+                ".write": ors(ADMIN, "auth != null && auth.uid == $uid && root.child('siteConfig/reels/' + $reel + '/v').exists()"),
+                ".validate": "newData.hasChildren(['n', 't'])",
+                "n": {".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000 && newData.val() % 1 == 0"},
+                "d": {".validate": "newData.isBoolean()"},
+                "t": {".validate": "newData.val() == now"},
+                "$other": {".validate": False},
+            },
+        },
+    },
+
     # ----- content published from the admin panel -----
     **{k: public_admin for k in ["resources", "ticker", "siteConfig", "settings",
                                   "carousel", "holidays", "examSchedule", "dayStatus",

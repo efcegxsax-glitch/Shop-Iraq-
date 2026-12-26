@@ -589,6 +589,46 @@
                     <button class="btn" id="av_save">حفظ</button>
                 </div>
 
+                <div class="card" id="reelCard">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="clapperboard"></i></div>
+                        <div>
+                            <h3>فيديو للطلاب (مثل الريلز)</h3>
+                            <p>أي فيديو ترفعه يطلع للطلاب بكل الشاشة ويا صوت، يشتغل لحد ما يخلص ويروح. إذا الفيديو عرضي، الأطراف تتعبى بنسخة ضبابية منه. التطبيق يحمّله بالخلفية وما يطلّعه إلا لما يكمل، فما يقطّع. يحتاج تطبيق 1.0.81 أو أحدث.</p>
+                        </div>
+                    </div>
+                    <div class="field"><label for="rl_file">الفيديو (طولي أو عرضي، لحد 3 دقايق)</label><input type="file" id="rl_file" accept="video/*"></div>
+                    <div id="rl_info" style="font-size:13px;opacity:.8;margin:-4px 0 10px"></div>
+                    <div class="field"><label>وين يطلع؟ (تكدر تختار أكثر من مكان)</label><div id="rl_places" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>
+                    <div class="field"><label for="rl_sec">أو قسم محدد</label>
+                        <div style="display:flex;gap:8px"><select id="rl_sec" style="flex:1"></select><button class="btn-sm" id="rl_sec_add" type="button">ضيف</button></div>
+                        <div id="rl_secs" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label for="rl_n">كم مرة يطلع لكل طالب</label><input type="number" id="rl_n" min="1" max="1000" value="1" dir="ltr"></div>
+                        <div class="field"><label for="rl_per">بالكلي لو باليوم</label><select id="rl_per"><option value="all">بالكلي</option><option value="day">باليوم</option></select></div>
+                        <div class="field"><label for="rl_when">متى يطلع</label><select id="rl_when"><option value="0">أول ما يفتح الصفحة</option><option value="3">بعد 3 ثواني</option><option value="-1">بوقت عشوائي</option></select></div>
+                        <div class="field"><label for="rl_skip">التخطي</label><select id="rl_skip"><option value="0">من أول ثانية</option><option value="5" selected>بعد 5 ثواني</option><option value="-1">ممنوع لحد ما يخلص</option></select></div>
+                        <div class="field"><label for="rl_from">من (اختياري)</label><input type="datetime-local" id="rl_from"></div>
+                        <div class="field"><label for="rl_to">إلى (اختياري)</label><input type="datetime-local" id="rl_to"></div>
+                    </div>
+                    <div class="field"><label for="rl_title">اسم الفيديو (بس إلك باللوحة)</label><input type="text" id="rl_title" maxlength="60" placeholder="مثلاً: نصايح الامتحانات"></div>
+                    <div class="field"><label for="rl_txt">نص تحت الفيديو (اختياري)</label><input type="text" id="rl_txt" maxlength="140"></div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label for="rl_btn">زر تحت الفيديو (اختياري)</label><input type="text" id="rl_btn" maxlength="30" placeholder="شوف التفاصيل"></div>
+                        <div class="field"><label for="rl_go">الزر يفتح</label><select id="rl_go"></select></div>
+                    </div>
+                    <div class="sw-row"><div class="sw-text"><strong>بصوت (الطالب يكدر يطفيه)</strong></div><label class="switch"><input type="checkbox" id="rl_snd" checked aria-label="بصوت"><span class="track"></span></label></div>
+                    <div class="sw-row"><div class="sw-text"><strong>بس للي سجّلوا دخول</strong></div><label class="switch"><input type="checkbox" id="rl_login" aria-label="بس للي سجلوا دخول"><span class="track"></span></label></div>
+                    <div id="rl_prog" style="display:none;margin:10px 0"><div style="height:8px;border-radius:4px;background:#e4f3ea;overflow:hidden"><i id="rl_bar" style="display:block;height:100%;width:0;background:#1C5B3A;transition:width .3s"></i></div><div id="rl_msg" style="font-size:13px;margin-top:6px"></div></div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap">
+                        <button class="btn" id="rl_preview" type="button" style="background:#e4f3ea;color:#154A2F">معاينة على شاشة موبايل</button>
+                        <button class="btn" id="rl_pub" type="button">نشر للطلاب</button>
+                    </div>
+                    <h3 style="font-size:15px;margin:18px 0 8px">الفيديوهات المنشورة</h3>
+                    <div id="rl_list" style="display:flex;flex-direction:column;gap:8px"><div style="opacity:.6;font-size:13px">ماكو فيديو بعد</div></div>
+                </div>
+
                 <div class="card">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="sparkles"></i></div>
@@ -4528,6 +4568,272 @@
             cfgWrite({ 'app/v': v || null, 'app/url': u || null }, v ? 'انحفظ آخر إصدار' : 'انشال تنبيه التحديث');
         });
 
+        let reelStart = () => {};
+        // ---------- Reels: full-screen videos in the app (siteConfig/reels; the files in Firebase Storage) ----------
+        // The Flutter app (1.0.81+) listens to siteConfig/reels, fetches each video in the background and shows it
+        // only once it is all on the phone. Each student writes reelViews/{id}/{uid}; only the admin reads them.
+        (() => {
+            const SECS = [["دراستي", ["جدولي", "خطة الأسبوع", "مهامي اليومية", "الملازم", "دفتر الملاحظات", "دفتر الغلطات", "بطاقات المراجعة", "تطور درجاتي", "جلساتي", "التقويم الشهري", "حاسبة القبول", "قبل الامتحان"]], ["المؤقتات", ["قطار الدراسة", "ضوّي العراق", "شناشيل", "غرفتي", "مطر بغداد", "شباك العاصفة", "ساعة الحصاد", "بوصلة الدراسة", "المؤقت", "وضع التركيز", "إعدادات المؤقتات"]], ["الذكاء والفيديو", ["المعلم الذكي", "امتحان من ملزمتي", "ملخص ذكي", "قنوات المدرسين", "يوتيوب دراسة", "الأحياء 3D", "الفيزياء 3D"]], ["ادرس ويا غيرك", ["غرفة المذاكرة", "توأم المذاكرة", "تجمع دراسي", "غرفتنا", "يوتيوب جماعي", "قاعة الهمّة", "تحدي مباشر", "أماكن الدراسة"]], ["المجتمع", ["الرسائل", "الأصدقاء", "المنتدى", "فضفضة", "صندوق الأفكار", "الاستطلاعات", "خارطة الطلاب", "سما الأحلام", "ادعُ زملاءك"]], ["تحفيز وجوائز", ["الأوائل", "التحديات", "عجلة الحظ", "مزاد النقاط", "شجرتي", "غابة العراق", "حرب المحافظات", "الرحلة الجوية", "أبو الهمّة"]], ["نقاطي والمتجر", ["رصيدي", "متجر الماس", "متجر الجوائز", "المتجر", "الاشتراك المميز", "مصاريفي"]], ["صحتي وأهلي", ["روحانيات", "غذائي ومائي", "الوقت الضايع", "ملخص للأهل", "غرفة المشرفين"]]];
+            const TABS = [['home', 'الرئيسية'], ['news', 'الأخبار'], ['holidays', 'العطل'], ['top', 'الأوائل'], ['more', 'المزيد (الأقسام)']];
+            const MAXB = 14 * 1024 * 1024;
+            const places = new Set(['home']);
+            const secs = new Set();
+            let picked = null;
+            const clock = (s) => Math.floor(s / 60) + ':' + String(Math.round(s % 60)).padStart(2, '0');
+            const placeName = (k) => (TABS.find((t) => t[0] === k) || [])[1] || (k.startsWith('grp:') ? 'كل ' + k.slice(4) : k.startsWith('sec:') ? k.slice(4) : k);
+            const chip = (label, on, click) => {
+                const b = document.createElement('button');
+                b.type = 'button'; b.className = 'btn-sm'; b.textContent = (on ? '✓ ' : '') + label;
+                if (on) { b.style.background = '#154A2F'; b.style.color = '#fff'; }
+                b.addEventListener('click', click);
+                return b;
+            };
+            const drawPlaces = () => {
+                const box = el('rl_places'); box.innerHTML = '';
+                const flip = (k) => () => { places.has(k) ? places.delete(k) : places.add(k); drawPlaces(); };
+                for (const [k, l] of TABS) box.append(chip(l, places.has(k), flip(k)));
+                for (const [g] of SECS) box.append(chip('كل ' + g, places.has('grp:' + g), flip('grp:' + g)));
+                const sb = el('rl_secs'); sb.innerHTML = '';
+                for (const t of secs) sb.append(chip(t + '  ✕', true, () => { secs.delete(t); drawPlaces(); }));
+            };
+            const groups = (pre) => SECS.map(([g, items]) => `<optgroup label="${escapeHtml(g)}">${items.map((t) => `<option value="${escapeHtml(pre + t)}">${escapeHtml(t)}</option>`).join('')}</optgroup>`).join('');
+            el('rl_sec').innerHTML = groups('');
+            el('rl_go').innerHTML = '<option value="">— بدون زر —</option>' + `<optgroup label="الصفحات">${TABS.map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</optgroup>` + groups('sec:');
+            el('rl_sec_add').addEventListener('click', () => { const t = el('rl_sec').value; if (t) { secs.add(t); drawPlaces(); } });
+            drawPlaces();
+
+            const meta = (file) => new Promise((res, rej) => {
+                const v = document.createElement('video');
+                v.preload = 'auto'; v.muted = true; v.playsInline = true;
+                v.onloadeddata = () => res(v); v.onerror = () => rej(new Error('bad'));
+                v.src = URL.createObjectURL(file);
+            });
+            el('rl_file').addEventListener('change', async () => {
+                picked = null; el('rl_info').textContent = '';
+                const f = el('rl_file').files[0];
+                if (!f) return;
+                try {
+                    const v = await meta(f);
+                    const dur = v.duration;
+                    if (!isFinite(dur) || dur <= 0 || !v.videoWidth) throw new Error('bad');
+                    if (dur > 185) { toast('الفيديو أطول من 3 دقايق، قصّه شوية', false); el('rl_file').value = ''; return; }
+                    picked = { file: f, v, dur, w: v.videoWidth, h: v.videoHeight };
+                    el('rl_info').textContent = `✓ ${f.name} · ${clock(dur)} · ${(f.size / 1048576).toFixed(1)}MB · ${v.videoWidth}×${v.videoHeight}` + (f.size > MAXB || !/^video\/(mp4|webm)$/.test(f.type) ? ' · راح ينضغط قبل الرفع حتى يصير خفيف' : '');
+                } catch (e) { toast('ما كدرت أقرا الفيديو، جرّب ملف MP4', false); }
+            });
+
+            // a still from the video: the app blurs it to fill the edges
+            const poster = (v, dur) => new Promise((res) => {
+                const t = setTimeout(() => res(null), 5000);
+                v.onseeked = () => {
+                    clearTimeout(t);
+                    try {
+                        const k = 540 / Math.max(v.videoWidth, v.videoHeight);
+                        const c = document.createElement('canvas');
+                        c.width = Math.round(v.videoWidth * k); c.height = Math.round(v.videoHeight * k);
+                        c.getContext('2d').drawImage(v, 0, 0, c.width, c.height);
+                        c.toBlob((b) => res(b), 'image/jpeg', 0.72);
+                    } catch (e) { res(null); }
+                };
+                v.currentTime = Math.min(1.5, dur / 3);
+            });
+
+            // re-encodes in the browser to 720p at a bitrate that keeps it under ~14MB (plays once, in real time)
+            const MIMES = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4;codecs=avc1,mp4a', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+            async function shrink(p, onp) {
+                const mime = window.MediaRecorder && MIMES.find((m) => MediaRecorder.isTypeSupported(m));
+                if (!mime) throw new Error('nomr');
+                const v = document.createElement('video');
+                v.playsInline = true;
+                v.src = URL.createObjectURL(p.file);
+                await new Promise((r, j) => { v.onloadeddata = r; v.onerror = j; });
+                const k = Math.min(1, 720 / Math.min(p.w, p.h));
+                const c = document.createElement('canvas');
+                c.width = Math.round(p.w * k / 2) * 2; c.height = Math.round(p.h * k / 2) * 2;
+                const g = c.getContext('2d');
+                const stream = c.captureStream(30);
+                let ac = null;
+                try {
+                    // the sound goes into the recording, not out of the speakers
+                    ac = new AudioContext();
+                    const dst = ac.createMediaStreamDestination();
+                    ac.createMediaElementSource(v).connect(dst);
+                    dst.stream.getAudioTracks().forEach((t) => stream.addTrack(t));
+                } catch (e) { v.muted = true; }
+                const vbr = Math.max(350000, Math.min(1500000, Math.floor(MAXB * 8 * 0.9 / p.dur) - 96000));
+                const rec = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: vbr, audioBitsPerSecond: 96000 });
+                const parts = [];
+                rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); };
+                const stopped = new Promise((r) => { rec.onstop = r; });
+                let alive = true;
+                const draw = () => {
+                    if (!alive) return;
+                    g.drawImage(v, 0, 0, c.width, c.height);
+                    onp(Math.min(1, v.currentTime / p.dur));
+                    if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(draw); else requestAnimationFrame(draw);
+                };
+                const ended = new Promise((r) => { v.onended = r; });
+                rec.start(1000);
+                await v.play();
+                draw();
+                await ended;
+                alive = false;
+                rec.stop();
+                await stopped;
+                try { if (ac) ac.close(); } catch (e) {}
+                URL.revokeObjectURL(v.src);
+                return new Blob(parts, { type: mime.split(';')[0] });
+            }
+
+            let st = null;
+            const storage = async () => {
+                const m = await import('https://www.gstatic.com/firebasejs/12.18.0/firebase-storage.js');
+                if (!st) st = { m, s: m.getStorage(app) };
+                return st;
+            };
+            const put = async (path, blob, onp) => {
+                const { m, s } = await storage();
+                return new Promise((res, rej) => {
+                    const t = m.uploadBytesResumable(m.ref(s, path), blob, { contentType: blob.type || 'video/mp4', cacheControl: 'public, max-age=31536000' });
+                    t.on('state_changed', (x) => onp && onp(x.bytesTransferred / Math.max(1, x.totalBytes)), rej, async () => { try { res(await m.getDownloadURL(t.snapshot.ref)); } catch (e) { rej(e); } });
+                });
+            };
+            // reels/ first; if the storage rules do not open it, the folder the store already uploads to
+            async function upload(id, blob, ext, onp) {
+                const uid = auth.currentUser && auth.currentUser.uid;
+                for (const dir of ['reels/', 'storeProducts/' + uid + '/reel_']) {
+                    const path = dir + id + ext;
+                    try { return { url: await put(path, blob, onp), path }; } catch (e) {
+                        if (!/unauthorized|permission|403/i.test(String((e && (e.code || e.message)) || e))) throw e;
+                    }
+                }
+                throw new Error('storage_denied');
+            }
+
+            const prog = (k, msg) => { el('rl_prog').style.display = 'block'; el('rl_bar').style.width = Math.round(k * 100) + '%'; el('rl_msg').textContent = msg; };
+            const when = (id) => { const v = el(id).value; return v ? new Date(v).getTime() : 0; };
+            el('rl_pub').addEventListener('click', async () => {
+                if (!picked) { toast('اختار فيديو أول', false); return; }
+                const at = [...places, ...[...secs].map((t) => 'sec:' + t)];
+                if (!at.length) { toast('اختار وين يطلع الفيديو', false); return; }
+                const from = when('rl_from'), to = when('rl_to');
+                if (to && to < Date.now()) { toast('تاريخ «إلى» صار', false); return; }
+                if (from && to && to <= from) { toast('«إلى» لازم بعد «من»', false); return; }
+                const btnT = val('rl_btn'), go = el('rl_go').value;
+                if (btnT && !go) { toast('اختار شنو يفتح الزر', false); return; }
+                const n = Math.max(1, Math.min(1000, parseInt(el('rl_n').value, 10) || 1));
+                if (!(await ask({ icon: 'clapperboard', tone: 'warn', title: 'تنشر الفيديو للطلاب؟', text: 'يطلع بكل الشاشة لكل الطلاب اللي عدهم تطبيق 1.0.81 أو أحدث، بالأماكن اللي اخترتها: ' + at.map(placeName).join('، '), ok: 'نشر' }))) return;
+                const bp = el('rl_pub'), bv = el('rl_preview');
+                bp.disabled = true; bv.disabled = true;
+                try {
+                    const id = 'r' + Date.now().toString(36);
+                    let blob = picked.file;
+                    if (blob.size > MAXB || !/^video\/(mp4|webm)$/.test(blob.type)) {
+                        blob = await shrink(picked, (k) => prog(k * 0.6, 'يضغط الفيديو... ' + Math.round(k * 100) + '% (خلّي هاي الصفحة مفتوحة وقدامك)'));
+                        if (blob.size > MAXB * 1.2) throw new Error('big');
+                    }
+                    prog(0.6, 'يسوّي صورة الفيديو...');
+                    const pb = await poster(picked.v, picked.dur);
+                    const P = pb ? await upload(id, pb, '_p.jpg').catch(() => null) : null;
+                    const ext = (blob.type || '').includes('webm') ? '.webm' : '.mp4';
+                    const V = await upload(id, blob, ext, (k) => prog(0.62 + k * 0.38, 'يرفع الفيديو... ' + Math.round(k * 100) + '%'));
+                    await set(ref(db, 'siteConfig/reels/' + id), {
+                        on: true, v: V.url, vp: V.path, p: P ? P.url : null, pp: P ? P.path : null,
+                        w: picked.w, h: picked.h, d: Math.round(picked.dur), size: blob.size, at, n, per: el('rl_per').value,
+                        when: parseInt(el('rl_when').value, 10) || 0, skip: parseInt(el('rl_skip').value, 10), snd: el('rl_snd').checked,
+                        login: el('rl_login').checked, from: from || null, to: to || null,
+                        txt: val('rl_txt') || null, btn: btnT || null, go: btnT ? go : null,
+                        name: val('rl_title') || picked.file.name.slice(0, 60), t: serverTimestamp(),
+                    });
+                    toast('انتشر الفيديو للطلاب');
+                    el('rl_file').value = ''; picked = null; el('rl_info').textContent = '';
+                    for (const f of ['rl_title', 'rl_txt', 'rl_btn', 'rl_from', 'rl_to']) el(f).value = '';
+                } catch (e) {
+                    console.warn(e);
+                    const m = e && e.message;
+                    toast(m === 'storage_denied' ? 'التخزين (Firebase Storage) رفض الرفع، لازم تفتح مجلد reels/ بقواعد التخزين'
+                        : m === 'big' ? 'الفيديو بعده كبير بعد الضغط، قصّه شوية'
+                        : m === 'nomr' ? 'هذا المتصفح ما يكدر يضغط الفيديو: استخدم Chrome، أو ارفع MP4 أصغر من 14 ميگا'
+                        : 'فشل النشر، جرّب مرة ثانية', false);
+                }
+                bp.disabled = false; bv.disabled = false; el('rl_prog').style.display = 'none';
+            });
+
+            // the same look the app gives it, on a phone-sized screen
+            el('rl_preview').addEventListener('click', () => {
+                if (!picked) { toast('اختار فيديو أول', false); return; }
+                const url = URL.createObjectURL(picked.file);
+                const tall = picked.w / picked.h < 0.75;
+                const bg = document.createElement('div');
+                bg.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.65);display:flex;align-items:center;justify-content:center';
+                const skip = el('rl_skip').value, txt = val('rl_txt'), btn = val('rl_btn');
+                bg.innerHTML = `<div style="position:relative;width:360px;height:740px;max-height:94vh;border-radius:36px;overflow:hidden;background:#000;color:#fff;direction:rtl;font-family:inherit;border:6px solid #222">
+                    <video muted autoplay loop playsinline src="${url}" style="position:absolute;inset:-40px;width:calc(100% + 80px);height:calc(100% + 80px);object-fit:cover;filter:blur(26px) brightness(.6)"></video>
+                    <video class="rv" autoplay playsinline src="${url}" style="position:absolute;inset:0;width:100%;height:100%;object-fit:${tall ? 'cover' : 'contain'};${tall ? '' : '-webkit-mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent)'}"></video>
+                    <div style="position:absolute;top:0;left:0;right:0;padding:16px 14px;background:linear-gradient(#0009,transparent)">
+                        <div style="height:3px;border-radius:2px;background:#ffffff4d"><i class="rb" style="display:block;height:100%;width:0;background:#fff"></i></div>
+                        <div style="display:flex;align-items:center;gap:10px;margin-top:12px"><b style="font-size:15px">أكاديمي</b><small style="opacity:.8">إعلان من الإدارة</small><span style="flex:1"></span>
+                        ${skip === '-1' ? '' : `<button class="rx" style="height:36px;min-width:36px;border-radius:18px;background:#0006;border:1px solid #fff5;color:#fff;cursor:pointer">✕</button>`}</div></div>
+                    <div style="position:absolute;left:0;right:0;bottom:0;padding:0 16px 26px;background:linear-gradient(transparent,#000b)">
+                        ${txt ? `<div style="font-size:16px;font-weight:700;line-height:1.6">${escapeHtml(txt)}</div>` : ''}
+                        ${btn ? `<div style="margin-top:12px;background:#2fb36b;border-radius:14px;text-align:center;padding:11px;font-weight:900">${escapeHtml(btn)}</div>` : ''}
+                    </div></div>`;
+                const close = () => { bg.remove(); URL.revokeObjectURL(url); };
+                bg.addEventListener('click', (e) => { if (e.target === bg) close(); });
+                const rx = bg.querySelector('.rx'); if (rx) rx.addEventListener('click', close);
+                const rv = bg.querySelector('.rv');
+                rv.addEventListener('timeupdate', () => { bg.querySelector('.rb').style.width = (rv.currentTime / (rv.duration || 1) * 100) + '%'; });
+                rv.addEventListener('ended', close);
+                rv.volume = el('rl_snd').checked ? 1 : 0;
+                document.body.append(bg);
+            });
+
+            let reels = {};
+            function drawList() {
+                const box = el('rl_list');
+                const ids = Object.keys(reels).sort((a, b) => (reels[b].t || 0) - (reels[a].t || 0));
+                if (!ids.length) { box.innerHTML = '<div style="opacity:.6;font-size:13px">ماكو فيديو بعد</div>'; return; }
+                box.innerHTML = ids.map((id) => {
+                    const r = reels[id] || {};
+                    const where = (Array.isArray(r.at) ? r.at : Object.values(r.at || {})).map(placeName).join('، ');
+                    return `<div style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:#f7faf8">
+                        <div style="width:44px;height:60px;border-radius:8px;background:#0f1f16 ${r.p ? `url('${escapeHtml(r.p)}') center/cover` : ''};flex:none"></div>
+                        <div style="flex:1;min-width:0"><b style="font-size:14px">${escapeHtml(r.name || id)}</b>
+                        <small style="display:block;opacity:.7">${escapeHtml(where)} · ${r.n || 1} ${r.per === 'day' ? 'باليوم' : 'بالكلي'} · ${clock(r.d || 0)}${r.to ? ' · لحد ' + new Date(r.to).toLocaleDateString('en-GB') : ''}</small>
+                        <small id="rl_c_${escapeHtml(id)}" style="display:block;color:${r.on ? '#16683f' : '#a0662a'}">${r.on ? '● شغّال' : '⏸ متوقف'}</small></div>
+                        <button class="btn-sm" type="button" data-rl-tog="${escapeHtml(id)}">${r.on ? 'إيقاف' : 'تشغيل'}</button>
+                        <button class="btn-sm" type="button" data-rl-del="${escapeHtml(id)}">حذف</button></div>`;
+                }).join('');
+                box.querySelectorAll('[data-rl-tog]').forEach((b) => b.addEventListener('click', () => {
+                    const id = b.dataset.rlTog;
+                    update(ref(db, 'siteConfig/reels/' + id), { on: !reels[id].on }).then(() => toast(reels[id].on ? 'رجع يشتغل' : 'توقف')).catch(() => toast('فشل', false));
+                }));
+                box.querySelectorAll('[data-rl-del]').forEach((b) => b.addEventListener('click', async () => {
+                    const id = b.dataset.rlDel, r = reels[id] || {};
+                    if (!(await ask({ icon: 'trash-2', title: 'تحذف هذا الفيديو؟', text: 'ينشال من تلفونات كل الطلاب، ويّا عدّاد المشاهدات.', ok: 'حذف' }))) return;
+                    try {
+                        await update(ref(db), { ['siteConfig/reels/' + id]: null, ['reelViews/' + id]: null });
+                        const { m, s } = await storage();
+                        for (const p of [r.vp, r.pp]) if (p) m.deleteObject(m.ref(s, p)).catch(() => {});
+                        toast('انحذف الفيديو');
+                    } catch (e) { console.warn(e); toast('فشل الحذف', false); }
+                }));
+                if (!auth.currentUser) return;
+                for (const id of ids) {
+                    get(ref(db, 'reelViews/' + id)).then((s) => {
+                        const v = s.val() || {}, all = Object.keys(v).length, done = Object.values(v).filter((x) => x && x.d).length;
+                        const c = el('rl_c_' + id);
+                        if (c) c.textContent = (reels[id].on ? '● شغّال' : '⏸ متوقف') + ' · شافه ' + all.toLocaleString('en') + (all ? ' · كمّله ' + Math.round(done * 100 / all) + '%' : '');
+                    }).catch(() => {});
+                }
+            }
+            // started once `auth` exists (it is made further down this script)
+            reelStart = () => {
+                onValue(ref(db, 'siteConfig/reels'), (s) => { reels = s.val() || {}; drawList(); }, () => {});
+                onAuthStateChanged(auth, (u) => { if (u) drawList(); });
+            };
+        })();
+
         el('cfg_save_brand').addEventListener('click', () => cfgWrite({
             'branding/name': val('cfg_name'), 'branding/tagline': val('cfg_tagline'), 'branding/contact': val('cfg_contact')
         }, 'تم حفظ الاسم والوصف'));
@@ -8277,6 +8583,7 @@
         // password typed, so that becomes the panel's password.
         const ADMIN_EMAIL = 'panel.admin@iraqi-student-platform.app';
         const auth = getAuth(app);
+        reelStart();
         let panelStarted = false;
         function startPanel() {
             if (panelStarted) return;

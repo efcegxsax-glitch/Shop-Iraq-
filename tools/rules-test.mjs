@@ -1765,6 +1765,26 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('the admin resets a score', set(ref(db('adm'), 'popScore/p2'), null));
 }
 
+// ----- reelViews: the panel's full-screen videos -----
+{
+    await seed('siteConfig/reels/r1', { on: true, v: 'https://x.test/a.mp4', at: ['home'] });
+    const V = (u, x, r = 'r1', who = u) => update(ref(db(u)), { ['reelViews/' + r + '/' + who]: x });
+    await ok('a student counts a view', V('p1', { n: 1, t: TS }));
+    await ok('and that they watched to the end', V('p1', { n: 1, d: true, t: TS }));
+    await no('a view in someone else\'s name', V('p1', { n: 1, t: TS }, 'r1', 'p2'));
+    await no('a view of a video that does not exist', V('p1', { n: 1, t: TS }, 'nope'));
+    await no('a guest counts a view', update(ref(db(null)), { 'reelViews/r1/p1': { n: 1, t: TS } }));
+    await no('an old time', V('p1', { n: 1, t: now - 100000 }));
+    await no('a silly count', V('p1', { n: 5000, t: TS }));
+    await no('extra fields', V('p1', { n: 1, t: TS, x: 1 }));
+    await no('a student reads the counts', get(ref(db('p1'), 'reelViews/r1')));
+    await ok('the admin reads the counts', get(ref(db('adm'), 'reelViews/r1')));
+    await ok('the admin clears them', set(ref(db('adm'), 'reelViews/r1'), null));
+    await no('a student writes a reel', set(ref(db('p1'), 'siteConfig/reels/r2'), { on: true, v: 'https://x.test/b.mp4' }));
+    await ok('anyone reads the reels', get(ref(db(null), 'siteConfig/reels')));
+    await ok('the admin publishes a reel', set(ref(db('adm'), 'siteConfig/reels/r2'), { on: true, v: 'https://x.test/b.mp4', at: ['home'] }));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);
