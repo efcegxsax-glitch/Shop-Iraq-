@@ -79,6 +79,23 @@
         .nav-search input { width: 100%; height: 100%; min-height: 38px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
         .nav-search input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
         .ns-off { display: none !important; }
+        /* start page: the 8 responsibilities as big boxes */
+        .hm-hello h3 { font-size: 20px; margin-bottom: 6px; }
+        .hm-hello p { color: var(--text2); line-height: 1.7; }
+        .hm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
+        .hm-box { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+        .hm-head { display: flex; align-items: center; gap: 12px; }
+        .hm-num { width: 46px; height: 46px; border-radius: 14px; background: var(--primary); color: #fff; font-size: 22px; font-weight: 900; display: grid; place-items: center; flex: none; }
+        .hm-box.boss .hm-num { background: #B45309; }
+        .hm-head b { font-size: 16.5px; display: block; }
+        .hm-head small { color: var(--text2); font-size: 12.5px; display: block; margin-top: 2px; line-height: 1.5; }
+        .hm-n { margin-inline-start: auto; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 99px; background: #DC2626; color: #fff; font-weight: 900; font-size: 13px; display: grid; place-items: center; }
+        .hm-links { display: flex; flex-direction: column; gap: 6px; }
+        .hm-link { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: inherit; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; text-align: start; }
+        .hm-link:hover { border-color: var(--primary); }
+        .hm-link svg { width: 18px; height: 18px; flex: none; opacity: .8; }
+        .hm-link span { flex: 1; }
+        .hm-link .tab-badge { position: static; }
         .site-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
         .site-tab { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text2); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
         .site-tab.on { background: var(--primary); border-color: var(--primary); color: #fff; }
@@ -162,6 +179,8 @@
             .content > div[id^="sec-"] > .live-note,
             .content > div[id^="sec-"] > .subtabs,
             .content > div[id^="sec-"] > .stat-grid,
+            .content > div[id^="sec-"] > .hm-hello,
+            .content > div[id^="sec-"] > .hm-grid,
             .content > div[id^="sec-"] > .card:has(table, .stat-grid, textarea, canvas, .user-row, .row-item, .ord, .err-row, .pl-row, .un-a-grid, .shp-pic, [data-wide]) { grid-column: 1 / -1; }
             .card { padding: 22px 24px; }
             input, select, textarea { font-size: 14.5px; padding: 10px 13px; }
@@ -461,66 +480,73 @@
         <!-- Side / top navigation -->
         <nav class="sidenav" id="panel">
             <div class="nav-search"><input type="search" id="navSearch" placeholder="ابحث عن قسم..." autocomplete="off" aria-label="بحث بالأقسام"></div>
-            <div class="nav-group" data-g="inbox">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">يحتاج متابعة</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+            <div class="nav-group" data-g="start">
+                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">ابدي من هنا</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <button class="tab active" data-tab="home"><span class="tab-ic"><i data-lucide="layout-grid"></i></span><span>الرئيسية</span></button>
                 <button class="tab" data-tab="notices"><span class="tab-ic"><i data-lucide="siren"></i></span><span>مركز التنبيهات</span><b class="tab-badge hidden" id="ntBadge"></b></button>
-                <button class="tab" data-tab="reports"><span class="tab-ic"><i data-lucide="flag"></i></span><span>البلاغات</span><b class="tab-badge hidden" id="rpBadge"></b></button>
-                <button class="tab" data-tab="tamper"><span class="tab-ic"><i data-lucide="shield-alert"></i></span><span>تنبيهات التلاعب</span><b class="tab-badge hidden" id="tmBadge"></b></button>
-                <button class="tab" data-tab="cheat"><span class="tab-ic"><i data-lucide="scan-eye"></i></span><span>مراقبة الغش</span><b class="tab-badge hidden" id="chBadge"></b></button>
-                <button class="tab" data-tab="ideas"><span class="tab-ic"><i data-lucide="lightbulb"></i></span><span>شكاوي وأفكار</span><b class="tab-badge hidden" id="idBadge"></b></button>
-                <button class="tab" data-tab="vent"><span class="tab-ic"><i data-lucide="feather"></i></span><span>فضفضة</span><b class="tab-badge hidden" id="vtBadge"></b></button>
-                <button class="tab" data-tab="orders"><span class="tab-ic"><i data-lucide="package-check"></i></span><span>طلبات المتجر</span><b class="tab-badge hidden" id="ordBadge"></b></button>
-                <button class="tab" data-tab="spots"><span class="tab-ic"><i data-lucide="library-big"></i></span><span>أماكن الدراسة</span><b class="tab-badge hidden" id="spBadge"></b></button>
-                <button class="tab" data-tab="dreams"><span class="tab-ic"><i data-lucide="sparkles"></i></span><span>الأحلام</span><b class="tab-badge hidden" id="drBadge"></b></button>
-            </div>
-            <div class="nav-group" data-g="students">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">الطلاب والمشرفون</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
                 <button class="tab" data-tab="users"><span class="tab-ic"><i data-lucide="chart-column"></i></span><span>الإحصائيات والمستخدمون</span></button>
-                <button class="tab" data-tab="student"><span class="tab-ic"><i data-lucide="user-search"></i></span><span>ملف الطالب</span></button>
-                <button class="tab" data-tab="mods"><span class="tab-ic"><i data-lucide="shield-check"></i></span><span>المشرفون</span></button>
-                <button class="tab" data-tab="ban"><span class="tab-ic"><i data-lucide="ban"></i></span><span>حظر طالب</span></button>
             </div>
-            <div class="nav-group" data-g="news">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">الأخبار والإعلانات</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab active" data-tab="news"><span class="tab-ic"><i data-lucide="newspaper"></i></span><span>نشر خبر</span></button>
+            <div class="nav-group" data-g="r1" data-d="يراقب الغش والتلاعب بالنقاط والمؤقتات">
+                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">1 · الغش والتلاعب</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <button class="tab" data-tab="cheat"><span class="tab-ic"><i data-lucide="scan-eye"></i></span><span>مراقبة الغش</span><b class="tab-badge hidden" id="chBadge"></b></button>
+                <button class="tab" data-tab="tamper"><span class="tab-ic"><i data-lucide="shield-alert"></i></span><span>تنبيهات التلاعب</span><b class="tab-badge hidden" id="tmBadge"></b></button>
+                <button class="tab" data-tab="errors"><span class="tab-ic"><i data-lucide="bug"></i></span><span>الأخطاء</span><b class="tab-badge hidden" id="errBadge"></b></button>
+            </div>
+            <div class="nav-group" data-g="r2" data-d="يراجع البلاغات ويحظر ويفك الحظر">
+                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">2 · البلاغات والحظر</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <button class="tab" data-tab="reports"><span class="tab-ic"><i data-lucide="flag"></i></span><span>البلاغات</span><b class="tab-badge hidden" id="rpBadge"></b></button>
+                <button class="tab" data-tab="ban"><span class="tab-ic"><i data-lucide="ban"></i></span><span>حظر طالب</span></button>
+                <button class="tab" data-tab="student"><span class="tab-ic"><i data-lucide="user-search"></i></span><span>ملف الطالب</span></button>
+            </div>
+            <div class="nav-group" data-g="r3" data-d="الفضفضة والأحلام والشكاوي والاستطلاعات">
+                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">3 · المجتمع والدعم النفسي</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <button class="tab" data-tab="vent"><span class="tab-ic"><i data-lucide="feather"></i></span><span>فضفضة</span><b class="tab-badge hidden" id="vtBadge"></b></button>
+                <button class="tab" data-tab="dreams"><span class="tab-ic"><i data-lucide="sparkles"></i></span><span>الأحلام</span><b class="tab-badge hidden" id="drBadge"></b></button>
+                <button class="tab" data-tab="ideas"><span class="tab-ic"><i data-lucide="lightbulb"></i></span><span>شكاوي وأفكار</span><b class="tab-badge hidden" id="idBadge"></b></button>
+                <button class="tab" data-tab="polls"><span class="tab-ic"><i data-lucide="vote"></i></span><span>الاستطلاعات</span></button>
+            </div>
+            <div class="nav-group" data-g="r4" data-d="الأخبار والشريط والعطل وصور الموقع">
+                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">4 · الأخبار والإعلانات</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <button class="tab" data-tab="news"><span class="tab-ic"><i data-lucide="newspaper"></i></span><span>نشر خبر</span></button>
                 <button class="tab" data-tab="newsbot"><span class="tab-ic"><i data-lucide="radio-tower"></i></span><span>أخبار تلكرام</span><b class="tab-badge hidden" id="nbBadge"></b></button>
                 <button class="tab" data-tab="ticker"><span class="tab-ic"><i data-lucide="megaphone"></i></span><span>الشريط الإخباري</span></button>
                 <button class="tab" data-tab="holidays"><span class="tab-ic"><i data-lucide="party-popper"></i></span><span>العطل الرسمية</span></button>
-                <button class="tab" data-tab="polls"><span class="tab-ic"><i data-lucide="vote"></i></span><span>الاستطلاعات</span></button>
+                <button class="tab" data-tab="imgs"><span class="tab-ic"><i data-lucide="image"></i></span><span>صور الموقع</span></button>
             </div>
-            <div class="nav-group" data-g="study">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">الدراسة</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+            <div class="nav-group" data-g="r5" data-d="الملازم والامتحانات والاختبارات والقبول">
+                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">5 · المحتوى الدراسي</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
                 <button class="tab" data-tab="res"><span class="tab-ic"><i data-lucide="book-open"></i></span><span>ملازم PDF</span></button>
                 <button class="tab" data-tab="exams"><span class="tab-ic"><i data-lucide="calendar-days"></i></span><span>جدول الامتحانات</span></button>
                 <button class="tab" data-tab="tests"><span class="tab-ic"><i data-lucide="file-check-2"></i></span><span>الاختبارات</span></button>
                 <button class="tab" data-tab="uni"><span class="tab-ic"><i data-lucide="school"></i></span><span>حاسبة القبول</span></button>
-                <button class="tab" data-tab="voice"><span class="tab-ic"><i data-lucide="mic"></i></span><span>بصمة صوتية</span></button>
+                <button class="tab" data-tab="spots"><span class="tab-ic"><i data-lucide="library-big"></i></span><span>أماكن الدراسة</span><b class="tab-badge hidden" id="spBadge"></b></button>
             </div>
-            <div class="nav-group" data-g="games">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">الألعاب والمسابقات</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab" data-tab="forest"><span class="tab-ic"><i data-lucide="trees"></i></span><span>غابة العراق</span></button>
-                <button class="tab" data-tab="war"><span class="tab-ic"><i data-lucide="swords"></i></span><span>حرب المحافظات</span></button>
-                <button class="tab" data-tab="prizes"><span class="tab-ic"><i data-lucide="trophy"></i></span><span>جوائز الأسبوع</span></button>
-            </div>
-            <div class="nav-group" data-g="send">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">إرسال للطلاب</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab" data-tab="notif"><span class="tab-ic"><i data-lucide="bell"></i></span><span>إرسال إشعار</span></button>
-                <button class="tab" data-tab="motiv"><span class="tab-ic"><i data-lucide="flame"></i></span><span>تحفيز</span></button>
-            </div>
-            <div class="nav-group" data-g="money">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">المالية والمتجر</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab" data-tab="topup"><span class="tab-ic"><i data-lucide="credit-card"></i></span><span>أكواد تعبئة</span></button>
-                <button class="tab" data-tab="premium"><span class="tab-ic"><i data-lucide="crown"></i></span><span>اشتراك Premium</span></button>
-                <button class="tab" data-tab="store"><span class="tab-ic"><i data-lucide="store"></i></span><span>متجر</span></button>
+            <div class="nav-group" data-g="r6" data-d="الجوائز والتحديات والمزاد وجوائز الأسبوع">
+                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">6 · النقاط والجوائز</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
                 <button class="tab" data-tab="rw"><span class="tab-ic"><i data-lucide="award"></i></span><span>الجوائز</span><b class="tab-badge hidden" id="rwBadge"></b></button>
                 <button class="tab" data-tab="chal"><span class="tab-ic"><i data-lucide="trophy"></i></span><span>التحديات</span><b class="tab-badge hidden" id="chalBadge"></b></button>
                 <button class="tab" data-tab="auction"><span class="tab-ic"><i data-lucide="gavel"></i></span><span>مزاد النقاط</span></button>
+                <button class="tab" data-tab="prizes"><span class="tab-ic"><i data-lucide="trophy"></i></span><span>جوائز الأسبوع</span></button>
             </div>
-            <div class="nav-group" data-g="system">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">النظام</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+            <div class="nav-group" data-g="r7" data-d="طلبات المتجر والمنتجات والمشتركين">
+                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">7 · المتجر والطلبات</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <button class="tab" data-tab="orders"><span class="tab-ic"><i data-lucide="package-check"></i></span><span>طلبات المتجر</span><b class="tab-badge hidden" id="ordBadge"></b></button>
+                <button class="tab" data-tab="store"><span class="tab-ic"><i data-lucide="store"></i></span><span>متجر</span></button>
+                <button class="tab" data-tab="premium"><span class="tab-ic"><i data-lucide="crown"></i></span><span>اشتراك Premium</span></button>
+            </div>
+            <div class="nav-group" data-g="r8" data-d="الإشعارات والتحفيز والبصمة والألعاب">
+                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">8 · التواصل والتحفيز</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <button class="tab" data-tab="notif"><span class="tab-ic"><i data-lucide="bell"></i></span><span>إرسال إشعار</span></button>
+                <button class="tab" data-tab="motiv"><span class="tab-ic"><i data-lucide="flame"></i></span><span>تحفيز</span></button>
+                <button class="tab" data-tab="voice"><span class="tab-ic"><i data-lucide="mic"></i></span><span>بصمة صوتية</span></button>
+                <button class="tab" data-tab="forest"><span class="tab-ic"><i data-lucide="trees"></i></span><span>غابة العراق</span></button>
+                <button class="tab" data-tab="war"><span class="tab-ic"><i data-lucide="swords"></i></span><span>حرب المحافظات</span></button>
+            </div>
+            <div class="nav-group" data-g="boss" data-d="المشرفون والأكواد وإعدادات الموقع">
+                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">👑 المدير فقط</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
+                <button class="tab" data-tab="mods"><span class="tab-ic"><i data-lucide="shield-check"></i></span><span>المشرفون</span></button>
+                <button class="tab" data-tab="topup"><span class="tab-ic"><i data-lucide="credit-card"></i></span><span>أكواد تعبئة</span></button>
                 <button class="tab" data-tab="site"><span class="tab-ic"><i data-lucide="sliders-horizontal"></i></span><span>التحكم بالموقع</span><b class="tab-badge hidden" id="siteBadge"></b></button>
-                <button class="tab" data-tab="imgs"><span class="tab-ic"><i data-lucide="image"></i></span><span>صور الموقع</span></button>
-                <button class="tab" data-tab="errors"><span class="tab-ic"><i data-lucide="bug"></i></span><span>الأخطاء</span><b class="tab-badge hidden" id="errBadge"></b></button>
             </div>
         </nav>
 
@@ -1241,7 +1267,14 @@
                 </div>
             </div>
 
-            <div id="sec-news">
+            <div id="sec-home">
+                <div class="card hm-hello">
+                    <h3>أهلاً بيك 👋</h3>
+                    <p>اللوحة مقسومة على 8 مسؤوليات. كل مشرف عنده مسؤولية وحدة، يفتح أقسامها بس. الرقم الأحمر يعني اكو شغلات تنتظرك.</p>
+                </div>
+                <div id="hm_grid" class="hm-grid"></div>
+            </div>
+            <div id="sec-news" class="hidden">
                 <div class="card">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="newspaper"></i></div>
@@ -2809,7 +2842,7 @@
                 tab.addEventListener('click', () => {
                     document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
                     tab.classList.add('active');
-                    ['notices', 'site', 'users', 'student', 'mods', 'news', 'newsbot', 'res', 'notif', 'motiv', 'imgs', 'ticker', 'exams', 'tests', 'prizes', 'holidays', 'polls', 'errors', 'forest', 'war', 'uni', 'voice', 'dreams', 'topup', 'store', 'rw', 'chal', 'orders', 'spots', 'vent', 'ideas', 'auction', 'reports', 'tamper', 'cheat', 'premium', 'ban'].forEach(k => el('sec-' + k).classList.toggle('hidden', k !== tab.dataset.tab));
+                    ['home', 'notices', 'site', 'users', 'student', 'mods', 'news', 'newsbot', 'res', 'notif', 'motiv', 'imgs', 'ticker', 'exams', 'tests', 'prizes', 'holidays', 'polls', 'errors', 'forest', 'war', 'uni', 'voice', 'dreams', 'topup', 'store', 'rw', 'chal', 'orders', 'spots', 'vent', 'ideas', 'auction', 'reports', 'tamper', 'cheat', 'premium', 'ban'].forEach(k => el('sec-' + k).classList.toggle('hidden', k !== tab.dataset.tab));
                 });
             });
 
@@ -2865,6 +2898,32 @@
                 }
             })();
 
+
+            // ---------- Start page: one box for each responsibility, built from the sidebar (so it always matches it) ----------
+            (() => {
+                const nav = document.getElementById('panel'), grid = document.getElementById('hm_grid');
+                if (!nav || !grid) return;
+                const draw = () => {
+                    const boxes = Array.from(nav.querySelectorAll('.nav-group')).filter((g) => g.dataset.d);
+                    grid.innerHTML = boxes.map((g) => {
+                        const title = g.querySelector('.ng-t').textContent, n = g.querySelector('.ng-n');
+                        const num = /^\d/.test(title) ? title.split('·')[0].trim() : '👑';
+                        const name = title.includes('·') ? title.split('·')[1].trim() : title.replace('👑', '').trim();
+                        const links = Array.from(g.querySelectorAll('.tab')).map((t) => {
+                            const ic = t.querySelector('.tab-ic'), nm = t.querySelectorAll('span')[1], bd = t.querySelector('.tab-badge');
+                            return `<button type="button" class="hm-link" data-go="${t.dataset.tab}">${ic ? ic.innerHTML : ''}<span>${nm ? nm.textContent : ''}</span>${bd && !bd.classList.contains('hidden') ? `<b class="tab-badge">${bd.textContent}</b>` : ''}</button>`;
+                        }).join('');
+                        return `<div class="hm-box${g.dataset.g === 'boss' ? ' boss' : ''}"><div class="hm-head"><span class="hm-num">${num}</span><div><b>${name}</b><small>${g.dataset.d}</small></div>${n && !n.classList.contains('hidden') ? `<span class="hm-n">${n.textContent}</span>` : ''}</div><div class="hm-links">${links}</div></div>`;
+                    }).join('');
+                };
+                grid.addEventListener('click', (e) => {
+                    const b = e.target.closest('[data-go]');
+                    if (b) { nav.querySelector('.tab[data-tab="' + b.dataset.go + '"]')?.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+                });
+                draw();
+                let pend = 0;
+                new MutationObserver(() => { if (!pend) pend = setTimeout(() => { pend = 0; draw(); }, 120); }).observe(nav, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
+            })();
             // ---------- Site control: its cards in four small tabs (cards are only shown or hidden, nothing moves) ----------
             (() => {
                 const sec = document.getElementById('sec-site');
@@ -2873,6 +2932,7 @@
                 if (cards.length < 6) return;
                 const TABS = [
                     ['gen', 'عام', ['اسم المنصة', 'الدخول بحساب', 'وضع الصيانة', 'تخفيف حمل']],
+                    ['app', 'التطبيق', ['عدّاد الامتحانات', 'آخر إصدار', 'فيديو للطلاب', 'المكالمة الصوتية']],
                     ['ui', 'الواجهة', ['أقسام الواجهة', 'صفحات اختيارية', 'شريط التنقل', 'إعلان أعلى', 'نافذة ترويج']],
                     ['ch', 'المدرسون والقنوات', ['تيوب المدرسين', 'تلكرام المدرسين', 'طلبات إضافة', 'بحث يوتيوب']],
                     ['svc', 'الخدمات والمفاتيح', ['المعلم الذكي', 'مفتاح خرائط']],
