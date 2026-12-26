@@ -31,6 +31,7 @@ import { isTgName, tgNameOf, parseTgInfo, parseTgPosts, tgOldest, tgPushText } f
 import { makeDb, makeAuth } from './fbadmin.js';
 import { modPush } from './modpush.js';
 import { routeCron, cronPeriod } from './cron.js';
+import { cheatScan } from './cheatscan.js';
 import { recoverAccount } from './recover.js';
 import { voiceStart, voiceEnd, voiceLeft, geminiTokenMaker } from './voice.js';
 import { phoneInfo, phoneClaim } from './phone.js';
@@ -826,6 +827,23 @@ async function newsCron(env, ctx, cron) {
     catch (e) { await beat({ s: 'error', cron, m: String(e && e.message || e).slice(0, 80) }); return 'error'; }
 }
 
+// ---- مراقبة الغش: src/cheatscan.js. The alert goes to the accounts the admin chose in the panel (cheatWatch/cfg/to). ----
+async function cheatWatch(env) {
+    const db = makeDb(env);
+    if (!db.ok) return 'no_sa';
+    const push = async (uids, title, text, key) => {
+        if (!env.ONESIGNAL_REST_API_KEY || !env.ONESIGNAL_APP_ID) return false;
+        const res = await fetch('https://api.onesignal.com/notifications?c=push', {
+            method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Key ' + env.ONESIGNAL_REST_API_KEY },
+            body: JSON.stringify({ app_id: env.ONESIGNAL_APP_ID, target_channel: 'push', ...pushTargets([], '', uids).targets[0], headings: { en: title, ar: title }, contents: { en: str(text, 300), ar: str(text, 300) }, ...PUSH_LOOK(env), idempotency_key: await uuidOf(key) }),
+        }).catch(() => null);
+        const j = res && await res.json().catch(() => ({}));
+        return !!(res && res.ok && j.id);
+    };
+    try { const r = await cheatScan(db, { now: Date.now(), push }); return r.n + ' looked at, ' + r.alerts.length + ' alerts ' + r.sent; }
+    catch (e) { const m = String((e && e.message) || e).slice(0, 80); await db.put('cheatWatch/bad', { at: Date.now(), m }).catch(() => {}); return 'error ' + m; }
+}
+
 // ---- motivation pushes (قسم تحفيز في اللوحة): plans the admin scheduled (motivPlans/{id}); see src/motiv.js ----
 // Every 15 minutes: each plan that falls due in the next minutes goes to OneSignal with its exact send time. The student's own
 // switch for this kind is the tag off_motiv (like the other kinds), so a student who switched them off gets nothing.
@@ -945,6 +963,7 @@ export default {
         if (job === 'poll' || job === 'coach') { const d = makeDb(env); if (d.ok) ctx.waitUntil(d.put('newsBot/ticks/' + job, { cron: String(event.cron).slice(0, 40), at: Date.now() }).catch(() => {})); }
         if (job === 'poll') { ctx.waitUntil(ytNotify(env, ctx, event.scheduledTime).then((r) => console.log('yt notify', r))); ctx.waitUntil(tgNotify(env, ctx, event.scheduledTime).then((r) => console.log('tg notify', r))); ctx.waitUntil(motivNotify(env, ctx, event.scheduledTime).then((r) => console.log('motiv notify', r))); }
         else if (job === 'news') console.log('news bot', await newsCron(env, ctx, String(event.cron).slice(0, 40)));   // awaited: the run may last minutes
+        else if (job === 'cheat') console.log('cheat watch', await cheatWatch(env));
         else if (job === 'coach') ctx.waitUntil(coachPush(env, event.scheduledTime).then((r) => console.log('coach push', r)));
         else console.log('unknown schedule, nothing done:', event.cron);
     },

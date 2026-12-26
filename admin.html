@@ -466,7 +466,7 @@
                 <button class="tab" data-tab="notices"><span class="tab-ic"><i data-lucide="siren"></i></span><span>مركز التنبيهات</span><b class="tab-badge hidden" id="ntBadge"></b></button>
                 <button class="tab" data-tab="reports"><span class="tab-ic"><i data-lucide="flag"></i></span><span>البلاغات</span><b class="tab-badge hidden" id="rpBadge"></b></button>
                 <button class="tab" data-tab="tamper"><span class="tab-ic"><i data-lucide="shield-alert"></i></span><span>تنبيهات التلاعب</span><b class="tab-badge hidden" id="tmBadge"></b></button>
-                <button class="tab" data-tab="cheat"><span class="tab-ic"><i data-lucide="scan-eye"></i></span><span>مراقبة الغش</span></button>
+                <button class="tab" data-tab="cheat"><span class="tab-ic"><i data-lucide="scan-eye"></i></span><span>مراقبة الغش</span><b class="tab-badge hidden" id="chBadge"></b></button>
                 <button class="tab" data-tab="ideas"><span class="tab-ic"><i data-lucide="lightbulb"></i></span><span>شكاوي وأفكار</span><b class="tab-badge hidden" id="idBadge"></b></button>
                 <button class="tab" data-tab="vent"><span class="tab-ic"><i data-lucide="feather"></i></span><span>فضفضة</span><b class="tab-badge hidden" id="vtBadge"></b></button>
                 <button class="tab" data-tab="orders"><span class="tab-ic"><i data-lucide="package-check"></i></span><span>طلبات المتجر</span><b class="tab-badge hidden" id="ordBadge"></b></button>
@@ -2595,14 +2595,30 @@
                 </div>
                 <div class="card">
                     <div class="card-head">
+                        <div class="ic"><i data-lucide="gavel"></i></div>
+                        <div><h3>الاعتراضات <span id="chApN" style="opacity:.7"></span></h3><p>طالب يحس إنه انظلم يكتبلك من التطبيق. إذا قبلت، ترجع عقوبته تلقائي ويوصله جوابك.</p></div>
+                    </div>
+                    <div id="chAppeals"></div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
                         <div class="ic"><i data-lucide="scan-eye"></i></div>
                         <div>
-                            <h3>كشف الغش</h3>
-                            <p>يفحص جلسات الطلاب اللي درسوا هذا الأسبوع ويطلّع: اللي انحسبله مؤقتين بنفس الوقت، واللي درس أكثر من 14 ساعة بيوم واحد. راجع التفاصيل قبل ما تحكم.</p>
+                            <h3>درجة الشك</h3>
+                            <p>كل طالب عليه شي مشبوه، من 0 إلى 100، والأخطر أول. الدرجة دليل مو حكم: اقرا السبب قبل ما تعاقب. العقوبات بالتدريج: إنذار، بعدين تصفير دقايق يومه، بعدين شارة غشاش، بعدين باند.</p>
                         </div>
                     </div>
-                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><select id="ch_days" aria-label="المدة" style="max-width:150px"><option value="1">آخر يوم</option><option value="3">آخر 3 أيام</option><option value="7" selected>آخر 7 أيام</option></select><button class="btn" type="button" id="ch_scan" style="width:auto">افحص هسه</button></div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><button class="btn" type="button" id="ch_scan" style="width:auto">افحص الكل هسه</button><span id="chAuto" style="font-size:12.5px;opacity:.75"></span></div>
+                    <div id="chScanMsg" style="font-size:13px;margin-top:8px"></div>
                     <div id="chScan" style="margin-top:12px"></div>
+                </div>
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="bell-ring"></i></div>
+                        <div><h3>تنبيه لموبايلك</h3><p>النظام يفحص اللي يدرسون كل نص ساعة. إذا طلع واحد درجته 50 أو أكثر، أو وصل اعتراض، يوصل إشعار للحساب اللي تحدده هنا (حسابك داخل التطبيق).</p></div>
+                    </div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center"><input type="text" id="ch_to" inputmode="numeric" placeholder="رقم الطالب مال حسابك" aria-label="رقم حسابك بالتطبيق" style="max-width:220px"><button class="btn" type="button" id="ch_toAdd" style="width:auto">أضف</button></div>
+                    <div id="chTo" style="margin-top:10px"></div>
                 </div>
                 <div class="card">
                     <div class="card-head">
@@ -4033,7 +4049,7 @@
 
         // ---------- Tamper alerts ----------
         // tamper/{id} = { u, k, at, d }: a student's app reporting that it was used by hand (a refused write to a protected place, a fake premium flag).
-        const TM_KINDS = { denied_write: 'حاول يكتب بمكان محمي', fake_premium: 'غيّر علامة Premium بالجهاز بدون اشتراك', two_timers: 'مشغّل أكثر من مؤقت بنفس الوقت (بقى واحد والباقي وقفوا)', unknown: 'تصرف غير رسمي' };
+        const TM_KINDS = { denied_write: 'حاول يكتب بمكان محمي', fake_premium: 'غيّر علامة Premium بالجهاز بدون اشتراك', two_timers: 'مشغّل أكثر من مؤقت بنفس الوقت (بقى واحد والباقي وقفوا)', clock_change: 'غيّر ساعة موبايله والمؤقت شغّال (ما انحسبتله الدقايق)', unknown: 'تصرف غير رسمي' };
         let tamperData = {}, tamperSeen = null;
         function attachTamper() {
             onValue(ref(db, 'tamper'), (snap) => {
@@ -4093,7 +4109,7 @@
         // ---------- مراقبة الغش ----------
         // marks/{uid} = { b: banned until (0 = for good), c: true = a cheater }: what every student sees. The ban part always follows
         // bannedUsers (syncMarks), whichever button banned or freed the account; the reason stays private.
-        let marksData = null, bannedReady = false, liveData = {}, stopData = {}, cheatOn = false, scanOut = null;
+        let marksData = null, bannedReady = false, liveData = {}, stopData = {}, cheatOn = false;
         const isCheat = (uid) => !!(marksData && marksData[uid] && marksData[uid].c === true);
         function syncMarks() {
             if (!marksData || !bannedReady) return;
@@ -4110,7 +4126,51 @@
             if (!(await ask(on ? { icon: 'badge-alert', title: 'تحط شارة غشاش على ' + name + '؟', text: 'كل الطلاب راح يشوفون «غشاش» بالأحمر يم اسمه، لحد ما تشيلها.', ok: 'حط الشارة' } : { icon: 'badge-check', tone: 'warn', title: 'تشيل شارة غشاش عن ' + name + '؟', ok: 'شيلها' }))) return;
             try { await update(ref(db), { ['marks/' + uid + '/c']: on ? true : null, ...stLog(uid, 'cheat', { v: !!on }) }); toast(on ? 'انحطت الشارة على ' + name : 'انشالت الشارة'); } catch (e) { console.warn(e); toast('ما انحفظ، تأكد إن القواعد الجديدة منشورة', false); }
         };
-        const CH_KINDS = { room: 'غرفتي', glow: 'ضوّي العراق', shan: 'شناشيل', window: 'شباك العاصفة', baghdad: 'مطر بغداد', harvest: 'ساعة الحصاد', compass: 'بوصلة الدراسة', flight: 'الرحلة الجوية', train: 'قطار الدراسة', timer: 'المؤقت', focus: 'وضع التركيز', garden: 'شجرتي', forest: 'غابة العراق', govwar: 'حرب المحافظات', gather: 'تجمع دراسي', rooms: 'غرفتنا' };
+        /* fair:start */
+        const FAIR_KINDS = { room: 'غرفتي', glow: 'ضوّي العراق', shan: 'شناشيل', window: 'شباك العاصفة', baghdad: 'مطر بغداد', harvest: 'ساعة الحصاد', compass: 'بوصلة الدراسة', flight: 'الرحلة الجوية', train: 'قطار الدراسة', timer: 'المؤقت', focus: 'وضع التركيز', garden: 'شجرتي', forest: 'غابة العراق', govwar: 'حرب المحافظات', gather: 'تجمع دراسي', rooms: 'غرفتنا' };
+        // Baghdad's day and hour, wherever this runs
+        const fairDay = (t) => new Date(t + 10800000).toISOString().slice(0, 10);
+        const fairTime = (t) => { const d = new Date(t + 10800000), h = d.getUTCHours(); return (h % 12 || 12) + ':' + String(d.getUTCMinutes()).padStart(2, '0') + (h < 12 ? ' ص' : ' م'); };
+        const fairHm = (m) => [m >= 60 ? Math.floor(m / 60) + ' ساعة' : '', m % 60 ? (m % 60) + ' دقيقة' : ''].filter(Boolean).join(' و') || '0';
+        // log: studyLog rows; tamper: this student's rows; devs: { phone: last time }; since: rows before it were looked at already
+        function fairScore({ log, tamper, devs, since, now }) {
+            const why = [], add = (p, t) => { if (p > 0) why.push({ p, t }); }, name = (k) => FAIR_KINDS[k] || k;
+            const L = Object.values(log || {}).filter((r) => r && r.e > since && r.e > r.s && r.m > 0).sort((a, b) => a.s - b.s);
+            // Two lines that count more minutes together than the time from the first's start to the last's end can only have run at once.
+            // (Lines that merely overlap may be one timer paused while the other ran.)
+            const two = []; let extra = 0;
+            for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length && L[j].s < L[i].e; j++) {
+                const a = L[i], b = L[j], x = Math.floor(a.m + b.m - (Math.max(a.e, b.e) - a.s) / 60000);
+                if (x < 5) continue;
+                extra += x; two.push({ a, b, x });
+            }
+            if (two.length) {
+                const w = two.sort((p, q) => q.x - p.x)[0];
+                add(Math.min(55, 20 + Math.round(extra / 5)), `مؤقتين بنفس الوقت ${two.length > 1 ? two.length + ' مرات' : 'مرة'}، ${fairHm(extra)} زايدة (أكبرها ${fairDay(w.b.s)} ${fairTime(w.b.s)}: ${name(w.a.k)} + ${name(w.b.k)})`);
+            }
+            const days = {};
+            L.forEach((r) => { const d = fairDay(r.e); days[d] = (days[d] || 0) + r.m; });
+            const long = Object.keys(days).filter((d) => days[d] > 840).sort((a, b) => days[b] - days[a]);
+            if (long.length) add(Math.min(50, (days[long[0]] > 1080 ? 40 : 25) + 10 * (long.length - 1)), long.length > 1 ? `${long.length} أيام فوق 14 ساعة (أكثرها ${long[0]}: ${fairHm(days[long[0]])})` : `يوم ${long[0]}: ${fairHm(days[long[0]])} دراسة`);
+            const T = Object.values(tamper || {}).filter((r) => r && r.at > since), n = (k) => T.filter((r) => r.k === k).length, times = (c) => (c > 1 ? ' ' + c + ' مرات' : '');
+            if (n('clock_change')) add(Math.min(60, 30 * n('clock_change')), 'قدّم ساعة موبايله والمؤقت شغّال' + times(n('clock_change')));
+            if (n('two_timers')) add(Math.min(20, 10 * n('two_timers')), 'شغّل أكثر من مؤقت سوة' + times(n('two_timers')));
+            if (n('fake_premium')) add(40, 'غيّر علامة Premium بالجهاز بدون اشتراك');
+            if (n('denied_write')) add(Math.min(30, 10 * n('denied_write')), 'حاول يكتب بمكان محمي' + times(n('denied_write')));
+            const D = Object.values(devs || {}).filter((t) => t > now - 7 * 86400000).length;
+            if (D >= 3) add(D >= 5 ? 35 : 15, `الحساب انفتح من ${D} أجهزة بآخر أسبوع`);
+            why.sort((a, b) => b.p - a.p);
+            return { s: Math.min(100, why.reduce((x, r) => x + r.p, 0)), why: why.map((r) => r.t) };
+        }
+        // When the weeks (from Saturday) and months around `now` begin, for the ranking's daily limit: lbCap/{key}
+        function fairCaps(now) {
+            const o = {}, day = 86400000, b = new Date(now + 10800000), mid = Math.floor((now + 10800000) / day) * day, sat = mid - ((b.getUTCDay() + 1) % 7) * day;
+            for (let i = -1; i <= 8; i++) o[new Date(sat + i * 7 * day).toISOString().slice(0, 10)] = sat + i * 7 * day - 10800000;
+            for (let i = -1; i <= 3; i++) { const m = Date.UTC(b.getUTCFullYear(), b.getUTCMonth() + i, 1); o[new Date(m).toISOString().slice(0, 7)] = m - 10800000; }
+            return o;
+        }
+        /* fair:end */
+        const CH_KINDS = FAIR_KINDS;
         // an app from before this update doesn't say which timer it is, and can't be stopped from here
         const chKind = (v) => CH_KINDS[v.k] || (v.t === 'glow' ? CH_KINDS.glow : v.t === 'st' ? 'مؤقت دراسة' : 'غابة أو حرب أو شجرة أو تركيز');
         const chTime = (t) => new Date(t).toLocaleTimeString('ar-IQ', { hour: 'numeric', minute: '2-digit' });
@@ -4136,7 +4196,7 @@
             }).join('') + (ids.length > 100 ? '<p class="list-empty">هاي أول 100، استعمل البحث للباقي</p>' : '') : `<p class="list-empty">${q ? 'ماكو أحد بهذا الاسم يدرس هسه' : 'محد يدرس هسه'}</p>`;
             const mk = Object.keys(marksData || {}).filter(isCheat);
             el('chMarked').innerHTML = mk.length ? mk.map((u) => chRow(u, '', chBtns(u))).join('') : '<p class="list-empty">محد عليه شارة</p>';
-            renderScan();
+            renderScores();
         }
         window.timerStop = async (uid) => {
             const [name] = userLine(uid), v = liveData[uid] || {}, t = chKind(v);
@@ -4144,48 +4204,151 @@
             if (m === null) return;
             try { await update(ref(db), { ['timerStop/' + uid]: { at: serverTimestamp(), m: m || 'الإدارة أنهت جلستك.' }, ...stLog(uid, 'timerStop', { t }) }); toast('انرسل أمر الإنهاء لـ ' + name); } catch (e) { console.warn(e); toast('ما انرسل، تأكد إن القواعد الجديدة منشورة', false); }
         };
-        // Two lines that count more minutes together than the time from the first's start to the last's end can only have run at once.
-        // (Lines that merely overlap may be one timer paused while the other ran.)
-        function chCheck(log, from) {
-            const L = Object.values(log || {}).filter((r) => r && r.e > from && r.e > r.s && r.m > 0).sort((a, b) => a.s - b.s), out = [], days = {};
-            let extra = 0;
-            for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length && L[j].s < L[i].e; j++) {
-                const a = L[i], b = L[j], span = (Math.max(a.e, b.e) - a.s) / 60000, x = Math.floor(a.m + b.m - span);
-                if (x < 5) continue;
-                extra += x;
-                out.push(`${new Date(b.s).toLocaleDateString('ar-IQ', { weekday: 'long' })} ${chTime(b.s)}: ${CH_KINDS[a.k] || a.k} (${hm(a.m)}) + ${CH_KINDS[b.k] || b.k} (${hm(b.m)}) بنفس الوقت، ${hm(x)} زايدة`);
+        // ---------- درجة الشك، العقوبات، الاعتراضات ----------
+        // cheatScore/{uid} = { s, at, why } (the Worker writes it twice an hour, and «افحص الكل»); cheatWatch = { cfg: { to }, ok/{uid}: { at },
+        // last }; warns/{uid} = { at, k, m, n, u, seen }: the last penalty (n: how far up the ladder); appeals/{uid or phone}.
+        let scoreData = {}, watchData = {}, warnData = {}, appealData = {};
+        const CH_STEP = ['', 'إنذار', 'تصفير دقايق يوم', 'شارة غشاش', 'باند'];
+        function attachFair() {
+            const on = (p, f) => onValue(ref(db, p), (x) => { f(x.val() || {}); chBadge(); renderCheat(); }, () => {});
+            on('cheatScore', (v) => { scoreData = v; }); on('cheatWatch', (v) => { watchData = v; }); on('warns', (v) => { warnData = v; }); on('appeals', (v) => { appealData = v; });
+            // the ranking's daily limit needs the start of the coming weeks (the Worker keeps them too)
+            get(ref(db, 'lbCap')).then((x) => { const have = x.val() || {}, up = {}; Object.entries(fairCaps(Date.now())).forEach(([k, v]) => { if (have[k] !== v) up[k] = v; }); if (Object.keys(up).length) return update(ref(db, 'lbCap'), up); }).catch((e) => console.warn('lbCap', e));
+        }
+        const chAppealsNew = () => Object.keys(appealData).filter((k) => (appealData[k] || {}).st === 'new').sort((a, b) => appealData[a].at - appealData[b].at);
+        const chScores = () => Object.keys(scoreData).filter((u) => usersData[u] && !bannedUsersData[u] && (scoreData[u] || {}).s > 0 && !(((watchData.ok || {})[u] || {}).at >= scoreData[u].at)).sort((a, b) => scoreData[b].s - scoreData[a].s);
+        function chBadge() { setBadge('chBadge', chAppealsNew().length + chScores().filter((u) => scoreData[u].s >= 50).length); }
+        const chAgo = (t) => { const m = Math.max(0, Math.round((Date.now() - t) / 60000)); return m < 60 ? 'قبل ' + (m || 1) + ' دقيقة' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' ساعة' : 'قبل ' + Math.round(m / 1440) + ' يوم'; };
+        const chPill = (n) => `<span style="display:inline-block;min-width:44px;text-align:center;font-weight:800;border-radius:99px;padding:3px 10px;color:#fff;background:${n >= 60 ? '#DC2626' : n >= 30 ? '#B45309' : '#475569'}">${n}</span>`;
+        const chWhy = (why) => `<ul style="font-size:13px;line-height:1.9;margin:0;padding-inline-start:18px;list-style:disc">${Object.values(why || {}).map((t) => `<li>${escapeHtml(String(t))}</li>`).join('')}</ul>`;
+        function chLast(uid) { const w = warnData[uid]; return w && w.n ? `<div style="font-size:12.5px;color:#D97706">آخر عقوبة: ${CH_STEP[w.n] || ''}، ${chAgo(w.at)}${w.seen ? '، وشافها' : '، بعده ما شافها'}</div>` : ''; }
+        // the next step after the last penalty is the filled button
+        function chSteps(uid) {
+            if (bannedUsersData[uid]) return '<span style="font-size:12.5px;opacity:.75">محظور</span>';
+            const next = Math.min(4, Math.max(((warnData[uid] || {}).n || 0) + 1, isCheat(uid) ? 4 : 1));
+            return [1, 2, 3, 4].filter((n) => n !== 3 || !isCheat(uid)).map((n) => `<button class="btn-sm" type="button" data-step="${n}" ${n === next ? 'style="background:#DC2626;color:#fff;border-color:#DC2626"' : ''} onclick="chPenal(${jsArg(uid)}, ${n})">${['', 'إنذار', 'صفّر يومه', 'غشاش', 'باند'][n]}</button>`).join('');
+        }
+        const chNote = (uid) => String((Object.values((scoreData[uid] || {}).why || {})[0]) || '').slice(0, 160);
+        async function chTell(uid, w, title, extra, log) {
+            await update(ref(db), { ['warns/' + uid]: { at: serverTimestamp(), ...w }, ...extra, ...stLog(uid, 'penal', log) });
+            const p = await pushPhones(title, w.m || 'افتح التطبيق حتى تشوف التفاصيل', [], '', { uids: [uid] }).catch(() => ({}));
+            toast('انحفظت العقوبة' + (p.ok && p.id ? ' ووصله إشعار' : '، يشوفها من يفتح التطبيق'));
+        }
+        let chBusy = false;
+        window.chPenal = async (uid, n) => {
+            if (chBusy) return;
+            const [name] = userLine(uid);
+            chBusy = true;
+            try {
+                if (n === 1) {
+                    const m = await ask({ icon: 'alert-triangle', tone: 'warn', title: 'إنذار لـ ' + name, text: 'يطلعله إنذار بالتطبيق، وما ينحذف منه شي.' + (chNote(uid) ? '\nالسبب عندك: ' + chNote(uid) : ''), input: 'شتكله؟ (يشوفها الطالب)', ok: 'أرسل الإنذار' });
+                    if (m === null) return;
+                    await chTell(uid, { k: 'warn', n: 1, m: String(m || 'لكينا شي مو طبيعي بساعات دراستك. رجاءً ادرس بمؤقت واحد وبشكل طبيعي.').slice(0, 300) }, 'إنذار من الإدارة', {}, { v: 1 });
+                } else if (n === 2) {
+                    const day = ymd(new Date());
+                    let [act, lb] = await sthRead(uid);
+                    const have = sthDay(act[day]);
+                    if (!have) { toast('ما عنده دقايق اليوم. تكدر تنقّص من يوم ثاني من ملفه', false); return; }
+                    const m = await ask({ icon: 'timer-reset', tone: 'warn', title: 'تصفّر دقايق ' + name + ' لليوم؟', text: 'تنحذف ' + hm(have) + ' من اليوم ومن الترتيب. النقاط ما تتغير. إذا قبلت اعتراضه ترجعله.', input: 'السبب اللي يشوفه الطالب', ok: 'صفّرها' });
+                    if (m === null) return;
+                    // he may have studied while the question was open
+                    [act, lb] = await sthRead(uid);
+                    const p = sthPlan(act[day], lb, day, -sthDay(act[day]), Date.now());
+                    if (p.err) { toast(p.err, false); return; }
+                    const u = { day, wk: p.wk, mo: p.mo, dMin: p.dMin, dCm: p.dCm, dWm: p.dWm, dSm: p.dSm };
+                    await chTell(uid, { k: 'zero', n: 2, m: String(m || 'انحذفت دقايق اليوم لأن بيها غش.').slice(0, 300), u }, 'انحذفت دقايقك لهذا اليوم', chHours(uid, u, 1), { v: 2, m: p.have });
+                } else if (n === 3) {
+                    const m = await ask({ icon: 'badge-alert', tone: 'warn', title: 'تحط شارة غشاش على ' + name + '؟', text: 'كل الطلاب راح يشوفون «غشاش» بالأحمر يم اسمه، لحد ما تشيلها.', input: 'السبب اللي يشوفه الطالب', ok: 'حط الشارة' });
+                    if (m === null) return;
+                    await chTell(uid, { k: 'cheat', n: 3, m: String(m || 'تكرر الغش بساعات الدراسة.').slice(0, 300) }, 'انحطت عليك شارة غشاش', { ['marks/' + uid + '/c']: true }, { v: 3 });
+                } else await window.chBan(uid);
+            } catch (e) { console.warn(e); toast('ما انحفظ: ' + (e.message || e), false); }
+            finally { chBusy = false; }
+        };
+        // takes a day's minutes away (by = 1) or gives the same ones back (-1)
+        function chHours(uid, u, by) {
+            const a = 'userActivity/' + uid + '/' + u.day + '/', l = 'leaderboard/' + uid + '/', o = {};
+            if (u.dMin) o[a + 'minutes'] = increment(by * u.dMin);
+            if (u.dCm) o[a + 'cm'] = increment(by * u.dCm);
+            if (u.dWm) o[l + 'wm/' + u.wk] = increment(by * u.dWm);
+            if (u.dSm) o[l + 'sm/' + u.mo] = increment(by * u.dSm);
+            return o;
+        }
+        window.chOk = async (uid) => {
+            try { await update(ref(db), { ['cheatWatch/ok/' + uid]: { at: Date.now() }, ['cheatScore/' + uid]: null }); toast('انشال من القائمة. يرجع إذا صار شي جديد'); } catch (e) { toast('ما انحفظ', false); }
+        };
+        function renderScores() {
+            const ids = chScores(), last = watchData.last || {}, bad = watchData.bad || {}, to = Object.keys((watchData.cfg || {}).to || {});
+            el('chAuto').textContent = last.at ? 'آخر فحص تلقائي ' + chAgo(last.at) + (bad.at > last.at ? ' (آخر محاولة بيها خطأ)' : '') : 'الفحص التلقائي بعده ما بدأ';
+            el('chScan').innerHTML = ids.length ? ids.slice(0, 60).map((u) => {
+                const x = scoreData[u];
+                return `<div class="row-item" style="flex-direction:column;align-items:stretch;gap:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${chPill(x.s)}${chHead(u)}<span style="font-size:12px;opacity:.65">${chAgo(x.at)}</span></div>${chWhy(x.why)}${chLast(u)}<div style="display:flex;gap:8px;flex-wrap:wrap">${chSteps(u)}<button class="btn-sm" type="button" onclick="tmOpenFile(${jsArg(u)})">افتح ملفه</button><button class="btn-sm" type="button" onclick="chOk(${jsArg(u)})">راجعته، سليم</button></div></div>`;
+            }).join('') + (ids.length > 60 ? `<p class="list-empty">وبعد ${ids.length - 60} درجتهم أقل</p>` : '') : '<p class="list-empty">ماكو أحد مشبوه</p>';
+            const ap = chAppealsNew();
+            el('chApN').textContent = ap.length ? '(' + ap.length + ')' : '';
+            el('chAppeals').innerHTML = ap.length ? ap.slice(0, 50).map((k) => {
+                const a = appealData[k], K = { stop: 'على إنهاء مؤقته', warn: 'على إنذار', zero: 'على تصفير دقايقه', cheat: 'على شارة غشاش', ban: 'على الباند' }[a.k] || '';
+                return chRow(a.uid, `<div style="font-size:12.5px;opacity:.75">${K}، ${chAgo(a.at)}</div><div style="font-size:14px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(a.t || '')}</div>${chLast(a.uid)}${(scoreData[a.uid] || {}).s ? `<div style="font-size:13px">درجة الشك ${chPill(scoreData[a.uid].s)}</div>${chWhy(scoreData[a.uid].why)}` : ''}`,
+                    `<button class="btn-sm" type="button" style="background:#16A34A;color:#fff;border-color:#16A34A" onclick="chAnswer(${jsArg(k)}, true)">اقبل</button><button class="btn-sm" type="button" style="color:#DC2626" onclick="chAnswer(${jsArg(k)}, false)">ارفض</button><button class="btn-sm" type="button" onclick="tmOpenFile(${jsArg(a.uid)})">افتح ملفه</button>`);
+            }).join('') : '<p class="list-empty">ماكو اعتراضات جديدة</p>';
+            el('chTo').innerHTML = to.length ? to.map((u) => `<div class="row-item"><div class="flex-1 min-w-0">${chHead(u)}</div><button class="btn-sm" type="button" onclick="chToDel(${jsArg(u)})">شيله</button></div>`).join('') : '<p class="list-empty">محد محدد، فالإشعارات ما توصل لأحد. ضيف رقم حسابك.</p>';
+        }
+        window.chAnswer = async (k, yes) => {
+            const a = appealData[k]; if (!a || chBusy) return;
+            const uid = a.uid, [name] = userLine(uid), w = warnData[uid] || {}, u = w.k === 'zero' && w.u && !w.u.back ? w.u : null;
+            const undo = !yes ? '' : a.k === 'ban' ? 'ينرفع عنه الباند.' : a.k === 'cheat' ? 'تنشال عنه شارة غشاش.' : a.k === 'zero' && u ? 'ترجعله دقايق يوم ' + u.day + '.' : 'ينمسح الإنذار من سجله.';
+            chBusy = true;
+            try {
+                const re = await ask({ icon: 'gavel', tone: yes ? undefined : 'warn', title: (yes ? 'تقبل اعتراض ' : 'ترفض اعتراض ') + name + '؟', text: undo || 'تبقى العقوبة مثل ما هي.', input: 'جوابك للطالب (اختياري)', ok: yes ? 'اقبل' : 'ارفض' });
+                if (re === null) return;
+                const up = { ['appeals/' + k + '/st']: yes ? 'ok' : 'no', ['appeals/' + k + '/re']: String(re || '').slice(0, 300) || null, ...stLog(uid, 'appeal', { v: yes }) };
+                if (yes) {
+                    if (a.k === 'cheat') up['marks/' + uid + '/c'] = null;
+                    if (a.k === 'zero' && u) Object.assign(up, chHours(uid, u, -1));
+                    if (a.k !== 'stop') up['warns/' + uid] = null;
+                }
+                await update(ref(db), up);
+                if (yes && a.k === 'ban') await window.unbanUser(uid);
+                else { await pushPhones(yes ? 'انقبل اعتراضك' : 'جواب اعتراضك', re || (yes ? 'اعتذارنا، رجعنا كل شي مثل ما چان.' : 'راجعنا اعتراضك وبقت العقوبة.'), [], '', { uids: [uid] }).catch(() => ({})); toast(yes ? 'انقبل الاعتراض' : 'انرفض الاعتراض'); }
+            } catch (e) { console.warn(e); toast('ما انحفظ: ' + (e.message || e), false); }
+            finally { chBusy = false; }
+        };
+        window.chToDel = (uid) => update(ref(db), { ['cheatWatch/cfg/to/' + uid]: null }).then(() => toast('انشال')).catch(() => toast('فشل', false));
+        el('ch_toAdd').addEventListener('click', async () => {
+            const n = stDigits(val('ch_to')), uid = n && Object.keys(usersData).find((u) => String((usersData[u] || {}).studentNumber || '') === n);
+            if (!uid) { toast('ما لكيت حساب بهذا الرقم', false); return; }
+            if (Object.keys((watchData.cfg || {}).to || {}).length >= 5) { toast('أقصى شي 5 حسابات', false); return; }
+            try { await update(ref(db), { ['cheatWatch/cfg/to/' + uid]: true }); el('ch_to').value = ''; toast('التنبيهات توصل لـ ' + (usersData[uid].fullName || 'الحساب')); } catch (e) { toast('ما انحفظ، تأكد إن القواعد الجديدة منشورة', false); }
+        });
+        // one student's score, now
+        async function chScore(uid) {
+            const now = Date.now(), since = Math.max(now - 7 * 86400000, Number(((watchData.ok || {})[uid] || {}).at) || 0);
+            const log = (await get(ref(db, 'studyLog/' + uid))).val();
+            return fairScore({ log, since, now, devs: (usersData[uid] || {}).dev, tamper: Object.values(tamperData).filter((r) => r && r.u === uid) });
+        }
+        // the ones who studied most this week or last, and everyone with a tamper alert: { bad, n }
+        async function chScanMany(ids, say) {
+            const up = {}; let bad = 0;
+            for (let i = 0; i < ids.length; i += 20) {
+                if (say) say(i);
+                await Promise.all(ids.slice(i, i + 20).map(async (u) => { try { const r = await chScore(u); up['cheatScore/' + u] = r.s ? { s: r.s, at: Date.now(), why: r.why.slice(0, 6) } : null; } catch (e) { bad++; } }));
             }
-            L.forEach((r) => { const d = ymd(new Date(r.e)); days[d] = (days[d] || 0) + r.m; });
-            const long = Object.keys(days).filter((d) => days[d] > 14 * 60).map((d) => `يوم ${d}: ${hm(days[d])} دراسة`);
-            return { two: out, long, extra };
+            if (Object.keys(up).length) await update(ref(db), up);
+            return bad;
         }
         async function chScanRun() {
-            const btn = el('ch_scan'); btn.disabled = true;
+            const btn = el('ch_scan'), msg = el('chScanMsg'); btn.disabled = true;
             try {
-                const lb = (await get(ref(db, 'leaderboard'))).val() || {}, from = Date.now() - Number(el('ch_days').value) * 86400000;
-                const last = (u) => Math.max(0, ...Object.values((lb[u] || {}).wm || {}).map(Number));
-                const ids = Object.keys(lb).filter((u) => usersData[u] && last(u) > 0).sort((a, b) => last(b) - last(a)), top = ids.slice(0, 400), found = [];
-                let bad = 0;
-                for (let i = 0; i < top.length; i += 20) {
-                    el('chScan').innerHTML = `<p class="list-empty">جاي يفحص ${i} من ${top.length}...</p>`;
-                    await Promise.all(top.slice(i, i + 20).map(async (u) => {
-                        try { const r = chCheck((await get(ref(db, 'studyLog/' + u))).val(), from); if (r.two.length || r.long.length) found.push({ u, ...r }); } catch (e) { bad++; }
-                    }));
-                }
-                scanOut = { n: top.length, all: ids.length, bad, found: found.sort((a, b) => b.extra - a.extra || b.long.length - a.long.length) };
-                renderScan();
-            } catch (e) { console.warn(e); el('chScan').innerHTML = '<p class="list-empty">ما كمل الفحص، جرّب مرة ثانية</p>'; }
+                const lb = (await get(ref(db, 'leaderboard'))).val() || {}, wks = [pzKey(Date.now()), pzKey(Date.now() - 7 * 86400000)];
+                const last = (u) => Math.max(...wks.map((k) => Number(((lb[u] || {}).wm || {})[k]) || 0));
+                const all = Object.keys(lb).filter((u) => usersData[u] && last(u) > 0).sort((a, b) => last(b) - last(a));
+                const ids = [...new Set([...Object.values(tamperData).map((r) => r && r.u).filter((u) => usersData[u]), ...Object.keys(scoreData).filter((u) => usersData[u]), ...all.slice(0, 400)])];
+                const bad = await chScanMany(ids, (i) => { msg.textContent = `جاي يفحص ${i} من ${ids.length}...`; });
+                msg.textContent = `انفحص ${ids.length} طالب${all.length > 400 ? ' (أكثر ناس درسوا، من أصل ' + all.length + ')' : ''}${bad ? '، و' + bad + ' ما انقرت جلساتهم' : ''}.`;
+            } catch (e) { console.warn(e); msg.textContent = 'ما كمل الفحص، جرّب مرة ثانية'; }
             btn.disabled = false;
         }
-        function renderScan() {
-            if (!scanOut) return;
-            const o = scanOut;
-            el('chScan').innerHTML = `<p style="font-size:13px;opacity:.8;margin-bottom:8px">انفحص ${o.n} طالب${o.all > o.n ? ' (أكثر ناس درسوا، من أصل ' + o.all + ')' : ''}${o.bad ? '، و' + o.bad + ' ما انقرت جلساتهم' : ''}. ${o.found.length ? 'طلع ' + o.found.length + ' يحتاج مراجعة:' : 'ماكو شي مشبوه.'}</p>` + o.found.map((f) => {
-                const li = [...f.two.slice(0, 6), ...(f.two.length > 6 ? ['و' + (f.two.length - 6) + ' مرات ثانية'] : []), ...f.long];
-                return chRow(f.u, `<ul style="font-size:13px;line-height:1.9;margin:0;padding-inline-start:18px;list-style:disc">${li.map((t) => `<li>${escapeHtml(t)}</li>`).join('')}</ul>`, chBtns(f.u) + (bannedUsersData[f.u] ? '' : `<button class="del" type="button" onclick="chBan(${jsArg(f.u)})">احظره</button>`));
-            }).join('');
-        }
-        window.chBan = async (uid) => { el('ban_reason').value = 'غش بساعات الدراسة'; await window.banUser(uid); renderScan(); };
+        window.chBan = async (uid) => { el('ban_reason').value = 'غش بساعات الدراسة'; await window.banUser(uid); };
         // who is studying is read only once the section is opened
         document.querySelector('.tab[data-tab="cheat"]').addEventListener('click', () => {
             if (cheatOn) return renderCheat();
@@ -5262,7 +5425,7 @@
         };
 
         function loadLists() {
-            attachPointCodes(); attachGemCodes(); attachSched(); attachPrizeList(); attachReports(); attachPremium(); attachTamper();
+            attachPointCodes(); attachGemCodes(); attachSched(); attachPrizeList(); attachReports(); attachPremium(); attachTamper(); attachFair();
             onValue(ref(db, 'users'), (snap) => {
                 usersData = snap.exists() ? snap.val() : {};
                 renderUsersStats();
@@ -5465,6 +5628,28 @@
             const wk = val('pz_week'); el('pz_out').textContent = 'دا يحسب...';
             try { const top = (await pzTop(wk)).slice(0, 10); el('pz_out').innerHTML = top.length ? top.map((x, i) => `<div class="row-item"><b>${i + 1}</b><div class="flex-1 min-w-0 truncate">${escapeHtml(x.n)}</div><span class="text-slate-400 text-xs">${hm(x.min)}</span></div>`).join('') : '<p class="list-empty">ما أكو دراسة مسجلة بهذا الأسبوع</p>'; } catch (e) { el('pz_out').textContent = 'تعذر الحساب: ' + (e.message || e); }
         });
+        // Before the prizes: the ten first are looked at. The ones with the badge, a ban or a score of 50 or more start left out; the
+        // admin may change that. -> the uids left out, or null when stopped.
+        async function pzReview(top) {
+            el('pz_out').innerHTML = '<p class="list-empty">جاي يفحص العشرة الأوائل...</p>';
+            const rows = await Promise.all(top.map(async (x) => { let r = null; try { r = await chScore(x.uid); } catch (e) { /* shown as not looked at */ } return { ...x, r, out: isCheat(x.uid) || !!bannedUsersData[x.uid] || !!(r && r.s >= 50) }; }));
+            el('pz_preview').disabled = true;
+            return new Promise((ok) => {
+                const done = (v) => { el('pz_preview').disabled = false; ok(v); };
+                const draw = () => {
+                    let place = 0;
+                    el('pz_out').innerHTML = `<p style="font-size:13.5px;line-height:1.8;margin-bottom:8px"><b>راجع العشرة الأوائل قبل الجوائز.</b> المستبعد ما ياخذ جائزة، ومكانه ياخذه اللي بعده.</p>` + rows.map((x, i) => {
+                        if (!x.out) place++;
+                        const note = [bannedUsersData[x.uid] ? 'محظور' : '', isCheat(x.uid) ? 'عليه شارة غشاش' : '', x.r ? '' : 'ما انقرت جلساته، افتح ملفه'].filter(Boolean).join('، ');
+                        return `<div class="row-item" data-pz="${escapeHtml(x.uid)}" style="flex-direction:column;align-items:stretch;gap:6px;${x.out ? 'opacity:.7' : ''}"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${x.out ? 'مستبعد' : place <= 3 ? 'المركز ' + ['الأول', 'الثاني', 'الثالث'][place - 1] : place}</b><span class="flex-1 min-w-0 truncate">${escapeHtml(x.n)}</span><span class="text-slate-400 text-xs">${hm(x.min)}</span>${x.r ? chPill(x.r.s) : ''}</div>${note ? `<div style="font-size:12.5px;color:#D97706">${note}</div>` : ''}${x.r && x.r.why.length ? chWhy(x.r.why) : ''}<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sm" type="button" data-pzx="${i}">${x.out ? 'رجّعه' : 'استبعده'}</button></div></div>`;
+                    }).join('') + '<div class="flex gap-2 mt-3" style="flex-wrap:wrap"><button class="btn" type="button" id="pz_go" style="width:auto">راجعتهم، كمّل</button><button class="btn" type="button" id="pz_no" style="width:auto;background:#64748b">إلغاء</button></div>';
+                    el('pz_out').querySelectorAll('[data-pzx]').forEach((b) => b.addEventListener('click', () => { const x = rows[Number(b.dataset.pzx)]; x.out = !x.out; draw(); }));
+                    el('pz_go').addEventListener('click', () => done(new Set(rows.filter((x) => x.out).map((x) => x.uid))));
+                    el('pz_no').addEventListener('click', () => { el('pz_out').innerHTML = ''; done(null); });
+                };
+                draw();
+            });
+        }
         el('pz_close').addEventListener('click', async () => {
             const wk = val('pz_week'), prizes = [1, 2, 3].map((i) => Math.round(Number(val('pz_p' + i)) || 0)), need = Math.max(0, Math.round(Number(val('pz_min')) || 0));
             if (prizes.some((p) => p < 1 || p > 100000)) { toast('الجوائز لازم تكون من 1 إلى 100000 نقطة', false); return; }
@@ -5472,8 +5657,10 @@
             const btn = el('pz_close'); btn.disabled = true;
             try {
                 if ((await get(ref(db, 'weeklyPrizes/' + wk))).exists()) { toast('هذا الأسبوع انختم من قبل', false); btn.disabled = false; return; }
-                const winners = (await pzTop(wk)).filter((x) => x.min >= need).slice(0, 3).map((x, i) => ({ uid: x.uid, n: x.n, min: x.min, rank: i + 1, pts: prizes[i] }));
-                if (!winners.length) { toast('ما أكو أحد وصل للحد الأدنى (' + need + ' دقيقة)', false); btn.disabled = false; return; }
+                const top = (await pzTop(wk)).filter((x) => x.min >= need), out = top.length ? await pzReview(top.slice(0, 10)) : new Set();
+                if (!out) { btn.disabled = false; return; }
+                const winners = top.slice(0, 10).filter((x) => !out.has(x.uid)).slice(0, 3).map((x, i) => ({ uid: x.uid, n: x.n, min: x.min, rank: i + 1, pts: prizes[i] }));
+                if (!winners.length) { toast(top.length ? 'كلهم مستبعدين، ماكو فائز' : 'ما أكو أحد وصل للحد الأدنى (' + need + ' دقيقة)', false); btn.disabled = false; return; }
                 if (!(await ask({ icon: 'trophy', title: 'تعلن الفائزين؟', text: winners.map((w) => w.rank + '. ' + w.n + ' (' + hm(w.min) + ') = ' + w.pts + ' نقطة').join('\n'), ok: 'اعلن' }))) { btn.disabled = false; return; }
                 const upd = { ['weeklyPrizes/' + wk]: { wk, at: Date.now(), need, winners } };
                 winners.forEach((w) => { upd['prizeClaims/' + w.uid + '/' + wk] = { pts: w.pts, rank: w.rank, c: false, at: Date.now() }; });
@@ -5966,6 +6153,8 @@
             const gv = (x) => isGradeStage(x) ? gradeName(x) : (x == null ? '' : x);
             if (r.k === 'recover') return r.way === 'email' ? 'رجّع حساب ' + who + ' ببريد جديد: من "' + ((r.ch && r.ch.email) || [])[0] + '" إلى "' + ((r.ch && r.ch.email) || [])[1] + '"' : 'رجّع حساب ' + who + ' بكلمة سر مؤقتة';
             if (r.k === 'userEdit') return 'عدّلت حساب ' + who + ': ' + Object.keys(r.ch || {}).map((f) => (ST_LABEL[f] || f) + ' من "' + gv((r.ch[f] || [])[0]) + '" إلى "' + gv((r.ch[f] || [])[1]) + '"').join('، ');
+            if (r.k === 'penal') return 'عاقب ' + who + ': ' + (CH_STEP[r.v] || '') + (r.m ? ' (' + hm(r.m) + ')' : '');
+            if (r.k === 'appeal') return (r.v ? 'قبل' : 'رفض') + ' اعتراض ' + who;
             const t = r.title ? ' "' + r.title + '"' : '';
             if (r.k === 'newsDel') return 'حذف الخبر' + t + ' من كل المستخدمين';
             if (r.k === 'newsPub') return 'نشر الخبر' + t;

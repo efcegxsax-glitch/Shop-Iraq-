@@ -104,7 +104,8 @@
             S.n = null; render();
             const { ref, get } = window.firebaseDbHelpers || {};
             if (window.firebaseDb && this.authUid && get) {
-                get(ref(window.firebaseDb, 'refJoin/' + this.authUid)).then((snap) => { S.n = Object.keys(snap.val() || {}).length; if (this.currentView === 'inviteView') render(); }).catch(() => { S.n = 0; });
+                // a friend counts once he studied 3 hours (as in the app), so made-up accounts bring no title
+                get(ref(window.firebaseDb, 'refJoin/' + this.authUid)).then((snap) => Promise.all(Object.keys(snap.val() || {}).slice(0, 200).map((f) => get(ref(window.firebaseDb, 'leaderboard/' + f + '/sm')).then((x) => Object.values(x.val() || {}).reduce((t, v) => t + (Number(v) || 0), 0) >= 180)))).then((ok) => { S.n = ok.filter(Boolean).length; if (this.currentView === 'inviteView') render(); }).catch(() => { S.n = 0; });
             } else S.n = 0;
         },
         ivClose() { const c = $('ivContent'); if (c) c.innerHTML = ''; },
