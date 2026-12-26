@@ -91,12 +91,8 @@ void main() {
     test('ساعة الحصاد counts by it', () async {
       final h = HarvestClock.instance..reset();
       addTearDown(h.reset);
-      h.sink =
-          ({
-            int points = 0,
-            int minutes = 0,
-            bool done = false,
-          }) async => {};
+      h.sink = ({int points = 0, int minutes = 0, bool done = false}) async =>
+          {};
       h.start(60);
       wall += 45 * _min;
       expect(h.elapsedMs, 0);
@@ -112,6 +108,80 @@ void main() {
     expect(Points.dayRoom(50, 840), 0);
     expect(Points.dayRoom(50, 2000), 0);
     expect(Points.dayRoom(900, 0), 300);
+  });
+
+  test('ranking minutes never run faster than the clock', () {
+    const t = 1000 * 60000;
+    expect(Points.clockRoom(50, t, null), 50);
+    expect(Points.clockRoom(300, t, null), 180);
+    // right at 20 minutes, 5 s are kept for the clocks: the minute left
+    // over goes with the next write (oweOf)
+    expect(Points.clockRoom(50, t, t - 20 * 60000), 19);
+    expect(Points.clockRoom(50, t, t - 20 * 60000 - 59000), 20);
+    expect(Points.clockRoom(50, t, t - 20 * 60000 + 1000), 19);
+    expect(Points.clockRoom(50, t, t), 0);
+    expect(Points.clockRoom(50, t, t - 3 * 3600000), 50);
+  });
+
+  test('minutes the clock held back are owed to the same account and week', () {
+    expect(Points.oweOf('u1|2026-12-26|3', 'u1', '2026-12-26'), 3);
+    expect(Points.oweOf('u1|2026-12-26|3', 'u2', '2026-12-26'), 0);
+    expect(Points.oweOf('u1|2026-12-19|3', 'u1', '2026-12-26'), 0);
+    expect(Points.oweOf('u1|2026-12-26|999', 'u1', '2026-12-26'), 300);
+    expect(Points.oweOf(null, 'u1', '2026-12-26'), 0);
+    expect(Points.oweOf('junk', 'u1', '2026-12-26'), 0);
+  });
+
+  test('the ranking write: one minute bump, old keys dropped', () {
+    final up = Points.bumpMinutes(
+      'leaderboard/u/wm',
+      {'2026-12-26': 40, '2026-12-19': 9, '2026-12-12': 8, '2026-12-05': 7},
+      '2026-12-26',
+      20,
+      3,
+    );
+    expect(up, {
+      'leaderboard/u/wm/2026-12-26': 60,
+      'leaderboard/u/wm/2026-12-05': null,
+    });
+    expect(Points.bumpMinutes('n', null, 'k', 5, 6), {'n/k': 5});
+  });
+
+  test('points have a 24-hour limit', () {
+    const day = 86400000, t = 100 * day;
+    var w = Points.dayWindow(add: 200, now: t, pw: null, pn: 0, cap: 1500)!;
+    expect((w.add, w.pn, w.fresh), (200, 200, true));
+    w = Points.dayWindow(
+      add: 200,
+      now: t,
+      pw: t - 3600000,
+      pn: 1400,
+      cap: 1500,
+    )!;
+    expect((w.add, w.pn, w.fresh), (100, 1500, false));
+    w = Points.dayWindow(
+      add: 200,
+      now: t,
+      pw: t - 3600000,
+      pn: 1500,
+      cap: 1500,
+    )!;
+    expect(w.add, 0);
+    w = Points.dayWindow(
+      add: 200,
+      now: t,
+      pw: t - day - 60000,
+      pn: 1500,
+      cap: 1500,
+    )!;
+    expect((w.add, w.pn, w.fresh), (200, 200, true));
+    // right at the turn the server may see it either way: wait
+    expect(
+      Points.dayWindow(add: 200, now: t, pw: t - day + 2000, pn: 9, cap: 1500),
+      isNull,
+    );
+    w = Points.dayWindow(add: 600, now: t, pw: t - 60000, pn: 4000, cap: 4500)!;
+    expect(w.add, 500);
   });
 
   test('an invited friend counts after 3 hours of study', () {

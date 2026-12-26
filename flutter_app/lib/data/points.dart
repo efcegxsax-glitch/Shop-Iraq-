@@ -210,6 +210,42 @@ class Points {
     steady = _steadyMs;
   }
 
+  /// Ordinary points a 24-hour window may hold (×3 with premium): the rules'
+  /// P_DAY_MAX in tools/rules.py.
+  static const dayPointsMost = 1500;
+
+  /// How much of [add] fits the window: null when the window is about to
+  /// turn (wait and try again), else the points to add, the window's new
+  /// total and whether a new window starts (pw = server time).
+  @visibleForTesting
+  static ({int add, int pn, bool fresh})? dayWindow({
+    required int add,
+    required int now,
+    required num? pw,
+    required num pn,
+    required int cap,
+  }) {
+    const day = 86400000;
+    final age = pw == null ? day * 2 : now - pw;
+    if ((age - day).abs() < 8000) return null;
+    final fresh = age >= day, had = fresh ? 0 : pn.toInt();
+    final n = min(add, cap - had);
+    return (add: n, pn: had + max(0, n), fresh: fresh);
+  }
+
+  /// Premium as the rules see it (premium/{uid}: until in the future, or
+  /// given for good).
+  Future<bool> _premiumOn() async {
+    try {
+      final p = await Rtdb.instance.get('premium/${Auth.instance.uid}');
+      if (p is! Map) return false;
+      final until = p['until'];
+      return until is num ? until > now() : p['at'] is num;
+    } catch (_) {
+      return false;
+    }
+  }
+
   Future<int> _premiumMult() async {
     final a = Auth.instance;
     try {
@@ -374,14 +410,19 @@ class Points {
     final base = 'users/${a.uid}';
     var tries = 0, waits = 0;
     while (tries < 4) {
-      num p, pAt;
+      num p, pAt, pn;
+      num? pw;
       try {
         final r = await Future.wait([
           a.getAs('$base/points'),
           a.getAs('$base/pAt'),
+          a.getAs('$base/pw'),
+          a.getAs('$base/pn'),
         ]);
         p = r[0] is num ? r[0] as num : 0;
         pAt = r[1] is num ? r[1] as num : 0;
+        pw = r[2] is num ? r[2] as num : null;
+        pn = r[3] is num ? r[3] as num : 0;
       } catch (_) {
         return null;
       }
@@ -406,6 +447,35 @@ class Points {
           continue;
         }
         up['$base/pAt'] = at;
+        // the 24-hour window of ordinary points (the rules' P_DAY)
+        var w = dayWindow(
+          add: next - p.toInt(),
+          now: t,
+          pw: pw,
+          pn: pn,
+          cap: dayPointsMost,
+        );
+        // premium's bigger day is asked for only when the normal one is full
+        if (w != null && w.add < next - p.toInt() && await _premiumOn()) {
+          w = dayWindow(
+            add: next - p.toInt(),
+            now: t,
+            pw: pw,
+            pn: pn,
+            cap: 3 * dayPointsMost,
+          );
+        }
+        if (w == null) {
+          if (++waits > 3) return null;
+          await Future.delayed(const Duration(seconds: 9));
+          continue;
+        }
+        if (w.add <= 0) return null;
+        next = p.toInt() + w.add;
+        up['$base/points'] = next;
+        up['leaderboard/${a.uid}/points'] = next;
+        up['$base/pn'] = w.pn;
+        up['$base/pw'] = w.fresh ? {'.sv': 'timestamp'} : pw;
       }
       if (canPost != null && !await canPost()) return null;
       if (await a.patchAs('', up)) return next;
@@ -498,22 +568,76 @@ class Points {
       final v = await a.getAs('userActivity/$uid/${dayKey(t)}/minutes');
       if (v is num) had = max<num>(0, v - (counted ? minutes : 0));
     } catch (_) {}
-    final m = dayRoom(minutes, had);
-    if (m <= 0 || a.uid != uid) return;
-    Future<void> bump(String node, String key, int keep) =>
-        a.transact('leaderboard/$uid/$node', (cur) {
-          final o = cur is Map
-              ? Map<String, dynamic>.from(cur)
-              : <String, dynamic>{};
-          o[key] = (o[key] is num ? o[key] as num : 0) + m;
-          final keys = o.keys.toList()..sort((x, y) => y.compareTo(x));
-          for (final k in keys.skip(keep)) {
-            o.remove(k);
-          }
-          return o;
-        });
-    await bump('wm', weekKey(t), 6);
-    if (a.uid == uid) await bump('sm', seasonKey(t), 36);
+    final want = dayRoom(minutes, had);
+    if (want <= 0 || a.uid != uid) return;
+    // tied to the clock (the rules' LB_CLOCK): one write stamps
+    // leaderboard/{uid}/wt with the server time and adds at most the minutes
+    // that passed since the last stamp
+    final base = 'leaderboard/$uid', wk = weekKey(t);
+    // minutes the clock didn't let in last time (this week): they go now
+    final prefs = await SharedPreferences.getInstance();
+    final total = min(300, want + oweOf(prefs.getString(_kOwe), '$uid', wk));
+    var left = total;
+    try {
+      await syncClock();
+      final r = await Future.wait([
+        a.getAs('$base/wm'),
+        a.getAs('$base/sm'),
+        a.getAs('$base/wt'),
+      ]);
+      final m = clockRoom(total, now(), r[2] is num ? r[2] as num : null);
+      if (m > 0 && a.uid == uid) {
+        final up = <String, dynamic>{
+          '$base/wt': {'.sv': 'timestamp'},
+          ...bumpMinutes('$base/wm', r[0], wk, m, 6),
+          ...bumpMinutes('$base/sm', r[1], seasonKey(t), m, 36),
+        };
+        if (await a.patchAs('', up)) left = total - m;
+      }
+    } catch (_) {}
+    await prefs.setString(_kOwe, '$uid|$wk|$left');
+  }
+
+  static const _kOwe = 'isp_lb_owe';
+
+  /// The minutes still owed to [uid]'s ranking for week [wk], from the
+  /// saved `uid|week|minutes` (0 for another account or week).
+  @visibleForTesting
+  static int oweOf(String? saved, String uid, String wk) {
+    final p = (saved ?? '').split('|');
+    if (p.length != 3 || p[0] != uid || p[1] != wk) return 0;
+    return (int.tryParse(p[2]) ?? 0).clamp(0, 300);
+  }
+
+  /// Minutes the clock allows now: what passed since [wt] (the last
+  /// write's server time; 5 s kept for the clocks' difference), or
+  /// LB_FIRST when there is none.
+  @visibleForTesting
+  static int clockRoom(int want, int now, num? wt) =>
+      max(0, min(want, wt == null ? 180 : ((now - wt - 5000) / 60000).floor()));
+
+  /// The paths that add [m] minutes to [key] of [node] and drop the oldest
+  /// keys beyond [keep].
+  @visibleForTesting
+  static Map<String, dynamic> bumpMinutes(
+    String node,
+    Object? cur,
+    String key,
+    int m,
+    int keep,
+  ) {
+    final o = cur is Map ? cur : const {};
+    final up = <String, dynamic>{
+      '$node/$key': (o[key] is num ? o[key] as num : 0) + m,
+    };
+    final old = [
+      for (final k in o.keys)
+        if ('$k' != key) '$k',
+    ]..sort((x, y) => y.compareTo(x));
+    for (final k in old.skip(keep - 1)) {
+      up['$node/$k'] = null;
+    }
+    return up;
   }
 
   /// Minutes not counted before by another timer on this phone (website: _studyCredit).

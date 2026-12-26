@@ -64,6 +64,9 @@ void main() {
       final first = patches.single;
       expect(first['users/student/points'], 32);
       expect(first['leaderboard/student/points'], 32);
+      // the 24-hour window of ordinary points starts at the server's time
+      expect(first['users/student/pn'], 1);
+      expect(first['users/student/pw'], {'.sv': 'timestamp'});
       final receipt = first.keys.singleWhere(
         (key) => key.startsWith('users/student/windowSync/'),
       );
