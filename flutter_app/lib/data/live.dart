@@ -45,10 +45,13 @@ Object? liveApply(Object? root, String event, String path, Object? data) {
 /// streaming API (one open connection, no polling), read as the signed-in
 /// student. Reconnects by itself, with a fresh token, when it drops.
 class LiveNode extends ChangeNotifier {
-  LiveNode(this.path) {
+  LiveNode(this.path, {this.anyone = false}) {
     _open();
   }
   final String path;
+
+  /// A public node: a guest (no token) still listens, without auth.
+  final bool anyone;
   Object? value;
   bool ready = false;
   bool _closed = false;
@@ -60,33 +63,39 @@ class LiveNode extends ChangeNotifier {
     if (_closed) return;
     final t = await Auth.instance.token();
     if (_closed) return;
-    if (t == null) {
+    if (t == null && !anyone) {
       _again();
       return;
     }
     _renew?.cancel();
     // the token lasts an hour: open again with a new one before it runs out
     _renew = Timer(const Duration(minutes: 50), _reopen);
-    _sub = sseOpen('${Rtdb.baseUrl}/$path.json?auth=$t').listen(
-      (e) {
-        final (ev, raw) = e;
-        if (ev == 'put' || ev == 'patch') {
-          try {
-            final m = jsonDecode(raw);
-            if (m is Map) {
-              value = liveApply(value, ev, '${m['path'] ?? '/'}', m['data']);
-              ready = true;
-              _fails = 0;
-              notifyListeners();
+    _sub = sseOpen('${Rtdb.baseUrl}/$path.json${t == null ? '' : '?auth=$t'}')
+        .listen(
+          (e) {
+            final (ev, raw) = e;
+            if (ev == 'put' || ev == 'patch') {
+              try {
+                final m = jsonDecode(raw);
+                if (m is Map) {
+                  value = liveApply(
+                    value,
+                    ev,
+                    '${m['path'] ?? '/'}',
+                    m['data'],
+                  );
+                  ready = true;
+                  _fails = 0;
+                  notifyListeners();
+                }
+              } catch (_) {}
+            } else if (ev == 'cancel' || ev == 'auth_revoked') {
+              _reopen();
             }
-          } catch (_) {}
-        } else if (ev == 'cancel' || ev == 'auth_revoked') {
-          _reopen();
-        }
-      },
-      onError: (_) => _again(),
-      onDone: _again,
-    );
+          },
+          onError: (_) => _again(),
+          onDone: _again,
+        );
   }
 
   void _reopen() {

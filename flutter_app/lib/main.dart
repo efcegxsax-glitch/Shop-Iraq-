@@ -45,6 +45,8 @@ import 'widgets/common.dart';
 import 'widgets/tablet_scale.dart';
 import 'widgets/mascot.dart';
 import 'widgets/mascot_layer.dart';
+import 'widgets/reel_layer.dart';
+import 'data/reels.dart';
 
 /// Status bar and navigation bar of the phone: see-through at the top with
 /// dark icons, white at the bottom like the app's own tab bar.
@@ -235,7 +237,9 @@ class AkadmyApp extends StatelessWidget {
           textDirection: TextDirection.rtl,
           child: FitText(
             child: BanLayer(
-              child: CallLayer(child: MascotLayer(child: child!)),
+              child: CallLayer(
+                child: ReelLayer(child: MascotLayer(child: child!)),
+              ),
             ),
           ),
         ),
@@ -257,6 +261,38 @@ class _HomeShellState extends State<HomeShell> {
   /// Which page shows (0 home, 1 news, 2 holidays, 3 top students, 4 more).
   int _tab = 0;
 
+  /// The panel's reels name the tabs by these.
+  static const reelTabs = ['home', 'news', 'holidays', 'top', 'more'];
+
+  void _go(int page) {
+    setState(() => _tab = page);
+    ReelHub.instance.tab(reelTabs[page]);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    final hub = ReelHub.instance;
+    hub.opener = (target) {
+      final t = reelTabs.indexOf(target);
+      if (t >= 0) {
+        appNavigatorKey.currentState?.popUntil((r) => r.isFirst);
+        _go(t);
+        return;
+      }
+      final ctx = appNavigatorKey.currentContext;
+      if (ctx == null || !target.startsWith('sec:')) return;
+      final title = target.substring(4);
+      for (final s in moreSections) {
+        for (final it in s.$3) {
+          if (it.title == title) return it.go(ctx);
+        }
+      }
+    };
+    hub.start();
+    hub.tab(reelTabs[_tab]);
+  }
+
   /// The bar, right to left: home sits in the middle.
   static const _tabs = [
     (1, AkArt.news, 'الأخبار'),
@@ -269,7 +305,7 @@ class _HomeShellState extends State<HomeShell> {
   @override
   Widget build(BuildContext context) {
     final pages = [
-      HomePage(onShowAllNews: () => setState(() => _tab = 1)),
+      HomePage(onShowAllNews: () => _go(1)),
       const NewsPage(),
       const HolidaysPage(),
       const LeaderboardPage(inTab: true),
@@ -302,7 +338,7 @@ class _HomeShellState extends State<HomeShell> {
                       line: i > 0 && page != _tab && _tabs[i - 1].$1 != _tab,
                       onTap: () {
                         if (page != _tab) HapticFeedback.selectionClick();
-                        setState(() => _tab = page);
+                        _go(page);
                       },
                     ),
                 ],

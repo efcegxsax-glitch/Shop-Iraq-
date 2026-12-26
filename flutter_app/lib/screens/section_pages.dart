@@ -28,6 +28,7 @@ import 'news_pages.dart';
 import 'teachers_page.dart';
 import 'dhikr_page.dart';
 import 'garden_page.dart';
+import '../data/reels.dart';
 import 'gather_page.dart';
 import 'grades_page.dart';
 import 'gems_page.dart';
@@ -1073,17 +1074,30 @@ class MoreItem {
 
   void go(BuildContext context) {
     if (open != null) return open!(context);
+    // the panel's reels can show on any section, or any of a group
+    final hub = ReelHub.instance;
+    hub.enter(title, groupOf(title));
     if (part != null) {
-      pmOpen(context, part!);
+      pmOpen(context, part!).whenComplete(() => hub.leave(title));
       return;
     }
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => needsLogin && !Auth.instance.signedIn
-            ? const LoginPage()
-            : _withSubject(turns ? FreeTurn(child: page!) : page!),
-      ),
-    );
+    Navigator.of(context)
+        .push(
+          MaterialPageRoute(
+            builder: (_) => needsLogin && !Auth.instance.signedIn
+                ? const LoginPage()
+                : _withSubject(turns ? FreeTurn(child: page!) : page!),
+          ),
+        )
+        .whenComplete(() => hub.leave(title));
+  }
+
+  /// The group of the More page a section is in.
+  static String? groupOf(String title) {
+    for (final s in moreSections) {
+      if (s.$3.any((i) => i.title == title)) return s.$1;
+    }
+    return null;
   }
 }
 
