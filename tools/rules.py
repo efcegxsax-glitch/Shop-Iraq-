@@ -130,6 +130,10 @@ def PREM_ON(u):
 # window: users/{uid}/pw = when the window began (server time), pn = points earned in it. At most P_DAY_MAX in a window
 # (3x with premium), so a script can't pile up points however long it runs.
 P_DAY_MAX = 1500
+# Until OLD_APPS_UNTIL (3 Jan 2027, midnight Baghdad) the apps from before 1.0.80, which don't write pw/pn or the ranking
+# stamp wt, still get their points and minutes under the old limits, so students have a week to update.
+OLD_APPS_UNTIL = 1798923600000
+OLD_APP = f"now < {OLD_APPS_UNTIL}"
 P_DAY = ands(
     ors(ands("data.parent().child('pw').isNumber()", "now - data.parent().child('pw').val() < 86400000",
              "newData.parent().child('pw').val() == data.parent().child('pw').val()",
@@ -151,7 +155,8 @@ POINTS = ands(
         ands("data.exists()", "newData.val() - data.val() <= (" + PREM_ON('$uid') + " ? 600 : 200)",
              "newData.parent().child('pAt').isNumber()",
              "newData.parent().child('pAt').val() >= (data.parent().child('pAt').exists() ? data.parent().child('pAt').val() + 20000 : 0)",
-             P_DAY),
+             ors(P_DAY, ands(OLD_APP, "newData.parent().child('pn').val() == data.parent().child('pn').val()",
+                             "newData.parent().child('pw').val() == data.parent().child('pw').val()"))),
         POINTS_CLAIM,
         POINTS_CODE,
         POINTS_PRIZE,
@@ -260,7 +265,7 @@ VENT_OK_USER = "root.child('ventBan/' + auth.uid).val() != true"
 # ...and tied to the clock: a write that adds minutes stamps leaderboard/{uid}/wt with the server time, and may add at most
 # the minutes that really passed since the last stamp (no rounding up: a write every second gains nothing). With no stamp yet, at most LB_FIRST minutes.
 LB_FIRST = 180
-LB_CLOCK = ("(newData.val() <= (data.exists() ? data.val() : 0) || (newData.parent().parent().child('wt').val() == now && "
+LB_CLOCK = ("(newData.val() <= (data.exists() ? data.val() : 0) || " + OLD_APP + " && newData.parent().parent().child('wt').val() == data.parent().parent().child('wt').val() || (newData.parent().parent().child('wt').val() == now && "
             "newData.val() - (data.exists() ? data.val() : 0) <= (data.parent().parent().child('wt').isNumber() ? "
             f"(now - data.parent().parent().child('wt').val()) / 60000 : {LB_FIRST})))")
 LB_CAP = "(!root.child('lbCap/' + $k).isNumber() || (data.exists() && newData.val() <= data.val()) || newData.val() <= 840 + (now - root.child('lbCap/' + $k).val()) / 86400000 * 840)"
