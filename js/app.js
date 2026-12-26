@@ -10850,18 +10850,33 @@
                 lucide.createIcons();
             },
             // adds real study minutes to this week's and this season's public totals (self-reported, capped by the rules)
+            // the rules tie these to the clock (LB_CLOCK): a write stamps leaderboard/{uid}/wt with the server time and adds
+            // at most the minutes that passed since the last stamp, so minutes can never run faster than real time
             _lbStudy(minutes) {
-                const uid = this.authUid, m = Math.round(Math.min(300, minutes || 0));
-                if (!uid || !window.firebaseDb || m <= 0) return;
-                const { ref, runTransaction } = window.firebaseDbHelpers;
-                const bump = (node, key, keep) => runTransaction(ref(window.firebaseDb, 'leaderboard/' + uid + '/' + node), (cur) => {
-                    const o = cur && typeof cur === 'object' ? { ...cur } : {};
-                    o[key] = numOr0(o[key]) + m;
-                    Object.keys(o).sort().reverse().slice(keep).forEach((k) => { delete o[k]; });
-                    return o;
+                const uid = this.authUid, want = Math.round(Math.min(300, minutes || 0));
+                if (!uid || !window.firebaseDb || want <= 0) return;
+                const { ref, get, update, serverTimestamp } = window.firebaseDbHelpers, db = window.firebaseDb, base = 'leaderboard/' + uid + '/';
+                this._lbQ = (this._lbQ || Promise.resolve()).then(async () => {
+                    const [wm, sm, wt] = await Promise.all(['wm', 'sm', 'wt'].map((k) => get(ref(db, base + k)).then((x) => x.val())));
+                    // minutes the clock held back last time (same account and week) go now
+                    const wk = this._weekKey(), o = String(localStorage.getItem('isp_lb_owe') || '').split('|');
+                    const total = Math.min(300, want + (o.length === 3 && o[0] === uid && o[1] === wk ? Math.max(0, Math.min(300, parseInt(o[2], 10) || 0)) : 0));
+                    const owe = (n) => { try { localStorage.setItem('isp_lb_owe', uid + '|' + wk + '|' + n); } catch (e) {} };
+                    const room = typeof wt === 'number' ? Math.floor((this.trueNow() - wt - 5000) / 60000) : 180;   // 5 s for the clocks' difference
+                    const m = Math.max(0, Math.min(total, room));
+                    if (m <= 0) { owe(total); return; }
+                    const upd = { [base + 'wt']: serverTimestamp() };
+                    const bump = (node, cur, key, keep) => {
+                        const o = cur && typeof cur === 'object' ? cur : {};
+                        upd[base + node + '/' + key] = numOr0(o[key]) + m;
+                        Object.keys(o).filter((k) => k !== key).sort().reverse().slice(keep - 1).forEach((k) => { upd[base + node + '/' + k] = null; });
+                    };
+                    bump('wm', wm, wk, 6);
+                    bump('sm', sm, this._lbSeason(), 36);   // the months add up to the all-time hours
+                    owe(total);
+                    await update(ref(db), upd);
+                    owe(total - m);
                 }).catch(() => {});
-                bump('wm', this._weekKey(), 6);
-                bump('sm', this._lbSeason(), 36);   // the months add up to the all-time hours
             },
 
             getLeaderboardStudents() {
@@ -11841,8 +11856,8 @@
                 const db = window.firebaseDb, base = 'users/' + this.authUid + '/';
                 let tries = 0, waits = 0;
                 while (tries < 4) {
-                    const [p, b, a] = await Promise.all(['points', 'balance', 'pAt'].map((k) => get(ref(db, base + k)).then((s) => s.val())));
-                    const plan = build({ points: numOr0(p), balance: numOr0(b), pAt: numOr0(a) });
+                    const [p, b, a, w, n] = await Promise.all(['points', 'balance', 'pAt', 'pw', 'pn'].map((k) => get(ref(db, base + k)).then((s) => s.val())));
+                    const plan = build({ points: numOr0(p), balance: numOr0(b), pAt: numOr0(a), pw: typeof w === 'number' ? w : null, pn: numOr0(n) });
                     if (!plan) return null;
                     if (plan.wait) {
                         if (++waits > 3) return null;
@@ -11882,6 +11897,16 @@
                     const now = Math.round(this.trueNow()), at = Math.max(now, cur.pAt + 20000);
                     if (at > now + 8000) return { wait: at - now - 7000 };
                     upd['users/' + uid + '/pAt'] = at;
+                    // the 24-hour window of ordinary points (users/{uid}/pw, pn; the rules' P_DAY): at most 1500 (x3 premium)
+                    const DAY = 86400000, cap = this.premActive() ? 4500 : 1500, age = cur.pw === null ? Infinity : now - cur.pw;
+                    if (Math.abs(age - DAY) < 8000) return { wait: 9000 };
+                    const fresh = age >= DAY, had = fresh ? 0 : cur.pn, add = Math.min(next - cur.points, cap - had);
+                    if (add <= 0) return null;
+                    next = cur.points + add;
+                    upd['users/' + uid + '/points'] = next;
+                    upd['leaderboard/' + uid + '/points'] = next;
+                    upd['users/' + uid + '/pn'] = had + add;
+                    upd['users/' + uid + '/pw'] = fresh ? window.firebaseDbHelpers.serverTimestamp() : cur.pw;
                 }
                 return { upd, points: next };
             },

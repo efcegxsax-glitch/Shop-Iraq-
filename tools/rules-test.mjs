@@ -231,8 +231,8 @@ await ok('leaderboard 0', update(ref(db('n1'), 'leaderboard/n1'), { name: 'a', p
 await seed('users/u1', { points: 100, balance: 5, pAt: 0 });
 await seed('users/u2', { points: 1000, balance: 1, pAt: 0 });
 await seed('users/u3', { points: 6000, balance: 0 });
-await ok('earn 150', U('u1', { 'users/u1/points': 250, 'users/u1/pAt': now, 'leaderboard/u1/points': 250 }));
-await no('earn again too soon', U('u1', { 'users/u1/points': 300, 'users/u1/pAt': now + 5000 }));
+await ok('earn 150', U('u1', { 'users/u1/points': 250, 'users/u1/pAt': now, 'leaderboard/u1/points': 250, 'users/u1/pw': { '.sv': 'timestamp' }, 'users/u1/pn': 150 }));
+await no('earn again too soon', U('u1', { 'users/u1/points': 300, 'users/u1/pAt': now + 5000, 'users/u1/pn': 200 }));
 await no('pAt in the future', U('u1', { 'users/u1/points': 300, 'users/u1/pAt': now + 60000 }));
 await no('earn 300 at once', U('u1', { 'users/u1/points': 550, 'users/u1/pAt': now + 20000 }));
 await no('earn without pAt', set(ref(db('u1'), 'users/u1/points'), 260));
@@ -261,10 +261,10 @@ await no('push prefs: quiet hours need both', set(ref(db('u1'), 'pushPrefs/u1/qh
 await ok('push prefs: a signed-in student (the server) can read', get(ref(db('u2'), 'pushPrefs/u1/msg')));
 await no('push prefs: not public', get(ref(db(), 'pushPrefs/u1')));
 await ok('teachers channels are public to read', get(ref(db('u1'), 'ytChannels')));
-await ok('study minutes week', set(ref(db('u1'), 'leaderboard/u1/wm'), { '2026-10-03': 90 }));
-await ok('study minutes season', set(ref(db('u1'), 'leaderboard/u1/sm'), { '2026-10': 90 }));
+await ok('study minutes week and season', U('u1', { 'leaderboard/u1/wm/2026-10-03': 90, 'leaderboard/u1/sm/2026-10': 90, 'leaderboard/u1/wt': { '.sv': 'timestamp' } }));
 await no('study minutes jump', set(ref(db('u1'), 'leaderboard/u1/wm/2026-10-03'), 1000));
-await ok('study minutes grow', set(ref(db('u1'), 'leaderboard/u1/wm/2026-10-03'), 200));
+await seed('leaderboard/u1/wt', now - 3 * 3600000);
+await ok('study minutes grow', U('u1', { 'leaderboard/u1/wm/2026-10-03': 200, 'leaderboard/u1/wt': { '.sv': 'timestamp' } }));
 await no('study minutes bad key', set(ref(db('u1'), 'leaderboard/u1/wm/xyz'), 5));
 await no('study minutes of someone else', set(ref(db('u2'), 'leaderboard/u1/wm/2026-10-03'), 210));
 await no('study minutes negative', set(ref(db('u1'), 'leaderboard/u1/sm/2026-10'), -5));
@@ -442,8 +442,8 @@ await ok('the panel sets the premium prices', set(ref(db('adm'), 'premCfg/price'
 await seed('premCfg/price', 100);
 // points: doubled for premium only
 await no('a normal student earns 400 in one go', U('p2', { 'users/p2/points': 1400, 'users/p2/pAt': now - 1000 }));
-await ok('a normal student earns 200', U('p2', { 'users/p2/points': 1200, 'users/p2/pAt': now - 1000 }));
-await ok('a premium student earns 400 in one go', U('p1', { 'users/p1/points': 1400, 'users/p1/pAt': now - 1000 }));
+await ok('a normal student earns 200', U('p2', { 'users/p2/points': 1200, 'users/p2/pAt': now - 1000, 'users/p2/pw': { '.sv': 'timestamp' }, 'users/p2/pn': 200 }));
+await ok('a premium student earns 400 in one go', U('p1', { 'users/p1/points': 1400, 'users/p1/pAt': now - 1000, 'users/p1/pw': { '.sv': 'timestamp' }, 'users/p1/pn': 400 }));
 await no('a premium student earns 700 in one go', U('p1', { 'users/p1/points': 2100, 'users/p1/pAt': now + 5000 }));
 await seed('premium/p1', { at: now, until: now - 1000 });
 await no('an ended premium earns no more than a normal student', U('p1', { 'users/p1/points': 1800, 'users/p1/pAt': now + 5000 }));
@@ -1318,6 +1318,8 @@ await ok('a line with its subject', set(ref(db('s10'), 'studyLog/s10/0abcdefgh22
 await no('an empty subject', set(ref(db('s10'), 'studyLog/s10/0abcdefgh3333'), { ...sl(30), sub: '' }));
 await no('a subject too long', set(ref(db('s10'), 'studyLog/s10/0abcdefgh4444'), { ...sl(30), sub: 'م'.repeat(41) }));
 await no('a subject that is not text', set(ref(db('s10'), 'studyLog/s10/0abcdefgh4445'), { ...sl(30), sub: 5 }));
+await no('a made-up session 3 days ago', set(ref(db('s10'), 'studyLog/s10/0abcdefgh7778'), sl(120, 3 * 86400000)));
+await ok('a session from yesterday (the phone was offline)', set(ref(db('s10'), 'studyLog/s10/0abcdefgh7779'), sl(120, 86400000)));
 await ok('delete one line of mine', set(ref(db('s10'), 'studyLog/s10/0abcdefgh1234'), null));
 await ok('delete all my log (account deletion)', (async () => { await seed('studyLog/s12/0abcdefgh1111', sl(30)); return set(ref(db('s12'), 'studyLog/s12'), null); })());
 await no('delete someone else whole log', (async () => { await seed('studyLog/s13/0abcdefgh1111', sl(30)); return set(ref(db('s14'), 'studyLog/s13'), null); })());
@@ -1375,21 +1377,62 @@ await no('he answers it twice', set(ref(db('o1'), 'timerStop/o1/done'), TS));
 await ok('panel sees the answers', get(ref(db('adm'), 'timerStop')));
 // fair play: the ranking can't grow faster than 14 hours a day
 {
-    const d = 86400000, K = 'leaderboard/fp1/wm/2026-12-26', grow = (v, k = K) => set(ref(db('fp1'), k), v);
-    await seed('leaderboard/fp1', { wm: { '2026-12-26': 800, '2026-12-19': 5000 }, sm: { '2026-12': 800 } });
+    // (the clock rule is kept out of the way here: the last stamp is two days back before each write)
+    const d = 86400000, K = 'leaderboard/fp1/wm/2026-12-26', grow = async (v, k = K) => { await seed('leaderboard/fp1/wt', now - 2 * d); return U('fp1', { [k]: v, 'leaderboard/fp1/wt': { '.sv': 'timestamp' } }); };
+    await seed('leaderboard/fp1', { wm: { '2026-12-26': 800, '2026-12-19': 5000 }, sm: { '2026-12': 800 }, wt: now - 2 * d });
     await ok('no start known: as before', grow(1100));
     await no('a student sets the start', set(ref(db('fp1'), 'lbCap/2026-12-26'), 1));
     await ok('panel sets the starts', update(ref(db('adm'), 'lbCap'), { '2026-12-26': now - 0.5 * d, '2027-01-02': now + 6.5 * d, '2026-12': now - 25 * d }));
     await ok('half a day in: up to 21 hours', grow(1250));
     await no('more than has passed', grow(1300));
     await ok('taken away', grow(1000));
-    await ok('an older week stays', update(ref(db('fp1'), 'leaderboard/fp1/wm'), { '2026-12-19': 5000, '2026-12-26': 1100 }));
+    await seed('leaderboard/fp1/wt', now - 2 * d);
+    await ok('an older week stays', U('fp1', { 'leaderboard/fp1/wm/2026-12-19': 5000, 'leaderboard/fp1/wm/2026-12-26': 1100, 'leaderboard/fp1/wt': { '.sv': 'timestamp' } }));
     await no('next week filled now', grow(60, 'leaderboard/fp1/wm/2027-01-02'));
     await ok('the month', grow(1100, 'leaderboard/fp1/sm/2026-12'));
     await ok('panel is not limited', set(ref(db('adm'), K), 5000));
     await no('student reads the scores', get(ref(db('fp1'), 'cheatScore')));
     await no('student writes his score', set(ref(db('fp1'), 'cheatScore/fp1'), null));
     await no('student reads the watch', get(ref(db('fp1'), 'cheatWatch')));
+}
+// fair play: ranking minutes can't run faster than the clock (LB_CLOCK), points have a 24-hour limit (P_DAY)
+{
+    const TSc = { '.sv': 'timestamp' }, W = 'leaderboard/ck1/wm/2026-12-26', M = 'leaderboard/ck1/sm/2026-12';
+    await seed('leaderboard/ck1', { wm: { '2026-12-26': 100 }, sm: { '2026-12': 100 } });
+    await no('minutes without the stamp', set(ref(db('ck1'), W), 150));
+    await no('more than LB_FIRST with no stamp yet', U('ck1', { [W]: 290, [M]: 290, 'leaderboard/ck1/wt': TSc }));
+    await ok('first write after the change: up to LB_FIRST', U('ck1', { [W]: 280, [M]: 280, 'leaderboard/ck1/wt': TSc }));
+    await no('right after: more minutes at once', U('ck1', { [W]: 290, 'leaderboard/ck1/wt': TSc }));
+    await no('a stamp that is not the server time', set(ref(db('ck1'), 'leaderboard/ck1/wt'), now - 3600000));
+    await seed('leaderboard/ck1/wt', now - 30 * 60000);
+    await no('40 minutes after 30 passed', U('ck1', { [W]: 320, [M]: 320, 'leaderboard/ck1/wt': TSc }));
+    await ok('30 minutes after 30 passed (week and month together)', U('ck1', { [W]: 310, [M]: 310, 'leaderboard/ck1/wt': TSc }));
+    await ok('taking minutes away needs no stamp', set(ref(db('ck1'), W), 300));
+    await ok('the panel is not tied to the clock', set(ref(db('adm'), W), 900));
+    await ok('anyone can see the stamp (the scan asks by it)', get(ref(db(null), 'leaderboard/ck1/wt')));
+
+    const P = (o) => U('pd1', Object.fromEntries(Object.entries(o).map(([k, v]) => ['users/pd1/' + k, v])));
+    const again = (o) => seed('users/pd1/pAt', now - 60000).then(() => P(o));
+    await seed('users/pd1', { points: 100, pAt: 0 });
+    await no('earn without the day window', P({ points: 300, pAt: now }));
+    await no('a window that does not start at server time', P({ points: 300, pAt: now, pw: now - 1000, pn: 200 }));
+    await no('a window count that lies', P({ points: 300, pAt: now, pw: TSc, pn: 50 }));
+    await ok('earn 200: the window starts', P({ points: 300, pAt: now, pw: TSc, pn: 200 }));
+    let pw = 0;
+    await env.withSecurityRulesDisabled(async (c) => { pw = (await get(ref(c.database(), 'users/pd1/pw'))).val(); });
+    await no('start a new window before a day', again({ points: 500, pAt: now, pw: TSc, pn: 200 }));
+    await ok('earn in the same window', again({ points: 500, pAt: now, pw, pn: 400 }));
+    await no('lower the window count by itself', set(ref(db('pd1'), 'users/pd1/pn'), 0));
+    await seed('users/pd1/pn', 1400);
+    await no('past 1500 in a day', again({ points: 700, pAt: now, pw, pn: 1600 }));
+    await ok('up to 1500 in a day', again({ points: 600, pAt: now, pw, pn: 1500 }));
+    await ok('spending is not counted', set(ref(db('pd1'), 'users/pd1/points'), 100));
+    await seed('users/pd1/pw', now - 25 * 3600000);
+    await ok('a day later a new window starts', again({ points: 300, pAt: now, pw: TSc, pn: 200 }));
+    await seed('users/pd2', { points: 100, pAt: 0, pw: now - 3600000, pn: 4300 });
+    await seed('premium/pd2', { at: now, until: now + 86400000 });
+    await ok('premium: up to 4500 in a day', U('pd2', { 'users/pd2/points': 300, 'users/pd2/pAt': now, 'users/pd2/pn': 4500 }));
+    await ok('the panel is not limited', set(ref(db('adm'), 'users/pd1/points'), 99999));
 }
 await no('nothing to be seen yet', set(ref(db('o1'), 'warns/o1/seen'), TS));
 await ok('panel warns', set(ref(db('adm'), 'warns/o1'), { at: TS, k: 'zero', m: 'x', n: 2, u: { day: '2026-12-26', dMin: -5 } }));

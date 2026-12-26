@@ -126,6 +126,22 @@ POINTS_RW = ands(
 # Premium: premium/{uid} = { at, until? }. Active while until is in the future, or for good when the panel gave it without an end date.
 def PREM_ON(u):
     return f"(root.child('premium/' + {u} + '/until').isNumber() ? root.child('premium/' + {u} + '/until').val() > now : root.child('premium/' + {u} + '/at').isNumber())"
+# Points earned the ordinary way (not prizes, codes or refunds: those have their own checks) count in a 24-hour
+# window: users/{uid}/pw = when the window began (server time), pn = points earned in it. At most P_DAY_MAX in a window
+# (3x with premium), so a script can't pile up points however long it runs.
+P_DAY_MAX = 1500
+P_DAY = ands(
+    ors(ands("data.parent().child('pw').isNumber()", "now - data.parent().child('pw').val() < 86400000",
+             "newData.parent().child('pw').val() == data.parent().child('pw').val()",
+             "newData.parent().child('pn').val() == (data.parent().child('pn').isNumber() ? data.parent().child('pn').val() : 0) + (newData.val() - data.val())"),
+        ands("(!data.parent().child('pw').isNumber() || now - data.parent().child('pw').val() >= 86400000)",
+             "newData.parent().child('pw').val() == now",
+             "newData.parent().child('pn').val() == newData.val() - data.val()")),
+    "newData.parent().child('pn').val() <= (" + PREM_ON('$uid') + f" ? {3 * P_DAY_MAX} : {P_DAY_MAX})")
+# pw only starts a new window (a day after the last); pn only grows inside a window
+PW = ors(ADMIN, ands("newData.isNumber()", "newData.val() == data.val() || (newData.val() == now && (!data.exists() || now - data.val() >= 86400000))"))
+PN = ors(ADMIN, ands("newData.isNumber()", "newData.val() >= 0",
+                     "(newData.parent().child('pw').val() == data.parent().child('pw').val() && newData.val() >= (data.exists() ? data.val() : 0)) || newData.parent().child('pw').val() == now"))
 POINTS = ands(
     "newData.isNumber()", "newData.val() >= 0", "newData.val() <= 1000000000",
     ors(
@@ -134,7 +150,8 @@ POINTS = ands(
         "data.exists() && newData.val() <= data.val()",
         ands("data.exists()", "newData.val() - data.val() <= (" + PREM_ON('$uid') + " ? 600 : 200)",
              "newData.parent().child('pAt').isNumber()",
-             "newData.parent().child('pAt').val() >= (data.parent().child('pAt').exists() ? data.parent().child('pAt').val() + 20000 : 0)"),
+             "newData.parent().child('pAt').val() >= (data.parent().child('pAt').exists() ? data.parent().child('pAt').val() + 20000 : 0)",
+             P_DAY),
         POINTS_CLAIM,
         POINTS_CODE,
         POINTS_PRIZE,
@@ -240,6 +257,12 @@ VENT_OK_USER = "root.child('ventBan/' + auth.uid).val() != true"
 
 # study minutes in the ranking: at most 14 hours for each day that has passed of the week or month (and one day more). lbCap/{key} is
 # when it began (ms), kept by the Worker and the panel for the weeks to come; a key that isn't there has no such limit.
+# ...and tied to the clock: a write that adds minutes stamps leaderboard/{uid}/wt with the server time, and may add at most
+# the minutes that really passed since the last stamp (no rounding up: a write every second gains nothing). With no stamp yet, at most LB_FIRST minutes.
+LB_FIRST = 180
+LB_CLOCK = ("(newData.val() <= (data.exists() ? data.val() : 0) || (newData.parent().parent().child('wt').val() == now && "
+            "newData.val() - (data.exists() ? data.val() : 0) <= (data.parent().parent().child('wt').isNumber() ? "
+            f"(now - data.parent().parent().child('wt').val()) / 60000 : {LB_FIRST})))")
 LB_CAP = "(!root.child('lbCap/' + $k).isNumber() || (data.exists() && newData.val() <= data.val()) || newData.val() <= 840 + (now - root.child('lbCap/' + $k).val()) / 86400000 * 840)"
 
 # a study place (spots/{id} and spotsPending/{id})
@@ -480,6 +503,8 @@ rules = {
             "points": {".write": ors(ands(OWNER, "newData.exists()"), ADMIN), ".validate": POINTS},
             "balance": {".write": ors(ands(OWNER, "newData.exists()"), ADMIN), ".validate": BALANCE},
             "pAt": {".write": ors(ands(OWNER, "newData.exists()"), ADMIN), ".validate": PAT},
+            "pw": {".write": ors(ands(OWNER, "newData.exists()"), ADMIN), ".validate": PW},
+            "pn": {".write": ors(ands(OWNER, "newData.exists()"), ADMIN), ".validate": PN},
             "gems": {".write": ors(ands(OWNER, "newData.exists()"), ADMIN), ".validate": GEMS},
             # the wallet's activation: once, and only with the diamonds of the price in the same write
             "wa": {".write": ors(ands(OWNER, "newData.exists()", "!data.exists()"), ADMIN),
@@ -598,13 +623,17 @@ rules = {
     },
     "leaderboard": {
         ".read": True,
+        # the cheat scan asks who added study minutes lately (wt, see LB_CLOCK)
+        ".indexOn": ["wt"],
         "$uid": {
             ".write": ors(OWNER, ADMIN),
             "points": {".validate": ors(ADMIN, "newData.isNumber() && newData.val() == newData.parent().parent().parent().child('users/' + $uid + '/points').val()")},
             # study minutes per week (key = the week's Saturday) and per season (key = year-month): public, only the owner
             # writes them, and a number can only grow by 300 minutes per write
-            "wm": {"$k": {".validate": ors(ADMIN, "$k.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 6000 && newData.val() <= (data.exists() ? data.val() : 0) + 300 && " + LB_CAP)}},
-            "sm": {"$k": {".validate": ors(ADMIN, "$k.matches(/^[0-9]{4}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 25000 && newData.val() <= (data.exists() ? data.val() : 0) + 300 && " + LB_CAP)}},
+            "wm": {"$k": {".validate": ors(ADMIN, "$k.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 6000 && newData.val() <= (data.exists() ? data.val() : 0) + 300 && " + LB_CAP + " && " + LB_CLOCK)}},
+            "sm": {"$k": {".validate": ors(ADMIN, "$k.matches(/^[0-9]{4}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 25000 && newData.val() <= (data.exists() ? data.val() : 0) + 300 && " + LB_CAP + " && " + LB_CLOCK)}},
+            # the server time of the last write that added minutes (see LB_CLOCK)
+            "wt": {".validate": ors(ADMIN, "newData.isNumber() && newData.val() == now")},
         },
     },
     "popGive": {
@@ -2084,6 +2113,8 @@ rules = {
             "$id.matches(/^[a-z0-9]{10,24}$/)",
             "newData.hasChildren(['k', 's', 'e', 'm', 'p'])",
             "newData.child('e').val() <= now + 60000",
+            # written when the session ends (or soon after, when the phone was offline): no made-up old days
+            "newData.child('e').val() >= now - 172800000",
             "newData.child('e').val() - newData.child('s').val() >= newData.child('m').val() * 60000",
             "newData.child('e').val() - newData.child('s').val() <= 86400000") + ")",
         "k": {".validate": "newData.isString() && newData.val().matches(/^[a-z]{2,12}$/)"},

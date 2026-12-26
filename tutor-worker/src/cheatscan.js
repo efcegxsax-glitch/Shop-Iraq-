@@ -10,9 +10,12 @@ export async function cheatScan(db, { now, push }) {
     const watch = (await db.get('cheatWatch')) || {}, cfg = watch.cfg || {}, scan = watch.scan || {}, okd = watch.ok || {}, told = watch.told || {};
     const upd = {};
     for (const [k, v] of Object.entries(fairCaps(now))) upd['lbCap/' + k] = v;
-    const [live, tam, open] = await Promise.all([db.get('focusLive'), db.get('tamper', `&orderBy="at"&startAt=${now - 7 * DAY}`), db.get('appeals', '&orderBy="st"&equalTo="new"')]);
+    // also who added ranking minutes in the last 40 minutes (leaderboard/{uid}/wt), timer or not: the website's plain timer
+    // isn't in focusLive, and a script writing minutes by itself wouldn't be either
+    const [live, tam, open, wrote] = await Promise.all([db.get('focusLive'), db.get('tamper', `&orderBy="at"&startAt=${now - 7 * DAY}`), db.get('appeals', '&orderBy="st"&equalTo="new"'),
+        db.get('leaderboard', `&orderBy="wt"&startAt=${now - 40 * 60000}`).catch(() => null)]);
     const tamper = Object.values(tam || {}).filter((r) => r && typeof r.u === 'string'), hot = new Set(tamper.filter((r) => r.at > (watch.last && watch.last.at || 0)).map((r) => r.u));
-    const ids = [...new Set([...hot, ...Object.keys(live || {}).filter((u) => (live[u] || {}).until > now)])].filter((u) => /^[A-Za-z0-9_-]{1,128}$/.test(u))
+    const ids = [...new Set([...hot, ...Object.keys(live || {}).filter((u) => (live[u] || {}).until > now), ...Object.keys(wrote || {})])].filter((u) => /^[A-Za-z0-9_-]{1,128}$/.test(u))
         .sort((a, b) => (hot.has(b) - hot.has(a)) || (scan[a] || 0) - (scan[b] || 0)).slice(0, PER_RUN);
     const alerts = [];
     await Promise.all(ids.map(async (uid) => {
