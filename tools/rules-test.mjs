@@ -7,7 +7,9 @@ import fs from 'fs';
 import { ref, get, set, update, runTransaction } from 'firebase/database';
 const env = await initializeTestEnvironment({ projectId: 'demo-isp', database: { host: '127.0.0.1', port: 9000, rules: fs.readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8') } });
 const db = (u) => (u === 'adm' ? env.authenticatedContext(u, { email: 'panel.admin@iraqi-student-platform.app' }) : u ? env.authenticatedContext(u) : env.unauthenticatedContext()).database();
-const seed = async (path, v) => env.withSecurityRulesDisabled(async (c) => { await set(ref(c.database(), path), v); });
+const seedRaw = async (path, v) => env.withSecurityRulesDisabled(async (c) => { await set(ref(c.database(), path), v); });
+// a student's record always has a name (the rules refuse a bare one), so test records get one unless they set it
+const seed = (path, v) => seedRaw(path, /^users\/[^/]+$/.test(path) && v && typeof v === 'object' && !('fullName' in v) ? { fullName: 'طالب', ...v } : v);
 let pass = 0, fail = 0;
 const ok = async (name, p) => { try { await assertSucceeds(p); pass++; } catch (e) { fail++; console.log('SHOULD PASS:', name, String(e.message || e).slice(0, 200)); } };
 const no = async (name, p) => { try { await assertFails(p); pass++; } catch (e) { fail++; console.log('SHOULD FAIL:', name, String(e.message || e).slice(0, 200)); } };
@@ -136,7 +138,7 @@ await no('a member deletes the big room', set(ref(db('u2'), 'roomHalls/246810'),
 await ok('a member leaves', set(ref(db('u2'), 'roomHalls/246810/members/u2'), null));
 await ok('the host leaves', set(ref(db('u1'), 'roomHalls/246810/members/u1'), null));
 await ok('the last one out takes the empty room away', set(ref(db('u1'), 'roomHalls/246810'), null));
-await ok('save my big room number', set(ref(db('u1'), 'users/u1/roomHall'), '246810'));
+await seed('users/u1', { fullName: 'علي' }); await ok('save my big room number', set(ref(db('u1'), 'users/u1/roomHall'), '246810'));
 // شارع الشناشيل
 const ss1 = { meta: { host: 'u1', name: 'شارع الأصدقاء', at: now }, members: { u1: { n: 'علي', all: 12, on: false, at: now } } };
 await ok('make a shanasheel street', set(ref(db('u1'), 'shanStreets/654321'), ss1));
@@ -2041,6 +2043,23 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await no('admin sets a zero chance', set(ref(db('adm'), 'gift/cfg/p/0'), { n: 5, w: 0 }));
     await no('student reads the gift counts', get(ref(db('g1'), 'giftStat')));
     await ok('admin reads the gift counts', get(ref(db('adm'), 'giftStat')));
+}
+
+// ----- a record always has a name (no bare accounts) -----
+{
+    await no('a new record without a name', set(ref(db('bz1'), 'users/bz1/points'), 0));
+    await no('a phone id on a missing record', set(ref(db('bz1'), 'users/bz1/dev/abcabcabcabcabcabc1'), now));
+    await no('a streak on a missing record', update(ref(db('bz1'), 'users/bz1'), { loginStreak: 1, lastLoginDate: '2026-12-27', grade: 'scientific' }));
+    await ok('sign-up writes the name with the rest', update(ref(db('bz1'), 'users/bz1'), { fullName: 'طالب جديد', governorate: 'بغداد', phone: '07801234567', email: 'a@b.iq', studentNumber: '12121', points: 0, balance: 0, loginStreak: 0 }));
+    await ok('then other fields', set(ref(db('bz1'), 'users/bz1/dev/abcabcabcabcabcabc1'), now));
+    await no('the name emptied', set(ref(db('bz1'), 'users/bz1/fullName'), ''));
+    await no('the name removed', set(ref(db('bz1'), 'users/bz1/fullName'), null));
+    await seedRaw('users/bz2', { points: 360, grade: 'scientific', loginStreak: 1 });
+    await no('a bare record takes no more writes', set(ref(db('bz2'), 'users/bz2/loginStreak'), 2));
+    await ok('a bare record is completed (name first, points kept)', update(ref(db('bz2'), 'users/bz2'), { fullName: 'علي', governorate: 'بغداد', phone: '07801234560', studentNumber: '34343' }));
+    await seedRaw('users/bz3', { points: 5 });
+    await ok('the panel edits a bare record', set(ref(db('adm'), 'users/bz3/points'), 10));
+    await ok('the student deletes their whole record', set(ref(db('bz1'), 'users/bz1'), null));
 }
 
 // ----- خزنة Premium (the vault) -----

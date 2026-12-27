@@ -458,6 +458,7 @@
     "users": {
       "$uid": {
         ".read": "(auth != null && auth.uid == $uid)",
+        ".validate": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || !newData.exists() || (newData.child('fullName').isString() && newData.child('fullName').val().length > 0))",
         ".write": "((auth != null && auth.uid == $uid) && !newData.exists())",
         "points": {
           ".write": "(((auth != null && auth.uid == $uid) && newData.exists()) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",

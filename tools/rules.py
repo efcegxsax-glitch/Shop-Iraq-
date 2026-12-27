@@ -601,6 +601,10 @@ rules = {
     "users": {
         "$uid": {
             ".read": OWNER,
+            # a student's record always has a name: the sign-up pages write it first (with the rest), so a record
+            # made outside them, or a lost one rebuilt bare by a later write (points, a phone id), is refused; the
+            # app and the website ask for the details when it is missing. Deleting the whole record stays allowed.
+            ".validate": ors(ADMIN, "!newData.exists()", ands("newData.child('fullName').isString()", "newData.child('fullName').val().length > 0")),
             # deleting the whole account (حذف حسابي); single fields keep their own rules below
             ".write": ands(OWNER, "!newData.exists()"),
             # each field is written on its own (update), so a student can't delete points/balance
