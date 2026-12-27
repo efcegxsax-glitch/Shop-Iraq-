@@ -30,7 +30,7 @@ final appMessengerKey = GlobalKey<ScaffoldMessengerState>();
 final appNavigatorKey = GlobalKey<NavigatorState>();
 
 /// Shown on the welcome screen, so a report says which build it came from.
-const appVersion = '1.0.78';
+const appVersion = '1.0.79';
 
 /// The app on the web: the link shared with friends (invites, rooms, duels).
 const appSiteUrl = 'https://efcegxsax-glitch.github.io/Asiacell-Iraq-/akadmy/';

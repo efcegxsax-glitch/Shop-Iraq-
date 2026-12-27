@@ -19,6 +19,8 @@ Uint8List roomThunderWav({int seed = 0, bool near = true, int rate = 22050}) =>
 
 /// The loop's samples for [kind] ('rain', 'storm', 'sand', 'night', 'day').
 Uint8List roomLoopWav(String kind) => switch (kind) {
+  'river' => _river(false),
+  'riverRain' => _river(true),
   'storm' => roomStormWav(),
   'sand' => roomSandWav(),
   'night' => roomNightWav(),
@@ -42,6 +44,27 @@ Float64List _loop(int n, int fade, double Function(int i) make) {
     }
   }
   return out;
+}
+
+/// A softly lapping river, with a second, rainy mix for the daily chest.
+Uint8List _river(bool rain) {
+  const rate=22050;
+  final rng=Random(134);
+  double slow=0,fast=0;
+  final n=rate*roomLoopMs~/1000;
+  final bed=_loop(n,rate~/2,(i){
+    final noise=rng.nextDouble()*2-1;
+    slow+=.018*(noise-slow);
+    fast+=.24*(noise-fast);
+    final t=i/rate;
+    final swell=.6+.21*sin(t*pi/2)+.13*sin(t*pi*1.25);
+    return swell*(slow+.085*fast)+.01*fast*sin(2*pi*613*t);
+  });
+  if(rain){
+    final drops=_rain(rate);
+    for(int i=0;i<n;i++){bed[i]+=drops[i]*.42;}
+  }
+  return _wav(bed,rate,gain:.5);
 }
 
 Float64List _rain(int rate) {
