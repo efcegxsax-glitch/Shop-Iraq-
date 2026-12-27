@@ -8,6 +8,7 @@ import '../widgets/common.dart';
 import '../widgets/mascot.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/subject_float.dart';
+import 'city_pages.dart';
 import 'daily_pages.dart';
 import 'extra_pages.dart';
 import 'yt_study_page.dart';
@@ -1156,6 +1157,12 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         page: GradesPage(),
       ),
       const MoreItem(
+        AkArt.rescue,
+        'أنقذني',
+        'امتحانك باچر؟ رتّب الفصول والمراجعة على وقتك',
+        page: RescuePage(),
+      ),
+      const MoreItem(
         AkArt.agenda,
         'جلساتي',
         'كل جلسة درستها بأي مؤقت، بوقتها ودقايقها',
@@ -1255,6 +1262,12 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'لا تلمس الهاتف: كمّل الجلسة واكسب نقاطها',
         page: FocusPage(),
         turns: true,
+      ),
+      const MoreItem(
+        AkArt.city,
+        'بغداد تنوّر بدراستك',
+        'نوّر شبّاكك بدراستك ويا طلاب بغداد',
+        page: CityTimerPage(),
       ),
       const MoreItem(
         AkArt.settings,
@@ -1508,6 +1521,12 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'التوثيق، الايدي المميز، وشحن الماس',
         page: GemsPage(),
         needsLogin: true,
+      ),
+      const MoreItem(
+        AkArt.chest,
+        'صندوق اليوم',
+        'هدية بعد إكمال هدف الدراسة وخلفيات وأصوات بغداد',
+        page: ChestPage(),
       ),
       const MoreItem(
         AkArt.gift,

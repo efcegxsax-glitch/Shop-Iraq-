@@ -9,6 +9,7 @@ import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/live_study_card.dart';
 import '../widgets/study_today_card.dart';
+import 'city_pages.dart';
 import 'news_pages.dart';
 import 'notifications_page.dart';
 import 'section_pages.dart';
@@ -62,6 +63,7 @@ class HomePage extends StatelessWidget {
               const _CategoryChips(),
               LiveStudyCard(onStudy: () => _study(context)),
               const StudyTodayCard(),
+              const CityShortcuts(),
               const SizedBox(height: 12),
               _HeroCarousel(stories: data.topStories),
               if (data.urgentLine != null) ...[
