@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="980262c6f1">
+    <meta name="admin-build" content="558e790aa6">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -665,6 +665,7 @@
                     <div class="sw-row"><div class="sw-text"><strong>بصوت (الطالب يكدر يطفيه)</strong></div><label class="switch"><input type="checkbox" id="rl_snd" checked aria-label="بصوت"><span class="track"></span></label></div>
                     <div class="sw-row"><div class="sw-text"><strong>بس للي سجّلوا دخول</strong></div><label class="switch"><input type="checkbox" id="rl_login" aria-label="بس للي سجلوا دخول"><span class="track"></span></label></div>
                     <div id="rl_prog" style="display:none;margin:10px 0"><div style="height:8px;border-radius:4px;background:#e4f3ea;overflow:hidden"><i id="rl_bar" style="display:block;height:100%;width:0;background:#1C5B3A;transition:width .3s"></i></div><div id="rl_msg" style="font-size:13px;margin-top:6px"></div></div>
+                    <div id="rl_room" style="font-size:12px;opacity:.75;margin:6px 0"></div>
                     <div style="display:flex;gap:10px;flex-wrap:wrap">
                         <button class="btn" id="rl_preview" type="button" style="background:#e4f3ea;color:#154A2F">معاينة على شاشة موبايل</button>
                         <button class="btn" id="rl_pub" type="button">نشر للطلاب</button>
@@ -4906,23 +4907,33 @@
                 if (!st) st = { m, s: m.getStorage(app) };
                 return st;
             };
-            const put = async (path, blob, onp) => {
-                const { m, s } = await storage();
-                return new Promise((res, rej) => {
-                    const t = m.uploadBytesResumable(m.ref(s, path), blob, { contentType: blob.type || 'video/mp4', cacheControl: 'public, max-age=31536000' });
-                    t.on('state_changed', (x) => onp && onp(x.bytesTransferred / Math.max(1, x.totalBytes)), rej, async () => { try { res(await m.getDownloadURL(t.snapshot.ref)); } catch (e) { rej(e); } });
+            // the videos go to the Academy server's free store (Cloudflare KV, see tutor-worker/src/media.js):
+            // the project has no Firebase Storage. exp: when it may go away by itself (the reel's «إلى» date)
+            const mediaBase = () => { const cu = String(((siteConfig || {}).tutorUrl) || '').trim().replace(/\/+$/, ''); return /^https:\/\/[^\s]+$/.test(cu) ? cu : 'https://isp-tutor.efceg-xsax.workers.dev'; };
+            async function upload(id, blob, ext, onp, exp) {
+                const name = id + ext, tok = await auth.currentUser.getIdToken();
+                const url = mediaBase() + '/m/' + name + (exp ? '?exp=' + exp : '');
+                const j = await new Promise((res, rej) => {
+                    const x = new XMLHttpRequest();
+                    x.open('PUT', url);
+                    x.setRequestHeader('Authorization', 'Bearer ' + tok);
+                    x.setRequestHeader('Content-Type', blob.type || 'video/mp4');
+                    x.upload.onprogress = (e) => { if (onp && e.lengthComputable) onp(e.loaded / Math.max(1, e.total)); };
+                    x.onload = () => { let r = {}; try { r = JSON.parse(x.responseText); } catch (e) {} if (x.status === 200 && r.ok) res(r); else rej(new Error(r.error === 'admin' ? 'admin' : r.error === 'big' ? 'big' : 'up_' + x.status + (r.error ? '_' + r.error : ''))); };
+                    x.onerror = () => rej(new Error('net'));
+                    x.send(blob);
                 });
-            };
-            // reels/ first; if the storage rules do not open it, the folder the store already uploads to
-            async function upload(id, blob, ext, onp) {
-                const uid = auth.currentUser && auth.currentUser.uid;
-                for (const dir of ['reels/', 'storeProducts/' + uid + '/reel_']) {
-                    const path = dir + id + ext;
-                    try { return { url: await put(path, blob, onp), path }; } catch (e) {
-                        if (!/unauthorized|permission|403/i.test(String((e && (e.code || e.message)) || e))) throw e;
-                    }
-                }
-                throw new Error('storage_denied');
+                return { url: j.url, path: 'kv:' + name };
+            }
+            // what the videos take of the free 1 GB
+            async function rlRoom() {
+                const b = el('rl_room');
+                if (!b || !auth.currentUser) return;
+                try {
+                    const r = await workerPost({ mode: 'mediastat' });
+                    const mb = (n) => (n / 1048576).toFixed(n < 10485760 ? 1 : 0);
+                    b.textContent = 'مساحة الفيديوهات: ' + mb(r.used) + ' من ' + mb(r.free) + ' ميگا (' + r.files + ' ملف)';
+                } catch (e) { b.textContent = ''; }
             }
 
             const prog = (k, msg) => { el('rl_prog').style.display = 'block'; el('rl_bar').style.width = Math.round(k * 100) + '%'; el('rl_msg').textContent = msg; };
@@ -4949,9 +4960,11 @@
                     }
                     prog(0.6, 'يسوّي صورة الفيديو...');
                     const pb = await poster(picked.v, picked.dur);
-                    const P = pb ? await upload(id, pb, '_p.jpg').catch(() => null) : null;
+                    // with an end date the files go away by themselves two days after it
+                    const exp = to ? to + 2 * 86400000 : 0;
+                    const P = pb ? await upload(id, pb, '_p.jpg', null, exp).catch(() => null) : null;
                     const ext = (blob.type || '').includes('webm') ? '.webm' : '.mp4';
-                    const V = await upload(id, blob, ext, (k) => prog(0.62 + k * 0.38, 'يرفع الفيديو... ' + Math.round(k * 100) + '%'));
+                    const V = await upload(id, blob, ext, (k) => prog(0.62 + k * 0.38, 'يرفع الفيديو... ' + Math.round(k * 100) + '%'), exp);
                     await set(ref(db, 'siteConfig/reels/' + id), {
                         on: true, v: V.url, vp: V.path, p: P ? P.url : null, pp: P ? P.path : null,
                         w: picked.w, h: picked.h, d: Math.round(picked.dur), size: blob.size, at, n, per: el('rl_per').value,
@@ -4960,13 +4973,15 @@
                         txt: val('rl_txt') || null, btn: btnT || null, go: btnT ? go : null,
                         name: val('rl_title') || picked.file.name.slice(0, 60), t: serverTimestamp(),
                     });
-                    toast('انتشر الفيديو للطلاب');
+                    toast('انتشر الفيديو للطلاب'); rlRoom();
                     el('rl_file').value = ''; picked = null; el('rl_info').textContent = '';
                     for (const f of ['rl_title', 'rl_txt', 'rl_btn', 'rl_from', 'rl_to']) el(f).value = '';
                 } catch (e) {
                     console.warn(e);
                     const m = e && e.message;
-                    toast(m === 'storage_denied' ? 'التخزين (Firebase Storage) رفض الرفع، لازم تفتح مجلد reels/ بقواعد التخزين'
+                    toast(m === 'admin' ? 'هذا الحساب مو حساب اللوحة، الرفع بس لحساب الإدارة'
+                        : m === 'net' ? 'انقطع الاتصال وقت الرفع، جرّب مرة ثانية'
+                        : /^up_/.test(m || '') ? 'فشل الرفع للخادم (' + m.slice(3) + ')، جرّب مرة ثانية'
                         : m === 'big' ? 'الفيديو بعده كبير بعد الضغط، قصّه شوية'
                         : m === 'nomr' ? 'هذا المتصفح ما يكدر يضغط الفيديو: استخدم Chrome، أو ارفع MP4 أصغر من 14 ميگا'
                         : 'فشل النشر، جرّب مرة ثانية', false);
@@ -5028,8 +5043,11 @@
                     if (!(await ask({ icon: 'trash-2', title: 'تحذف هذا الفيديو؟', text: 'ينشال من تلفونات كل الطلاب، ويّا عدّاد المشاهدات.', ok: 'حذف' }))) return;
                     try {
                         await update(ref(db), { ['siteConfig/reels/' + id]: null, ['reelViews/' + id]: null });
-                        const { m, s } = await storage();
-                        for (const p of [r.vp, r.pp]) if (p) m.deleteObject(m.ref(s, p)).catch(() => {});
+                        // its files go from the store too, so the room comes back
+                        const kvN = [r.vp, r.pp].filter((p) => typeof p === 'string' && p.startsWith('kv:')).map((p) => p.slice(3));
+                        if (kvN.length) workerPost({ mode: 'mediadel', names: kvN }).then(rlRoom).catch(() => {});
+                        const old = [r.vp, r.pp].filter((p) => typeof p === 'string' && p && !p.startsWith('kv:'));
+                        if (old.length) storage().then(({ m, s }) => { for (const p of old) m.deleteObject(m.ref(s, p)).catch(() => {}); }).catch(() => {});
                         toast('انحذف الفيديو');
                     } catch (e) { console.warn(e); toast('فشل الحذف', false); }
                 }));
@@ -5045,7 +5063,7 @@
             // started once `auth` exists (it is made further down this script)
             reelStart = () => {
                 onValue(ref(db, 'siteConfig/reels'), (s) => { reels = s.val() || {}; drawList(); }, () => {});
-                onAuthStateChanged(auth, (u) => { if (u) drawList(); });
+                onAuthStateChanged(auth, (u) => { if (u) { drawList(); rlRoom(); } });
             };
         })();
 

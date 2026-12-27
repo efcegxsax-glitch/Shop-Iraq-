@@ -16,6 +16,7 @@
 //   mode "turn": {} -> JSON { iceServers }  (short-lived Cloudflare TURN credentials for voice calls,
 //     when the TURN_KEY_ID and TURN_KEY_API_TOKEN secrets are set; works without a model key)
 // context: a short report of the student's studying, written by the app, used to hold them to it.
+import { mediaName, mediaPut, mediaGet, mediaDel, mediaStat } from './media.js';
 import * as TJ from './tgjoin.js';
 import Anthropic from '@anthropic-ai/sdk';
 import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
@@ -150,7 +151,7 @@ function cors(req, env) {
     const allowed = String(env.ALLOWED_ORIGINS || '').split(',').map((s) => s.trim()).filter(Boolean);
     return {
         'Access-Control-Allow-Origin': allowed.includes(origin) ? origin : allowed[0] || '',
-        'Access-Control-Allow-Methods': 'POST, OPTIONS',
+        'Access-Control-Allow-Methods': 'POST, PUT, OPTIONS',
         'Access-Control-Allow-Headers': 'Authorization, Content-Type',
         'Access-Control-Max-Age': '86400',
         Vary: 'Origin',
@@ -991,6 +992,22 @@ export default {
         const headers = cors(req, env);
         if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers });
         // a student's small photo, shown in the push notification (public on purpose: the phone fetches it without signing in)
+        // the panel's videos and pictures (src/media.js): anyone may fetch one
+        if ((req.method === 'GET' || req.method === 'HEAD') && mediaName(new URL(req.url).pathname)) {
+            return mediaGet({ kv: env.AVATARS, name: mediaName(new URL(req.url).pathname), range: req.headers.get('Range'), head: req.method === 'HEAD' });
+        }
+        // ...and only the panel's account puts one (the body is the file itself, so nothing is parsed)
+        if (req.method === 'PUT' && new URL(req.url).pathname.startsWith('/m/')) {
+            const who = {};
+            const uid = await verifyStudent(req, env, who);
+            if (!uid) return json(401, { error: 'signin' }, headers);
+            if (!env.ADMIN_EMAIL || who.email !== String(env.ADMIN_EMAIL).toLowerCase()) return json(403, { error: 'admin' }, headers);
+            const u = new URL(req.url);
+            try {
+                const r = await mediaPut({ kv: env.AVATARS, name: mediaName(u.pathname), body: () => req.arrayBuffer(), size: parseInt(req.headers.get('Content-Length') || '0', 10), exp: u.searchParams.get('exp'), now: Date.now() });
+                return json(r.status, r.error ? { error: r.error } : { ok: true, size: r.size, url: u.origin + u.pathname }, headers);
+            } catch (e) { console.error('media put', e && e.message); return json(503, { error: 'store' }, headers); }
+        }
         if (req.method === 'GET') {
             // Android App Links: this Worker's /tgback links belong to the Android app (signed with android/app/debug.keystore),
             // so the bot's 'back to the app' button opens the app itself with one tap, without the page in between
@@ -1206,6 +1223,15 @@ export default {
         }
 
         // admin only: the sign-in account behind a record (its email, ways in, dates), and turning its sign-in off/on (src/adminwho.js)
+        // admin only: remove the panel's files, and how much room they take (src/media.js)
+        if (body.mode === 'mediadel' || body.mode === 'mediastat') {
+            if (!env.ADMIN_EMAIL || who.email !== String(env.ADMIN_EMAIL).toLowerCase()) return json(403, { error: 'admin' }, headers);
+            try {
+                const r = body.mode === 'mediadel' ? await mediaDel({ kv: env.AVATARS, names: body.names }) : await mediaStat({ kv: env.AVATARS });
+                return json(r.error ? 503 : 200, r, headers);
+            } catch { return json(503, { error: 'store' }, headers); }
+        }
+
         if (body.mode === 'adminwho' || body.mode === 'adminsignin') {
             if (!env.ADMIN_EMAIL || who.email !== String(env.ADMIN_EMAIL).toLowerCase()) return json(403, { error: 'admin' }, headers);
             const db = makeDb(env), au = makeAuth(env);
