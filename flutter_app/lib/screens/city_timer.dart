@@ -121,10 +121,11 @@ class _CityTimerState extends State<CityTimerPage>
     final r = replace
         ? widget.plan!
         : b.run ??
-              CityRun(picked.isEmpty ? 'الفيزياء' : picked, const [
+              CityRun(picked, const [
                 CityStep('جلسة تركيز', 25),
               ]);
     if (replace) r.start(now);
+    sound = b.soundOn;
     b.run = r;
     if (replace) await b.save();
     if (!mounted || !b.current) return;
@@ -133,6 +134,7 @@ class _CityTimerState extends State<CityTimerPage>
       run = r;
     });
     if (!widget.offline) {
+      _ambient();
       presence = CityPresence();
       refresh = Timer.periodic(const Duration(seconds: 35), (_) {
         if (active) _broadcast();
@@ -291,7 +293,7 @@ class _CityTimerState extends State<CityTimerPage>
                               ? null
                               : (_) => change(() {
                                   b.audio = e.key;
-                                  sound = true;
+                                  sound = b.soundOn = true;
                                 }),
                         ),
                     ],
@@ -394,7 +396,7 @@ class _CityTimerState extends State<CityTimerPage>
     final label = r.playing
         ? 'إيقاف مؤقت'
         : r.started != null
-        ? 'كمّل الدراسة'
+        ? (r.step.rest ? 'كمّل الاستراحة' : 'كمّل الدراسة')
         : r.index == 0
         ? 'ابدأ الدراسة'
         : r.step.rest
@@ -449,7 +451,8 @@ class _CityTimerState extends State<CityTimerPage>
               sound ? 'كتم الصوت' : 'تشغيل الصوت',
               sound ? Icons.volume_up_rounded : Icons.volume_off_rounded,
               () {
-                setState(() => sound = !sound);
+                setState(() => sound = book!.soundOn = !sound);
+                unawaited(book!.save());
                 if (sound) {
                   _ambient();
                 } else if (!widget.offline) {
@@ -538,7 +541,7 @@ class _CityTimerState extends State<CityTimerPage>
                                       children: [
                                         _round(
                                           'رجوع',
-                                          Icons.arrow_forward_rounded,
+                                          Icons.arrow_back_rounded,
                                           () => Navigator.maybePop(context),
                                         ),
                                         const SizedBox(width: 6),
@@ -622,7 +625,7 @@ class _CityTimerState extends State<CityTimerPage>
                                             Icons.edit_outlined,
                                             size: 18,
                                           ),
-                                          label: Text(r.subject),
+                                          label: Text(r.subject.isEmpty ? 'اختار المادة' : r.subject),
                                           style: TextButton.styleFrom(
                                             foregroundColor: _ivory,
                                           ),
@@ -631,7 +634,7 @@ class _CityTimerState extends State<CityTimerPage>
                                         FullText(
                                           r.step.rest
                                               ? r.step.name
-                                              : '${r.subject} • ${r.step.name}',
+                                              : r.subject.isEmpty ? r.step.name : '${r.subject} • ${r.step.name}',
                                           maxLines: 2,
                                           textAlign: TextAlign.center,
                                           style: const TextStyle(

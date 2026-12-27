@@ -84,6 +84,31 @@ void main() {
     expect(again.ready, isFalse);
     expect(again.count, 1);
   });
+  test('relaunch restores the paused step, sound choice and account isolation', () async {
+    final original = Auth.instance.uid;
+    addTearDown(() => Auth.instance.uid = original);
+    Auth.instance.uid = 'studentA';
+    final a = await CityBook.load(at: t);
+    a.run = plan()..start(t)..pause(t+minute*3);
+    a.soundOn = true;
+    await a.save();
+    Auth.instance.uid = 'studentB';
+    final b = await CityBook.load(at: t);
+    expect(b.soundOn, isFalse);
+    expect(b.run, isNull);
+    Auth.instance.uid = 'studentA';
+    final again = await CityBook.load(at: t);
+    expect(again.soundOn, isTrue);
+    expect(again.run!.left(t+minute*100),22*minute);
+    again.run!.start(t+minute*100);
+    await again.finish(t+minute*122);
+    expect(again.pending,hasLength(1));
+    final line=again.recent.single;
+    again.merge([line]);
+    expect(again.pending,isEmpty);
+    expect(again.today,25);
+  });
+
   test('new day and insufficient progress cannot claim', () async {
     final b = await CityBook.load(at: t);
     expect(await b.claim(t), isFalse);

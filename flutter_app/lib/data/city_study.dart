@@ -174,6 +174,7 @@ class CityBook {
   final Set<String> claims = {};
   int theme = 0;
   String audio = 'night';
+  bool soundOn = false;
   int otherMinutes = 0;
   String day = '';
   bool get current => Auth.instance.uid == owner;
@@ -202,6 +203,7 @@ class CityBook {
       b.claims.addAll((j['claims'] as List? ?? []).whereType<String>());
       b.theme = (j['theme'] as int?) ?? 0;
       b.audio = (j['audio'] as String?) ?? 'night';
+      b.soundOn = j['soundOn'] == true;
       if (j['day'] == b.day) b.otherMinutes = j['other'] ?? 0;
       b.pending.addAll((j['pending'] as List? ?? []).whereType<String>());
       if (j['log'] is Map) {
@@ -235,6 +237,7 @@ class CityBook {
         'other': otherMinutes,
         'theme': theme,
         'audio': audio,
+        'soundOn': soundOn,
         'claims': claims.toList(),
         'pending': pending.toList(),
         'log': {for (final l in recent) l.id: l.toJson()},

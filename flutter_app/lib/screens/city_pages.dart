@@ -520,10 +520,12 @@ class _ChestState extends State<ChestPage> with WidgetsBindingObserver {
           b.theme = 1;
         case 2:
           b.audio = 'river';
+          b.soundOn = true;
         case 3:
           b.theme = 2;
         case 4:
           b.audio = 'riverRain';
+          b.soundOn = true;
       }
       await b.save();
       if (mounted) await _openTimer();
@@ -651,7 +653,7 @@ class _ChestState extends State<ChestPage> with WidgetsBindingObserver {
         if (b.count > 0)
           Padding(
             padding: const EdgeInsets.only(top: 13),
-            child: Text('مجموعتي • ${b.count} هدايا', style: _body),
+            child: Text('مجموعتي • ${b.count}', style: _body),
           ),
         if (b.count > 0)
           Wrap(
