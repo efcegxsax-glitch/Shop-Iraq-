@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="363f7d884b">
+    <meta name="admin-build" content="6dec41c039">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -4225,7 +4225,7 @@
         const RP_DEL = /^((forumThreads|forumAnswers|dreams|ideas)\/[A-Za-z0-9_-]+(\/[A-Za-z0-9_-]+)?|(ytRooms|rmRooms)\/[A-Za-z0-9_-]+\/chat\/[A-Za-z0-9_-]+)$/;
         // ---------- Premium ----------
         // premCfg = { price, days, mult, f: {part: false} } (f also switches off the free study parts); premium/{uid} = { at, until?, name }. A record without `until` never ends.
-        const PM_FEATS = [['mult', 'نقاط مضاعفة (Premium)'], ['exam', 'امتحان من ملزمتي (مجاني)'], ['summary', 'ملخص ذكي (مجاني)'], ['cards', 'بطاقات من الملاحظات (مجاني)'], ['plan', 'إعادة ترتيب الخطة (مجاني)'], ['notes', 'مجلدات وبحث وPDF بالملاحظات (مجاني)'], ['rooms', 'مقاعد أكثر وكلمة سر وتثبيت فيديو بالغرف (مجاني)']];
+        const PM_FEATS = [['mult', 'نقاط مضاعفة (Premium)'], ['badge', 'علامة التوثيق الذهبية جنب الاسم (Premium)'], ['promo', 'بطاقة الاشتراك من يفتح الطالب التطبيق'], ['exam', 'امتحان من ملزمتي (مجاني)'], ['summary', 'ملخص ذكي (مجاني)'], ['cards', 'بطاقات من الملاحظات (مجاني)'], ['plan', 'إعادة ترتيب الخطة (مجاني)'], ['notes', 'مجلدات وبحث وPDF بالملاحظات (مجاني)'], ['rooms', 'مقاعد أكثر وكلمة سر وتثبيت فيديو بالغرف (مجاني)']];
         let premData = {};
         function attachPremium() {
             el('pm_feats').innerHTML = PM_FEATS.map(([k, t]) => `<label style="display:flex;align-items:center;gap:8px;font-size:13px;"><input type="checkbox" id="pm_f_${k}" checked> ${escapeHtml(t)}</label>`).join('');
