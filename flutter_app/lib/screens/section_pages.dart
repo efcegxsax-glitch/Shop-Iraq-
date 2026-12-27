@@ -57,6 +57,7 @@ import 'table_page.dart';
 import 'uni_page.dart';
 import 'forest_page.dart';
 import 'govwar_page.dart';
+import '../widgets/study_today_card.dart';
 import 'hall_page.dart';
 import 'moodmap_page.dart';
 import 'notes_page.dart';
@@ -78,6 +79,58 @@ import 'wallet_page.dart';
 const resultsSiteUrl = 'https://results.mlazemna.com/ntbth/';
 
 /// Wraps an inner page: as a tab (no back button) or pushed (with one).
+/// دراسة اليوم: the day's goal and the streak (was on the home page).
+class StudyTodayPage extends StatelessWidget {
+  const StudyTodayPage({super.key});
+  @override
+  Widget build(BuildContext context) => _page(
+    context,
+    true,
+    ListView(
+      padding: const EdgeInsets.fromLTRB(12, 4, 12, 24),
+      children: [
+        const Padding(
+          padding: EdgeInsets.fromLTRB(4, 0, 4, 0),
+          child: Text(
+            'دراسة اليوم',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w900,
+              color: _ink,
+            ),
+          ),
+        ),
+        const StudyTodayCard(),
+        // a visitor sees the exam countdown only: the goal and the streak
+        // are kept on the account
+        if (!Auth.instance.signedIn)
+          Container(
+            key: const Key('study-today-guest'),
+            margin: const EdgeInsets.only(top: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: _cardDec(),
+            child: Column(
+              children: [
+                const Text(
+                  'سجّل دخول حتى تحط هدفك اليومي وتشوف سلسلة أيامك',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(fontWeight: FontWeight.w700, color: _ink),
+                ),
+                const SizedBox(height: 12),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pushReplacement(
+                    MaterialPageRoute(builder: (_) => const LoginPage()),
+                  ),
+                  child: const Text('سجّل دخول'),
+                ),
+              ],
+            ),
+          ),
+      ],
+    ),
+  );
+}
+
 Widget _page(BuildContext context, bool pushed, Widget child) {
   final body = Center(
     child: ConstrainedBox(
@@ -1158,6 +1211,12 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'تطور درجاتي',
         'سجّل درجاتك وشوف تطورك',
         page: GradesPage(),
+      ),
+      const MoreItem(
+        AkArt.results,
+        'دراسة اليوم',
+        'هدفك اليومي وسلسلة أيامك، وكم درست اليوم',
+        page: StudyTodayPage(),
       ),
       const MoreItem(
         AkArt.rescue,
