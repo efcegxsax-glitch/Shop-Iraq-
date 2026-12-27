@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/gift_sheet.dart';
 import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/models.dart';
@@ -233,6 +234,7 @@ class _Header extends StatelessWidget {
                 const SizedBox(width: 10),
                 if (stacked) const Spacer() else Expanded(child: search),
                 const SizedBox(width: 8),
+                const GiftButton(),
                 bell,
               ],
             ),
