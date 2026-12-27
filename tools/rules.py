@@ -114,6 +114,18 @@ POINTS_WHEEL = ands(
     f"{NEW}.child({WHL} + '/c').val() == true",
     f"newData.val() - data.val() <= root.child({WHL} + '/pts').val()",
 )
+# الهدية اليومية: the Worker draws the gift into giftDraw/{uid}/{day} = { pts, s, at }; the student marks it claimed and raises
+# their points by at most its value in the same write (users/{uid}/pc names it); a claimed gift pays nothing again
+GFT = "newData.parent().child('pc').val()"
+POINTS_GIFT = ands(
+    "data.exists()", "newData.parent().child('pc').isString()",
+    GFT + ".matches(/^giftDraw\\/[A-Za-z0-9]+\\/[0-9]{4}-[0-9]{2}-[0-9]{2}$/)",
+    GFT + ".contains('/' + $uid + '/')",
+    f"root.child({GFT}).exists()",
+    f"root.child({GFT} + '/c').val() != true",
+    f"{NEW}.child({GFT} + '/c').val() == true",
+    f"newData.val() - data.val() <= root.child({GFT} + '/pts').val()",
+)
 # study minutes (rw/{uid}: m earned, s spent) left over from when prizes were paid in minutes: returned once as points,
 # 1 minute = 1 point, in the same write that sets users/{uid}/rwc = true; no more than m - s, and never twice
 RWL = "(root.child('rw/' + $uid + '/m').val() - (root.child('rw/' + $uid + '/s').isNumber() ? root.child('rw/' + $uid + '/s').val() : 0))"
@@ -161,6 +173,7 @@ POINTS = ands(
         POINTS_CODE,
         POINTS_PRIZE,
         POINTS_WHEEL,
+        POINTS_GIFT,
         POINTS_RW,
     ),
 )
@@ -877,6 +890,35 @@ rules = {
         "cards": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000"},
         "$other": {".validate": False},
     }},
+    # ----- الهدية اليومية (the app's gift button, the Worker's "gift") -----
+    # gift/cfg = { on, auto, x7, p: [{ n, w }] }: the panel's settings (on, opens by itself once a day, double on the 7th day, prizes).
+    # giftDraw/{uid}/{day} = { pts, s, at, c? } and giftLast/{uid} = { at, s } are written by the Worker only; the student may only mark
+    # their draw claimed (c), once. giftStat/{day} = { n, pts } counts the draws for the panel.
+    "gift": {".read": True, ".write": ADMIN, "cfg": {
+        "on": {".validate": "newData.isBoolean()"}, "auto": {".validate": "newData.isBoolean()"}, "x7": {".validate": "newData.isBoolean()"},
+        "p": {"$i": {
+            "n": {".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000"},
+            "w": {".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 100000"},
+            "$other": {".validate": False},
+        }},
+        "$other": {".validate": False},
+    }},
+    "giftDraw": {
+        "$uid": {
+            ".read": ors(OWNER, ADMIN),
+            "$day": {
+                ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren(['pts', 's', 'at'])",
+                ".write": ors(ADMIN, ands(OWNER, "data.exists()", "newData.exists()", "data.child('c').val() != true", "newData.child('c').val() == true",
+                    "newData.child('pts').val() == data.child('pts').val()", "newData.child('s').val() == data.child('s').val()",
+                    "newData.child('at').val() == data.child('at').val()")),
+                "pts": {".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000"},
+                "s": {".validate": "newData.isNumber()"}, "at": {".validate": "newData.isNumber()"}, "c": {".validate": "newData.isBoolean()"},
+                "$other": {".validate": False},
+            },
+        },
+    },
+    "giftLast": {"$uid": {".read": ors(OWNER, ADMIN), ".write": ADMIN}},
+    "giftStat": {".read": ADMIN, ".write": ADMIN},
     "wheelSpin": {
         "$uid": {
             ".read": ors(OWNER, ADMIN),

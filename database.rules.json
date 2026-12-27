@@ -461,7 +461,7 @@
         ".write": "((auth != null && auth.uid == $uid) && !newData.exists())",
         "points": {
           ".write": "(((auth != null && auth.uid == $uid) && newData.exists()) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
-          ".validate": "(newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000 && ((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || !data.exists() && newData.val() <= 200 || data.exists() && newData.val() <= data.val() || (data.exists() && newData.val() - data.val() <= ((root.child('premium/' + $uid + '/until').isNumber() ? root.child('premium/' + $uid + '/until').val() > now : root.child('premium/' + $uid + '/at').isNumber()) ? 600 : 200) && newData.parent().child('pAt').isNumber() && newData.parent().child('pAt').val() >= (data.parent().child('pAt').exists() ? data.parent().child('pAt').val() + 20000 : 0) && ((((data.parent().child('pw').isNumber() && now - data.parent().child('pw').val() < 86400000 && newData.parent().child('pw').val() == data.parent().child('pw').val() && newData.parent().child('pn').val() == (data.parent().child('pn').isNumber() ? data.parent().child('pn').val() : 0) + (newData.val() - data.val())) || ((!data.parent().child('pw').isNumber() || now - data.parent().child('pw').val() >= 86400000) && newData.parent().child('pw').val() == now && newData.parent().child('pn').val() == newData.val() - data.val())) && newData.parent().child('pn').val() <= ((root.child('premium/' + $uid + '/until').isNumber() ? root.child('premium/' + $uid + '/until').val() > now : root.child('premium/' + $uid + '/at').isNumber()) ? 4500 : 1500)) || (now < 1798923600000 && newData.parent().child('pn').val() == data.parent().child('pn').val() && newData.parent().child('pw').val() == data.parent().child('pw').val()))) || (newData.parent().child('pc').isString() && newData.parent().child('pc').val().matches(/^auctionBids\\/[A-Za-z0-9_-]+\\/refunds\\/[A-Za-z0-9_-]+\\/[0-9]+$/) && newData.parent().child('pc').val().contains('/refunds/' + $uid + '/') && root.child(newData.parent().child('pc').val()).exists() && root.child(newData.parent().child('pc').val() + '/c').val() != true && newData.parent().parent().parent().child(newData.parent().child('pc').val() + '/c').val() == true && newData.val() - (data.exists() ? data.val() : 0) <= root.child(newData.parent().child('pc').val() + '/amount').val()) || (data.exists() && newData.parent().child('pc').isString() && newData.parent().child('pc').val().matches(/^pointCodes\\/[A-Z0-9-]{4,24}$/) && root.child(newData.parent().child('pc').val()).exists() && root.child(newData.parent().child('pc').val() + '/used').val() != true && newData.parent().parent().parent().child(newData.parent().child('pc').val() + '/used').val() == true && newData.parent().parent().parent().child(newData.parent().child('pc').val() + '/usedBy').val() == $uid && newData.val() - data.val() <= root.child(newData.parent().child('pc').val() + '/points').val()) || (data.exists() && newData.parent().child('pc').isString() && newData.parent().child('pc').val().matches(/^prizeClaims\\/[A-Za-z0-9]+\\/[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.parent().child('pc').val().contains('/' + $uid + '/') && root.child(newData.parent().child('pc').val()).exists() && root.child(newData.parent().child('pc').val() + '/c').val() != true && newData.parent().parent().parent().child(newData.parent().child('pc').val() + '/c').val() == true && newData.val() - data.val() <= root.child(newData.parent().child('pc').val() + '/pts').val()) || (data.exists() && newData.parent().child('pc').isString() && newData.parent().child('pc').val().matches(/^wheelSpin\\/[A-Za-z0-9]+\\/[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.parent().child('pc').val().contains('/' + $uid + '/') && root.child(newData.parent().child('pc').val()).exists() && root.child(newData.parent().child('pc').val() + '/c').val() != true && newData.parent().parent().parent().child(newData.parent().child('pc').val() + '/c').val() == true && newData.val() - data.val() <= root.child(newData.parent().child('pc').val() + '/pts').val()) || (root.child('users/' + $uid + '/rwc').val() != true && newData.parent().parent().parent().child('users/' + $uid + '/rwc').val() == true && root.child('rw/' + $uid + '/m').isNumber() && newData.val() - (data.exists() ? data.val() : 0) <= (root.child('rw/' + $uid + '/m').val() - (root.child('rw/' + $uid + '/s').isNumber() ? root.child('rw/' + $uid + '/s').val() : 0)))))"
+          ".validate": "(newData.isNumber() && newData.val() >= 0 && newData.val() <= 1000000000 && ((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || !data.exists() && newData.val() <= 200 || data.exists() && newData.val() <= data.val() || (data.exists() && newData.val() - data.val() <= ((root.child('premium/' + $uid + '/until').isNumber() ? root.child('premium/' + $uid + '/until').val() > now : root.child('premium/' + $uid + '/at').isNumber()) ? 600 : 200) && newData.parent().child('pAt').isNumber() && newData.parent().child('pAt').val() >= (data.parent().child('pAt').exists() ? data.parent().child('pAt').val() + 20000 : 0) && ((((data.parent().child('pw').isNumber() && now - data.parent().child('pw').val() < 86400000 && newData.parent().child('pw').val() == data.parent().child('pw').val() && newData.parent().child('pn').val() == (data.parent().child('pn').isNumber() ? data.parent().child('pn').val() : 0) + (newData.val() - data.val())) || ((!data.parent().child('pw').isNumber() || now - data.parent().child('pw').val() >= 86400000) && newData.parent().child('pw').val() == now && newData.parent().child('pn').val() == newData.val() - data.val())) && newData.parent().child('pn').val() <= ((root.child('premium/' + $uid + '/until').isNumber() ? root.child('premium/' + $uid + '/until').val() > now : root.child('premium/' + $uid + '/at').isNumber()) ? 4500 : 1500)) || (now < 1798923600000 && newData.parent().child('pn').val() == data.parent().child('pn').val() && newData.parent().child('pw').val() == data.parent().child('pw').val()))) || (newData.parent().child('pc').isString() && newData.parent().child('pc').val().matches(/^auctionBids\\/[A-Za-z0-9_-]+\\/refunds\\/[A-Za-z0-9_-]+\\/[0-9]+$/) && newData.parent().child('pc').val().contains('/refunds/' + $uid + '/') && root.child(newData.parent().child('pc').val()).exists() && root.child(newData.parent().child('pc').val() + '/c').val() != true && newData.parent().parent().parent().child(newData.parent().child('pc').val() + '/c').val() == true && newData.val() - (data.exists() ? data.val() : 0) <= root.child(newData.parent().child('pc').val() + '/amount').val()) || (data.exists() && newData.parent().child('pc').isString() && newData.parent().child('pc').val().matches(/^pointCodes\\/[A-Z0-9-]{4,24}$/) && root.child(newData.parent().child('pc').val()).exists() && root.child(newData.parent().child('pc').val() + '/used').val() != true && newData.parent().parent().parent().child(newData.parent().child('pc').val() + '/used').val() == true && newData.parent().parent().parent().child(newData.parent().child('pc').val() + '/usedBy').val() == $uid && newData.val() - data.val() <= root.child(newData.parent().child('pc').val() + '/points').val()) || (data.exists() && newData.parent().child('pc').isString() && newData.parent().child('pc').val().matches(/^prizeClaims\\/[A-Za-z0-9]+\\/[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.parent().child('pc').val().contains('/' + $uid + '/') && root.child(newData.parent().child('pc').val()).exists() && root.child(newData.parent().child('pc').val() + '/c').val() != true && newData.parent().parent().parent().child(newData.parent().child('pc').val() + '/c').val() == true && newData.val() - data.val() <= root.child(newData.parent().child('pc').val() + '/pts').val()) || (data.exists() && newData.parent().child('pc').isString() && newData.parent().child('pc').val().matches(/^wheelSpin\\/[A-Za-z0-9]+\\/[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.parent().child('pc').val().contains('/' + $uid + '/') && root.child(newData.parent().child('pc').val()).exists() && root.child(newData.parent().child('pc').val() + '/c').val() != true && newData.parent().parent().parent().child(newData.parent().child('pc').val() + '/c').val() == true && newData.val() - data.val() <= root.child(newData.parent().child('pc').val() + '/pts').val()) || (data.exists() && newData.parent().child('pc').isString() && newData.parent().child('pc').val().matches(/^giftDraw\\/[A-Za-z0-9]+\\/[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.parent().child('pc').val().contains('/' + $uid + '/') && root.child(newData.parent().child('pc').val()).exists() && root.child(newData.parent().child('pc').val() + '/c').val() != true && newData.parent().parent().parent().child(newData.parent().child('pc').val() + '/c').val() == true && newData.val() - data.val() <= root.child(newData.parent().child('pc').val() + '/pts').val()) || (root.child('users/' + $uid + '/rwc').val() != true && newData.parent().parent().parent().child('users/' + $uid + '/rwc').val() == true && root.child('rw/' + $uid + '/m').isNumber() && newData.val() - (data.exists() ? data.val() : 0) <= (root.child('rw/' + $uid + '/m').val() - (root.child('rw/' + $uid + '/s').isNumber() ? root.child('rw/' + $uid + '/s').val() : 0)))))"
         },
         "balance": {
           ".write": "(((auth != null && auth.uid == $uid) && newData.exists()) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
@@ -1021,6 +1021,71 @@
           ".validate": false
         }
       }
+    },
+    "gift": {
+      ".read": true,
+      ".write": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))",
+      "cfg": {
+        "on": {
+          ".validate": "newData.isBoolean()"
+        },
+        "auto": {
+          ".validate": "newData.isBoolean()"
+        },
+        "x7": {
+          ".validate": "newData.isBoolean()"
+        },
+        "p": {
+          "$i": {
+            "n": {
+              ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 1000"
+            },
+            "w": {
+              ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() <= 100000"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        },
+        "$other": {
+          ".validate": false
+        }
+      }
+    },
+    "giftDraw": {
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
+        "$day": {
+          ".validate": "$day.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.hasChildren(['pts', 's', 'at'])",
+          ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && data.exists() && newData.exists() && data.child('c').val() != true && newData.child('c').val() == true && newData.child('pts').val() == data.child('pts').val() && newData.child('s').val() == data.child('s').val() && newData.child('at').val() == data.child('at').val()))",
+          "pts": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 2000"
+          },
+          "s": {
+            ".validate": "newData.isNumber()"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "c": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "giftLast": {
+      "$uid": {
+        ".read": "((auth != null && auth.uid == $uid) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
+        ".write": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))"
+      }
+    },
+    "giftStat": {
+      ".read": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))",
+      ".write": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))"
     },
     "wheelSpin": {
       "$uid": {

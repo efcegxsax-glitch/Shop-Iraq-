@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="3837ef35a3">
+    <meta name="admin-build" content="363f7d884b">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -2181,6 +2181,22 @@
                     <button class="btn mt-2" id="wh_save">حفظ إعدادات العجلة</button>
                     <h4 style="margin:18px 0 8px;">رابحين كارتات الرصيد</h4>
                     <div id="whCards"></div>
+                </div>
+                <div class="card" id="gfCard">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="gift"></i></div>
+                        <div><h3>الهدية اليومية</h3><p>زر هدية فوق برئيسية التطبيق: كل طالب ياخذ هدية وحدة كل 24 ساعة يمسحها بإصبعه. السيرفر هو اللي يختار الهدية حسب الفرص هنا، فمحد يكدر يغش بيها. نقاطها برّه حد النقاط اليومي.</p></div>
+                    </div>
+                    <label class="ds-chk"><input type="checkbox" id="gf_on" checked><span>الهدية اليومية شغالة</span></label>
+                    <label class="ds-chk"><input type="checkbox" id="gf_auto" checked><span>تطلع وحدها أول ما يفتح التطبيق (مرة باليوم)</span></label>
+                    <label class="ds-chk"><input type="checkbox" id="gf_x7" checked><span>هدية اليوم السابع ×2 (لمن ياخذها 7 أيام ورا بعض)</span></label>
+                    <h4 style="margin:14px 0 8px;">الهدايا وفرصة كل وحدة</h4>
+                    <div id="gf_rows"></div>
+                    <button type="button" class="btn-sm" id="gf_add" style="margin-top:6px;">+ ضيف هدية</button>
+                    <p id="gf_sum" style="font-size:13px;opacity:.85;margin:8px 0;"></p>
+                    <button class="btn mt-2" id="gf_save">حفظ إعدادات الهدية</button>
+                    <h4 style="margin:18px 0 8px;">اليوم</h4>
+                    <div id="gf_stat" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
                 </div>
             </div>
 
@@ -7563,6 +7579,45 @@
                 try { await set(ref(db, 'wheel/cfg'), v); toast('انحفظت إعدادات العجلة'); } catch (e) { toast('فشل الحفظ، تأكد إن القواعد منشورة', false); }
             });
         }
+        // ---------- الهدية اليومية: gift/cfg, giftStat/{day} (the app's gift button, the Worker's "gift", tutor-worker/src/gift.js) ----------
+        const GF_DEF = { on: true, auto: true, x7: true, p: [{ n: 5, w: 40 }, { n: 10, w: 30 }, { n: 25, w: 20 }, { n: 50, w: 8 }, { n: 100, w: 2 }] };
+        function loadGiftAdmin() {
+            const box = el('gf_rows'); if (!box) return;
+            const num = (v) => { const x = parseFloat(String(v).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))); return isFinite(x) ? x : NaN; };
+            const rows = () => [...box.querySelectorAll('.gf-row')].map((r) => ({ n: Math.floor(num(r.querySelector('.gf-n').value)), w: num(r.querySelector('.gf-w').value) }));
+            const sum = () => {
+                const p = rows().filter((x) => x.n >= 1 && x.w > 0), t = p.reduce((a, x) => a + x.w, 0);
+                el('gf_sum').textContent = !p.length ? 'ضيف هدية وحدة على الأقل' : 'معدل الهدية تقريباً ' + Math.round(p.reduce((a, x) => a + x.n * x.w, 0) / t * 10) / 10 + ' نقطة باليوم للطالب. ' + p.map((x) => x.n + (x.n >= 3 && x.n <= 10 ? ' نقاط: ' : ' نقطة: ') + Math.round(x.w / t * 1000) / 10 + '%').join('، ');
+            };
+            const row = (x) => {
+                const d = document.createElement('div'); d.className = 'gf-row field-grid field-grid-2'; d.style.cssText = 'align-items:end;margin-bottom:6px;grid-template-columns:1fr 1fr auto;';
+                d.innerHTML = '<div class="field" style="margin:0"><label>النقاط</label><input type="text" class="gf-n" inputmode="numeric" dir="ltr"></div><div class="field" style="margin:0"><label>الفرصة %</label><input type="text" class="gf-w" inputmode="decimal" dir="ltr"></div><button type="button" class="btn-sm gf-del" title="احذف" style="padding:9px 12px;">✕</button>';
+                d.querySelector('.gf-n').value = x.n; d.querySelector('.gf-w').value = x.w;
+                d.querySelector('.gf-del').onclick = () => { d.remove(); sum(); };
+                d.addEventListener('input', sum); box.appendChild(d);
+            };
+            const fill = (c) => { box.innerHTML = ''; (Array.isArray(c.p) ? c.p : Object.values(c.p || {})).forEach(row); sum(); };
+            onValue(ref(db, 'gift/cfg'), (snap) => {
+                const c = Object.assign({}, GF_DEF, snap.val() || {});
+                el('gf_on').checked = c.on !== false; el('gf_auto').checked = c.auto !== false; el('gf_x7').checked = c.x7 !== false;
+                if (!box.contains(document.activeElement)) fill(c);
+            }, () => {});
+            el('gf_add').onclick = () => { row({ n: 20, w: 5 }); sum(); };
+            el('gf_save').onclick = async () => {
+                const p = rows();
+                if (!p.length) { toast('ضيف هدية وحدة على الأقل', false); return; }
+                if (p.length > 12) { toast('أكثر شي 12 هدية', false); return; }
+                if (p.some((x) => !(x.n >= 1 && x.n <= 1000))) { toast('نقاط الهدية من 1 إلى 1000', false); return; }
+                if (p.some((x) => !(x.w > 0 && x.w <= 100000))) { toast('الفرصة لازم رقم أكبر من صفر', false); return; }
+                const v = { on: el('gf_on').checked, auto: el('gf_auto').checked, x7: el('gf_x7').checked, p };
+                try { await set(ref(db, 'gift/cfg'), v); toast('انحفظت إعدادات الهدية'); } catch (e) { toast('فشل الحفظ، تأكد إن القواعد منشورة', false); }
+            };
+            const day = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 10);
+            onValue(ref(db, 'giftStat/' + day), (snap) => {
+                const v = snap.val() || {}, b = (n, t) => '<div style="flex:1;min-width:110px;border:1px solid var(--border,#334155);border-radius:12px;padding:10px;text-align:center;"><b style="font-size:20px;display:block;">' + n + '</b><small style="opacity:.75;">' + t + '</small></div>';
+                el('gf_stat').innerHTML = b(Number(v.n) || 0, 'أخذوها اليوم') + b(Number(v.pts) || 0, 'نقاط انطت اليوم');
+            }, () => {});
+        }
         async function renderWheelCards() {
             const box = el('whCards'); if (!box) return;
             const list = Object.keys(whCardsV).map((k) => ({ k, ...whCardsV[k] })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 60);
@@ -8876,6 +8931,7 @@
             loadChal();
             loadRw();
             loadWheelAdmin();
+            loadGiftAdmin();
             loadSpotsAdmin();
             loadVentAdmin();
             loadIdeasAdmin();

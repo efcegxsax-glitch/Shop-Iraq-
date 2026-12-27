@@ -38,6 +38,7 @@ import { recoverAccount } from './recover.js';
 import { voiceStart, voiceEnd, voiceLeft, geminiTokenMaker } from './voice.js';
 import { phoneInfo, phoneClaim } from './phone.js';
 import { spin as wheelSpin } from './wheel.js';
+import { giftOpen } from './gift.js';
 import { featOn, GRADE_SYSTEM, gradePrompt, cleanGrade, SUMMARY_SYSTEM, cleanSummary, ytIdOf, ytTranscript } from './premium.js';
 import { newsRun, newsLoop, newsAct } from './newsrun.js';
 
@@ -1042,6 +1043,13 @@ export default {
             const db = makeDb(env);
             if (!db.ok) return json(503, { error: 'no_db' }, headers);
             try { return json(200, await wheelSpin(db, uid, Date.now()), headers); }
+            catch { return json(503, { error: 'db' }, headers); }
+        }
+        // الهدية اليومية: open today's scratch card, the prize drawn here (see src/gift.js)
+        if (body.mode === 'gift') {
+            const db = makeDb(env);
+            if (!db.ok) return json(503, { error: 'no_db' }, headers);
+            try { return json(200, await giftOpen(db, uid, Date.now()), headers); }
             catch { return json(503, { error: 'db' }, headers); }
         }
         // take back one's own phone number from an account that never confirmed its email (see src/phone.js)

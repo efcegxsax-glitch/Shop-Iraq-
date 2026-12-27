@@ -2014,6 +2014,35 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('the admin puts a news back and empties its line', update(ref(db('adm')), { 'news/tn1': { id: 1, title: 'خبر' }, 'trash/b1': null }));
 }
 
+// ----- الهدية اليومية (the daily gift) -----
+{
+    const D = '2026-12-27', P = 'giftDraw/g1/' + D;
+    await seed('users/g1', { fullName: 'g', points: 50 });
+    await no('student draws their own gift', set(ref(db('g1'), P), { pts: 100, s: 1, at: now }));
+    await no('student moves their own 24 h', set(ref(db('g1'), 'giftLast/g1'), { at: 0, s: 1 }));
+    await seed(P, { pts: 25, s: 3, at: now });
+    await seed('giftLast/g1', { at: now, s: 3 });
+    await ok('owner reads own gift and last time', Promise.all([get(ref(db('g1'), P)), get(ref(db('g1'), 'giftLast/g1'))]));
+    await no('other reads the gift', get(ref(db('g2'), P)));
+    await no('claim more than the gift', U('g1', { 'users/g1/points': 100, 'users/g1/pc': P, [P + '/c']: true }));
+    await no('raise points without marking the gift', U('g1', { 'users/g1/points': 75, 'users/g1/pc': P }));
+    await no('change the gift while claiming', U('g1', { 'users/g1/points': 1050, 'users/g1/pc': P, [P + '/c']: true, [P + '/pts']: 1000 }));
+    await no('change the run while claiming', U('g1', { 'users/g1/points': 75, 'users/g1/pc': P, [P + '/c']: true, [P + '/s']: 7 }));
+    await ok('claim the gift (outside the daily points limit)', U('g1', { 'users/g1/points': 75, 'users/g1/pc': P, [P + '/c']: true }));
+    await no('claim it again', U('g1', { 'users/g1/points': 100, 'users/g1/pc': P, [P + '/c']: true }));
+    await no('unclaim it', set(ref(db('g1'), P + '/c'), false));
+    await no('delete the gift', set(ref(db('g1'), P), null));
+    await no('claim someone else gift', (async () => { await seed('users/g2', { points: 0 }); await seed('giftDraw/g3/' + D, { pts: 100, s: 1, at: now }); await U('g2', { 'users/g2/points': 100, 'users/g2/pc': 'giftDraw/g3/' + D, ['giftDraw/g3/' + D + '/c']: true }); })());
+    await no('a made-up path in pc', U('g1', { 'users/g1/points': 175, 'users/g1/pc': 'giftDraw/g1/x', ['giftDraw/g1/x/c']: true }));
+    await ok('guest reads the gift settings', get(ref(db(null), 'gift/cfg')));
+    await no('student changes the gift prizes', set(ref(db('g1'), 'gift/cfg/p/0'), { n: 1000, w: 100 }));
+    await ok('admin sets the gift', set(ref(db('adm'), 'gift/cfg'), { on: true, auto: true, x7: true, p: [{ n: 5, w: 40 }, { n: 10, w: 30 }, { n: 25, w: 20 }, { n: 50, w: 8 }, { n: 100, w: 2 }] }));
+    await no('admin sets a prize too big', set(ref(db('adm'), 'gift/cfg/p/0'), { n: 5000, w: 1 }));
+    await no('admin sets a zero chance', set(ref(db('adm'), 'gift/cfg/p/0'), { n: 5, w: 0 }));
+    await no('student reads the gift counts', get(ref(db('g1'), 'giftStat')));
+    await ok('admin reads the gift counts', get(ref(db('adm'), 'giftStat')));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);
