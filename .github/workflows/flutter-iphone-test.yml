@@ -38,7 +38,7 @@ jobs:
           path: flutter_app/out/akadmy-iphone.ipa
           retention-days: 30
       - name: Put the .ipa on the "iphone-latest" release (a plain download link)
-        if: github.ref == 'refs/heads/claude/flutter-app'
+        if: github.ref == 'refs/heads/claude/flutter-app' || github.ref == 'refs/heads/claude/fair-time'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
