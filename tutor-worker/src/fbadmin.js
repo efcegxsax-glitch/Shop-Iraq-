@@ -42,6 +42,22 @@ export function makeDb(env, fetchFn = fetch, nowFn = Date.now) {
         put: (path, v) => call('PUT', path, v),
         update: (updates) => call('PATCH', '', updates),      // many paths at once: { 'a/b': value, 'c': null }
         del: (path) => call('DELETE', path),
+        // a value with its ETag, and a write that only goes in while the value is still that one (false when it changed meanwhile)
+        async getE(path) {
+            if (!sa || !base) throw new Error('no_sa');
+            const t = await saToken(sa, fetchFn, nowFn());
+            const r = await fetchFn(base + '/' + path + '.json?access_token=' + encodeURIComponent(t), { headers: { 'X-Firebase-ETag': 'true' } });
+            if (!r.ok) throw new Error('db_' + r.status);
+            return { v: await r.json(), tag: r.headers.get('ETag') };
+        },
+        async putIf(path, v, tag) {
+            if (!sa || !base) throw new Error('no_sa');
+            const t = await saToken(sa, fetchFn, nowFn());
+            const r = await fetchFn(base + '/' + path + '.json?access_token=' + encodeURIComponent(t), { method: 'PUT', headers: { 'Content-Type': 'application/json', 'if-match': String(tag) }, body: JSON.stringify(v) });
+            if (r.status === 412) return false;
+            if (!r.ok) throw new Error('db_' + r.status);
+            return true;
+        },
     };
 }
 

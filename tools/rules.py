@@ -126,6 +126,19 @@ POINTS_GIFT = ands(
     f"{NEW}.child({GFT} + '/c').val() == true",
     f"newData.val() - data.val() <= root.child({GFT} + '/pts').val()",
 )
+# خزنة Premium: the Worker writes what an open gave into vaultOpen/{uid}/{id} = { p, n, k, pts, at, ... }; for a points prize the student
+# marks it claimed and raises their points by at most its pts in the same write (users/{uid}/pc names it); a claimed one pays nothing again
+VLT = "newData.parent().child('pc').val()"
+POINTS_VAULT = ands(
+    "data.exists()", "newData.parent().child('pc').isString()",
+    VLT + ".matches(/^vaultOpen\\/[A-Za-z0-9]+\\/[a-z0-9]{6,20}$/)",
+    VLT + ".contains('/' + $uid + '/')",
+    f"root.child({VLT}).exists()",
+    f"root.child({VLT} + '/k').val() == 'pts'",
+    f"root.child({VLT} + '/c').val() != true",
+    f"{NEW}.child({VLT} + '/c').val() == true",
+    f"newData.val() - data.val() <= root.child({VLT} + '/pts').val()",
+)
 # study minutes (rw/{uid}: m earned, s spent) left over from when prizes were paid in minutes: returned once as points,
 # 1 minute = 1 point, in the same write that sets users/{uid}/rwc = true; no more than m - s, and never twice
 RWL = "(root.child('rw/' + $uid + '/m').val() - (root.child('rw/' + $uid + '/s').isNumber() ? root.child('rw/' + $uid + '/s').val() : 0))"
@@ -174,6 +187,7 @@ POINTS = ands(
         POINTS_PRIZE,
         POINTS_WHEEL,
         POINTS_GIFT,
+        POINTS_VAULT,
         POINTS_RW,
     ),
 )
@@ -1288,6 +1302,28 @@ rules = {
             "$other": {".validate": False},
         },
     },
+    # ----- خزنة Premium (the app's vault page, the Worker's "vault", "vaultopen" and "vaultreq"; tutor-worker/src/vault.js) -----
+    # vault/cfg = { on, hrs, cost, wk, p: { id: { n, k, w, r, a, pts?, left?, v? } } }: the panel's settings, read by everyone (visitors see
+    # the prizes); the Worker counts the stock (left) down. vaultImg/{id} = a prize's photo (data URL), from the panel.
+    # vaultTk, vaultWk, vaultOpen, vaultReq, vaultWins and vaultStat are written by the Worker (it checks Premium and the day's study);
+    # a student reads their own tickets and opens and may only mark a points prize claimed (c), once; the winners list is public.
+    "vault": {".read": True, ".write": ADMIN},
+    "vaultImg": {".read": True, ".write": ADMIN, "$id": {".validate": ands("newData.isString()", "newData.val().beginsWith('data:image/')", "newData.val().length < 400000")}},
+    "vaultTk": {"$uid": {".read": ors(OWNER, ADMIN), ".write": ADMIN}},
+    "vaultWk": {"$uid": {".read": ors(OWNER, ADMIN), ".write": ADMIN}},
+    "vaultOpen": {
+        "$uid": {
+            ".read": ors(OWNER, ADMIN),
+            "$id": {
+                ".validate": "$id.matches(/^[a-z0-9]{6,20}$/) && newData.hasChildren(['p', 'n', 'k', 'pts', 'at'])",
+                ".write": ors(ADMIN, ands(OWNER, "data.exists()", "newData.exists()", "data.child('k').val() == 'pts'",
+                    "data.child('c').val() != true", "newData.child('c').val() == true", "newData.child('p').val() == data.child('p').val()", "newData.child('n').val() == data.child('n').val()", "newData.child('k').val() == data.child('k').val()", "newData.child('r').val() == data.child('r').val()", "newData.child('a').val() == data.child('a').val()", "newData.child('v').val() == data.child('v').val()", "newData.child('pts').val() == data.child('pts').val()", "newData.child('at').val() == data.child('at').val()", "newData.child('st').val() == data.child('st').val()", "newData.child('rq').val() == data.child('rq').val()")),
+            },
+        },
+    },
+    "vaultReq": {".read": ADMIN, ".write": ADMIN},
+    "vaultWins": {".read": True, ".write": ADMIN, ".indexOn": ["at"]},
+    "vaultStat": {".read": ADMIN, ".write": ADMIN},
     # ----- متجر الجوائز: prizes bought with the student's points (js/rewards.js, admin.html "الجوائز") -----
     # An order (rwOrders/{uid}/{id}) pays its price from users/{uid}/points in the same write, named by users/{uid}/ps = 'w:<id>'.
     # rw/{uid} below still counts study minutes (the lucky wheel opens after an hour of study a day); it no longer pays for prizes.

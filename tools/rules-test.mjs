@@ -2043,6 +2043,35 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('admin reads the gift counts', get(ref(db('adm'), 'giftStat')));
 }
 
+// ----- خزنة Premium (the vault) -----
+{
+    const P = 'vaultOpen/v1/mk3x9a1b2c', Q = 'vaultOpen/v1/mk3x9a1zzz';
+    await seed('users/v1', { fullName: 'v', points: 50 });
+    await no('student writes their own open', set(ref(db('v1'), P), { p: 'pt', n: '250 نقطة', k: 'pts', pts: 250, at: now }));
+    await no('student gives themselves tickets', set(ref(db('v1'), 'vaultTk/v1'), { n: 99 }));
+    await seed(P, { p: 'pt', n: '250 نقطة', k: 'pts', pts: 250, r: 3, a: 'coins', at: now });
+    await seed(Q, { p: 'ph', n: 'Galaxy A55', k: 'ship', pts: 0, r: 0, a: 'phone', at: now });
+    await seed('vaultTk/v1', { n: 3, last: '2026-12-27', at: now });
+    await ok('owner reads own tickets and opens', Promise.all([get(ref(db('v1'), 'vaultTk/v1')), get(ref(db('v1'), 'vaultOpen/v1'))]));
+    await no('other reads the opens', get(ref(db('v2'), 'vaultOpen/v1')));
+    await no('other reads the tickets', get(ref(db('v2'), 'vaultTk/v1')));
+    await no('claim more than the prize', U('v1', { 'users/v1/points': 400, 'users/v1/pc': P, [P + '/c']: true }));
+    await no('raise points without marking it', U('v1', { 'users/v1/points': 300, 'users/v1/pc': P }));
+    await no('change the prize while claiming', U('v1', { 'users/v1/points': 1050, 'users/v1/pc': P, [P + '/c']: true, [P + '/pts']: 1000 }));
+    await ok('claim the points', U('v1', { 'users/v1/points': 300, 'users/v1/pc': P, [P + '/c']: true }));
+    await no('claim it again', U('v1', { 'users/v1/points': 550, 'users/v1/pc': P, [P + '/c']: true }));
+    await no('a phone prize paid as points', U('v1', { 'users/v1/points': 400, 'users/v1/pc': Q, [Q + '/c']: true }));
+    await no('the student marks their phone sent', set(ref(db('v1'), Q + '/st'), 'done'));
+    await no('delete an open', set(ref(db('v1'), Q), null));
+    await ok('guest reads the vault settings and the winners', Promise.all([get(ref(db(null), 'vault/cfg')), get(ref(db(null), 'vaultWins'))]));
+    await no('student changes the stock', set(ref(db('v1'), 'vault/cfg/p/ph/left'), 100));
+    await no('student reads the requests', get(ref(db('v1'), 'vaultReq')));
+    await no('student writes a winner', set(ref(db('v1'), 'vaultWins/x'), { nm: 'v', p: 'Galaxy', at: now }));
+    await ok('admin sets the vault and a photo', update(ref(db('adm')), { 'vault/cfg': { on: true, hrs: 10, cost: 2, wk: 3, p: { ph: { n: 'Galaxy', k: 'ship', w: 1, r: 0, left: 1 } } }, 'vaultImg/ph': 'data:image/jpeg;base64,AAAA' }));
+    await no('a photo that is not a picture', set(ref(db('adm'), 'vaultImg/ph'), 'http://x'));
+    await ok('admin moves a request along', update(ref(db('adm')), { 'vaultReq/mk3x9a1zzz/st': 'way', [Q + '/st']: 'way' }));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

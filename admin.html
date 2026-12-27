@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="6dec41c039">
+    <meta name="admin-build" content="665c0fb26b">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -2197,6 +2197,27 @@
                     <button class="btn mt-2" id="gf_save">حفظ إعدادات الهدية</button>
                     <h4 style="margin:18px 0 8px;">اليوم</h4>
                     <div id="gf_stat" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+                </div>
+                <div class="card" id="vtCard">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="vault"></i></div>
+                        <div><h3>خزنة Premium</h3><p>للمشتركين بـ Premium بس، بصفحة المزيد بالتطبيق: كل يوم يدرس بيه الطالب الساعات المطلوبة (من المؤقتات اللي التطبيق يتأكد منها) ياخذ بطاقة، وبالبطاقات يفتح الخزنة. السيرفر هو اللي يختار الجائزة حسب الفرص هنا، والجوائز الحقيقية ما تطلع إذا خلص عددها.</p></div>
+                    </div>
+                    <label class="ds-chk"><input type="checkbox" id="vt_on" checked><span>الخزنة شغالة</span></label>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label>ساعات البطاقة باليوم (1 إلى 10)</label><input type="text" id="vt_hrs" inputmode="numeric" dir="ltr" placeholder="10"></div>
+                        <div class="field"><label>بطاقات الفتحة الوحدة</label><input type="text" id="vt_cost" inputmode="numeric" dir="ltr" placeholder="2"></div>
+                        <div class="field"><label>أكثر فتحات بالأسبوع (0 = بلا حد)</label><input type="text" id="vt_wk" inputmode="numeric" dir="ltr" placeholder="3"></div>
+                    </div>
+                    <h4 style="margin:14px 0 8px;">جوائز الخزنة</h4>
+                    <div id="vt_rows"></div>
+                    <button type="button" class="btn-sm" id="vt_add" style="margin-top:6px;">+ ضيف جائزة</button>
+                    <p id="vt_sum" style="font-size:13px;opacity:.85;margin:8px 0;"></p>
+                    <button class="btn mt-2" id="vt_save">حفظ إعدادات الخزنة</button>
+                    <h4 style="margin:18px 0 8px;">هذا الشهر</h4>
+                    <div id="vt_stat" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+                    <h4 style="margin:18px 0 8px;">طلبات الرابحين <span id="vtReqCount" style="font-size:13px;opacity:.75;"></span></h4>
+                    <div id="vtReqs"></div>
                 </div>
             </div>
 
@@ -7618,6 +7639,134 @@
                 el('gf_stat').innerHTML = b(Number(v.n) || 0, 'أخذوها اليوم') + b(Number(v.pts) || 0, 'نقاط انطت اليوم');
             }, () => {});
         }
+        // ---------- خزنة Premium: vault/cfg, vaultImg/{pid}, vaultStat/{ym}, vaultReq/{id} (the app's vault page, the Worker's "vault*", tutor-worker/src/vault.js) ----------
+        const VX_DEF = { on: true, hrs: 10, cost: 2, wk: 3, p: { p100: { n: '100 نقطة', k: 'pts', pts: 100, w: 45, r: 3, a: 'coins' }, p250: { n: '250 نقطة', k: 'pts', pts: 250, w: 35, r: 3, a: 'coins' }, p500: { n: '500 نقطة', k: 'pts', pts: 500, w: 15, r: 2, a: 'coins' }, p1000: { n: '1000 نقطة', k: 'pts', pts: 1000, w: 5, r: 1, a: 'coins' } } };
+        const VX_K = { ship: 'توصيل للبيت', card: 'كارت رصيد', pts: 'نقاط' }, VX_R = ['أسطوري', 'نادر', 'مميز', 'عادي'], VX_A = { phone: 'موبايل', headphones: 'سماعة', card: 'كارت', coins: 'نقود' };
+        const VX_ST = { new: ['جديد', '#F59E0B', ''], ready: ['تجهّزت', '#0D9488', 'جائزتك من خزنة Premium تجهّزت'], way: ['بالطريق', '#2563EB', 'جائزتك من خزنة Premium بالطريق إلك'], done: ['وصلت', '#16A34A', 'وصلت جائزتك، بالعافية'] };
+        const VX_NET = { asiacell: 'آسياسيل', zain: 'زين', korek: 'كورك' };
+        let vtImgs = {};
+        // the prize photo keeps its clear background (webp), to sit on the app's dark tiles
+        function vtPic(file, max, q) {
+            return new Promise((resolve, reject) => {
+                const url = URL.createObjectURL(file), im = new Image();
+                im.onload = () => {
+                    const k = Math.min(1, max / Math.max(im.width, im.height)), c = document.createElement('canvas');
+                    c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+                    const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height);
+                    URL.revokeObjectURL(url);
+                    const w = c.toDataURL('image/webp', q);
+                    resolve(w.startsWith('data:image/webp') ? w : c.toDataURL('image/png'));
+                };
+                im.onerror = () => { URL.revokeObjectURL(url); reject(new Error('image')); };
+                im.src = url;
+            });
+        }
+        function loadVaultAdmin() {
+            const box = el('vt_rows'); if (!box) return;
+            const num = (v) => { const x = parseFloat(String(v).replace(/[٠-٩]/g, (d) => '٠١٢٣٤٥٦٧٨٩'.indexOf(d))); return isFinite(x) ? x : NaN; };
+            const opt = (o, v) => Object.keys(o).map((k) => `<option value="${k}" ${k === v ? 'selected' : ''}>${o[k]}</option>`).join('');
+            const rows = () => [...box.querySelectorAll('.vt-row')].map((r) => {
+                const q = (c) => r.querySelector(c), k = q('.vt-k').value;
+                const x = { id: r.dataset.id, n: q('.vt-n').value.trim().slice(0, 40), k, w: num(q('.vt-w').value), r: Number(q('.vt-r').value), a: q('.vt-a').value };
+                if (k === 'pts') x.pts = Math.floor(num(q('.vt-pts').value)); else x.left = Math.floor(num(q('.vt-left').value));
+                const v = q('.vt-v').value.trim().slice(0, 60); if (v) x.v = v;
+                return x;
+            });
+            const sum = () => {
+                const p = rows().filter((x) => x.n && x.w > 0), t = p.reduce((a, x) => a + x.w, 0);
+                el('vt_sum').textContent = !p.length ? 'ضيف جائزة وحدة على الأقل' : p.map((x) => x.n + ': ' + Math.round(x.w / t * 1000) / 10 + '%').join('، ') + '. الجوائز الحقيقية اللي خلص عددها ما تطلع، وفرصتها تروح للباقي.';
+            };
+            const row = (id, x) => {
+                const d = document.createElement('div'); d.className = 'vt-row'; d.dataset.id = id;
+                d.style.cssText = 'border:1px solid var(--border,#334155);border-radius:12px;padding:10px;margin-bottom:8px;';
+                d.innerHTML = `<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;">
+                    <button type="button" class="vt-pic" title="صورة الجائزة" style="width:72px;height:72px;border-radius:12px;border:1px dashed var(--border,#94a3b8);background:#fff center/contain no-repeat;flex:none;font-size:11px;">صورة</button>
+                    <input type="file" class="vt-file" accept="image/*" hidden>
+                    <div class="field-grid field-grid-2" style="flex:1;min-width:240px;margin:0;">
+                        <div class="field" style="margin:0"><label>اسم الجائزة</label><input type="text" class="vt-n" maxlength="40"></div>
+                        <div class="field" style="margin:0"><label>النوع</label><select class="vt-k">${opt(VX_K, x.k)}</select></div>
+                        <div class="field vt-ptsf" style="margin:0"><label>النقاط</label><input type="text" class="vt-pts" inputmode="numeric" dir="ltr"></div>
+                        <div class="field vt-leftf" style="margin:0"><label>العدد الباقي</label><input type="text" class="vt-left" inputmode="numeric" dir="ltr"></div>
+                        <div class="field" style="margin:0"><label>الفرصة %</label><input type="text" class="vt-w" inputmode="decimal" dir="ltr"></div>
+                        <div class="field" style="margin:0"><label>الندرة</label><select class="vt-r">${VX_R.map((t, i) => `<option value="${i}" ${i === Number(x.r) ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+                        <div class="field" style="margin:0"><label>صورة التطبيق (إذا ما رفعت صورة)</label><select class="vt-a">${opt(VX_A, x.a)}</select></div>
+                        <div class="field" style="margin:0"><label>وصف قصير (اختياري)</label><input type="text" class="vt-v" maxlength="60" placeholder="مثلاً: Galaxy A16"></div>
+                    </div>
+                    <button type="button" class="btn-sm vt-del" title="احذف" style="padding:9px 12px;">حذف</button></div>`;
+                const q = (c) => d.querySelector(c);
+                q('.vt-n').value = x.n || ''; q('.vt-pts').value = x.pts || ''; q('.vt-left').value = x.left != null ? x.left : ''; q('.vt-w').value = x.w || ''; q('.vt-v').value = x.v || '';
+                const kind = () => { const pts = q('.vt-k').value === 'pts'; q('.vt-ptsf').style.display = pts ? '' : 'none'; q('.vt-leftf').style.display = pts ? 'none' : ''; };
+                kind(); q('.vt-k').onchange = () => { kind(); sum(); };
+                const pic = () => { const u = vtImgs[id]; q('.vt-pic').style.backgroundImage = u ? `url("${u}")` : ''; q('.vt-pic').textContent = u ? '' : 'صورة'; };
+                pic();
+                q('.vt-pic').onclick = () => q('.vt-file').click();
+                q('.vt-file').onchange = async (e) => {
+                    const f = e.target.files[0]; if (!f) return;
+                    try {
+                        let u = await vtPic(f, 520, 0.85); if (u.length > 390000) u = await vtPic(f, 380, 0.7);
+                        await set(ref(db, 'vaultImg/' + id), u); vtImgs[id] = u; pic(); toast('انحفظت صورة الجائزة');
+                    } catch (er) { toast('ما انحفظت الصورة', false); }
+                    e.target.value = '';
+                };
+                q('.vt-del').onclick = () => { d.remove(); sum(); };
+                d.addEventListener('input', sum); box.appendChild(d);
+            };
+            const fill = (c) => { box.innerHTML = ''; const p = c.p && typeof c.p === 'object' ? c.p : VX_DEF.p; Object.keys(p).forEach((id) => row(id, p[id] || {})); sum(); };
+            let cur = VX_DEF;
+            onValue(ref(db, 'vault/cfg'), (snap) => {
+                cur = Object.assign({}, VX_DEF, snap.val() || {});
+                el('vt_on').checked = cur.on !== false;
+                ['hrs', 'cost', 'wk'].forEach((k) => { if (document.activeElement !== el('vt_' + k)) el('vt_' + k).value = cur[k]; });
+                if (!box.contains(document.activeElement)) fill(cur);
+            }, () => {});
+            get(ref(db, 'vaultImg')).then((s) => { vtImgs = s.val() || {}; if (!box.contains(document.activeElement)) fill(cur); }, () => {});
+            el('vt_add').onclick = () => { row('z' + Date.now().toString(36), { n: '', k: 'ship', w: 1, r: 1, a: 'headphones', left: 1 }); sum(); };
+            el('vt_save').onclick = async () => {
+                const hrs = Math.round(num(el('vt_hrs').value)), cost = Math.round(num(el('vt_cost').value)), wk = Math.round(num(el('vt_wk').value));
+                if (!(hrs >= 1 && hrs <= 10)) { toast('الساعات من 1 إلى 10', false); return; }
+                if (!(cost >= 1 && cost <= 10)) { toast('البطاقات من 1 إلى 10', false); return; }
+                if (!(wk >= 0 && wk <= 50)) { toast('الفتحات بالأسبوع من 0 إلى 50', false); return; }
+                const list = rows();
+                if (!list.length) { toast('ضيف جائزة وحدة على الأقل', false); return; }
+                if (list.length > 16) { toast('أكثر شي 16 جائزة', false); return; }
+                if (list.some((x) => !x.n)) { toast('اكتب اسم كل جائزة', false); return; }
+                if (list.some((x) => !(x.w > 0 && x.w <= 100000))) { toast('الفرصة لازم رقم أكبر من صفر', false); return; }
+                if (list.some((x) => x.k === 'pts' && !(x.pts >= 1 && x.pts <= 5000))) { toast('نقاط الجائزة من 1 إلى 5000', false); return; }
+                if (list.some((x) => x.k !== 'pts' && !(x.left >= 0 && x.left <= 100000))) { toast('اكتب العدد الباقي من كل جائزة حقيقية', false); return; }
+                if (!list.some((x) => x.k === 'pts')) { toast('خلي جائزة نقاط وحدة على الأقل، حتى تطلع من تخلص الجوائز الحقيقية', false); return; }
+                const p = {}; list.forEach((x) => { const id = x.id; delete x.id; p[id] = x; });
+                try { await set(ref(db, 'vault/cfg'), { on: el('vt_on').checked, hrs, cost, wk, p }); toast('انحفظت إعدادات الخزنة'); } catch (e) { toast('فشل الحفظ، تأكد إن القواعد منشورة', false); }
+            };
+            const ym = new Date(Date.now() + 3 * 3600000).toISOString().slice(0, 7);
+            onValue(ref(db, 'vaultStat/' + ym), (snap) => {
+                const v = snap.val() || {}, b = (n, t) => '<div style="flex:1;min-width:110px;border:1px solid var(--border,#334155);border-radius:12px;padding:10px;text-align:center;"><b style="font-size:20px;display:block;">' + n + '</b><small style="opacity:.75;">' + t + '</small></div>';
+                el('vt_stat').innerHTML = b(Number(v.opens) || 0, 'فتحات هذا الشهر') + b(Number(v.wins) || 0, 'جوائز حقيقية');
+            }, () => {});
+            onValue(ref(db, 'vaultReq'), (snap) => renderVaultReqs(snap.val() || {}), () => {});
+        }
+        async function renderVaultReqs(all) {
+            const box = el('vtReqs'); if (!box) return;
+            const list = Object.keys(all).map((id) => ({ id, ...all[id] })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 150);
+            const fresh = list.filter((x) => x.st === 'new').length;
+            el('vtReqCount').textContent = list.length ? '· ' + list.length + (fresh ? ' (' + fresh + ' جديد)' : '') : '';
+            if (!list.length) { box.innerHTML = '<p style="opacity:.7;font-size:13px;">ماكو طلبات بعد</p>'; return; }
+            const prizes = ((await get(ref(db, 'vault/cfg/p')).catch(() => null))?.val()) || {};
+            box.innerHTML = list.map((x) => { const st = VX_ST[x.st] || VX_ST.new, pz = prizes[x.p] || {};
+                return `<div class="row-item" style="flex-wrap:wrap;align-items:flex-start;gap:8px"><div style="flex:1;min-width:200px">
+                    <b>${escapeHtml(pz.n || x.p || '')}</b> <span style="font-size:11px;padding:2px 8px;border-radius:99px;color:#fff;background:${st[1]}">${st[0]}</span><br>
+                    <small><b>${escapeHtml(x.nm || '')}</b> · <span dir="ltr">${escapeHtml(x.ph || '')}</span>${x.k === 'card' ? ' · ' + escapeHtml(VX_NET[x.net] || x.net || '') : ''}${x.gov ? ' · ' + escapeHtml(x.gov) : ''} · ${x.at ? new Date(Number(x.at)).toLocaleString('ar-IQ') : ''}</small>
+                    ${x.addr ? `<br><small style="opacity:.85">${escapeHtml(x.addr)}</small>` : ''}</div>
+                    <select onchange="vtSetSt('${x.id}','${escapeHtml(String(x.u || ''))}',this.value)" style="padding:6px;border-radius:8px;min-width:120px">${Object.keys(VX_ST).map((k) => `<option value="${k}" ${k === x.st ? 'selected' : ''}>${VX_ST[k][0]}</option>`).join('')}</select></div>`; }).join('');
+        }
+        window.vtSetSt = async (id, u, st) => {
+            if (!/^[a-z0-9]{6,20}$/.test(id) || !/^[A-Za-z0-9]{1,128}$/.test(u) || !VX_ST[st]) return;
+            try {
+                await update(ref(db), { ['vaultReq/' + id + '/st']: st, ['vaultOpen/' + u + '/' + id + '/st']: st });
+                const msg = VX_ST[st][2]; let pr = null;
+                if (msg) pr = await pushPhones('خزنة Premium', msg, [], '', { uids: [u] }).catch(() => null);
+                toast('انحفظ' + (pr && pr.ok && pr.id ? ' ووصل إشعار للطالب' : ''));
+            } catch (e) { toast('فشل', false); }
+        };
         async function renderWheelCards() {
             const box = el('whCards'); if (!box) return;
             const list = Object.keys(whCardsV).map((k) => ({ k, ...whCardsV[k] })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 60);
@@ -8932,6 +9081,7 @@
             loadRw();
             loadWheelAdmin();
             loadGiftAdmin();
+            loadVaultAdmin();
             loadSpotsAdmin();
             loadVentAdmin();
             loadIdeasAdmin();

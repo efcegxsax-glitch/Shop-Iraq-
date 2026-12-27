@@ -39,6 +39,7 @@ import { voiceStart, voiceEnd, voiceLeft, geminiTokenMaker } from './voice.js';
 import { phoneInfo, phoneClaim } from './phone.js';
 import { spin as wheelSpin } from './wheel.js';
 import { giftOpen } from './gift.js';
+import { vaultSync, vaultOpen, vaultRequest } from './vault.js';
 import { featOn, GRADE_SYSTEM, gradePrompt, cleanGrade, SUMMARY_SYSTEM, cleanSummary, ytIdOf, ytTranscript } from './premium.js';
 import { newsRun, newsLoop, newsAct } from './newsrun.js';
 
@@ -1051,6 +1052,19 @@ export default {
             if (!db.ok) return json(503, { error: 'no_db' }, headers);
             try { return json(200, await giftOpen(db, uid, Date.now()), headers); }
             catch { return json(503, { error: 'db' }, headers); }
+        }
+        // خزنة Premium: today's ticket, an open (the prize drawn here) and a winner's request (see src/vault.js)
+        if (body.mode === 'vault' || body.mode === 'vaultopen' || body.mode === 'vaultreq') {
+            if (body.mode !== 'vault' && env.PER_NOTIFY) {
+                const { success } = await env.PER_NOTIFY.limit({ key: 'vt' + uid });
+                if (!success) return json(429, { error: 'slow_down' }, headers);
+            }
+            const db = makeDb(env);
+            if (!db.ok) return json(503, { error: 'no_db' }, headers);
+            try {
+                const now = Date.now();
+                return json(200, body.mode === 'vault' ? await vaultSync(db, uid, now) : body.mode === 'vaultopen' ? await vaultOpen(db, uid, now) : await vaultRequest(db, uid, now, body), headers);
+            } catch { return json(503, { error: 'db' }, headers); }
         }
         // take back one's own phone number from an account that never confirmed its email (see src/phone.js)
         if (body.mode === 'phonefree') {
