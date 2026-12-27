@@ -4,6 +4,7 @@ import 'dart:math' as math;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../data/auth.dart';
 import '../data/daily_gift.dart';
 import '../data/models.dart';
 import '../data/points.dart';
@@ -30,6 +31,8 @@ class _GiftButtonState extends State<GiftButton>
     super.initState();
     final g = DailyGift.instance;
     g.addListener(_changed);
+    // signing in or out (or another account): read the gift again
+    Auth.instance.addListener(_authChanged);
     g.load().then((_) async {
       if (mounted && await g.shouldAutoOpen() && mounted) {
         await Future.delayed(const Duration(milliseconds: 900));
@@ -44,9 +47,17 @@ class _GiftButtonState extends State<GiftButton>
     if (mounted) setState(() {});
   }
 
+  String? _who = Auth.instance.uid;
+  void _authChanged() {
+    if (Auth.instance.uid == _who) return;
+    _who = Auth.instance.uid;
+    DailyGift.instance.load();
+  }
+
   @override
   void dispose() {
     DailyGift.instance.removeListener(_changed);
+    Auth.instance.removeListener(_authChanged);
     _pulse.dispose();
     _tick?.cancel();
     super.dispose();
@@ -55,7 +66,8 @@ class _GiftButtonState extends State<GiftButton>
   @override
   Widget build(BuildContext context) {
     final g = DailyGift.instance;
-    if (!g.on || !g.loaded) return const SizedBox.shrink();
+    // signed out: no button (the gift needs an account)
+    if (!g.on || !g.loaded || !g.signedIn) return const SizedBox.shrink();
     final ready = g.ready;
     return Padding(
       padding: const EdgeInsetsDirectional.only(end: 8),

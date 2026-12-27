@@ -49,9 +49,10 @@ class DailyGift extends ChangeNotifier {
   bool loaded = false;
 
   int get next => lastAt + giftGap;
+  bool get signedIn => _testIn ?? Auth.instance.signedIn;
   bool get ready =>
       on &&
-      (_testIn ?? Auth.instance.signedIn) &&
+      signedIn &&
       (_pending || lastAt == 0 || Points.instance.now() >= next);
 
   Future<void> load() async {
@@ -66,7 +67,11 @@ class DailyGift extends ChangeNotifier {
     } catch (_) {
       on = false;
     }
-    if (a.signedIn) {
+    if (!a.signedIn) {
+      lastAt = streak = 0;
+      _pending = false;
+      _uid = null;
+    } else {
       try {
         await Points.instance.syncClock();
         final l = await a.getAs('giftLast/${a.uid}');
@@ -165,11 +170,16 @@ class DailyGift extends ChangeNotifier {
   Future<bool> Function(GiftDraw d)? testClaim;
 
   @visibleForTesting
-  void setForTest({bool on = true, int lastAt = 0, int streak = 0}) {
+  void setForTest({
+    bool on = true,
+    int lastAt = 0,
+    int streak = 0,
+    bool signedIn = true,
+  }) {
     this.on = on;
     this.lastAt = lastAt;
     this.streak = streak;
-    _testIn = true;
+    _testIn = signedIn;
     loaded = true;
     notifyListeners();
   }

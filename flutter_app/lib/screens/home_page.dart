@@ -122,7 +122,7 @@ class _Header extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final search = SearchBox(
-      hint: 'ابحث عن خبر...',
+      hint: 'ابحث...',
       onSubmitted: (q) =>
           _push(context, NewsPage(initialQuery: q.trim(), showBack: true)),
     );

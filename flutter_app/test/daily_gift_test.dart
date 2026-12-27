@@ -170,6 +170,10 @@ void main() {
       await _shot(t, k, 'g7_wait_$w');
       await t.tap(find.text('تمام'));
       await t.pump(const Duration(milliseconds: 400));
+      // signed out: no button
+      g.setForTest(signedIn: false);
+      await t.pump();
+      expect(find.byIcon(Icons.card_giftcard_rounded), findsNothing);
       // switched off from the panel: no button
       g.setForTest(on: false);
       await t.pump();
