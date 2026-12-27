@@ -28,7 +28,9 @@ class Auth extends ChangeNotifier {
   /// accounts made after this need a confirmed email (same date as the website)
   static final evFrom = DateTime.utc(2026, 12, 7, 12);
 
-  final _client = http.Client();
+  http.Client _client = http.Client();
+  @visibleForTesting
+  set clientForTest(http.Client c) => _client = c;
 
   String? uid;
   String? email;
@@ -138,6 +140,10 @@ class Auth extends ChangeNotifier {
 
   /// Signs in with an email or an Iraqi phone number.
   /// Returns null when signed in, otherwise the message to show.
+  /// What [signIn] returns for an account whose details are still to fill in
+  /// ([pendingProfile]).
+  static const needProfile = 'ak/profile';
+
   Future<String?> signIn(String identifier, String password) async {
     identifier = identifier.trim();
     if (identifier.isEmpty || password.isEmpty) {
@@ -184,6 +190,30 @@ class Auth extends ChangeNotifier {
       return 'لازم تأكد بريدك الإلكتروني أول. افتح بريدك (وشوف مجلد Spam) واضغط رابط التأكيد، بعدين سجّل دخول.';
     }
 
+    // no name in the record: the details first (nothing is written before)
+    final named = await hasName(newUid, idToken);
+    if (named == null) return 'تعذر قراءة الحساب، تأكد من النت وحاول';
+    if (!named) {
+      // a banned account is stopped here too, without writing anything
+      try {
+        if (BanWatch.isOn(await _read('bannedUsers/$newUid', idToken))) {
+          return 'هذا الحساب محظور من المنصة';
+        }
+      } catch (_) {}
+      pendingProfile = SocialPending(
+        provider: 'password',
+        uid: newUid,
+        idToken: idToken,
+        refreshToken: '${j['refreshToken']}',
+        expires: DateTime.now().add(
+          Duration(seconds: int.parse('${j['expiresIn']}') - 120),
+        ),
+        email: loginEmail,
+        name: '',
+        photo: '',
+      );
+      return needProfile;
+    }
     // bans and one account per phone
     final guard = await _accountGuard(newUid, idToken);
     if (guard != null) return guard;
@@ -273,7 +303,7 @@ class Auth extends ChangeNotifier {
   static bool isDeviceLimit(String msg) => msg.contains('الجهاز');
 
   /// One account per phone: may this phone open a new one?
-  Future<String?> _deviceFreeForNew() async {
+  Future<String?> _deviceFreeForNew({String? self}) async {
     final id = await deviceId();
     try {
       Future<dynamic> pub(String p) async {
@@ -293,7 +323,7 @@ class Auth extends ChangeNotifier {
       }
       final f = r[3] is Map ? (r[3] as Map)['features'] : null;
       final one = !(f is Map && f['oneAccount'] == false);
-      if (r[1] != null && r[2] == null && one) {
+      if (r[1] != null && r[1] != self && r[2] == null && one) {
         return 'هذا الجهاز بيه حساب مسجّل من قبل. كل جهاز يفتح حساب واحد بس، سجّل دخول بحسابك، وإذا تحتاج حساب ثاني تواصل ويا إدارة المنصة.';
       }
     } catch (_) {}
@@ -361,10 +391,19 @@ class Auth extends ChangeNotifier {
     String photo = '',
   }) async {
     if (!isStage(grade)) grade = 'scientific';
+    // a bare record (no name) is completed: its points, balance and number stay
+    Map? old;
+    try {
+      final v = await _read('users/$uid', token);
+      if (v is Map) old = v;
+    } catch (_) {}
     final avatar = photo.startsWith('https://')
         ? photo
         : 'https://ui-avatars.com/api/?name=${Uri.encodeComponent(fullName)}&background=2563EB&color=fff&size=200';
-    final number = await _studentNumber(token);
+    final oldNumber = '${old?['studentNumber'] ?? ''}';
+    final number = oldNumber.isNotEmpty
+        ? oldNumber
+        : await _studentNumber(token);
     Future<bool> send(String method, String path, Object body) async {
       try {
         final req =
@@ -390,13 +429,15 @@ class Auth extends ChangeNotifier {
       'grade': grade,
       'weeklyChange': 0,
       'studentNumber': number,
-      'studySessions': 0,
-      'youtubeStudyCooldownUntil': 0,
-      'loginStreak': 0,
-      'lastLoginDate': '',
+      if (old == null) ...{
+        'studySessions': 0,
+        'youtubeStudyCooldownUntil': 0,
+        'loginStreak': 0,
+        'lastLoginDate': '',
+        'points': 0,
+        'balance': 0,
+      },
       'updatedAt': {'.sv': 'timestamp'},
-      'points': 0,
-      'balance': 0,
     });
     if (!ok) return false;
     final ref = await takeInviteRef(uid);
@@ -406,8 +447,7 @@ class Auth extends ChangeNotifier {
         'name': fullName,
         'avatar': avatar,
         'grade': grade,
-        'weeklyChange': 0,
-        'points': 0,
+        if (old == null) ...{'weeklyChange': 0, 'points': 0},
       }),
       send('PATCH', 'pub/$uid', {
         'n': fullName.length > 80 ? fullName.substring(0, 80) : fullName,
@@ -587,22 +627,15 @@ class Auth extends ChangeNotifier {
       name: '${j['name'] ?? ''}',
       photo: '${j['photo'] ?? ''}',
     );
-    bool known;
-    try {
-      final r = await _client.get(
-        Uri.parse(
-          '${Rtdb.baseUrl}/users/${s.uid}.json?shallow=true&auth=${s.idToken}',
-        ),
-      );
-      if (r.statusCode != 200) throw Exception();
-      known = jsonDecode(r.body) != null;
-    } catch (_) {
+    // a record without a name counts as new: its details are asked
+    final known = await hasName(s.uid, s.idToken);
+    if (known == null) {
       return (error: 'تعذر قراءة الحساب، تأكد من النت وحاول', pending: null);
     }
     if (!known) {
       // a new account: the one-account-per-device rule first, so the student
       // isn't asked for their details for nothing
-      final dev = await _deviceFreeForNew();
+      final dev = await _deviceFreeForNew(self: s.uid);
       if (dev != null) return (error: dev, pending: null);
       return (error: null, pending: s);
     }
@@ -629,8 +662,13 @@ class Auth extends ChangeNotifier {
     if ((await phoneHolder(p, mine: s.email)).isNotEmpty) {
       return 'هذا الرقم مسجّل بحساب ثاني. إذا هو رقمك سجّل دخول بحسابك القديم';
     }
-    final dev = await _deviceFreeForNew();
+    final dev = await _deviceFreeForNew(self: s.uid);
     if (dev != null) return dev;
+    try {
+      if (BanWatch.isOn(await _read('bannedUsers/${s.uid}', s.idToken))) {
+        return 'هذا الحساب محظور من المنصة';
+      }
+    } catch (_) {}
     final ok = await _writeProfile(
       s.uid,
       s.idToken,
@@ -907,6 +945,39 @@ class Auth extends ChangeNotifier {
       await p.setString('isp_did', id);
     }
     return id;
+  }
+
+  /// Does this account's record have a name? False for no record or a
+  /// record without one (made outside the sign-up pages, or lost and rebuilt
+  /// bare), null when it can't be read.
+  Future<bool?> hasName(String id, String token) async {
+    try {
+      final v = await _read('users/$id/fullName', token);
+      return v is String && v.trim().isNotEmpty;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  /// A signed-in account without a name: its details are asked before
+  /// anything else (see [checkProfile] and the sign-in page).
+  SocialPending? pendingProfile;
+
+  /// At start: an account already signed in whose record has no name.
+  Future<SocialPending?> checkProfile() async {
+    final id = uid, t = await token();
+    if (id == null || t == null) return null;
+    if (await hasName(id, t) != false) return null;
+    return pendingProfile = SocialPending(
+      provider: 'password',
+      uid: id,
+      idToken: t,
+      refreshToken: _refreshToken ?? '',
+      expires: _expires,
+      email: email ?? '',
+      name: '',
+      photo: '',
+    );
   }
 
   Future<dynamic> _read(String path, String token) async {

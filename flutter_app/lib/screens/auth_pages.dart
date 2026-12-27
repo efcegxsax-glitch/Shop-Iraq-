@@ -1626,8 +1626,22 @@ class _AuthPageState extends State<AuthPage> {
       busy = true;
       error = null;
     });
-    final err = await Auth.instance.signIn(_id.text, _pass.text);
+    var err = await Auth.instance.signIn(_id.text, _pass.text);
     if (!mounted) return;
+    // an account without a name: its details first, then it is signed in
+    if (err == Auth.needProfile && Auth.instance.pendingProfile != null) {
+      setState(() => busy = false);
+      final ok = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) =>
+              SocialProfilePage(pending: Auth.instance.pendingProfile!),
+        ),
+      );
+      if (!mounted) return;
+      Auth.instance.pendingProfile = null;
+      if (ok != true) return;
+      err = null;
+    }
     final device = err != null && Auth.isDeviceLimit(err);
     setState(() {
       busy = false;

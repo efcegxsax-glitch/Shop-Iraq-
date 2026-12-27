@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'data/vault.dart';
 import 'data/points.dart';
 import 'data/admin_word.dart';
@@ -76,6 +78,7 @@ void main() {
   StudyLog.instance.loadSubject();
   Auth.instance.restore().then((_) {
     BanWatch.instance.start();
+    unawaited(_askMissingProfile());
     OneTimer.start();
     AdminWord.instance.start();
     BaghdadClock.followAccount();
@@ -113,6 +116,23 @@ void main() {
     Push.instance.ready();
     Reminders.instance.ready();
   });
+}
+
+/// Signed in from before with an account whose record has no name: the
+/// details are asked once; without them the account is signed out here.
+Future<void> _askMissingProfile() async {
+  final p = await Auth.instance.checkProfile();
+  if (p == null) return;
+  for (var i = 0; i < 50 && appNavigatorKey.currentState == null; i++) {
+    await Future<void>.delayed(const Duration(milliseconds: 200));
+  }
+  final nav = appNavigatorKey.currentState;
+  if (nav == null) return;
+  final ok = await nav.push<bool>(
+    MaterialPageRoute(builder: (_) => SocialProfilePage(pending: p)),
+  );
+  Auth.instance.pendingProfile = null;
+  if (ok != true) await Auth.instance.signOut();
 }
 
 /// A tapped reminder: جدولي, or غذائي ومائي on that meal.
