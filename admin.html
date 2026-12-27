@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="665c0fb26b">
+    <meta name="admin-build" content="d786f7f95a">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -6829,6 +6829,7 @@
             };
             const tech = JSON.stringify(u, (k, v) => (typeof v === 'string' && v.length > 160 ? '[' + v.length + ' حرف]' : v), 2);
             card.innerHTML = `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><img src="${escapeHtml(av)}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover"><div style="flex:1;min-width:160px"><div style="font-weight:800;font-size:17px">${escapeHtml(name)}${ver ? VB : ''}${banned ? ' <span style="color:#F87171;font-size:13px">(محظور)</span>' : ''}</div><div style="font-size:12.5px;opacity:.75">${escapeHtml([u.studentNumber ? 'رقم ' + u.studentNumber : '', u.governorate || '', u.email || ''].filter(Boolean).join(' • '))}</div></div></div>
+                <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:13px;"><span style="opacity:.7">الآيدي:</span><code dir="ltr" style="word-break:break-all;">${escapeHtml(uid)}</code><button class="btn-sm" type="button" onclick="vtCopy(${jsArg(uid)})">نسخ</button></div>
                 <div style="margin:10px 0 4px">${chip('النقاط', u.points == null ? 0 : u.points)}${chip('الرصيد', u.balance == null ? 0 : u.balance)}${chip('آخر دخول', u.lastLoginDate || '—')}${chip('الأجهزة', devs)}${chip('التوثيق', ver ? 'موثّق' : 'لا')}</div>
                 <div class="card-head" style="margin-top:12px"><div><h3 style="font-size:15px">تعديل المعلومات</h3></div></div>
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${ST_FIELDS.map(input).join('')}</div>
@@ -8484,7 +8485,7 @@
         // ---------- فضفضة: alerts from the word filter, reported posts, bans ----------
         const VT_M = { sad: 'حزين', worry: 'قلقان', tired: 'تعبان', upset: 'متضايق', lost: 'ضايع', hope: 'متفائل' };
         const VT_K = { sex: ['كلام جنسي أو إباحي', '#F472B6'], bad: ['سب أو شتم', '#F87171'], danger: ['ممكن يأذي نفسه', '#FBBF24'] };
-        let vtAlerts = [], vtPosts = [], vtCounts = {}, vtBans = {}, vtNames = {};
+        let vtAlerts = [], vtPosts = [], vtCounts = {}, vtBans = {}, vtNames = {}, vtShown = {}, vtShownA = {};
         async function vtWho(uid) {
             if (!uid) return '';
             if (vtNames[uid] === undefined) {
@@ -8505,7 +8506,9 @@
                     ${a.w ? `<div style="margin-top:6px;opacity:.8;">الكلمات: <b>${escapeHtml(a.w)}</b></div>` : ''}
                     <div style="margin-top:6px;">الطالب: <b>${escapeHtml(who)}</b>${vtBans[a.u] ? ' <span style="color:#F87171;font-weight:800;">(ممنوع)</span>' : ''}</div>
                     <div class="ord-act">${vtBans[a.u] ? `<button class="btn-sm" onclick="vtBan(${jsArg(a.u)}, false)">رجّع له الكتابة</button>` : `<button class="del" onclick="vtBan(${jsArg(a.u)}, true)">امنعه من الكتابة</button>`}
-                        <button class="btn-sm" onclick="vtAlertDone(${jsArg(a.id)})">تمت المراجعة</button></div></div>`;
+                        <button class="btn-sm" onclick="vtAlertWho(${jsArg(a.id)}, ${jsArg(a.u)})">منو كتبها؟</button>
+                        <button class="btn-sm" onclick="vtAlertDone(${jsArg(a.id)})">تمت المراجعة</button></div>
+                    <div id="vta_${escapeHtml(a.id)}" style="margin-top:6px;">${vtShownA[a.id] ? vtWriterCard(a.u) : ''}</div></div>`;
             }).join('') : '<p style="opacity:.6;font-size:13px;">ماكو إنذارات. الحمد لله.</p>';
             const reported = vtPosts.filter((p) => (vtCounts[p.id] || {}).rep).sort((a, b) => (vtCounts[b.id].rep || 0) - (vtCounts[a.id].rep || 0));
             el('vtReported').innerHTML = reported.length ? reported.map((p) => vtPostRow(p, true)).join('') : '<p style="opacity:.6;font-size:13px;">ماكو تبليغات.</p>';
@@ -8518,7 +8521,7 @@
                 <div class="ord-h"><span>${VT_M[p.m] || ''}</span><small>${new Date(Number(p.at) || 0).toLocaleString('ar-IQ')}</small></div>
                 <div style="line-height:1.8;white-space:pre-wrap;">${escapeHtml(p.tx)}</div>
                 <div style="margin-top:6px;opacity:.75;font-size:12px;">حضن ${c.hug || 0} · قوة ${c.power || 0} · دعاء ${c.pray || 0} · ردود ${c.rc || 0}${c.rep ? ' · <b style="color:#F87171;">تبليغات ' + c.rep + '</b>' : ''}</div>
-                <div id="vtw_${escapeHtml(p.id)}" style="margin-top:6px;"></div>
+                <div id="vtw_${escapeHtml(p.id)}" style="margin-top:6px;">${vtShown[p.id] !== undefined ? vtWriterCard(vtShown[p.id]) : ''}</div>
                 <div class="ord-act"><button class="btn-sm" onclick="vtReveal(${jsArg(p.id)})">منو كتبها؟</button>
                     ${reported ? `<button class="btn-sm" onclick="vtClearRep(${jsArg(p.id)})">سليمة، رجّعها</button>` : ''}
                     <button class="del" onclick="vtDelete(${jsArg(p.id)})">حذف</button></div></div>`;
@@ -8534,10 +8537,35 @@
             try { await set(ref(db, 'ventBan/' + uid), on ? true : null); modAct(on ? 'ventBan' : 'ventUnban', { uid, name: (usersData[uid] || {}).fullName || '' }); toast(on ? 'انمنع من الكتابة' : 'رجعت له الكتابة'); } catch (e) { toast('فشل', false); }
         };
         window.vtAlertDone = async (id) => { try { await set(ref(db, 'ventAlerts/' + id), null); } catch (e) { toast('فشل', false); } };
-        window.vtReveal = async (pid) => {
-            const box = el('vtw_' + pid);
-            try { const uid = (await get(ref(db, 'ventOwners/' + pid))).val(); if (box) box.innerHTML = uid ? 'الكاتب: <b>' + escapeHtml(await vtWho(uid) || uid) + '</b>' + (vtBans[uid] ? ' (ممنوع)' : ` <button class="del" style="margin-inline-start:6px;" onclick="vtBan(${jsArg(uid)}, true)">امنعه</button>`) : 'ما معروف'; } catch (e) { toast('فشل', false); }
+        // the writer's account: name, number, phone, email, governorate, ID, and a way to his full file (the admin only)
+        function vtWriterCard(uid) {
+            if (!uid) return 'ما معروف';
+            const ban = vtBans[uid] ? `<button class="btn-sm" onclick="vtBan(${jsArg(uid)}, false)">رجّع له الكتابة</button>` : `<button class="del" onclick="vtBan(${jsArg(uid)}, true)">امنعه من الكتابة</button>`;
+            if (MODE) return 'الكاتب: <b>' + escapeHtml(vtNames[uid] && vtNames[uid] !== '...' ? vtNames[uid] : 'طالب') + '</b>' + (vtBans[uid] ? ' (ممنوع)' : '') + `<div class="ord-act">${ban}</div>`;
+            const u = usersData[uid] || {}, row = (t, v, ltr) => v ? `<div style="display:flex;gap:8px;padding:3px 0;"><span style="opacity:.7;min-width:92px;">${t}</span><b ${ltr ? 'dir="ltr"' : ''} style="word-break:break-all;">${escapeHtml(String(v))}</b></div>` : '';
+            return `<div style="border:1px solid var(--border,#334155);border-radius:12px;padding:10px;background:rgba(127,127,127,.08);">
+                <div style="font-weight:800;margin-bottom:4px;">الكاتب: ${escapeHtml(u.fullName || 'بدون اسم')}${vtBans[uid] ? ' <span style="color:#F87171;">(ممنوع)</span>' : ''}</div>
+                ${row('رقم الطالب', u.studentNumber)}${row('الهاتف', u.phone, true)}${row('الإيميل', u.email, true)}${row('المحافظة', u.governorate)}${row('المرحلة', u.grade)}${row('آخر دخول', u.lastLoginDate)}
+                <div style="display:flex;gap:8px;align-items:center;padding:3px 0;flex-wrap:wrap;"><span style="opacity:.7;min-width:92px;">الآيدي</span><code dir="ltr" style="word-break:break-all;">${escapeHtml(uid)}</code><button class="btn-sm" onclick="vtCopy(${jsArg(uid)})">نسخ</button></div>
+                <div class="ord-act"><button class="btn-sm" style="background:#0F766E;color:#fff;" onclick="vtOpenFile(${jsArg(uid)})">افتح ملفه الكامل</button>${ban}</div></div>`;
+        }
+        window.vtCopy = (t) => { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('انتسخ الآيدي')).catch(() => toast('انسخه يدوياً: ' + t, false)); };
+        window.vtOpenFile = (uid) => {
+            if (MODE) { adminOnly('ملف الطالب'); return; }
+            if (!usersData[uid]) { toast('ما لكيت ملفه، يمكن حسابه انحذف', false); return; }
+            document.querySelector('.tab[data-tab="student"]').click();
+            el('st_q').value = String((usersData[uid] || {}).studentNumber || '');
+            stOpen(uid);
         };
+        window.vtReveal = async (pid) => {
+            try {
+                const uid = (await get(ref(db, 'ventOwners/' + pid))).val();
+                vtShown[pid] = uid || '';
+                if (uid) await vtWho(uid);
+                const box = el('vtw_' + pid); if (box) box.innerHTML = vtWriterCard(uid);
+            } catch (e) { toast('فشل', false); }
+        };
+        window.vtAlertWho = (id, uid) => { vtShownA[id] = !vtShownA[id]; const box = el('vta_' + id); if (box) box.innerHTML = vtShownA[id] ? vtWriterCard(uid) : ''; };
         window.vtClearRep = async (pid) => { try { await update(ref(db), { ['ventCount/' + pid + '/rep']: null, ['ventReports/' + pid]: null }); toast('رجعت تطلع للطلاب'); } catch (e) { toast('فشل', false); } };
         window.vtDelete = async (pid) => {
             if (!(await ask({ icon: 'trash-2', title: 'تحذف هاي الفضفضة ويا ردودها؟', ok: 'احذف' }))) return;
