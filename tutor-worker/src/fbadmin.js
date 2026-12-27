@@ -75,7 +75,14 @@ export function makeAuth(env, fetchFn = fetch, nowFn = Date.now) {
             const j = await r.json().catch(() => ({}));
             const u = j && Array.isArray(j.users) ? j.users[0] : null;
             if (!u) return null;
-            return { email: String(u.email || ''), emailVerified: u.emailVerified === true, createdAt: Number(u.createdAt) || 0, providers: (u.providerUserInfo || []).map((x) => x && x.providerId).filter(Boolean) };
+            return {
+                email: String(u.email || ''), emailVerified: u.emailVerified === true, createdAt: Number(u.createdAt) || 0,
+                providers: (u.providerUserInfo || []).map((x) => x && x.providerId).filter(Boolean),
+                lastLoginAt: Number(u.lastLoginAt) || 0, lastRefreshAt: Date.parse(u.lastRefreshAt || '') || 0, disabled: u.disabled === true,
+                displayName: String(u.displayName || '').slice(0, 100), phoneNumber: String(u.phoneNumber || '').slice(0, 30),
+                // each way in: Google / Apple / password, with its own email and name
+                ways: (u.providerUserInfo || []).filter(Boolean).map((x) => ({ p: String(x.providerId || ''), e: String(x.email || '').slice(0, 120), n: String(x.displayName || '').slice(0, 100) })).slice(0, 6),
+            };
         },
         // changes one sign-in account (the panel's استرجاع الحساب): { email, emailVerified, password } -> {} or { error }
         async update(uid, fields) {

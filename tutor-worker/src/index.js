@@ -35,6 +35,7 @@ import { modWatch } from './modwatch.js';
 import { routeCron, cronPeriod } from './cron.js';
 import { cheatScan } from './cheatscan.js';
 import { recoverAccount } from './recover.js';
+import { accountInfo, setSignIn } from './adminwho.js';
 import { voiceStart, voiceEnd, voiceLeft, geminiTokenMaker } from './voice.js';
 import { phoneInfo, phoneClaim } from './phone.js';
 import { spin as wheelSpin } from './wheel.js';
@@ -1200,6 +1201,19 @@ export default {
             if (!db.ok || !au.ok) return json(503, { error: 'no_sa' }, headers);
             try {
                 const r = await recoverAccount({ db, auth: au, admin: who.email, target: String(body.uid || ''), way: String(body.way || ''), email: body.email, pk: String(body.pk || ''), now: Date.now() });
+                return json(r.error ? 400 : 200, r, headers);
+            } catch { return json(503, { error: 'auth' }, headers); }
+        }
+
+        // admin only: the sign-in account behind a record (its email, ways in, dates), and turning its sign-in off/on (src/adminwho.js)
+        if (body.mode === 'adminwho' || body.mode === 'adminsignin') {
+            if (!env.ADMIN_EMAIL || who.email !== String(env.ADMIN_EMAIL).toLowerCase()) return json(403, { error: 'admin' }, headers);
+            const db = makeDb(env), au = makeAuth(env);
+            if (!db.ok || !au.ok) return json(503, { error: 'no_sa' }, headers);
+            try {
+                const target = String(body.uid || '');
+                const r = body.mode === 'adminwho' ? await accountInfo({ auth: au, target })
+                    : await setSignIn({ db, auth: au, admin: who.email, target, off: body.off === true, now: Date.now() });
                 return json(r.error ? 400 : 200, r, headers);
             } catch { return json(503, { error: 'auth' }, headers); }
         }
