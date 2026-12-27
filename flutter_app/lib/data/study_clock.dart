@@ -10,6 +10,7 @@ import 'flight_hold.dart';
 import 'window_clock.dart';
 import 'points.dart';
 import 'study_block.dart';
+import 'vault.dart';
 
 /// Counts every study minute, as the website does (_studyClock / _rwEarn):
 /// - userActivity/{uid}/{day}/cm: the day's minutes (at most 1440)
@@ -168,7 +169,11 @@ class StudyClock {
       }
       final next = rwNext(v, _pend, now);
       if (next == null) return;
-      if (await a.putAs('rw/${a.uid}', next.v)) _pend -= next.k;
+      if (await a.putAs('rw/${a.uid}', next.v)) {
+        _pend -= next.k;
+        // a day's study done: خزنة Premium gives its ticket
+        Vault.instance.studied(next.v['dm'] as int);
+      }
     } catch (_) {
       // refused or offline: the minutes stay waiting
     } finally {

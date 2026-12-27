@@ -1,3 +1,4 @@
+import 'data/vault.dart';
 import 'data/points.dart';
 import 'data/admin_word.dart';
 import 'data/study_log.dart';
@@ -97,6 +98,7 @@ void main() {
   NutStore.instance.startReminders(_nutNote);
   Mascot.instance.start();
   ModStore.instance.start();
+  Vault.instance.start();
   Points.onPremiumBonus = premiumBonusNote;
   Calls.instance.start();
   TaskStore.instance.startReminders(_taskNote);

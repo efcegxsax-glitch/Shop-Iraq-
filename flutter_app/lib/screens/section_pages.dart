@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/gold_seal.dart';
+import 'vault_page.dart' show VaultMoreCard;
 import '../widgets/premium_promo.dart' show premGold, premInk;
 import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
@@ -1666,6 +1667,7 @@ class _MorePageState extends State<MorePage> {
               const _AccountCard(),
               const SizedBox(height: 12),
               const _SubsCard(),
+              const VaultMoreCard(),
               const SizedBox(height: 14),
               TextField(
                 controller: _search,

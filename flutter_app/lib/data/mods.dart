@@ -108,6 +108,15 @@ class ModStore extends ChangeNotifier {
     return p['at'] is num;
   }
 
+  /// Has Premium now, whether or not the panel shows the gold seal.
+  bool isPremiumNow(String? uid) {
+    final p = uid == null ? null : prem[uid];
+    if (p is! Map) return false;
+    final u = p['until'];
+    if (u is num) return u > DateTime.now().millisecondsSinceEpoch;
+    return p['at'] is num;
+  }
+
   /// The phoenix frame: every moderator unless the panel turned it off.
   bool hasPhx(String? uid) => isMod(uid) && (mods[uid] as Map)['fx'] != false;
 
