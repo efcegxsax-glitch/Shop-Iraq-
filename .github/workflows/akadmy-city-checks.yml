@@ -38,7 +38,7 @@ jobs:
       - name: Analyze
         if: always() && !cancelled()
         shell: bash
-        run: flutter analyze --no-pub --no-fatal-infos lib/widgets/common.dart lib/widgets/ak_icon.dart lib/screens/home_page.dart lib/screens/section_pages.dart lib/data/study_goal.dart lib/data/study_log.dart lib/widgets/my_room_sound/room_wav.dart lib/data/city_study.dart lib/data/city_presence.dart lib/screens/city_pages.dart lib/screens/city_timer.dart lib/widgets/city_scene.dart test/ak_icon_test.dart test/more_timers_test.dart test/city_study_test.dart 2>&1 | tee review.log
+        run: flutter analyze --no-pub lib/widgets/common.dart lib/widgets/ak_icon.dart lib/screens/home_page.dart lib/screens/section_pages.dart lib/data/study_goal.dart lib/data/study_log.dart lib/widgets/my_room_sound/room_wav.dart lib/data/city_study.dart lib/data/city_presence.dart lib/screens/city_pages.dart lib/screens/city_timer.dart lib/widgets/city_scene.dart test/ak_icon_test.dart test/more_timers_test.dart test/city_study_test.dart 2>&1 | tee review.log
       - uses: actions/upload-artifact@v4
         if: always() && !cancelled()
         with:
@@ -55,3 +55,102 @@ jobs:
           name: lights-unit
           retention-days: 1
           path: flutter_app/unit.log
+      - name: Render the four views
+        if: always() && !cancelled()
+        shell: bash
+        run: |
+          cat >test/lights_preview_test.dart <<'DART'
+          import 'dart:convert';
+          import 'dart:io';
+          import 'dart:ui' as ui;
+          import 'package:academy_app/main.dart' show FitText, appTheme;
+          import 'package:academy_app/data/city_study.dart';
+          import 'package:academy_app/screens/home_page.dart';
+          import 'package:academy_app/screens/city_pages.dart';
+          import 'package:academy_app/widgets/ak_icon.dart';
+          import 'package:academy_app/widgets/city_scene.dart';
+          import 'package:academy_app/widgets/screen_on.dart';
+          import 'package:flutter/services.dart';
+          import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+          import 'package:flutter_test/flutter_test.dart';
+          import 'package:material_ui/material_ui.dart';
+          import 'package:shared_preferences/shared_preferences.dart';
+          void main(){
+            testWidgets('RTL screens and real share renderer', (t)async{
+              SharedPreferences.setMockInitialValues({'isp_goal_min':50});
+              ScreenOn.enabled=false;
+              t.view.devicePixelRatio=1;
+              t.view.physicalSize=const Size(402,854);
+              addTearDown(t.view.reset);
+              await t.pumpWidget(const MaterialApp(home:Scaffold(body:SizedBox())));
+              final ctx=t.element(find.byType(Scaffold));
+              await t.runAsync(() async {
+                final manifest=jsonDecode(await rootBundle.loadString('FontManifest.json'));
+                for(final entry in manifest){
+                  final name=entry['family'];
+                  if(!['MaterialIcons','Tajawal','BaghdadClock'].contains(name))continue;
+                  final loader=FontLoader(name);
+                  for(final f in entry['fonts']){loader.addFont(rootBundle.load(f['asset']));}
+                  await loader.load();
+                }
+                for(final p in [cityImage,'assets/images/logo.png','assets/images/hero.png', for(final a in AkArt.values) a.asset]) {await precacheImage(AssetImage(p),ctx);}
+                await Directory('test/views').create(recursive:true);
+                await File('test/views/Story.png').writeAsBytes((await cityStory(50))!);
+              });
+              const k=Key('screen');
+              Future<void> shot(String n,Widget page)async{
+                await t.pumpWidget(RepaintBoundary(key:k,child:MaterialApp(key:ValueKey(n),debugShowCheckedModeBanner:false,theme:appTheme(),builder:(c,child)=>Directionality(textDirection:TextDirection.rtl,child:FitText(child:child!)),home:page)));
+                await t.pump();await t.pump(const Duration(milliseconds:80));await t.pump(const Duration(milliseconds:1100));
+                final b=t.renderObject<RenderRepaintBoundary>(find.byKey(k));
+                await t.runAsync(()async{
+                  final image=await b.toImage(pixelRatio:3);
+                  final data=await image.toByteData(format:ui.ImageByteFormat.png);
+                  await File('test/views/$n.png').writeAsBytes(data!.buffer.asUint8List());
+                  image.dispose();
+                });
+                await t.pumpWidget(const SizedBox());
+              }
+              await shot('Rescue',const RescuePage());
+              await shot('Baghdad',CityTimerPage(offline:true,plan:CityRun('الفيزياء',rescuePlan('الفيزياء',55,[]))));
+              final book=await CityBook.load();
+              final now=DateTime.now().millisecondsSinceEpoch;
+              book.run=CityRun('الفيزياء',const [CityStep('جلسة تركيز',50)])..start(now-3000000);
+              await book.finish(now);
+              await shot('Chest',const ChestPage());
+            });
+          }
+          DART
+          flutter test --no-pub --reporter expanded test/lights_preview_test.dart 2>&1 | tee render.log
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: lights-views
+          retention-days: 1
+          path: |
+            flutter_app/test/views/*.png
+            flutter_app/render.log
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Run full Flutter suite
+        shell: bash
+        run: flutter test --no-pub --reporter expanded --concurrency 4 2>&1 | tee tests.log
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: lights-full
+          retention-days: 1
+          path: flutter_app/tests.log
