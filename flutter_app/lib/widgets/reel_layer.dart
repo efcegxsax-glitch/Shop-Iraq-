@@ -396,7 +396,7 @@ class _ReelViewState extends State<ReelView>
                         child: _Pill(
                           onTap: _sound,
                           child: const Text(
-                            '🔊 دوس حتى تسمع الصوت',
+                            'دوس حتى تسمع الصوت',
                             style: TextStyle(
                               color: Colors.white,
                               fontSize: 13.5,

@@ -67,4 +67,4 @@ class BlockPicker extends StatelessWidget {
 
 /// What a timer says when its session is over.
 String blockEndedText(int mins) =>
-    'خلصت الجلسة 🎉 انحسبتلك $mins دقيقة، خذ استراحة';
+    'خلصت الجلسة، انحسبتلك $mins دقيقة، خذ استراحة';

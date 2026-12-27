@@ -245,7 +245,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 600));
       expect(find.byKey(const Key('glow-who')), findsOneWidget);
       expect(find.text('انت'), findsOneWidget);
-      expect(find.text('صارلك 16 دقيقة تدرس 🔆'), findsOneWidget);
+      expect(find.text('صارلك 16 دقيقة تدرس'), findsOneWidget);
       await tester.tapAt(const Offset(20, 20));
       await tester.pump(const Duration(milliseconds: 600));
       await tester.tap(find.byKey(const Key('glow-pause')));

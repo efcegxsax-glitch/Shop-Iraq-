@@ -555,7 +555,7 @@ class _TrainRidePageState extends State<TrainRidePage>
     await SharePlus.instance.share(
       ShareParams(
         text:
-            'اركب قطاري بأكاديمي 🚂 ${s.route.name}\nرقم القطار: ${widget.tid}\nافتح قطار الدراسة واكتب الرقم.',
+            'اركب قطاري بأكاديمي: ${s.route.name}\nرقم القطار: ${widget.tid}\nافتح قطار الدراسة واكتب الرقم.',
       ),
     );
   }
@@ -593,7 +593,7 @@ class _TrainRidePageState extends State<TrainRidePage>
   Widget build(BuildContext context) => FloatShell(
     armed: s.loaded && s.started && !s.arrived && s.onBoard,
     face: () => FloatFace(
-      icon: '🚆',
+      icon: AkArt.train,
       title: 'قطار الدراسة',
       clock: _clock(s.studySecs),
       running: s.myState == 's',
@@ -721,9 +721,7 @@ class _TrainRidePageState extends State<TrainRidePage>
                     ],
                   ),
                   child: Text(
-                    s.arrived
-                        ? '🎉 وصلتوا ${s.reached}!'
-                        : '🚉 وصلتوا ${s.reached}',
+                    s.arrived ? 'وصلتوا ${s.reached}!' : 'وصلتوا ${s.reached}',
                     style: const TextStyle(
                       fontWeight: FontWeight.w900,
                       color: _ink,
@@ -746,7 +744,7 @@ class _TrainRidePageState extends State<TrainRidePage>
         ? (
             const Color(0xFF1F7A5A),
             Icons.flag_rounded,
-            'وصلتوا ${s.route.to}! رحلة موفقة 🎉',
+            'وصلتوا ${s.route.to}! رحلة موفقة',
           )
         : !s.started
         ? (
@@ -761,8 +759,8 @@ class _TrainRidePageState extends State<TrainRidePage>
             const Color(0xFF1F7A5A),
             Icons.bolt_rounded,
             riders.length > 1
-                ? 'كلكم تدرسون، القطار بأقصى سرعة 🚄'
-                : 'تدرس، القطار بأقصى سرعة 🚄',
+                ? 'كلكم تدرسون، القطار بأقصى سرعة'
+                : 'تدرس، القطار بأقصى سرعة',
           )
         : (
             const Color(0xFFD97706),
@@ -809,7 +807,7 @@ class _TrainRidePageState extends State<TrainRidePage>
             ),
             icon: const AkIcon(Icons.play_arrow_rounded),
             label: const Text(
-              'انطلق 🚂',
+              'انطلق',
               style: TextStyle(fontSize: 17, fontWeight: FontWeight.w900),
             ),
           ),
@@ -1051,9 +1049,9 @@ class _TrainRidePageState extends State<TrainRidePage>
 
   Widget _chip(String st) {
     final (Color c, String t) = switch (st) {
-      's' => (const Color(0xFF1F7A5A), '📖 دراسة'),
-      'p' => (const Color(0xFFD97706), '☕ برّه'),
-      _ => (const Color(0xFF3E63DD), '⏳ انتظار'),
+      's' => (const Color(0xFF1F7A5A), 'دراسة'),
+      'p' => (const Color(0xFFD97706), 'برّه'),
+      _ => (const Color(0xFF3E63DD), 'انتظار'),
     };
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),

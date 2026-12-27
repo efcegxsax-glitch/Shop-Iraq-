@@ -19,6 +19,11 @@ class ModStore extends ChangeNotifier {
   /// The panel's marks everyone sees (marks/{uid} = {b: banned until (0 =
   /// for good), c: true = a cheater}).
   Map marks = {};
+
+  /// Premium subscribers (premium/{uid} = {at, until?}): the gold seal by
+  /// their names. premCfg/f/badge = false hides the seal for everyone.
+  Map prem = {};
+  bool premBadge = true;
   Timer? _t;
   bool _started = false;
 
@@ -51,14 +56,24 @@ class ModStore extends ChangeNotifier {
         a.getAs('mods'),
         a.getAs('modRoom/cfg/on'),
         a.getAs('marks').catchError((_) => null),
+        a.getAs('premium').catchError((_) => null),
+        a.getAs('premCfg/f/badge').catchError((_) => null),
       ]);
-      apply(r[0], r[1] == true, marks: r[2]);
+      apply(r[0], r[1] == true, marks: r[2], prem: r[3], badge: r[4] != false);
     } catch (_) {}
   }
 
   /// Sets what was read (also for tests).
-  void apply(Object? m, bool on, {Object? marks}) {
+  void apply(
+    Object? m,
+    bool on, {
+    Object? marks,
+    Object? prem,
+    bool badge = true,
+  }) {
     this.marks = marks is Map ? marks : {};
+    this.prem = prem is Map ? prem : {};
+    premBadge = badge;
     mods = m is Map ? m : {};
     roomOn = on;
     notifyListeners();
@@ -80,6 +95,17 @@ class ModStore extends ChangeNotifier {
   bool isCheat(String? uid) {
     final m = uid == null ? null : marks[uid];
     return m is Map && m['c'] == true;
+  }
+
+  /// Has Premium now: a record with `until` still ahead, or one without
+  /// `until` (given for good from the panel). Same as premActiveOf.
+  bool isPremium(String? uid) {
+    if (!premBadge || uid == null) return false;
+    final p = prem[uid];
+    if (p is! Map) return false;
+    final u = p['until'];
+    if (u is num) return u > DateTime.now().millisecondsSinceEpoch;
+    return p['at'] is num;
   }
 
   /// The phoenix frame: every moderator unless the panel turned it off.

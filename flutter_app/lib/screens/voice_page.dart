@@ -307,7 +307,7 @@ class VoiceCallCard extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   FullText(
-                    'احجي ويا $voiceTeacher 🎙️',
+                    'احجي ويا $voiceTeacher',
                     style: TextStyle(
                       color: Colors.white,
                       fontWeight: FontWeight.w900,

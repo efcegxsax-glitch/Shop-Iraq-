@@ -269,14 +269,14 @@ class _MyRoomPageState extends State<MyRoomPage>
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: _paper,
-        icon: Text(i.icon, style: const TextStyle(fontSize: 46)),
+        icon: Icon(i.icon, size: 46, color: _amberIcon),
         title: Text(
           'انضاف لغرفتك: ${i.name}',
           textAlign: TextAlign.center,
           style: const TextStyle(fontFamily: _font, color: _ink),
         ),
         content: Text(
-          'درست هنا ${roomSpan(i.at)} 💪 وأخذت $roomItemBonus نقاط هدية.\n'
+          'درست هنا ${roomSpan(i.at)} وأخذت $roomItemBonus نقاط هدية.\n'
           '${timer.next == null ? 'غرفتك صارت كاملة!' : 'الجاي: ${timer.next!.name}'}',
           textAlign: TextAlign.center,
           style: const TextStyle(color: _ink, height: 1.7),
@@ -316,7 +316,7 @@ class _MyRoomPageState extends State<MyRoomPage>
             if (l.items.isNotEmpty)
               'انضاف لغرفتك: ${l.items.map((i) => i.name).join('، ')}',
             if (l.pts == 0 && l.items.isEmpty)
-              'النقطة تحتاج $roomBlock دقايق دراسة، كمّل المرة الجاية 🙂',
+              'النقطة تحتاج $roomBlock دقايق دراسة، كمّل المرة الجاية',
           ].join('\n'),
           textAlign: TextAlign.center,
           style: const TextStyle(color: _ink, height: 1.7),
@@ -417,11 +417,7 @@ class _MyRoomPageState extends State<MyRoomPage>
         _title('الجو'),
         _choices(
           'room-w',
-          const [
-            ('clear', '☀️ صافي'),
-            ('rain', '🌧️ مطر'),
-            ('storm', '⛈️ عاصفة رعدية'),
-          ],
+          const [('clear', 'صافي'), ('rain', 'مطر'), ('storm', 'عاصفة رعدية')],
           timer.weather,
           timer.setWeather,
         ),
@@ -429,10 +425,10 @@ class _MyRoomPageState extends State<MyRoomPage>
         _choices(
           'room-t',
           const [
-            ('auto', '🕰️ مثل هسه'),
-            ('day', '🌤️ نهار'),
-            ('dusk', '🌇 غروب'),
-            ('night', '🌙 ليل'),
+            ('auto', 'مثل هسه'),
+            ('day', 'نهار'),
+            ('dusk', 'غروب'),
+            ('night', 'ليل'),
           ],
           timer.time,
           timer.setTime,
@@ -497,7 +493,7 @@ class _MyRoomPageState extends State<MyRoomPage>
         _label('لون الضوء'),
         _choices(
           'room-tone',
-          const [(true, '🟠 دافي'), (false, '⚪ أبيض')],
+          const [(true, 'دافي'), (false, 'أبيض')],
           timer.warm,
           (v) => timer.setLights(warm: v),
         ),
@@ -571,7 +567,7 @@ class _MyRoomPageState extends State<MyRoomPage>
         const SizedBox(height: 8),
         _choices(
           'room-sex',
-          const [(false, '👦 ولد'), (true, '👧 بنية')],
+          const [(false, 'ولد'), (true, 'بنية')],
           l.girl,
           (v) => set(l.copyWith(girl: v, hair: 0)),
         ),
@@ -685,7 +681,7 @@ class _MyRoomPageState extends State<MyRoomPage>
         children: [
           Opacity(
             opacity: got ? 1 : .3,
-            child: Text(i.icon, style: const TextStyle(fontSize: 30)),
+            child: Icon(i.icon, size: 30, color: _amberIcon),
           ),
           const SizedBox(height: 4),
           SizedBox(
@@ -702,7 +698,7 @@ class _MyRoomPageState extends State<MyRoomPage>
             ),
           ),
           Text(
-            got ? '✓ عندك' : '🔒 ${roomSpan(i.at)}',
+            got ? '✓ عندك' : roomSpan(i.at),
             style: TextStyle(
               fontSize: 10.5,
               color: got ? const Color(0xFF3E8A4A) : const Color(0xFF9A8A7A),
@@ -721,14 +717,14 @@ class _MyRoomPageState extends State<MyRoomPage>
         children: [
           _title('شلون يشتغل؟'),
           const Text(
-            '🪔 تدرس، الضوّاية تشتغل والبزونة تنام على المكتب. توكف، تكعد تباوعلك.\n'
-            '⛈️ اختار الجو: صافي، مطر، لو عاصفة رعدية ببرق ورعد. والوقت: مثل هسه، نهار، غروب، لو ليل.\n'
-            '💡 الإضاءة بيدك: ضوّاية المكتب، ضوء السقف، الأضواء الصغيرة، لونها وقوتها.\n'
-            '👥 الغرفة الكبيرة: شباك كبير وميز طويل، تسويها وتنطي الرقم لأصدقائك، يدخلون ويدرسون وياك بنفس الوقت وتكدرون تحجون بالكتابة.\n'
-            '🧑‍🎓 شخصيتك: ولد لو بنية، والستايل والألوان على ذوقك.\n'
-            '🛋️ كل ما تدرس أكثر، ينضاف شي جديد لغرفتك: چاي، نبتة، بزونة، رف كتب، زولية…\n'
-            '⏱️ المؤقت يعد عادي. توكفه وقت ما تريد، ولو طلعت من التطبيق يبقى يعد.\n'
-            '🪟 بالأندرويد: إذا طلعت والمؤقت شغال، يبقى العداد بنافذة صغيرة فوك يوتيوب أو واتساب.',
+            '• تدرس، الضوّاية تشتغل والبزونة تنام على المكتب. توكف، تكعد تباوعلك.\n'
+            '• اختار الجو: صافي، مطر، لو عاصفة رعدية ببرق ورعد. والوقت: مثل هسه، نهار، غروب، لو ليل.\n'
+            '• الإضاءة بيدك: ضوّاية المكتب، ضوء السقف، الأضواء الصغيرة، لونها وقوتها.\n'
+            '• الغرفة الكبيرة: شباك كبير وميز طويل، تسويها وتنطي الرقم لأصدقائك، يدخلون ويدرسون وياك بنفس الوقت وتكدرون تحجون بالكتابة.\n'
+            '• شخصيتك: ولد لو بنية، والستايل والألوان على ذوقك.\n'
+            '• كل ما تدرس أكثر، ينضاف شي جديد لغرفتك: چاي، نبتة، بزونة، رف كتب، زولية…\n'
+            '• المؤقت يعد عادي. توكفه وقت ما تريد، ولو طلعت من التطبيق يبقى يعد.\n'
+            '• بالأندرويد: إذا طلعت والمؤقت شغال، يبقى العداد بنافذة صغيرة فوك يوتيوب أو واتساب.',
           ),
           const SizedBox(height: 10),
           const Text(
@@ -793,12 +789,12 @@ class _MyRoomPageState extends State<MyRoomPage>
   Widget build(BuildContext context) => FloatShell(
     armed: timer.run != null,
     face: () => FloatFace(
-      icon: '🪔',
+      icon: AkArt.myRoom,
       title: 'غرفتي',
       clock: roomClock(timer.run?.elapsed(timer.now) ?? 0),
       running: timer.running,
       sub: timer.ended
-          ? 'خلصت الجلسة 🎉'
+          ? 'خلصت الجلسة'
           : timer.running
           ? 'تدرس بغرفتك'
           : 'متوقف مؤقتاً',
@@ -904,8 +900,8 @@ class _MyRoomPageState extends State<MyRoomPage>
                                         big
                                             ? 'هنا ${h.here.length} · يدرسون ${h.studying}'
                                             : next == null
-                                            ? 'غرفتك كاملة 🎉'
-                                            : 'الجاي: ${next.icon} ${next.name}',
+                                            ? 'غرفتك كاملة'
+                                            : 'الجاي: ${next.name}',
                                         key: const Key('room-next'),
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
@@ -1170,8 +1166,8 @@ class _MyRoomPageState extends State<MyRoomPage>
             Expanded(
               child: Text(
                 n == null
-                    ? 'غرفتك كاملة، كل الأغراض عندك ✨'
-                    : 'باقي ${roomSpan(n.at - timer.mins)} وينضاف: ${n.icon} ${n.name}',
+                    ? 'غرفتك كاملة، كل الأغراض عندك'
+                    : 'باقي ${roomSpan(n.at - timer.mins)} وينضاف: ${n.name}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: const TextStyle(
@@ -1264,10 +1260,10 @@ class _MyRoomPageState extends State<MyRoomPage>
         : r.running
         ? (cat
               ? (storm
-                    ? 'البزونة خايفة من الرعد… بس إنت ركّز ⛈️'
-                    : 'البزونة نايمة… لا تصحّيها 🤫')
-              : 'الغرفة هادئة، ركّز 📖')
-        : (cat ? 'البزونة صحت تباوعلك 👀' : 'متوقف مؤقتاً ☕');
+                    ? 'البزونة خايفة من الرعد… بس إنت ركّز'
+                    : 'البزونة نايمة… لا تصحّيها')
+              : 'الغرفة هادئة، ركّز')
+        : (cat ? 'البزونة صحت تباوعلك' : 'متوقف مؤقتاً');
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1455,7 +1451,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
   Future<void> _share(RoomHall h) => SharePlus.instance.share(
     ShareParams(
       text:
-          'تعال ادرس ويّاي بالغرفة الكبيرة بأكاديمي 📚🌧️\n'
+          'تعال ادرس ويّاي بالغرفة الكبيرة بأكاديمي \n'
           'رقم الغرفة: ${h.hid}\n'
           'افتح المزيد ← غرفتي ← أصدقائي واكتب الرقم.',
     ),
@@ -1594,9 +1590,9 @@ class _FriendsBodyState extends State<_FriendsBody> {
             m.uid == h.me
                 ? (page.timer.running ? 'تدرس هسه' : 'بالغرفة')
                 : m.studyingAt(t)
-                ? 'يدرس هسه 📖'
+                ? 'يدرس هسه'
                 : m.hereAt(t)
-                ? 'مرتاح ☕'
+                ? 'مرتاح'
                 : 'مو موجود',
             style: const TextStyle(fontSize: 12.5),
           ),
@@ -1716,7 +1712,7 @@ class _ChatSheetState extends State<_ChatSheet> {
               child: msgs.isEmpty
                   ? const Center(
                       child: Text(
-                        'ماكو رسائل بعد. سلّم على أصدقائك 👋',
+                        'ماكو رسائل بعد. سلّم على أصدقائك',
                         style: TextStyle(color: _muted),
                       ),
                     )
@@ -1820,3 +1816,5 @@ class _ChatSheetState extends State<_ChatSheet> {
     );
   }
 }
+
+const _amberIcon = Color(0xFFB4622D);

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/gold_seal.dart';
+import '../widgets/premium_promo.dart' show premGold, premInk;
 import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/models.dart';
@@ -1662,6 +1664,8 @@ class _MorePageState extends State<MorePage> {
               ),
               const SizedBox(height: 14),
               const _AccountCard(),
+              const SizedBox(height: 12),
+              const _SubsCard(),
               const SizedBox(height: 14),
               TextField(
                 controller: _search,
@@ -1867,6 +1871,116 @@ class _Tile extends StatelessWidget {
         ),
       ),
     ),
+  );
+}
+
+/// الاشتراكات: Premium's gold card under the account, to its page. Says
+/// how many days are left once subscribed.
+class _SubsCard extends StatelessWidget {
+  const _SubsCard();
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: ModStore.instance,
+    builder: (context, _) {
+      final uid = Auth.instance.uid;
+      final p = uid == null ? null : ModStore.instance.prem[uid];
+      final on =
+          ModStore.instance.isPremium(uid) ||
+          (p is Map && premActiveOf(p, DateTime.now().millisecondsSinceEpoch));
+      final u = p is Map ? p['until'] : null;
+      final left = u is num
+          ? ((u - DateTime.now().millisecondsSinceEpoch) / 86400000).ceil()
+          : 0;
+      return Semantics(
+        button: true,
+        label: 'الاشتراكات',
+        child: GestureDetector(
+          onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const PremiumPage()),
+          ),
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(14, 12, 14, 12),
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(22),
+              gradient: premGold,
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x4DC48A22),
+                  blurRadius: 18,
+                  offset: Offset(0, 6),
+                ),
+              ],
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 48,
+                  height: 48,
+                  padding: const EdgeInsets.all(6),
+                  decoration: BoxDecoration(
+                    color: const Color(0x73FFFFFF),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: Image.asset('assets/icons/premium.webp'),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'الاشتراكات',
+                        style: TextStyle(
+                          color: premInk,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Text(
+                        on
+                            ? (u is num
+                                  ? 'مشترك بـ Premium، باقي ${arabicDigits(left)} يوم'
+                                  : 'مشترك بـ Premium دائماً')
+                            : 'توثيق ذهبي ونقاط ×2 من كل المؤقتات',
+                        style: const TextStyle(
+                          color: Color(0xCC3B2A06),
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 8),
+                if (on)
+                  const GoldSeal(size: 30)
+                else
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 7,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.green,
+                      borderRadius: BorderRadius.circular(99),
+                    ),
+                    child: const Text(
+                      'اشترك',
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w800,
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        ),
+      );
+    },
   );
 }
 

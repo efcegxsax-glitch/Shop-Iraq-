@@ -61,6 +61,15 @@ class _P {
   );
 }
 
+/// Effects drawn as icons (the rest are plain letters and shapes).
+const _fxIcon = <String, IconData>{
+  'hearts': Icons.favorite_rounded,
+  'tears': Icons.water_drop_rounded,
+  'drops': Icons.water_drop_rounded,
+  'anger': Icons.bolt_rounded,
+  'steam': Icons.cloud_rounded,
+};
+
 class _Fx {
   final String kind, glyph;
   final double x, y, born, delay;
@@ -286,13 +295,13 @@ class _MascotLayerState extends State<MascotLayer>
     final n = _fxN[kind] ?? 5, t = _sec();
     for (var i = 0; i < n; i++) {
       final g = switch (kind) {
-        'hearts' => '❤',
+        'hearts' => '•',
         'stars' => '★',
-        'tears' || 'drops' => '💧',
-        'anger' => '💢',
+        'tears' || 'drops' => '•',
+        'anger' => '•',
         'zzz' => i.isOdd ? 'z' : 'Z',
         'sparks' => '✦',
-        'steam' => '☁',
+        'steam' => '•',
         'confetti' => '■',
         'dots' => '•',
         'notes' => i.isOdd ? '♪' : '♫',
@@ -345,7 +354,7 @@ class _MascotLayerState extends State<MascotLayer>
       fx.add(
         _Fx(
           'hearts',
-          '❤',
+          '•',
           _rnd.nextDouble() * 70 - 35,
           0,
           const Color(0xFFF43F5E),
@@ -814,14 +823,16 @@ class _MascotLayerState extends State<MascotLayer>
             angle: f.kind == 'confetti' ? k * 6 : 0,
             child: Transform.scale(
               scale: .6 + math.min(1, k * 4) * .6,
-              child: Text(
-                f.glyph,
-                style: TextStyle(
-                  fontSize: f.kind == 'zzz' ? 18 : 17,
-                  fontWeight: FontWeight.w900,
-                  color: f.c,
-                ),
-              ),
+              child: _fxIcon[f.kind] != null
+                  ? Icon(_fxIcon[f.kind], size: 18, color: f.c)
+                  : Text(
+                      f.glyph,
+                      style: TextStyle(
+                        fontSize: f.kind == 'zzz' ? 18 : 17,
+                        fontWeight: FontWeight.w900,
+                        color: f.c,
+                      ),
+                    ),
             ),
           ),
         ),

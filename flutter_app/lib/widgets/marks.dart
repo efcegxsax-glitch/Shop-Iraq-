@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/mods.dart';
 import 'common.dart' show FullText;
+import 'gold_seal.dart';
 import 'vip.dart';
 
 /// The marks the panel puts on a student (ModStore.marks): «غشاش» on a red
@@ -239,6 +240,10 @@ class MarkedName extends StatelessWidget {
                     style: style,
                   ),
           ),
+          if (s.isPremium(uid)) ...[
+            const SizedBox(width: 4),
+            GoldSeal(size: ((style?.fontSize ?? 14) * 1.15).clamp(14.0, 22.0)),
+          ],
           // one line: «باند» says enough on its own
           if (s.isCheat(uid) && !s.isBanned(uid)) ...[
             const SizedBox(width: 5),

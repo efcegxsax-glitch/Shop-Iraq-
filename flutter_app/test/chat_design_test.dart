@@ -133,7 +133,7 @@ void main() {
         ),
       );
       await t.pump();
-      expect(find.text('ابدأ المحادثة بسلام 👋'), findsOneWidget);
+      expect(find.text('ابدأ المحادثة بسلام'), findsOneWidget);
       expect(find.text('محادثة خاصة'), findsOneWidget);
       expect(t.takeException(), isNull);
       await t.pumpWidget(const SizedBox());

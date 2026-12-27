@@ -1810,7 +1810,7 @@ class _FlightPageState extends State<FlightPage>
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Text(
-                'وصلت ${(_hold!.next / 60000).round()} دقيقة طيران 🎉 خذ استراحة',
+                'وصلت ${(_hold!.next / 60000).round()} دقيقة طيران، خذ استراحة',
                 style: const TextStyle(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),

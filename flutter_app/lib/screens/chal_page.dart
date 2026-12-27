@@ -487,7 +487,7 @@ Future<void> _join(BuildContext context, ChalStore s, Map c) async {
   if (s.over(c) || s.soon(c) || s.mine(id) != null) return;
   if (await s.join(id)) {
     HapticFeedback.mediumImpact();
-    if (context.mounted) _toast(context, 'انضميت للتحدي! يلا نبدي 💪');
+    if (context.mounted) _toast(context, 'انضميت للتحدي! يلا نبدي');
   } else if (context.mounted) {
     _toast(context, 'ما كدرنا نضمك، تأكد من النت وحاول');
   }
@@ -960,7 +960,7 @@ class _ChalCard extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Text(
-            '💔 خسرت التحدي: فاتك يوم بدون دراسة',
+            'خسرت التحدي: فاتك يوم بدون دراسة',
             style: TextStyle(color: AppColors.red, fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 6),
@@ -1353,7 +1353,7 @@ class _ChalDetailState extends State<ChalDetail> {
           const AkIcon(Icons.emoji_events, size: 80, color: Color(0xFFF59E0B)),
           const SizedBox(height: 10),
           const Text(
-            'مبروك يا بطل! 🎉',
+            'مبروك يا بطل!',
             style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900),
           ),
           const SizedBox(height: 8),
@@ -1572,7 +1572,7 @@ class _ChalDetailState extends State<ChalDetail> {
         style: FilledButton.styleFrom(backgroundColor: th[1]),
         onPressed: () {
           if (s.out(c)) {
-            _toast(context, 'خلصت الجوائز، الأسرع فاز 😔');
+            _toast(context, 'خلصت الجوائز، الأسرع فاز');
             return;
           }
           setState(() => form = true);
@@ -1784,7 +1784,7 @@ class _ChalDetailState extends State<ChalDetail> {
                             const SizedBox(height: 4),
                             Text(
                               p.todayMin >= p.m
-                                  ? '✅ يوم اليوم انحسب، كمّل باچر'
+                                  ? 'يوم اليوم انحسب، كمّل باچر'
                                   : 'باقي ${p.m - p.todayMin} دقيقة حتى ينحسب اليوم',
                               style: const TextStyle(
                                 fontSize: 12,

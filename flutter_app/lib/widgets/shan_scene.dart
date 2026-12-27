@@ -441,16 +441,16 @@ class ShanPainter extends CustomPainter {
     return math.min(1.12, wall + .2) + .06;
   }
 
-  /// A name over a friend's house; a hammer while they build.
+  /// A name over a friend's house; green and bobbing while they build.
   void _tag(Canvas c, Offset at, String name, bool working, double time) {
     final tp = TextPainter(
       text: TextSpan(
-        text: working ? '🔨 $name' : name,
-        style: const TextStyle(
+        text: name,
+        style: TextStyle(
           fontFamily: 'Tajawal',
           fontSize: 12,
           fontWeight: FontWeight.w800,
-          color: Color(0xFF3B2412),
+          color: working ? const Color(0xFF1C5B3A) : const Color(0xFF3B2412),
         ),
       ),
       textDirection: TextDirection.rtl,

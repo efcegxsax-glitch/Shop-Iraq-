@@ -169,7 +169,7 @@ class _GlowPageState extends State<GlowPage>
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      '$what 🔆',
+                      what,
                       key: const Key('glow-for'),
                       style: const TextStyle(
                         color: Color(0xFFFFD48A),
@@ -294,7 +294,7 @@ class _GlowPageState extends State<GlowPage>
         if (g.isNotEmpty) gov = g;
       });
       if (timer.run == null) scene.focus(here, 8.5);
-      say(g.isEmpty ? 'حددت موقعك' : 'حددت موقعك: $g 📍');
+      say(g.isEmpty ? 'حددت موقعك' : 'حددت موقعك: $g');
     } catch (_) {
       say('ما كدرت أحدد موقعك');
     } finally {
@@ -327,7 +327,7 @@ class _GlowPageState extends State<GlowPage>
       ),
       content: Text(
         pts > 0
-            ? 'أخذت $pts نقطة من هالجلسة ✨\nضوّك اليوم: ${glowLevels[glowLevel(timer.todayMins)].$2}'
+            ? 'أخذت $pts نقطة من هالجلسة\nضوّك اليوم: ${glowLevels[glowLevel(timer.todayMins)].$2}'
             : 'كمّل $glowBlock دقيقة حتى تاخذ أول نقطة',
         textAlign: TextAlign.center,
         style: const TextStyle(color: Colors.white70, height: 1.6),
@@ -366,9 +366,9 @@ class _GlowPageState extends State<GlowPage>
               ),
               const SizedBox(height: 10),
               const Text(
-                '🌙 هاي خارطة العراق الحقيقية بالليل. كل ضوّ بيها طالب يدرس بهذا المؤقت هسه.\n'
-                '🔆 من تبدي، محافظتك تضوي ويطلع منها عمود نور يشوفه الكل.\n'
-                '⏱️ المؤقت يعد عادي. تكدر توقفه وقت ما تريد، ولو طلعت من التطبيق يبقى يعد.',
+                '• هاي خارطة العراق الحقيقية بالليل. كل ضوّ بيها طالب يدرس بهذا المؤقت هسه.\n'
+                '• من تبدي، محافظتك تضوي ويطلع منها عمود نور يشوفه الكل.\n'
+                '• المؤقت يعد عادي. تكدر توقفه وقت ما تريد، ولو طلعت من التطبيق يبقى يعد.',
               ),
               const SizedBox(height: 12),
               const Text(
@@ -417,7 +417,7 @@ class _GlowPageState extends State<GlowPage>
   Widget build(BuildContext context) => FloatShell(
     armed: timer.run != null,
     face: () => FloatFace(
-      icon: '🌙',
+      icon: AkArt.lightUp,
       title: 'ضوّي العراق',
       clock: glowClock(timer.run?.elapsed(timer.now) ?? 0),
       running: timer.run?.running ?? false,
@@ -642,7 +642,7 @@ class _GlowPageState extends State<GlowPage>
         : full
         ? 'وصلت ${glowMaxMins ~/ 60} ساعات: خلّص الجلسة وارتاح شوية'
         : r.running
-        ? 'ضوّك شغّال بـ${r.gov} 🔆'
+        ? 'ضوّك شغّال بـ${r.gov}'
         : 'متوقف مؤقتاً، ضوّك مطفي';
     return Column(
       mainAxisSize: MainAxisSize.min,

@@ -222,7 +222,7 @@ class _SessionsPageState extends State<SessionsPage> {
     };
     final String cmp;
     if (before == 0) {
-      cmp = now > 0 ? 'أول أسبوع إلك، كمّل هيج 💪' : '';
+      cmp = now > 0 ? 'أول أسبوع إلك، كمّل هيج' : '';
     } else {
       final pct = ((now - before) * 100 / before).round();
       cmp = pct > 0

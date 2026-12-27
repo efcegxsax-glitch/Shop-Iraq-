@@ -114,7 +114,7 @@ class BlockAlarm {
     actions: [
       AndroidNotificationAction(
         'more',
-        'كمّل جلسة ثانية ▶️',
+        'كمّل جلسة ثانية',
         cancelNotification: true,
       ),
     ],
@@ -145,7 +145,7 @@ class BlockAlarm {
       final exact = await android?.canScheduleExactNotifications() ?? false;
       await p.zonedSchedule(
         id: _base + i,
-        title: '$title: خلصت الجلسة 🎉',
+        title: '$title: خلصت الجلسة',
         body: 'انحسبتلك $mins دقيقة. خذ استراحة، ومن تريد اضغط «كمّل».',
         scheduledDate: tz.TZDateTime.from(
           DateTime.now().add(Duration(milliseconds: math.max(1000, inMs))),

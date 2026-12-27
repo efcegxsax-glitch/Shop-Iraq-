@@ -45,6 +45,7 @@ import 'widgets/common.dart';
 import 'widgets/tablet_scale.dart';
 import 'widgets/mascot.dart';
 import 'widgets/mascot_layer.dart';
+import 'widgets/premium_promo.dart';
 import 'widgets/reel_layer.dart';
 import 'data/reels.dart';
 
@@ -96,6 +97,7 @@ void main() {
   NutStore.instance.startReminders(_nutNote);
   Mascot.instance.start();
   ModStore.instance.start();
+  Points.onPremiumBonus = premiumBonusNote;
   Calls.instance.start();
   TaskStore.instance.startReminders(_taskNote);
   // phone notifications (OneSignal, like the website); a tapped one opens its page
@@ -316,7 +318,18 @@ class _HomeShellState extends State<HomeShell> {
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 500),
-          child: IndexedStack(index: _tab, children: pages),
+          child: Stack(
+            children: [
+              IndexedStack(index: _tab, children: pages),
+              // Premium, a moment after opening, for the not subscribed
+              const Positioned(
+                left: 0,
+                right: 0,
+                bottom: 0,
+                child: PremiumPromo(),
+              ),
+            ],
+          ),
         ),
       ),
       bottomNavigationBar: ColoredBox(

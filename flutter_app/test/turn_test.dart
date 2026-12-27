@@ -7,6 +7,7 @@ import 'package:academy_app/screens/timer_page.dart';
 import 'package:academy_app/screens/timers_page.dart';
 import 'package:academy_app/screens/train_page.dart';
 import 'package:academy_app/widgets/common.dart' show appOnScreen;
+import 'package:academy_app/widgets/ak_icon.dart';
 import 'package:academy_app/widgets/float_clock.dart';
 import 'package:academy_app/widgets/free_turn.dart';
 import 'package:academy_app/widgets/my_room_scene.dart';
@@ -181,7 +182,7 @@ void main() {
         const MaterialApp(
           home: FloatView(
             face: FloatFace(
-              icon: '🌾',
+              icon: AkArt.harvest,
               title: 'الحصاد',
               clock: '1:59:59',
               sub: 'باقي من 120 دقيقة',

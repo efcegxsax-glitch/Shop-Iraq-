@@ -659,11 +659,7 @@ class _StormWindowPageState extends State<StormWindowPage>
           builder: (context, _) => FloatShell(
             armed: clock.running,
             face: () => FloatFace(
-              icon: _kind == Squall.sand
-                  ? '🌬️'
-                  : _kind == Squall.thunder
-                  ? '⛈️'
-                  : '🌧️',
+              icon: AkArt.stormWindow,
               title: 'شباك العاصفة',
               clock: WindowClock.format(clock.elapsed),
               running: clock.running,

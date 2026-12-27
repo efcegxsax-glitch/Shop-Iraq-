@@ -131,11 +131,11 @@ class StudyToday extends ChangeNotifier {
       'w_today': !signed
           ? 'سجّل دخول حتى نحسب دراستك'
           : today >= goal
-          ? 'خلّصت هدف اليوم 🎉 (${minutesText(today)})'
+          ? 'خلّصت هدف اليوم (${minutesText(today)})'
           : '${minutesText(today)} من ${minutesText(goal)}',
       'w_pct': goal == 0 ? 0 : (today * 100 ~/ goal).clamp(0, 100),
       'w_streak': signed && streak > 0
-          ? '🔥 $streak ${streak == 1 ? 'يوم' : 'أيام'}'
+          ? 'سلسلة $streak ${streak == 1 ? 'يوم' : 'أيام'}'
           : '',
       'w_count': cd == null
           ? ''

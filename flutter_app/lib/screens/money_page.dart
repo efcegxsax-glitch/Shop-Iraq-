@@ -1565,9 +1565,7 @@ class _MoneyPageState extends State<MoneyPage> {
               '${g['n']}',
               [
                 Text(
-                  done
-                      ? 'اكتمل الهدف، مبروك 🎉'
-                      : 'باقي ${fmtMoney(target - s)}',
+                  done ? 'اكتمل الهدف، مبروك' : 'باقي ${fmtMoney(target - s)}',
                   style: const TextStyle(color: AppColors.muted),
                 ),
                 const SizedBox(height: 6),
@@ -1922,9 +1920,13 @@ class _MoneyPageState extends State<MoneyPage> {
             ],
           ),
         ),
-        const Text(
-          '🟩 دخل   🟥 مصروف',
-          style: TextStyle(fontSize: 12, color: AppColors.muted),
+        const Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            _Key(Color(0xFF16A34A), 'دخل'),
+            SizedBox(width: 14),
+            _Key(Color(0xFFDC2626), 'مصروف'),
+          ],
         ),
       ]),
       if (big.isNotEmpty)
@@ -2226,4 +2228,28 @@ class _MoneyPageState extends State<MoneyPage> {
           ),
         ),
       );
+}
+
+/// A colour square and what it means, under a chart.
+class _Key extends StatelessWidget {
+  final Color color;
+  final String text;
+  const _Key(this.color, this.text);
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Container(
+        width: 10,
+        height: 10,
+        decoration: BoxDecoration(
+          color: color,
+          borderRadius: BorderRadius.circular(3),
+        ),
+      ),
+      const SizedBox(width: 5),
+      Text(text, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+    ],
+  );
 }

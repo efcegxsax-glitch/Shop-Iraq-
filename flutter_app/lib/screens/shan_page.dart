@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../widgets/glyphs.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
@@ -163,14 +164,14 @@ class _ShanPageState extends State<ShanPage>
       context: context,
       builder: (c) => AlertDialog(
         backgroundColor: _paper,
-        icon: const Text('🎉', style: TextStyle(fontSize: 44)),
+        icon: cheer(44),
         title: Text(
           'خلص ${st.name}!',
           textAlign: TextAlign.center,
           style: const TextStyle(fontFamily: _font, color: _ink),
         ),
         content: Text(
-          'بنيته بـ$shanHouse طابوقة، يعني ${shanHouse * shanBrickMins ~/ 60} ساعة دراسة 💪\n'
+          'بنيته بـ$shanHouse طابوقة، يعني ${shanHouse * shanBrickMins ~/ 60} ساعة دراسة\n'
           'انضاف لشارعك وأخذت $shanHouseBonus نقطة هدية.\n'
           'البيت الجاي: ${shanStyleOf(count).name}',
           textAlign: TextAlign.center,
@@ -208,9 +209,9 @@ class _ShanPageState extends State<ShanPage>
         ),
         content: Text(
           l.bricks > 0
-              ? 'حطيت ${l.bricks} طابوقة وأخذت ${l.pts} نقطة 🧱\n'
+              ? 'حطيت ${l.bricks} طابوقة وأخذت ${l.pts} نقطة\n'
                     'بيتك صار ${timer.inHouse} من $shanHouse'
-              : 'الطابوقة تحتاج $shanBrickMins دقايق دراسة، كمّل المرة الجاية 🙂',
+              : 'الطابوقة تحتاج $shanBrickMins دقايق دراسة، كمّل المرة الجاية',
           textAlign: TextAlign.center,
           style: const TextStyle(color: _ink, height: 1.7),
         ),
@@ -328,12 +329,12 @@ class _ShanPageState extends State<ShanPage>
               ),
               const SizedBox(height: 8),
               Text(
-                '🧱 كل $shanBrickMins دقايق دراسة = طابوقة تنحط ببيتك.\n'
-                '🏠 البيت يحتاج $shanHouse طابوقة (${shanHouse * shanBrickMins ~/ 60} ساعات دراسة). يطلع طابق طابق: '
+                '• كل $shanBrickMins دقايق دراسة = طابوقة تنحط ببيتك.\n'
+                '• البيت يحتاج $shanHouse طابوقة (${shanHouse * shanBrickMins ~/ 60} ساعات دراسة). يطلع طابق طابق: '
                 'الأرضي، الثاني، الشناشيل، السطح والفانوس.\n'
-                '🏘️ من يخلص ينضاف لشارعك وتبدي بيت جديد: بغدادي، بصراوي، موصلي…\n'
-                '⏱️ المؤقت يعد عادي. توقفه وقت ما تريد، ولو طلعت من التطبيق يبقى يعد.\n'
-                '🌅 السما تمشي ويّا الوقت الحقيقي: الصبح، العصر، الغروب، والليل تضوي الشبابيك.',
+                '• من يخلص ينضاف لشارعك وتبدي بيت جديد: بغدادي، بصراوي، موصلي…\n'
+                '• المؤقت يعد عادي. توقفه وقت ما تريد، ولو طلعت من التطبيق يبقى يعد.\n'
+                '• السما تمشي ويّا الوقت الحقيقي: الصبح، العصر، الغروب، والليل تضوي الشبابيك.',
               ),
               const SizedBox(height: 10),
               const Text(
@@ -362,7 +363,7 @@ class _ShanPageState extends State<ShanPage>
   Widget build(BuildContext context) => FloatShell(
     armed: timer.run != null,
     face: () => FloatFace(
-      icon: '🏠',
+      icon: AkArt.shanasheel,
       title: 'الشناشيل',
       clock: shanClock(timer.run?.elapsed(timer.now) ?? 0),
       running: timer.run?.running ?? false,
@@ -422,8 +423,8 @@ class _ShanPageState extends State<ShanPage>
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
             child: Text(
-              '🏘️ ${s.name} · ${s.mates.length} بيوت'
-              '${w > 0 ? ' · 🔨 $w يبنون هسه' : ''}',
+              '${s.name} · ${s.mates.length} بيوت'
+              '${w > 0 ? ' · $w يبنون هسه' : ''}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
@@ -623,8 +624,8 @@ class _ShanPageState extends State<ShanPage>
         : full
         ? 'وصلت ${shanMaxMins ~/ 60} ساعات: خلّص الجلسة وارتاح شوية'
         : r.running
-        ? 'تبني ${shanStage(timer.progress)} 🔨'
-        : 'متوقف مؤقتاً، العمال يرتاحون ☕';
+        ? 'تبني ${shanStage(timer.progress)}'
+        : 'متوقف مؤقتاً، العمال يرتاحون';
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -839,7 +840,7 @@ class _StreetSheetState extends State<_StreetSheet> {
   Future<void> _share(ShanStreet s) => SharePlus.instance.share(
     ShareParams(
       text:
-          'تعال ابني بيتك بشارعي «${s.name}» بأكاديمي 🏘️\n'
+          'تعال ابني بيتك بشارعي «${s.name}» بأكاديمي\n'
           'رقم الشارع: ${s.sid}\n'
           'افتح شناشيل ← زر الشارع واكتب الرقم.',
     ),
@@ -882,7 +883,7 @@ class _StreetSheetState extends State<_StreetSheet> {
       const SizedBox(height: 4),
       const Text(
         'سوّي شارع وادعي أصدقائك، كل واحد يبني بيته جنب الثاني. '
-        'من يدرس أحد، الكل يشوفه يبني هسه 🔨',
+        'من يدرس أحد، الكل يشوفه يبني هسه',
         textAlign: TextAlign.center,
         style: TextStyle(color: Color(0xFF7A5A3A), height: 1.6),
       ),
@@ -1025,7 +1026,6 @@ class _StreetSheetState extends State<_StreetSheet> {
         return d != 0 ? d : b.all - a.all;
       });
     final top = week(rank.first);
-    const medals = ['🥇', '🥈', '🥉'];
     return Container(
       key: const Key('shan-week-rank'),
       padding: const EdgeInsets.fromLTRB(12, 10, 12, 8),
@@ -1041,7 +1041,11 @@ class _StreetSheetState extends State<_StreetSheet> {
         children: [
           const Row(
             children: [
-              Text('🏆', style: TextStyle(fontSize: 18)),
+              Icon(
+                Icons.emoji_events_rounded,
+                size: 20,
+                color: Color(0xFFD9A21B),
+              ),
               SizedBox(width: 6),
               Expanded(
                 child: Text(
@@ -1065,7 +1069,7 @@ class _StreetSheetState extends State<_StreetSheet> {
             const Padding(
               padding: EdgeInsets.symmetric(vertical: 6),
               child: Text(
-                'بعد محد حط طابوقة هالأسبوع، كون الأول 💪',
+                'بعد محد حط طابوقة هالأسبوع، كون الأول',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: Color(0xFF7A5A3A), fontSize: 12.5),
               ),
@@ -1078,15 +1082,17 @@ class _StreetSheetState extends State<_StreetSheet> {
                   children: [
                     SizedBox(
                       width: 28,
-                      child: Text(
-                        i < 3 && week(rank[i]) > 0 ? medals[i] : '${i + 1}',
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                          color: Color(0xFF9A7A5A),
-                        ),
-                      ),
+                      child: i < 3 && week(rank[i]) > 0
+                          ? Center(child: medal(i + 1, 22))
+                          : Text(
+                              '${i + 1}',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w800,
+                                color: Color(0xFF9A7A5A),
+                              ),
+                            ),
                     ),
                     const SizedBox(width: 6),
                     Expanded(
@@ -1118,7 +1124,7 @@ class _StreetSheetState extends State<_StreetSheet> {
                     SizedBox(
                       width: 58,
                       child: Text(
-                        '${week(rank[i])} 🧱',
+                        '${week(rank[i])} طابوقة',
                         textAlign: TextAlign.end,
                         style: const TextStyle(
                           color: _clay,
@@ -1207,7 +1213,7 @@ class _StreetSheetState extends State<_StreetSheet> {
           const SizedBox(width: 8),
           if (w)
             const Text(
-              '🔨 يبني هسه',
+              'يبني هسه',
               style: TextStyle(
                 color: _clay,
                 fontSize: 12,

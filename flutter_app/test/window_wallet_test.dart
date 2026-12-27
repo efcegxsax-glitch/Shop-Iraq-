@@ -72,7 +72,8 @@ void main() {
       );
       expect(first[receipt], 1);
       expect(visited.where((p) => p == '/$receipt.json'), hasLength(2));
-      expect(visited.any((p) => p.contains('premium')), isFalse);
+      // Premium doubles the window's points too, so it is asked
+      expect(visited.any((p) => p.contains('premium')), isTrue);
       final date = first.keys.singleWhere((key) => key.endsWith('/date'));
       final day = 'userActivity/student/${first[date]}';
       expect(first['$day/minutes'], {

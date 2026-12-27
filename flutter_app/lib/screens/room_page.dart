@@ -1923,10 +1923,10 @@ class RoomPainter extends CustomPainter {
       final first = c.name.split(' ').first;
       final tag =
           '${c.state == 'sleep'
-              ? '💤 '
+              ? 'نايم · '
               : c.state == 'rest'
-              ? '☕ '
-              : '✏️ '}$first${c.yt ? ' ▶' : ''}';
+              ? 'استراحة · '
+              : ''}$first${c.yt ? ' · فيديو' : ''}';
       _pill(
         g,
         Offset(b.x, headTop),

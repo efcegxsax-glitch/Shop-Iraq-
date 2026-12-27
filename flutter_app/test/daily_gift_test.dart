@@ -119,7 +119,7 @@ void main() {
       expect(t.takeException(), isNull);
       await _shot(t, k, 'g2_card_$w');
       // scratch a little: not open yet
-      final card = find.text('👆 امسح هنا');
+      final card = find.text('امسح هنا');
       expect(card, findsOneWidget);
       final r = t.getRect(
         find.ancestor(of: card, matching: find.byType(ClipRRect)).first,

@@ -128,7 +128,7 @@ class _PopularityBoardState extends State<PopularityBoard> {
       return;
     }
     if (_left <= 0) {
-      _note('خلصت ورودك اليوم 🌹 ترجع تتجدد باچر');
+      _note('خلصت ورودك اليوم، ترجع تتجدد باچر');
       return;
     }
     setState(() => _busy = e.uid);
@@ -166,8 +166,8 @@ class _PopularityBoardState extends State<PopularityBoard> {
     HapticFeedback.mediumImpact();
     _note(
       _left > 0
-          ? 'وصلت وردتك لـ ${e.name.split(' ').first} 🌹 باقيلك ${arabicNumber(_left)}'
-          : 'وصلت وردتك لـ ${e.name.split(' ').first} 🌹 خلصت ورود اليوم',
+          ? 'وصلت وردتك لـ ${e.name.split(' ').first}، باقيلك ${arabicNumber(_left)}'
+          : 'وصلت وردتك لـ ${e.name.split(' ').first}، خلصت ورود اليوم',
     );
   }
 

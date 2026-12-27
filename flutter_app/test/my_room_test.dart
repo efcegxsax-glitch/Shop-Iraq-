@@ -204,7 +204,7 @@ void main() {
       expect(find.textContaining('رف الكتب'), findsWidgets);
       await tester.tap(find.byKey(const Key('room-start')));
       await tester.pump(const Duration(milliseconds: 400));
-      expect(find.text('البزونة نايمة… لا تصحّيها 🤫'), findsOneWidget);
+      expect(find.text('البزونة نايمة… لا تصحّيها'), findsOneWidget);
       var scene = tester.widget<MyRoomScene>(find.byType(MyRoomScene));
       expect(scene.studying, isTrue);
       expect(scene.has.contains('cat'), isTrue);
@@ -213,7 +213,7 @@ void main() {
       expect(find.text('هالجلسة: 2 نقطة'), findsOneWidget);
       await tester.tap(find.byKey(const Key('room-pause')));
       await tester.pump(const Duration(milliseconds: 300));
-      expect(find.text('البزونة صحت تباوعلك 👀'), findsOneWidget);
+      expect(find.text('البزونة صحت تباوعلك'), findsOneWidget);
       scene = tester.widget<MyRoomScene>(find.byType(MyRoomScene));
       expect(scene.studying, isFalse);
       // the weather, the time, the lights, the sound
@@ -380,7 +380,7 @@ void main() {
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));
     }
-    expect(find.text('ماكو رسائل بعد. سلّم على أصدقائك 👋'), findsOneWidget);
+    expect(find.text('ماكو رسائل بعد. سلّم على أصدقائك'), findsOneWidget);
     await tester.enterText(
       find.byKey(const Key('room-chat-input')),
       'يلا ندرس',
@@ -407,7 +407,7 @@ void main() {
     }
     expect(find.byKey(const Key('room-hall-id')), findsOneWidget);
     expect(find.text('زهراء'), findsOneWidget);
-    expect(find.text('يدرس هسه 📖'), findsOneWidget);
+    expect(find.text('يدرس هسه'), findsOneWidget);
     tester.state<NavigatorState>(find.byType(Navigator).first).pop();
     for (var i = 0; i < 6; i++) {
       await tester.pump(const Duration(milliseconds: 100));

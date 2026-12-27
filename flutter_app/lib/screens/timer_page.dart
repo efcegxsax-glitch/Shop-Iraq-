@@ -391,7 +391,7 @@ class _TimerPageState extends State<TimerPage>
   Widget build(BuildContext context) => FloatShell(
     armed: _run['running'] == true,
     face: () => FloatFace(
-      icon: '⏱️',
+      icon: AkArt.timer,
       title: switch (mode) {
         'cd' => 'عد تنازلي',
         'sw' => 'ساعة إيقاف',

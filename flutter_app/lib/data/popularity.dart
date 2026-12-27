@@ -100,7 +100,7 @@ class Popularity {
       return (error: 'سجّل دخولك حتى تدز ورد', score: 0, give: const {});
     }
     if (to == me) {
-      return (error: 'ما تكدر تدز ورد لنفسك 😄', score: 0, give: const {});
+      return (error: 'ما تكدر تدز ورد لنفسك', score: 0, give: const {});
     }
     // two tries: someone else may give the same student a rose at the same moment
     for (var i = 0; i < 3; i++) {
@@ -120,11 +120,7 @@ class Popularity {
       final sameDay = g['d'] is num && (g['d'] as num).toInt() == day;
       final n = sameDay && g['n'] is num ? (g['n'] as num).toInt() : 0;
       if (n >= daily) {
-        return (
-          error: 'خلصت ورودك اليوم 🌹 ترجع تتجدد باچر',
-          score: 0,
-          give: g,
-        );
+        return (error: 'خلصت ورودك اليوم، ترجع تتجدد باچر', score: 0, give: g);
       }
       final s = (cur is num ? cur.toInt() : 0) + 1;
       final next = {'d': day, 'n': n + 1, 't': to};

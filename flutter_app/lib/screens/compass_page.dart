@@ -492,7 +492,7 @@ class _CompassPageState extends State<CompassPage>
     builder: (_, _) => FloatShell(
       armed: h.goal != 0 && !h.finished,
       face: () => FloatFace(
-        icon: '🧭',
+        icon: AkArt.compass,
         title: 'بوصلة الدراسة',
         clock: _mmss(h.leftMs),
         running: h.running,
@@ -731,7 +731,7 @@ class _CompassPageState extends State<CompassPage>
                   h.running
                       ? 'باقي من ${h.goal} دقيقة'
                       : (h.waiting
-                            ? 'وصلت ${h.hold} دقيقة 🎉 خذ استراحة وكمّل من تريد'
+                            ? 'وصلت ${h.hold} دقيقة، خذ استراحة وكمّل من تريد'
                             : 'متوقفة، خذ راحتك'),
                   style: const TextStyle(
                     color: AppColors.muted,
@@ -822,11 +822,7 @@ class _CompassPageState extends State<CompassPage>
   }
 
   List<Widget> _done() => [
-    const Text(
-      '🧭',
-      textAlign: TextAlign.center,
-      style: TextStyle(fontSize: 30),
-    ),
+    Center(child: Image.asset(AkArt.compass.asset, width: 40, height: 40)),
     Text(
       'وصلت! كمّلت ${h.goal} دقيقة',
       textAlign: TextAlign.center,

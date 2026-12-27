@@ -28,14 +28,9 @@ const gtChars = [
   ('HairSample_Male', 'ريو'),
   ('Sakurada_Fumiriya', 'فومي'),
 ];
-const gtRx = {
-  'heart': '❤️',
-  'fire': '🔥',
-  'clap': '👏',
-  'book': '📚',
-  'tea': '☕',
-  'star': '⭐',
-};
+
+/// The reactions' keys (drawn by gatherGlyph in widgets/glyphs.dart).
+const gtRx = {'heart', 'fire', 'clap', 'book', 'tea', 'star'};
 const gtSeatsN = 6, gtHeart = 25000, gtGone = 70000, gtCharKey = 'isp:gt:char';
 
 final _rnd = math.Random();
@@ -64,7 +59,7 @@ String gtCharName(String id) =>
     gtChars.firstWhere((c) => c.$1 == id, orElse: () => gtChars.first).$2;
 
 String gtShareText(String id, String k, String n) =>
-    'تعال ادرس ويّاي بتجمع «$n» بتطبيق أكادمي السادس 📚\n'
+    'تعال ادرس ويّاي بتجمع «$n» بتطبيق أكادمي السادس\n'
     'رقم التجمع: $id\n'
     'الرمز السري: $k\n'
     'افتح التطبيق ← المزيد ← تجمع دراسي ← ادخل برمز\n'
@@ -146,9 +141,9 @@ bool gtTimerOn(Map? tm, int now) =>
     return (gtClock(_int(tm!['end']) - now), 'تركيز سوية');
   }
   if (tm != null && tm['run'] == true && now - _int(tm['end']) < 8000) {
-    return ('00:00', 'خلص الوكت! 🎉');
+    return ('00:00', 'خلص الوكت!');
   }
-  return ('--:--', 'اضغط ⏱ وشغّل المؤقت');
+  return ('--:--', 'اضغط زر المؤقت وشغّله');
 }
 
 /// The database side of a gathering.
@@ -294,7 +289,7 @@ class GtApi {
     await send(
       id,
       name,
-      min > 0 ? '⏱ شغّلت المؤقت $min دقيقة، يلا نركز' : '⏹ وقّفت المؤقت',
+      min > 0 ? 'شغّلت المؤقت $min دقيقة، يلا نركز' : 'وقّفت المؤقت',
     );
     return true;
   }

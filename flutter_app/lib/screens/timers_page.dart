@@ -3,6 +3,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/glyphs.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
@@ -347,7 +348,7 @@ class _HarvestPageState extends State<HarvestPage>
     builder: (_, _) => FloatShell(
       armed: h.goal != 0 && !h.finished,
       face: () => FloatFace(
-        icon: '🌾',
+        icon: AkArt.harvest,
         title: 'الحصاد',
         clock: _mmss(h.leftMs),
         running: h.running,
@@ -442,7 +443,7 @@ class _HarvestPageState extends State<HarvestPage>
                     : h.running
                     ? 'باقي من ${h.goal} دقيقة'
                     : (h.waiting
-                          ? 'وصلت ${h.hold} دقيقة 🎉 خذ استراحة وكمّل من تريد'
+                          ? 'وصلت ${h.hold} دقيقة، خذ استراحة وكمّل من تريد'
                           : 'متوقف، خذ راحتك'),
                 style: const TextStyle(color: Colors.white70, fontSize: 12.5),
               ),
@@ -565,7 +566,7 @@ class _HarvestPageState extends State<HarvestPage>
       ),
       child: Row(
         children: [
-          const Text('🌾', style: TextStyle(fontSize: 26)),
+          Image.asset(AkArt.harvest.asset, width: 30, height: 30),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
@@ -618,7 +619,7 @@ class _HarvestPageState extends State<HarvestPage>
           ),
           child: Column(
             children: [
-              const Text('🎉', style: TextStyle(fontSize: 34)),
+              cheer(36),
               Text(
                 'عاشت ايدك! كمّلت ${h.goal} دقيقة',
                 textAlign: TextAlign.center,
@@ -748,7 +749,11 @@ class _HarvestPageState extends State<HarvestPage>
                   ),
                   child: Opacity(
                     opacity: i < h.harvested ? 1 : .3,
-                    child: const Text('🌾', style: TextStyle(fontSize: 20)),
+                    child: Image.asset(
+                      AkArt.harvest.asset,
+                      width: 22,
+                      height: 22,
+                    ),
                   ),
                 ),
             ],

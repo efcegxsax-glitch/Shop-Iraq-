@@ -66,7 +66,7 @@ void main() {
     expect(gtTimerOn(on, now), isTrue);
     expect(gtClockText(on, now), ('01:30', 'تركيز سوية'));
     final over = {'end': now - 3000, 'run': true};
-    expect(gtClockText(over, now), ('00:00', 'خلص الوكت! 🎉'));
+    expect(gtClockText(over, now), ('00:00', 'خلص الوكت!'));
     expect(gtClockText({'end': now - 9000, 'run': true}, now).$1, '--:--');
   });
 
@@ -138,9 +138,9 @@ void main() {
     await _pumps(t);
     expect(find.text('يلا نبدي'), findsOneWidget);
 
-    await t.tap(find.text('🔥'));
+    await t.tap(find.byIcon(Icons.local_fire_department_rounded));
     await _pumps(t, 4);
-    expect(find.text('🔥'), findsNWidgets(2));
+    expect(find.byIcon(Icons.local_fire_department_rounded), findsNWidgets(2));
 
     await t.tap(find.byTooltip('المؤقت'));
     await _pumps(t);

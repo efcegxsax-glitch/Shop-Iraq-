@@ -258,7 +258,7 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 300));
       expect(
-        find.text('🏘️ شارع الأصدقاء · 3 بيوت · 🔨 1 يبنون هسه'),
+        find.text('شارع الأصدقاء · 3 بيوت · 1 يبنون هسه'),
         findsOneWidget,
       );
       final scene = tester.widget<ShanScene>(find.byType(ShanScene).first);
@@ -268,7 +268,7 @@ void main() {
       await tester.tap(find.byKey(const Key('shan-start')));
       await tester.pump(const Duration(milliseconds: 400));
       expect(st.sent.last['on'], isTrue);
-      expect(find.textContaining('🔨 2 يبنون هسه'), findsOneWidget);
+      expect(find.textContaining('2 يبنون هسه'), findsOneWidget);
       now += 11 * min;
       await tester.pump(const Duration(seconds: 1));
       expect(st.sent.last['all'], 1);
@@ -283,9 +283,9 @@ void main() {
       expect(find.text('654321'), findsOneWidget);
       expect(find.byKey(const Key('shan-week-rank')), findsOneWidget);
       expect(find.text('ترتيب هالأسبوع'), findsOneWidget);
-      expect(find.text('1 🧱'), findsOneWidget);
+      expect(find.text('1 طابوقة'), findsOneWidget);
       expect(find.textContaining('سارة علي'), findsNWidgets(2));
-      expect(find.text('🔨 يبني هسه'), findsOneWidget);
+      expect(find.text('يبني هسه'), findsOneWidget);
       expect(find.textContaining('أنا (أنت)'), findsOneWidget);
       await tester.ensureVisible(find.byKey(const Key('shan-street-leave')));
       await tester.pump(const Duration(milliseconds: 300));

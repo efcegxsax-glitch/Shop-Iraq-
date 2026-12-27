@@ -831,7 +831,7 @@ class _BaghdadRainPageState extends State<BaghdadRainPage>
         child: FloatShell(
           armed: timer.running,
           face: () => FloatFace(
-            icon: weather.storm ? '⛈️' : '🌧️',
+            icon: AkArt.baghdadRain,
             title: 'مطر بغداد',
             clock: timer.text,
             sub: _status,

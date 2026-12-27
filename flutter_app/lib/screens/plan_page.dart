@@ -915,7 +915,7 @@ class _PlanPageState extends State<PlanPage> {
                     const Padding(
                       padding: EdgeInsets.only(top: 6),
                       child: Text(
-                        'ممتاز، خلصت الخطة 🎉',
+                        'ممتاز، خلصت الخطة',
                         style: TextStyle(
                           color: AppColors.green,
                           fontWeight: FontWeight.w900,

@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/glyphs.dart';
 import '../widgets/ak_icon.dart';
 import '../data/app_data.dart';
 import '../data/auth.dart';
@@ -467,10 +468,7 @@ class ReactSummary extends StatelessWidget {
       return Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(
-            list.take(3).map((e) => reactEmoji[e.key]).join(),
-            style: const TextStyle(fontSize: 12),
-          ),
+          for (final e in list.take(3)) reactGlyph(e.key, 14),
           const SizedBox(width: 3),
           Text(
             arabicDigits(total),
@@ -521,10 +519,7 @@ class ReactBar extends StatelessWidget {
                     ),
                     child: Column(
                       children: [
-                        Text(
-                          reactEmoji[t]!,
-                          style: const TextStyle(fontSize: 34),
-                        ),
+                        reactGlyph(t, 36),
                         const SizedBox(height: 4),
                         Text(
                           reactLabel[t]!,
@@ -578,10 +573,7 @@ class ReactBar extends StatelessWidget {
                 children: [
                   mine == null
                       ? const Icon(Icons.add_reaction_outlined, size: 20)
-                      : Text(
-                          reactEmoji[mine]!,
-                          style: const TextStyle(fontSize: 18),
-                        ),
+                      : reactGlyph(mine, 20),
                   const SizedBox(width: 6),
                   Text(mine == null ? 'تفاعل' : reactLabel[mine]!),
                 ],
@@ -608,11 +600,18 @@ class ReactBar extends StatelessWidget {
                               color: AppColors.chip,
                               borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Text(
-                              '${reactEmoji[e.key]} ${arabicDigits(e.value)}',
-                              style: const TextStyle(
-                                fontWeight: FontWeight.w700,
-                              ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                reactGlyph(e.key, 16),
+                                const SizedBox(width: 4),
+                                Text(
+                                  arabicDigits(e.value),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ],
                             ),
                           ),
                       ],

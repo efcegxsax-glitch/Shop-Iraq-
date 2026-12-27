@@ -516,8 +516,8 @@ class _GiftDialogState extends State<_GiftDialog>
                         children: [
                           Text(
                             draw!.streak % 7 == 0 && DailyGift.instance.x7
-                                ? '🎉 هدية اليوم السابع ×٢'
-                                : '🎉 هديتك اليوم',
+                                ? 'هدية اليوم السابع ×٢'
+                                : 'هديتك اليوم',
                             style: const TextStyle(
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
@@ -585,7 +585,7 @@ class _GiftDialogState extends State<_GiftDialog>
                 child: IgnorePointer(
                   child: Center(
                     child: Text(
-                      '👆 امسح هنا',
+                      'امسح هنا',
                       style: TextStyle(
                         color: Colors.white,
                         fontWeight: FontWeight.w800,
@@ -631,7 +631,11 @@ class _GiftDialogState extends State<_GiftDialog>
                     ),
                     child: FittedBox(
                       child: i == 6 && i > today
-                          ? const Text('🎁', style: TextStyle(fontSize: 14))
+                          ? const Icon(
+                              Icons.redeem_rounded,
+                              size: 16,
+                              color: AppColors.copper,
+                            )
                           : Text(
                               arabicDigits(i + 1),
                               style: TextStyle(
@@ -652,7 +656,7 @@ class _GiftDialogState extends State<_GiftDialog>
         Text(
           streak <= 1
               ? 'أول يوم، ارجع باجر حتى تكمل السلسلة'
-              : '${arabicDigits(streak)} أيام ورا بعض 🔥',
+              : '${arabicDigits(streak)} أيام ورا بعض',
           textAlign: TextAlign.center,
           style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
         ),

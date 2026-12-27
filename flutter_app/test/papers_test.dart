@@ -140,9 +140,12 @@ void main() {
       ),
     );
     await t.pump();
-    expect(find.text('مو مشترك'), findsOneWidget);
-    expect(find.text('اشترك 500 ماس / 30 يوم'), findsOneWidget);
-    expect(find.text('نقاطك تتضاعف ×3 على كل شي تدرسه'), findsOneWidget);
+    expect(find.text('ادرس أكثر، وخلي حسابك يلمع'), findsOneWidget);
+    expect(find.text('اشترك هسه'), findsOneWidget);
+    expect(find.text('500'), findsOneWidget);
+    expect(find.text('30 يوم'), findsOneWidget);
+    expect(find.text('نقاط مضاعفة ×3'), findsOneWidget);
+    expect(find.text('+75 نقطة'), findsOneWidget);
     final until = DateTime.now().millisecondsSinceEpoch + 5 * 86400000;
     await t.pumpWidget(
       MaterialApp(
@@ -154,7 +157,7 @@ void main() {
     );
     await t.pump();
     expect(find.textContaining('مشترك. باقي 5 يوم'), findsOneWidget);
-    expect(find.text('جدّد 500 ماس / 30 يوم'), findsOneWidget);
+    expect(find.text('جدّد الاشتراك'), findsOneWidget);
     await t.pumpWidget(
       MaterialApp(
         home: PremiumPage(

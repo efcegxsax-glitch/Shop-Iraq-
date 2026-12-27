@@ -188,7 +188,7 @@ void main() {
       );
       await show(t, TrainRidePage(tid: '654321', session: wait), w);
       expect(t.takeException(), isNull);
-      expect(find.text('انطلق 🚂'), findsOneWidget);
+      expect(find.text('انطلق'), findsOneWidget);
       await t.pumpWidget(const SizedBox());
       wait.dispose();
       final done = TrainSession(

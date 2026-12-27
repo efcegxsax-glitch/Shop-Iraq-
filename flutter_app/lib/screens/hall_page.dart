@@ -7,6 +7,7 @@ import 'package:image/image.dart' as im;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/glyphs.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
@@ -570,7 +571,7 @@ class _Legend extends StatelessWidget {
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('🔥' * i, style: const TextStyle(fontSize: 9)),
+                  flames(i, 11),
                   const SizedBox(width: 4),
                   Flexible(
                     child: Text(
@@ -761,7 +762,7 @@ class _HallCard extends StatelessWidget {
               ),
             ),
             if (t > 0)
-              Text('🔥' * t, style: const TextStyle(fontSize: 9, height: 1.4))
+              SizedBox(height: 12.6, child: flames(t, 11))
             else
               const SizedBox(height: 12.6),
             FullText(

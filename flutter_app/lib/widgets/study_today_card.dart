@@ -154,7 +154,11 @@ class _StudyTodayCardState extends State<StudyTodayCard>
             if (cd != null) ...[
               Row(
                 children: [
-                  const Text('⏳', style: TextStyle(fontSize: 20)),
+                  const Icon(
+                    Icons.hourglass_bottom_rounded,
+                    size: 22,
+                    color: AppColors.copper,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
@@ -197,7 +201,7 @@ class _StudyTodayCardState extends State<StudyTodayCard>
                         borderRadius: BorderRadius.circular(20),
                       ),
                       child: Text(
-                        '🔥 ${s.streak} ${s.streak == 1 ? 'يوم' : 'أيام'}',
+                        'سلسلة ${s.streak} ${s.streak == 1 ? 'يوم' : 'أيام'}',
                         style: const TextStyle(fontWeight: FontWeight.w900),
                       ),
                     ),
@@ -219,7 +223,7 @@ class _StudyTodayCardState extends State<StudyTodayCard>
                   Expanded(
                     child: Text(
                       done
-                          ? 'خلّصت هدف اليوم 🎉 (${_mins(s.today)})'
+                          ? 'خلّصت هدف اليوم (${_mins(s.today)})'
                           : '${_mins(s.today)} من ${_mins(s.goal)}',
                       key: const Key('goal-text'),
                       style: const TextStyle(fontWeight: FontWeight.w700),
@@ -244,7 +248,7 @@ class _StudyTodayCardState extends State<StudyTodayCard>
               ),
               if (s.streak == 0 && !done)
                 const Text(
-                  'وصّل هدفك اليوم وتبدي سلسلتك 🔥',
+                  'وصّل هدفك اليوم وتبدي سلسلتك',
                   style: TextStyle(color: AppColors.muted, fontSize: 12.5),
                 ),
             ],

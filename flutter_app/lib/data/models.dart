@@ -282,14 +282,6 @@ const reactLabel = {
   'sad': 'حزن',
   'angry': 'غضب',
 };
-const reactEmoji = {
-  'like': '👍',
-  'love': '❤️',
-  'laugh': '😂',
-  'sad': '😢',
-  'angry': '😡',
-};
-
 // ----- notifications (the bell) -----
 const notifTypeLabel = {
   'urgent': 'عاجل',

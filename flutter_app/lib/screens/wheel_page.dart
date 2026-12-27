@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import 'package:http/http.dart' as http;
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/glyphs.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
@@ -673,7 +674,11 @@ class _WheelPageState extends State<WheelPage>
     if (s['r'] == 'card') {
       if (s['net'] != null) {
         return box([
-          const Text('📱', style: TextStyle(fontSize: 34)),
+          const Icon(
+            Icons.smartphone_rounded,
+            size: 36,
+            color: Color(0xFFFDE68A),
+          ),
           const Text(
             'كارت الرصيد بالطريق',
             style: TextStyle(
@@ -693,7 +698,7 @@ class _WheelPageState extends State<WheelPage>
         ]);
       }
       return box([
-        const Text('🎉', style: TextStyle(fontSize: 34)),
+        cheer(36, color: const Color(0xFFFDE68A)),
         const Text(
           'مبروك! ربحت كارت رصيد',
           style: TextStyle(
@@ -743,13 +748,14 @@ class _WheelPageState extends State<WheelPage>
     }
     final pts = s['pts'] is num ? (s['pts'] as num).toInt() : 0;
     return box([
-      Text(
+      Icon(
         pts >= 1000
-            ? '💰'
+            ? Icons.savings_rounded
             : pts >= 100
-            ? '🌟'
-            : '⭐',
-        style: const TextStyle(fontSize: 34),
+            ? Icons.auto_awesome_rounded
+            : Icons.star_rounded,
+        size: 38,
+        color: const Color(0xFFFDE68A),
       ),
       Text(
         '+$pts نقطة',

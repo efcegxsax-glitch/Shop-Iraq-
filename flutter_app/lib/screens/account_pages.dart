@@ -4,6 +4,7 @@ import 'delete_account_page.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/gold_seal.dart';
 import '../widgets/ak_icon.dart';
 import '../data/stages.dart';
 
@@ -516,15 +517,23 @@ class _ProfilePageState extends State<ProfilePage> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          FullText(
-                            name.isEmpty ? 'طالب' : name,
-                            maxLines: 2,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 19,
-                              fontWeight: FontWeight.w900,
-                              height: 1.3,
-                            ),
+                          Row(
+                            children: [
+                              Flexible(
+                                child: FullText(
+                                  name.isEmpty ? 'طالب' : name,
+                                  maxLines: 2,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 19,
+                                    fontWeight: FontWeight.w900,
+                                    height: 1.3,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 6),
+                              PremiumMark(uid: Auth.instance.uid, size: 24),
+                            ],
                           ),
                           const SizedBox(height: 6),
                           _line(Icons.school_rounded, gradeLabel(grade)),
@@ -825,7 +834,7 @@ class _ProfilePageState extends State<ProfilePage> {
             streak <= 0
                 ? 'ادخل كل يوم حتى تبدي سلسلتك'
                 : streak >= 7
-                ? 'أسبوع كامل بدون انقطاع، استمر 💪'
+                ? 'أسبوع كامل بدون انقطاع، استمر'
                 : 'باقي ${arabicNumber(7 - streak)} يوم وتكمل أسبوع كامل',
             textAlign: TextAlign.center,
             style: const TextStyle(color: AppColors.muted, fontSize: 12),

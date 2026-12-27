@@ -1,3 +1,5 @@
+import 'ak_icon.dart';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -69,7 +71,8 @@ class FloatClock {
 
 /// What the small window shows for one timer.
 class FloatFace {
-  final String icon, title, clock;
+  final AkArt icon;
+  final String title, clock;
   final String? sub;
   final bool running;
   final Color color;
@@ -162,13 +165,20 @@ class FloatView extends StatelessWidget {
           children: [
             Flexible(
               child: FittedBox(
-                child: Text(
-                  '${face.icon} ${face.title}',
-                  style: const TextStyle(
-                    color: Colors.white70,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 14,
-                  ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Image.asset(face.icon.asset, width: 18, height: 18),
+                    const SizedBox(width: 5),
+                    Text(
+                      face.title,
+                      style: const TextStyle(
+                        color: Colors.white70,
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),

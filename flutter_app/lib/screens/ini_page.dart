@@ -569,7 +569,11 @@ class _IniTabState extends State<IniTab> {
                     color: Colors.white.withValues(alpha: .2),
                     shape: BoxShape.circle,
                   ),
-                  child: const Text('💚', style: TextStyle(fontSize: 22)),
+                  child: const Icon(
+                    Icons.volunteer_activism_rounded,
+                    color: Colors.white,
+                    size: 24,
+                  ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1802,7 +1806,7 @@ class _IniDetailState extends State<_IniDetail> {
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Text(
-                          '⏳ ${s.waitNote}',
+                          s.waitNote,
                           style: const TextStyle(
                             fontSize: 12,
                             color: AppColors.copper,
@@ -2169,7 +2173,7 @@ class _IniFormState extends State<_IniForm> {
           ),
           const SizedBox(height: 10),
           Text(
-            '⏳ ${s.waitNote}',
+            s.waitNote,
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 12, height: 1.5),
           ),
@@ -2203,7 +2207,7 @@ class _IniFormState extends State<_IniForm> {
                       style: const TextStyle(fontWeight: FontWeight.w800),
                     ),
                     const Text(
-                      '🚚 مجاني ويوصلك لباب البيت',
+                      'مجاني ويوصلك لباب البيت',
                       style: TextStyle(fontSize: 12, color: AppColors.muted),
                     ),
                   ],
@@ -2266,7 +2270,7 @@ class _IniFormState extends State<_IniForm> {
                 ),
           ),
           const Text(
-            '🔒 معلوماتك تشوفها إدارة التطبيق بس، حتى نوصلك الطلب.',
+            'معلوماتك تشوفها إدارة التطبيق بس، حتى نوصلك الطلب.',
             style: TextStyle(fontSize: 12, color: AppColors.muted),
           ),
           const SizedBox(height: 14),
@@ -2659,7 +2663,7 @@ class _TgGatePageState extends State<TgGatePage> {
                   ),
                 const SizedBox(height: 10),
                 const Text(
-                  'ℹ️ هاي بس أول مرة. بعدها التحقق يصير وحده من التطبيق بدون ما تسوي شي.',
+                  'هاي بس أول مرة. بعدها التحقق يصير وحده من التطبيق بدون ما تسوي شي.',
                   textAlign: TextAlign.center,
                   style: TextStyle(fontSize: 12, color: AppColors.muted),
                 ),
@@ -2927,8 +2931,8 @@ class _DonationsPageState extends State<DonationsPage> {
   Widget build(BuildContext context) {
     final k = donKinds(s.don);
     final title = switch (view) {
-      'book' => '📚 تبرع ملازم وكتب',
-      'money' => '💵 تبرع بمبلغ',
+      'book' => 'تبرع ملازم وكتب',
+      'money' => 'تبرع بمبلغ',
       'thanks' => 'شكراً إلك',
       _ => 'شلون تريد تتبرع؟',
     };
@@ -2958,10 +2962,10 @@ class _DonationsPageState extends State<DonationsPage> {
   Widget _thanks() => ListView(
     padding: const EdgeInsets.all(24),
     children: [
-      const Text(
-        '💚',
-        textAlign: TextAlign.center,
-        style: TextStyle(fontSize: 64),
+      const Icon(
+        Icons.volunteer_activism_rounded,
+        size: 64,
+        color: Color(0xFF047857),
       ),
       const Text(
         'شكراً إلك!',
@@ -2987,14 +2991,17 @@ class _DonationsPageState extends State<DonationsPage> {
   Widget _menu(DonKinds k) {
     const st = {
       'new': ('وصلنا، ننتظر نراجعه', Color(0xFFB45309)),
-      'got': ('استلمناه، شكراً إلك 💚', Color(0xFF047857)),
-      'done': ('وصل لطالب يحتاجه 💚', Color(0xFF047857)),
+      'got': ('استلمناه، شكراً إلك', Color(0xFF047857)),
+      'done': ('وصل لطالب يحتاجه', Color(0xFF047857)),
       'rejected': ('انلغى', Color(0xFFB91C1C)),
     };
-    Widget opt(String e, Color bg, String t, String sub, String go) => Card(
+    Widget opt(IconData e, Color bg, String t, String sub, String go) => Card(
       child: ListTile(
         onTap: () => setState(() => view = go),
-        leading: CircleAvatar(backgroundColor: bg, child: Text(e)),
+        leading: CircleAvatar(
+          backgroundColor: bg,
+          child: Icon(e, color: const Color(0xFF0E3522)),
+        ),
         title: Text(t, style: const TextStyle(fontWeight: FontWeight.w800)),
         subtitle: Text(sub),
       ),
@@ -3004,7 +3011,7 @@ class _DonationsPageState extends State<DonationsPage> {
       children: [
         if (k.books)
           opt(
-            '📚',
+            Icons.menu_book_rounded,
             const Color(0xFFD1FAE5),
             'تبرع ملازم وكتب',
             'ملازم أو كتب مستعملة أو جديدة. نجي ناخذها منك أو تسلّمها، وتوصل لطالب يحتاجها.',
@@ -3012,7 +3019,7 @@ class _DonationsPageState extends State<DonationsPage> {
           ),
         if (k.money)
           opt(
-            '💵',
+            Icons.payments_rounded,
             const Color(0xFFE0F2FE),
             'تبرع بمبلغ',
             'أي مبلغ يساعدنا نطبع ملازم ونوصل أشياء مجانية للطلاب.',
@@ -3023,9 +3030,11 @@ class _DonationsPageState extends State<DonationsPage> {
           for (final x in mine!.take(8))
             Card(
               child: ListTile(
-                leading: Text(
-                  x['k'] == 'money' ? '💵' : '📚',
-                  style: const TextStyle(fontSize: 22),
+                leading: Icon(
+                  x['k'] == 'money'
+                      ? Icons.payments_rounded
+                      : Icons.menu_book_rounded,
+                  color: const Color(0xFF047857),
                 ),
                 title: Text(
                   x['k'] == 'money'
@@ -3119,7 +3128,7 @@ class _DonationsPageState extends State<DonationsPage> {
       FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
         onPressed: busy ? null : () => _send('book'),
-        child: Text(busy ? 'جاي يرسل...' : 'إرسال التبرع 💚'),
+        child: Text(busy ? 'جاي يرسل...' : 'إرسال التبرع'),
       ),
       const Text(
         'نتواصل وياك على رقمك حتى نرتب الاستلام.',
@@ -3212,7 +3221,7 @@ class _DonationsPageState extends State<DonationsPage> {
       FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(50)),
         onPressed: busy ? null : () => _send('money'),
-        child: Text(busy ? 'جاي يرسل...' : 'حوّلت المبلغ ✅'),
+        child: Text(busy ? 'جاي يرسل...' : 'حوّلت المبلغ'),
       ),
       const Text(
         'نأكد وصول المبلغ ونشكرك برسالة.',

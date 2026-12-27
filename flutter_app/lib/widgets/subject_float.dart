@@ -87,7 +87,11 @@ class _SubjectFloatState extends State<SubjectFloat> {
                           width: w,
                           height: h,
                           child: Center(
-                            child: Text('📚', style: TextStyle(fontSize: 20)),
+                            child: Icon(
+                              Icons.menu_book_rounded,
+                              size: 22,
+                              color: Colors.white,
+                            ),
                           ),
                         ),
                       ),

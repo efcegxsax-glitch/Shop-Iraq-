@@ -659,7 +659,7 @@ class _WalletPageState extends State<WalletPage> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: Text(
-                  '🔥 ${arabicDigits(streak.toInt())} يوم',
+                  'سلسلة ${arabicDigits(streak.toInt())} يوم',
                   style: const TextStyle(
                     fontWeight: FontWeight.w800,
                     fontSize: 12.5,
@@ -966,13 +966,16 @@ class _WalletPageState extends State<WalletPage> {
                       children: [
                         Row(
                           children: [
-                            const Text(
-                              'سعر التفعيل',
-                              style: TextStyle(fontWeight: FontWeight.w700),
+                            const Expanded(
+                              child: Text(
+                                'سعر التفعيل',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: TextStyle(fontWeight: FontWeight.w700),
+                              ),
                             ),
-                            const Spacer(),
                             Text(
-                              '💎 ${_fmt(walletPrice)}',
+                              '${_fmt(walletPrice)} ماس',
                               style: const TextStyle(
                                 fontWeight: FontWeight.w900,
                                 fontSize: 17,
@@ -993,8 +996,14 @@ class _WalletPageState extends State<WalletPage> {
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            Text('رصيدك 💎 ${_fmt(have)}'),
-                            const Spacer(),
+                            Expanded(
+                              child: Text(
+                                'رصيدك ${_fmt(have)} ماس',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            const SizedBox(width: 6),
                             Text(
                               miss > 0 ? 'ناقصك ${_fmt(miss)}' : 'يكفي',
                               style: TextStyle(

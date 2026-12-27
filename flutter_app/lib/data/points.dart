@@ -139,6 +139,9 @@ class Points {
   bool _doubt = false; // the clock jumped and the server wasn't reached yet
   Future<void>? _asking;
 
+  /// Told when Premium multiplied points from studying ([base] became [got]).
+  static void Function(int base, int got)? onPremiumBonus;
+
   /// Told when the student moved the phone's clock forward ([ms]).
   static void Function(int ms)? onClockJump;
 
@@ -343,7 +346,7 @@ class Points {
               points,
               false,
               update,
-              fixed: true,
+              // Premium doubles these too (all the timers)
               expectedUid: uid,
               canPost: canPost,
             ) !=
@@ -404,7 +407,9 @@ class Points {
     if (!a.signedIn || delta == 0) return null;
     await syncClock();
     if (delta > 0 && !claim && !fixed && spend == null) {
-      delta *= await _premiumMult();
+      final m = await _premiumMult();
+      if (m > 1) onPremiumBonus?.call(delta, delta * m);
+      delta *= m;
     }
     if (expectedUid != null && a.uid != expectedUid) return null;
     final base = 'users/${a.uid}';

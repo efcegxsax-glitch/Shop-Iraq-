@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/glyphs.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
@@ -1080,7 +1081,7 @@ class _GatherRoomPageState extends State<GatherRoomPage>
   }
 
   void _float(String u, String e) {
-    if (!gtRx.containsKey(e)) return;
+    if (!gtRx.contains(e)) return;
     rx.add((
       u,
       e,
@@ -1255,10 +1256,7 @@ class _GatherRoomPageState extends State<GatherRoomPage>
     }
     final ok = await GtApi.timer(widget.id, name, min, tm);
     if (!ok) return _toast('ما صار، حاول مرة ثانية');
-    _bubble(
-      me,
-      min > 0 ? '⏱ شغّلت المؤقت $min دقيقة، يلا نركز' : '⏹ وقّفت المؤقت',
-    );
+    _bubble(me, min > 0 ? 'شغّلت المؤقت $min دقيقة، يلا نركز' : 'وقّفت المؤقت');
     _pollNow();
   }
 
@@ -1380,13 +1378,13 @@ class _GatherRoomPageState extends State<GatherRoomPage>
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              for (final e in gtRx.entries)
+              for (final e in gtRx)
                 InkWell(
                   borderRadius: BorderRadius.circular(20),
-                  onTap: () => _react(e.key),
+                  onTap: () => _react(e),
                   child: Padding(
                     padding: const EdgeInsets.all(6),
-                    child: Text(e.value, style: const TextStyle(fontSize: 22)),
+                    child: gatherGlyph(e, 26),
                   ),
                 ),
             ],
@@ -1653,7 +1651,7 @@ class _GtFlatRoomState extends State<GtFlatRoom>
               opacity: 1 - k,
               child: Transform.scale(
                 scale: .7 + k * .5,
-                child: Text(gtRx[f.$2]!, style: const TextStyle(fontSize: 26)),
+                child: gatherGlyph(f.$2, 30),
               ),
             ),
           );

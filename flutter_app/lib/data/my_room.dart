@@ -34,21 +34,31 @@ const roomTimes = ['auto', 'day', 'dusk', 'night'];
 
 /// One thing of the room: its key, name, a picture, and the study minutes
 /// (all sessions together) that bring it.
-typedef RoomItem = ({String id, String name, String icon, int at});
+typedef RoomItem = ({String id, String name, IconData icon, int at});
 
 const roomItems = <RoomItem>[
-  (id: 'desk', name: 'المكتب والضوّاية', icon: '🪔', at: 0),
-  (id: 'tea', name: 'استكان چاي', icon: '🍵', at: 30),
-  (id: 'plant', name: 'نبتة صغيرة', icon: '🪴', at: 60),
-  (id: 'cat', name: 'البزونة', icon: '🐈', at: 120),
-  (id: 'shelf', name: 'رف الكتب', icon: '📚', at: 180),
-  (id: 'lights', name: 'أضواء صغيرة', icon: '✨', at: 300),
-  (id: 'rug', name: 'الزولية', icon: '🟥', at: 420),
-  (id: 'frame', name: 'صورة بغداد', icon: '🖼️', at: 600),
-  (id: 'radio', name: 'راديو قديم', icon: '📻', at: 780),
-  (id: 'tree', name: 'نبتة كبيرة', icon: '🌿', at: 1020),
-  (id: 'globe', name: 'كرة أرضية', icon: '🌍', at: 1320),
-  (id: 'scope', name: 'تلسكوب', icon: '🔭', at: 1680),
+  (id: 'desk', name: 'المكتب والضوّاية', icon: Icons.desk_rounded, at: 0),
+  (
+    id: 'tea',
+    name: 'استكان چاي',
+    icon: Icons.emoji_food_beverage_rounded,
+    at: 30,
+  ),
+  (id: 'plant', name: 'نبتة صغيرة', icon: Icons.local_florist_rounded, at: 60),
+  (id: 'cat', name: 'البزونة', icon: Icons.pets_rounded, at: 120),
+  (id: 'shelf', name: 'رف الكتب', icon: Icons.menu_book_rounded, at: 180),
+  (
+    id: 'lights',
+    name: 'أضواء صغيرة',
+    icon: Icons.auto_awesome_rounded,
+    at: 300,
+  ),
+  (id: 'rug', name: 'الزولية', icon: Icons.texture_rounded, at: 420),
+  (id: 'frame', name: 'صورة بغداد', icon: Icons.image_rounded, at: 600),
+  (id: 'radio', name: 'راديو قديم', icon: Icons.radio_rounded, at: 780),
+  (id: 'tree', name: 'نبتة كبيرة', icon: Icons.park_rounded, at: 1020),
+  (id: 'globe', name: 'كرة أرضية', icon: Icons.public_rounded, at: 1320),
+  (id: 'scope', name: 'تلسكوب', icon: Icons.nights_stay_rounded, at: 1680),
 ];
 
 /// The items a student with [mins] minutes has.

@@ -4,11 +4,15 @@ import 'dart:math';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/gold_seal.dart';
+import '../widgets/premium_promo.dart' show premGold, premInk;
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
+import '../data/mods.dart';
 import '../data/points.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
+import 'account_pages.dart' show LoginPage;
 
 // The diamond store (متجر الماس), the website's js/gems.js. With diamonds
 // (users/{uid}/gems) a student buys the blue verification badge for some
@@ -1247,7 +1251,12 @@ class _PremiumPageState extends State<PremiumPage> {
   Future<void> _load() async {
     final a = Auth.instance;
     if (!a.signedIn) {
-      setState(() => loading = false);
+      // a visitor still sees what it gives and the price
+      try {
+        final c = await Rtdb.instance.get('premCfg');
+        cfg = c is Map ? c : {};
+      } catch (_) {}
+      if (mounted) setState(() => loading = false);
       return;
     }
     unawaited(Points.instance.syncClock());
@@ -1358,6 +1367,8 @@ class _PremiumPageState extends State<PremiumPage> {
           prem = p;
         });
         _toast(cur != null ? 'تم تجديد Premium' : 'صرت مشترك Premium');
+        // the gold seal by my name, now
+        unawaited(ModStore.instance.refresh());
       }
     } catch (_) {
       _toast('ما تمت العملية، حاول مرة ثانية');
@@ -1371,13 +1382,6 @@ class _PremiumPageState extends State<PremiumPage> {
       backgroundColor: AppColors.bg,
       body: loading
           ? const Center(child: CircularProgressIndicator())
-          : !Auth.instance.signedIn && widget.sample == null
-          ? _plain(
-              const EmptyState(
-                icon: Icons.lock_outline,
-                text: 'سجّل دخولك أول',
-              ),
-            )
           : failed
           ? _plain(
               const EmptyState(
@@ -1389,7 +1393,21 @@ class _PremiumPageState extends State<PremiumPage> {
     );
   }
 
+  bool get _guest => !Auth.instance.signedIn && widget.sample == null;
+
+  Future<void> _login() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const LoginPage()),
+    );
+    if (mounted && Auth.instance.signedIn) {
+      setState(() => loading = true);
+      unawaited(_load());
+    }
+  }
+
   Widget _body() {
+    final guest = _guest;
     final now = _now,
         p = prem,
         perm = active && p != null && p['until'] is! num;
@@ -1399,26 +1417,24 @@ class _PremiumPageState extends State<PremiumPage> {
               : 'مشترك. باقي ${max(0, ((_n(p!['until']) - now) / _day).ceil())} يوم (لحد ${_date(_n(p['until']).toInt())})'
         : p != null && p['until'] is num
         ? 'انتهى اشتراكك. جدّد حتى ترجع المزايا'
-        : 'مو مشترك';
+        : 'ادرس أكثر، وخلي حسابك يلمع';
     final ready = price > 0;
-    const gold = AppColors.copper;
-    const ink = Color(0xFF0E3522), g2 = Color(0xFFE9C987);
     final pad = MediaQuery.paddingOf(context).top;
+    final me = '${user['fullName'] ?? ''}'.trim();
     return ListView(
-      padding: const EdgeInsets.only(bottom: 24),
+      padding: const EdgeInsets.only(bottom: 28),
       children: [
         Container(
-          padding: EdgeInsets.fromLTRB(8, pad + 6, 16, 22),
+          padding: EdgeInsets.fromLTRB(8, pad + 6, 16, 64),
           decoration: const BoxDecoration(
             gradient: LinearGradient(
-              begin: Alignment.topRight,
-              end: Alignment.bottomLeft,
-              colors: [ink, AppColors.greenDark, AppColors.green],
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [AppColors.green, Color(0xFF0F3A24)],
             ),
-            borderRadius: BorderRadius.vertical(bottom: Radius.circular(32)),
+            borderRadius: BorderRadius.vertical(bottom: Radius.circular(34)),
           ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
                 children: [
@@ -1432,199 +1448,338 @@ class _PremiumPageState extends State<PremiumPage> {
                   ),
                   const Expanded(
                     child: Text(
-                      'الاشتراك المميز',
+                      'الاشتراكات',
+                      textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Colors.white,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w900,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w800,
                       ),
                     ),
                   ),
+                  const SizedBox(width: 48),
                 ],
               ),
-              const SizedBox(height: 10),
-              Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 420),
-                  child: AspectRatio(
-                    aspectRatio: 1.6,
-                    child: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 8),
-                      padding: const EdgeInsets.all(18),
-                      decoration: BoxDecoration(
-                        borderRadius: BorderRadius.circular(24),
-                        gradient: LinearGradient(
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                          colors: active
-                              ? const [Color(0xFFF5E2B8), g2, Color(0xFFC9A257)]
-                              : const [Color(0xFF2B2B2B), Color(0xFF4A4A4A)],
-                        ),
-                        boxShadow: const [
-                          BoxShadow(
-                            color: Color(0x55000000),
-                            blurRadius: 20,
-                            offset: Offset(0, 10),
-                          ),
-                        ],
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Row(
-                            children: [
-                              AkIcon(
-                                Icons.workspace_premium,
-                                color: active ? ink : g2,
-                                size: 34,
-                              ),
-                              const Spacer(),
-                              Text(
-                                'AKADMY',
-                                style: TextStyle(
-                                  color: active ? ink : Colors.white54,
-                                  letterSpacing: 3,
-                                  fontWeight: FontWeight.w900,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                          const Spacer(),
-                          Text(
-                            'Premium',
-                            style: TextStyle(
-                              color: active ? ink : Colors.white,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w900,
-                            ),
-                          ),
-                          Text(
-                            status,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: active ? ink : Colors.white70,
-                              fontSize: 12.5,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
               const SizedBox(height: 14),
-              Center(
-                child: Text(
-                  'رصيدك 💎 ${_ar(_n(user['gems']))}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
+              Container(
+                width: 92,
+                height: 92,
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(30),
+                  gradient: premGold,
+                  boxShadow: const [
+                    BoxShadow(
+                      color: Color(0x73E2B04A),
+                      blurRadius: 30,
+                      offset: Offset(0, 10),
+                    ),
+                  ],
                 ),
+                child: Image.asset('assets/icons/premium.webp'),
               ),
               const SizedBox(height: 12),
-              Center(
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: g2,
-                    foregroundColor: ink,
-                    disabledBackgroundColor: Colors.white24,
-                    disabledForegroundColor: Colors.white70,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 22,
-                      vertical: 14,
+              const Text.rich(
+                TextSpan(
+                  children: [
+                    TextSpan(text: 'أكاديمي '),
+                    TextSpan(
+                      text: 'Premium',
+                      style: TextStyle(color: Color(0xFFF3C75A)),
                     ),
-                  ),
-                  onPressed: perm || !ready || busy ? null : _buy,
-                  icon: const Text('💎'),
-                  label: Text(
-                    perm
-                        ? 'اشتراكك دائم'
-                        : ready
-                        ? '${active ? 'جدّد' : 'اشترك'} ${_ar(price)} ماس / $days يوم'
-                        : 'الاشتراك غير متاح هسه',
-                    style: const TextStyle(fontWeight: FontWeight.w900),
-                  ),
+                  ],
+                ),
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 26,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
-              const SizedBox(height: 10),
-              const Padding(
-                padding: EdgeInsets.symmetric(horizontal: 12),
-                child: Text(
-                  'تدفع بالماس، وإذا خلصت المدة ترجع المزايا للوضع العادي وتكدر تجدد وقت ما تريد.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(color: Colors.white70, fontSize: 12),
+              const SizedBox(height: 4),
+              Text(
+                status,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: Color(0xD9FFFFFF),
+                  fontSize: 13.5,
                 ),
               ),
             ],
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              const SizedBox(height: 18),
-              const Padding(
-                padding: EdgeInsets.only(top: 4),
-                child: Text(
-                  'شنو يشمل الاشتراك',
-                  style: TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 16,
-                    color: Color(0xFF0E3522),
+        Transform.translate(
+          offset: const Offset(0, -40),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (featOn('badge'))
+                  _feat(
+                    icon: const GoldSeal(size: 34),
+                    iconBg: const Color(0xFFFFF7E0),
+                    title: 'علامة توثيق ذهبية',
+                    text: 'جنب اسمك بكل مكان: حسابك، الأوائل، الرسائل',
+                    side: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 80),
+                          child: Text(
+                            me.isEmpty ? 'اسمك' : me.split(' ').first,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 4),
+                        const GoldSeal(size: 20),
+                      ],
+                    ),
+                  ),
+                if (featOn('mult'))
+                  _feat(
+                    icon: Image.asset('assets/icons/timer.webp', width: 34),
+                    iconBg: AppColors.greenLight,
+                    title: 'نقاط مضاعفة ×$mult',
+                    text: 'من كل المؤقتات: غرفتي، شناشيل، مطر بغداد وكلهن',
+                    side: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Text(
+                          '25 دقيقة',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: AppColors.muted,
+                          ),
+                        ),
+                        Text(
+                          '+${25 * mult} نقطة',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.green,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                if (ready && !perm) ...[
+                  Container(
+                    padding: const EdgeInsets.all(14),
+                    margin: const EdgeInsets.only(bottom: 12),
+                    decoration: BoxDecoration(
+                      color: AppColors.card,
+                      borderRadius: BorderRadius.circular(20),
+                      border: Border.all(
+                        color: const Color(0xFFE2B04A),
+                        width: 2,
+                      ),
+                    ),
+                    child: Row(
+                      children: [
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              'السعر',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                            Row(
+                              children: [
+                                Text(
+                                  _ar(price),
+                                  style: const TextStyle(
+                                    fontSize: 22,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Image.asset('assets/icons/gem.webp', width: 24),
+                              ],
+                            ),
+                          ],
+                        ),
+                        const Spacer(),
+                        Column(
+                          crossAxisAlignment: CrossAxisAlignment.end,
+                          children: [
+                            const Text(
+                              'المدة',
+                              style: TextStyle(
+                                fontSize: 12.5,
+                                color: AppColors.muted,
+                              ),
+                            ),
+                            Text(
+                              '${_ar(days)} يوم',
+                              style: const TextStyle(
+                                fontSize: 18,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                GestureDetector(
+                  onTap: guest
+                      ? _login
+                      : perm || !ready || busy
+                      ? null
+                      : _buy,
+                  child: Opacity(
+                    opacity: !guest && (perm || !ready || busy) ? .55 : 1,
+                    child: Container(
+                      height: 56,
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        borderRadius: BorderRadius.circular(18),
+                        gradient: premGold,
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x59C48A22),
+                            blurRadius: 20,
+                            offset: Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: busy
+                          ? const SizedBox(
+                              width: 22,
+                              height: 22,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: premInk,
+                              ),
+                            )
+                          : Text(
+                              guest
+                                  ? 'سجّل دخولك حتى تشترك'
+                                  : perm
+                                  ? 'اشتراكك دائم'
+                                  : !ready
+                                  ? 'الاشتراك غير متاح هسه'
+                                  : active
+                                  ? 'جدّد الاشتراك'
+                                  : 'اشترك هسه',
+                              style: const TextStyle(
+                                color: premInk,
+                                fontSize: 17,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(height: 8),
-              Opacity(
-                opacity: featOn('mult') ? 1 : .5,
-                child: Material(
-                  color: AppColors.card,
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(18),
-                    side: const BorderSide(color: AppColors.border),
-                  ),
-                  child: ListTile(
-                    leading: const CircleAvatar(
-                      backgroundColor: AppColors.copperLight,
-                      child: Icon(Icons.bolt, color: gold),
-                    ),
-                    title: const Text(
-                      'نقاط مضاعفة',
-                      style: TextStyle(fontWeight: FontWeight.w800),
-                    ),
-                    subtitle: Text('نقاطك تتضاعف ×$mult على كل شي تدرسه'),
-                    trailing: !featOn('mult')
-                        ? const Text('مو متاح')
-                        : Icon(
-                            active ? Icons.check_circle : Icons.lock_outline,
-                            color: active ? AppColors.green : AppColors.muted,
+                const SizedBox(height: 10),
+                if (!guest)
+                  Wrap(
+                    alignment: WrapAlignment.center,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    spacing: 4,
+                    children: [
+                      const Text(
+                        'تدفع بالماس، وإذا خلصت المدة ترجع المزايا للوضع العادي. رصيدك:',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, color: AppColors.muted),
+                      ),
+                      Text(
+                        _ar(_n(user['gems'])),
+                        style: const TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                      Image.asset('assets/icons/gem.webp', width: 15),
+                      GestureDetector(
+                        onTap: () async {
+                          await Navigator.push(
+                            context,
+                            MaterialPageRoute(builder: (_) => const GemsPage()),
+                          );
+                          if (mounted && widget.sample == null) {
+                            unawaited(_load());
+                          }
+                        },
+                        child: const Text(
+                          'اشحن ماس',
+                          style: TextStyle(
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.green,
                           ),
-                    onTap: !featOn('mult')
-                        ? null
-                        : () => _toast(
-                            active
-                                ? 'نقاطك مضاعفة هسه'
-                                : 'اشترك حتى تتضاعف نقاطك',
-                          ),
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'مزايا جديدة تنضاف للاشتراك قريباً. الماس عملة داخل التطبيق بس، تشحنه من متجر الماس.',
-                textAlign: TextAlign.center,
-                style: TextStyle(color: AppColors.muted, fontSize: 12),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ],
     );
   }
+
+  Widget _feat({
+    required Widget icon,
+    required Color iconBg,
+    required String title,
+    required String text,
+    required Widget side,
+  }) => Container(
+    margin: const EdgeInsets.only(bottom: 10),
+    padding: const EdgeInsets.all(14),
+    decoration: BoxDecoration(
+      color: AppColors.card,
+      borderRadius: BorderRadius.circular(20),
+      border: Border.all(color: AppColors.border),
+    ),
+    child: Row(
+      children: [
+        Container(
+          width: 48,
+          height: 48,
+          alignment: Alignment.center,
+          decoration: BoxDecoration(
+            color: iconBg,
+            borderRadius: BorderRadius.circular(14),
+          ),
+          child: icon,
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  fontSize: 15.5,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                text,
+                style: const TextStyle(fontSize: 12.5, color: AppColors.muted),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 8),
+        side,
+      ],
+    ),
+  );
 
   Widget _plain(Widget child) => Column(
     children: [

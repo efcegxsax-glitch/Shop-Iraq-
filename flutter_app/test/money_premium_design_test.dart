@@ -47,7 +47,7 @@ void main() {
       );
       await t.pump();
       expect(t.takeException(), isNull);
-      expect(find.text('الاشتراك المميز'), findsOneWidget);
+      expect(find.text('الاشتراكات'), findsOneWidget);
       expect(find.byTooltip('رجوع'), findsOneWidget);
       await t.drag(find.byType(ListView).first, const Offset(0, -500));
       await t.pump();

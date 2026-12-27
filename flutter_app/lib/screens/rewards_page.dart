@@ -168,7 +168,7 @@ class _RewardsPageState extends State<RewardsPage> {
       builder: (_) => _OrderSheet(item: x, points: points, onPic: _pic),
     );
     if (ok == true && mounted) {
-      _toast(context, 'وصلنا طلبك 🎁 راح نتواصل وياك');
+      _toast(context, 'وصلنا طلبك، راح نتواصل وياك');
       _load();
     }
   }

@@ -8,6 +8,7 @@ import '../data/stages.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../data/points.dart';
+import '../data/mods.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
 import '../widgets/phoenix.dart';
@@ -793,7 +794,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                 height: 1.2,
               ),
               trailing: [
-                if (_isVerified(e.uid))
+                if (_isVerified(e.uid) && !ModStore.instance.isPremium(e.uid))
                   const Icon(
                     Icons.verified_rounded,
                     color: Color(0xFF0095F6),
@@ -1273,7 +1274,8 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                         name: me ? '${e.name} (أنت)' : e.name,
                         style: const TextStyle(fontWeight: FontWeight.w800),
                         trailing: [
-                          if (_isVerified(e.uid))
+                          if (_isVerified(e.uid) &&
+                              !ModStore.instance.isPremium(e.uid))
                             const Icon(
                               Icons.verified_rounded,
                               color: Color(0xFF0095F6),

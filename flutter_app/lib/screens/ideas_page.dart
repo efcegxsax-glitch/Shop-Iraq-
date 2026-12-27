@@ -911,7 +911,7 @@ class _IdeasPageState extends State<IdeasPage> with McHold<IdeasPage> {
                   Padding(
                     padding: const EdgeInsets.only(top: 6),
                     child: Text(
-                      '🎉 انضافت للتطبيق، شكراً ${x['n'] ?? ''}!',
+                      'انضافت للتطبيق، شكراً ${x['n'] ?? ''}!',
                       style: const TextStyle(
                         color: Color(0xFF16A34A),
                         fontWeight: FontWeight.w700,

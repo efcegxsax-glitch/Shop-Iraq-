@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'ak_icon.dart';
 import '../data/mods.dart';
+import 'gold_seal.dart';
 import 'marks.dart';
 
 /// A moderator's marks, the same as the website's (css "VIP", app.modBadge,
@@ -509,6 +510,8 @@ class ModName extends StatelessWidget {
         runSpacing: 4,
         children: [
           n,
+          if (ModStore.instance.isPremium(uid))
+            GoldSeal(size: size.clamp(15.0, 22.0)),
           if (mod) VipBadge(height: size.clamp(16.0, 22.0)),
           if (ModStore.instance.isCheat(uid))
             CheatBadge(height: size.clamp(17.0, 22.0)),

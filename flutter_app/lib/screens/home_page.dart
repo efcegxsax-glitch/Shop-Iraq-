@@ -845,7 +845,7 @@ class _WeekAgendaState extends State<_WeekAgenda> {
                     Padding(
                       padding: const EdgeInsets.only(top: 4),
                       child: Text(
-                        '📝 امتحان ${e.subject}',
+                        'امتحان ${e.subject}',
                         style: const TextStyle(fontSize: 12.5),
                       ),
                     ),

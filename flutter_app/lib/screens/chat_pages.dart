@@ -250,7 +250,7 @@ class _ChatListPageState extends State<ChatListPage> {
                           q.isNotEmpty
                               ? 'ماكو محادثة بهذا الاسم'
                               : _f == 1
-                              ? 'قريت كل رسائلك 👌'
+                              ? 'قريت كل رسائلك'
                               : 'ما ثبتت أي محادثة بعد',
                         )
                       else
@@ -1388,7 +1388,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
           ),
           const SizedBox(height: 4),
           const Text(
-            'ابدأ المحادثة بسلام 👋',
+            'ابدأ المحادثة بسلام',
             textAlign: TextAlign.center,
             style: TextStyle(color: AppColors.muted),
           ),

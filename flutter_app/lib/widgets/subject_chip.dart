@@ -68,7 +68,7 @@ class SubjectChip extends StatelessWidget {
     valueListenable: StudyLog.instance.subjectChanged,
     builder: (context, sub, _) => ActionChip(
       key: const Key('subject-chip'),
-      avatar: const Text('📚'),
+      avatar: const Icon(Icons.menu_book_rounded, size: 18),
       label: Text(sub.isEmpty ? 'شنو تدرس؟ اختار المادة' : 'المادة: $sub'),
       onPressed: () => pick(context),
     ),

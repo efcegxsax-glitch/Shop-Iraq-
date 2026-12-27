@@ -5,7 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Every timer of جلساتي has the 📚 button, and it picks the subject.
+/// Every timer of جلساتي has the subject button, and it picks the subject.
 void main() {
   final items = {
     for (final s in moreSections)
