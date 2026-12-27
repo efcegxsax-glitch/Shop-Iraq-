@@ -1,0 +1,57 @@
+name: Akadmy Baghdad study checks
+on:
+  push:
+    branches: [codex/akadmy-city-checks-79]
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 18
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Format new code
+        run: dart format lib/data/city_study.dart lib/data/city_presence.dart lib/screens/city_pages.dart lib/screens/city_timer.dart lib/widgets/city_scene.dart test/city_study_test.dart
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: lights-dart
+          retention-days: 1
+          path: |
+            flutter_app/lib/data/city_study.dart
+            flutter_app/lib/data/city_presence.dart
+            flutter_app/lib/screens/city_pages.dart
+            flutter_app/lib/screens/city_timer.dart
+            flutter_app/lib/widgets/city_scene.dart
+            flutter_app/test/city_study_test.dart
+      - name: Analyze
+        if: always() && !cancelled()
+        shell: bash
+        run: flutter analyze --no-pub --no-fatal-infos lib/widgets/common.dart lib/widgets/ak_icon.dart lib/screens/home_page.dart lib/screens/section_pages.dart lib/data/study_goal.dart lib/data/study_log.dart lib/widgets/my_room_sound/room_wav.dart lib/data/city_study.dart lib/data/city_presence.dart lib/screens/city_pages.dart lib/screens/city_timer.dart lib/widgets/city_scene.dart test/ak_icon_test.dart test/more_timers_test.dart test/city_study_test.dart 2>&1 | tee review.log
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: lights-analysis
+          retention-days: 1
+          path: flutter_app/review.log
+      - name: Test new flow
+        if: always() && !cancelled()
+        shell: bash
+        run: flutter test --no-pub --reporter expanded test/city_study_test.dart 2>&1 | tee unit.log
+      - uses: actions/upload-artifact@v4
+        if: always() && !cancelled()
+        with:
+          name: lights-unit
+          retention-days: 1
+          path: flutter_app/unit.log

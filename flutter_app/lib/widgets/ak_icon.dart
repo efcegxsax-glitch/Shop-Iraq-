@@ -111,7 +111,10 @@ enum AkArt {
   camera(Icons.photo_camera_outlined),
   mic(Icons.mic),
   attachment(Icons.attach_file),
-  send(Icons.send_rounded);
+  send(Icons.send_rounded),
+  rescue(Icons.alarm_on_rounded),
+  city(Icons.location_city_rounded),
+  chest(Icons.inventory_2_rounded);
 
   const AkArt(this.fallback);
   final IconData fallback;
@@ -274,7 +277,7 @@ class AkIcon extends Icon {
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: side,
-        child: Center(child: child),
+        child: Center(child: art == AkArt.city ? ClipRRect(borderRadius: BorderRadius.circular(side * .25), child: child) : child),
       ),
     );
   }

@@ -26,7 +26,7 @@ String minutesText(int m) => m < 60
     : '${m ~/ 60} س و${m % 60} د';
 
 /// The goals a student can pick, in minutes.
-const goalChoices = [30, 60, 90, 120, 180, 240, 300, 360];
+const goalChoices = [30, 50, 60, 90, 120, 180, 240, 300, 360];
 
 /// The day a time falls on (local midnight).
 DateTime dayOf(int ms) {

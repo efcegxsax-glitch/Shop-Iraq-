@@ -28,6 +28,7 @@ const studyKinds = <String, (String, AkArt)>{
   'glow': ('ضوّي العراق', AkArt.lightUp),
   'shan': ('شناشيل', AkArt.shanasheel),
   'window': ('شباك العاصفة', AkArt.stormWindow),
+  'lights': ('بغداد تنوّر بدراستك', AkArt.city),
   'baghdad': ('مطر بغداد', AkArt.baghdadRain),
   'harvest': ('ساعة الحصاد', AkArt.harvest),
   'compass': ('بوصلة الدراسة', AkArt.compass),
