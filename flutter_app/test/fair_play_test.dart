@@ -125,6 +125,24 @@ void main() {
 
   test('minutes the clock held back are owed to the same account and week', () {
     expect(Points.oweOf('u1|2026-12-26|3', 'u1', '2026-12-26'), 3);
+    // held-back minutes are sent again once the clock lets them all in
+    final n = DateTime.utc(2026, 12, 27, 20).millisecondsSinceEpoch;
+    expect(
+      Points.flushWait(40, n, n),
+      const Duration(minutes: 40, seconds: 15),
+    );
+    expect(
+      Points.flushWait(40, n, n - 30 * 60000),
+      const Duration(minutes: 10, seconds: 15),
+    );
+    expect(
+      Points.flushWait(5, n, n - 3 * 3600000),
+      const Duration(seconds: 15),
+    );
+    expect(Points.flushWait(5, n, null), const Duration(seconds: 15));
+    // and at that moment the clock does let them all in
+    final w = n - 30 * 60000;
+    expect(Points.clockRoom(40, w + 40 * 60000 + 15000, w), 40);
     expect(Points.oweOf('u1|2026-12-26|3', 'u2', '2026-12-26'), 0);
     expect(Points.oweOf('u1|2026-12-19|3', 'u1', '2026-12-26'), 0);
     expect(Points.oweOf('u1|2026-12-26|999', 'u1', '2026-12-26'), 300);

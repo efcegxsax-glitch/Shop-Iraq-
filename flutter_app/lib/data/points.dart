@@ -575,13 +575,49 @@ class Points {
     } catch (_) {}
     final want = dayRoom(minutes, had);
     if (want <= 0 || a.uid != uid) return;
-    // tied to the clock (the rules' LB_CLOCK): one write stamps
-    // leaderboard/{uid}/wt with the server time and adds at most the minutes
-    // that passed since the last stamp
-    final base = 'leaderboard/$uid', wk = weekKey(t);
-    // minutes the clock didn't let in last time (this week): they go now
+    // tied to the clock (the rules' LB_CLOCK): a write may add only the
+    // minutes that passed since the last one. The minutes join what is still
+    // owed this week and go out as the clock lets them (see flushRanking), so
+    // several pieces arriving together (the phone sends the study it held
+    // while the screen was off) all reach the ranking, not only the first.
+    final wk = weekKey(today()), prefs = await SharedPreferences.getInstance();
+    final owed = oweOf(prefs.getString(_kOwe), '$uid', wk);
+    await prefs.setString(_kOwe, '$uid|$wk|${min(300, owed + want)}');
+    await flushRanking();
+  }
+
+  bool _flushing = false, _flushAgain = false;
+  Timer? _flushTimer;
+
+  /// Sends the ranking minutes still owed this week, as many as the clock
+  /// allows now, and comes back by itself for the rest when the clock will
+  /// allow them. Also called when the app opens.
+  Future<void> flushRanking() async {
+    if (_flushing) {
+      _flushAgain = true;
+      return;
+    }
+    _flushing = true;
+    try {
+      do {
+        _flushAgain = false;
+        await _flushOnce();
+      } while (_flushAgain);
+    } catch (_) {
+    } finally {
+      _flushing = false;
+    }
+  }
+
+  Future<void> _flushOnce() async {
+    final a = Auth.instance;
+    final uid = a.uid;
+    if (uid == null) return;
     final prefs = await SharedPreferences.getInstance();
-    final total = min(300, want + oweOf(prefs.getString(_kOwe), '$uid', wk));
+    final t = today(), wk = weekKey(t);
+    final total = oweOf(prefs.getString(_kOwe), uid, wk);
+    if (total <= 0) return;
+    final base = 'leaderboard/$uid';
     var left = total;
     try {
       await syncClock();
@@ -590,7 +626,8 @@ class Points {
         a.getAs('$base/sm'),
         a.getAs('$base/wt'),
       ]);
-      final m = clockRoom(total, now(), r[2] is num ? r[2] as num : null);
+      final wt = r[2] is num ? r[2] as num : null;
+      final m = clockRoom(total, now(), wt);
       if (m > 0 && a.uid == uid) {
         final up = <String, dynamic>{
           '$base/wt': {'.sv': 'timestamp'},
@@ -599,8 +636,33 @@ class Points {
         };
         if (await a.patchAs('', up)) left = total - m;
       }
-    } catch (_) {}
-    await prefs.setString(_kOwe, '$uid|$wk|$left');
+      if (a.uid != uid) return;
+      // keep what was not sent: only what the server has now is taken off
+      final cur = oweOf(prefs.getString(_kOwe), uid, wk);
+      left = max(0, cur - (total - left));
+      await prefs.setString(_kOwe, '$uid|$wk|$left');
+      _flushTimer?.cancel();
+      if (left > 0) {
+        // the clock lets them in once that many minutes have passed
+        final wait = flushWait(left, now(), m > 0 ? now() : wt);
+        _flushTimer = Timer(wait, () => unawaited(flushRanking()));
+      }
+    } catch (_) {
+      _flushTimer?.cancel();
+      _flushTimer = Timer(
+        const Duration(minutes: 2),
+        () => unawaited(flushRanking()),
+      );
+    }
+  }
+
+  /// When the [left] minutes will all fit under the clock (the last stamp at
+  /// [wt]; 5 s kept for the clocks' difference, and a few seconds more).
+  @visibleForTesting
+  static Duration flushWait(int left, int now, num? wt) {
+    if (wt == null) return const Duration(seconds: 15);
+    final at = wt.toInt() + left.clamp(1, 300) * 60000 + 15000;
+    return Duration(milliseconds: max(15000, at - now));
   }
 
   static const _kOwe = 'isp_lb_owe';

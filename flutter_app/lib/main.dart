@@ -79,6 +79,8 @@ void main() {
   Auth.instance.restore().then((_) {
     BanWatch.instance.start();
     unawaited(_askMissingProfile());
+    // ranking minutes the clock held back last time go now (or when it lets them)
+    unawaited(Points.instance.flushRanking());
     OneTimer.start();
     AdminWord.instance.start();
     BaghdadClock.followAccount();
