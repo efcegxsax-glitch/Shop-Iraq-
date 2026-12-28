@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 
+import 'intro_page.dart';
 import 'legal_page.dart';
 
 import 'package:flutter/services.dart';
@@ -45,15 +46,29 @@ class StartGate extends StatefulWidget {
 }
 
 class _StartGateState extends State<StartGate> {
+  /// Whether the first-run introduction was seen (null: still reading).
+  bool? _introSeen;
+
+  @override
+  void initState() {
+    super.initState();
+    IntroSeen.get().then((v) {
+      if (mounted) setState(() => _introSeen = v);
+    });
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: Auth.instance,
     builder: (context, _) {
       final a = Auth.instance;
-      if (!a.ready) {
+      if (!a.ready || (!a.signedIn && _introSeen == null)) {
         return const Scaffold(backgroundColor: AppColors.bg);
       }
       if (a.signedIn || StartGate.guest) return widget.child;
+      if (_introSeen == false) {
+        return IntroPage(onDone: () => setState(() => _introSeen = true));
+      }
       return WelcomePage(onGuest: () => setState(() => StartGate.guest = true));
     },
   );

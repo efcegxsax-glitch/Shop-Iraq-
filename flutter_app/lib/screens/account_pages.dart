@@ -1,5 +1,6 @@
 import 'change_password_page.dart';
 import 'delete_account_page.dart';
+import 'legal_page.dart';
 
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
@@ -331,6 +332,28 @@ class _ProfilePageState extends State<ProfilePage> {
                             size: 19,
                           ),
                           label: const Text('حذف حسابي'),
+                        ),
+                        Wrap(
+                          key: const Key('legal-links'),
+                          alignment: WrapAlignment.center,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            TextButton(
+                              key: const Key('open-privacy'),
+                              onPressed: () =>
+                                  _open(const LegalPage(privacy: true)),
+                              child: const Text('سياسة الخصوصية'),
+                            ),
+                            const Text(
+                              '·',
+                              style: TextStyle(color: AppColors.muted),
+                            ),
+                            TextButton(
+                              key: const Key('open-terms'),
+                              onPressed: () => _open(const LegalPage()),
+                              child: const Text('شروط الاستخدام'),
+                            ),
+                          ],
                         ),
                         const SizedBox(height: 16),
                         Row(

@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'data/crash_report.dart';
 import 'data/vault.dart';
 import 'data/points.dart';
 import 'data/admin_word.dart';
@@ -66,6 +67,8 @@ const appSystemBars = SystemUiOverlayStyle(
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  // errors on students' phones go to the panel's «أخطاء التطبيق عند الطلاب»
+  CrashReport.install();
   if (!kIsWeb) {
     SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     SystemChrome.setSystemUIOverlayStyle(appSystemBars);
