@@ -32,6 +32,7 @@ class TeamDuelBanner extends StatelessWidget {
               child: Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 9),
                 child: Column(
+                  mainAxisSize: MainAxisSize.min,
                   children: [
                     const FittedBox(
                       fit: BoxFit.scaleDown,

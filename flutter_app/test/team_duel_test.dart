@@ -74,6 +74,7 @@ void main() {
       if (phase == 'live') {
         expect(find.text('ابدأ الدراسة'), findsOneWidget);
         await tester.ensureVisible(find.text('الفريق المنافس'));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('الفريق المنافس'));
         await tester.pumpAndSettle();
         expect(find.text('حسين سعد'), findsOneWidget);
@@ -83,7 +84,8 @@ void main() {
       if (phase == 'home') {
         await tester.tap(find.text('الأسود'));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('أنشئ تحدّي'));
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -360));
+        await tester.pumpAndSettle();
         await tester.tap(find.text('أنشئ تحدّي'));
         await tester.pumpAndSettle();
         expect(find.text('أنشئ الدعوة'), findsOneWidget);

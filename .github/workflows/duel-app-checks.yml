@@ -75,7 +75,7 @@ jobs:
               });
               const k=Key('screen');
               for(final n in ['home','open','live','done','banner']){
-                await t.pumpWidget(RepaintBoundary(key:k,child:MaterialApp(key:ValueKey(n),debugShowCheckedModeBanner:false,theme:appTheme(),builder:(c,child)=>Directionality(textDirection:TextDirection.rtl,child:FitText(child:child!)),home:n=='banner'?Scaffold(body:Padding(padding:EdgeInsets.all(16),child:TeamDuelBanner(onOpen:(_){}))):TeamDuelPage(request:(_)async=>matchSample(n)))));
+                await t.pumpWidget(RepaintBoundary(key:k,child:MaterialApp(key:ValueKey(n),debugShowCheckedModeBanner:false,theme:appTheme(),builder:(c,child)=>Directionality(textDirection:TextDirection.rtl,child:FitText(child:child!)),home:n=='banner'?Scaffold(body:ListView(padding:EdgeInsets.all(16),children:[TeamDuelBanner(onOpen:(_){} )])):TeamDuelPage(request:(_)async=>matchSample(n)))));
                 await t.pump();await t.pump(const Duration(milliseconds:80));await t.pump(const Duration(milliseconds:1800));await t.pumpAndSettle();
                 final b=t.renderObject<RenderRepaintBoundary>(find.byKey(k));
                 await t.runAsync(()async{
