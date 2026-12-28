@@ -1,0 +1,35 @@
+name: Akadmy monthly team checks
+on:
+  push:
+    branches: [codex/akadmy-team-duel-rooms-91]
+  pull_request:
+    branches: [main]
+    paths: ['tutor-worker/src/teamDuel.js', 'tutor-worker/test/teamDuel.test.mjs', 'tools/team-duel-emulator-test.mjs', 'database.rules.json', '.github/workflows/team-duel-rooms.yml']
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test team challenges and scheduling
+        run: |
+          node tools/cron-test.mjs
+          cd tutor-worker
+          npm ci --no-fund --no-audit
+          node --test test/*.test.mjs
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Verify monthly and quiz access with the RTDB emulator
+        run: |
+          npm install --no-save --no-audit --no-fund firebase-tools@15 @firebase/rules-unit-testing firebase@12.18.0
+          echo '{"emulators":{"database":{"port":9000,"host":"127.0.0.1"}}}' > "$RUNNER_TEMP/duel-emu.json"
+          npx firebase emulators:exec --config "$RUNNER_TEMP/duel-emu.json" --only database --project demo-isp "node tools/team-duel-emulator-test.mjs"

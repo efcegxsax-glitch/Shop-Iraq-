@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { teamDuel, dueDuels, monthEnd, minutes, outcome } from '../src/teamDuel.js';
 const t = Date.parse('2026-01-30T22:00:00Z'), min = 60000;
-const id = 'D9DEAEF00', path = 'duelRooms/' + id;
+const id = 'T9DEAEF00', path = 'teamDuelRooms/' + id;
 const row = (s, m) => ({ s, m, e: s + m * min });
 function fixture() {
     const data = {}, versions = {};
@@ -85,7 +85,7 @@ test('frozen rosters, no simultaneous rooms, no client scores, cached board', as
     assert.equal((await call('b','join',0)).error,'closed');
     assert.equal((await call('a','leave')).error,'closed');
     assert.equal((await call('d','join',0)).error,'closed');
-    assert.equal((await teamDuel(db,'b',{act:'create',side:1,green:'g',red:'r'},t,()=> 'DF000ABCD')).error,'busy');
+    assert.equal((await teamDuel(db,'b',{act:'create',side:1,green:'g',red:'r'},t,()=> 'TF000ABCD')).error,'busy');
     const r=await call('a','state',0,t+40*min,{winner:0,reward:1e6});
     assert.equal(r.room.players.find(p=>p.me).minutes,30);
     assert.equal(r.room.reward,0);
@@ -126,4 +126,35 @@ test('interrupted worker retries the entire payment and ties pay nobody', async 
     assert.equal(g.data[path].winner,-1);
     assert.equal(g.data[path].phase,'done');
     assert.ok(!Object.keys(g.data).some(k=>k.endsWith('/points')));
+});
+
+test('new codes use the private team collection and stay nine characters long', async () => {
+    const {db, data} = fixture();
+    const {room} = await teamDuel(db, 'a', {act:'create', green:'Green', red:'Red', side:0}, t);
+    assert.match(room.id, /^T[A-F0-9]{8}$/);
+    assert.equal(data['teamDuelRooms/'+room.id].host, 'a');
+    assert.equal(Object.keys(data).some(k => k.startsWith('duelRooms/')), false);
+    assert.equal((await teamDuel(db,'a',{act:'state'},t)).room.id, room.id);
+    assert.equal((await teamDuel(db,'b',{act:'preview',id:'abc123'},t)).error,'code');
+});
+
+test('older invitations, seats and scheduled awards survive the switch without mixing rooms', async () => {
+    const {db,data,call}=fixture();
+    const oldId='D9DEAEF00', oldPath='duelRooms/'+oldId;
+    data[oldPath]={id:oldId, host:'old', phase:'open', created:t, names:['A','B'],
+        members:{old:{side:0,name:'old',minutes:0}}};
+    data['duelSeats/old']={id:oldId,at:t};
+    await call('new','create',0);
+    assert.equal((await teamDuel(db,'old',{act:'state'},t)).room.id,oldId);
+    assert.deepEqual((await teamDuel(db,'second',{act:'preview',id:oldId},t)).room.counts,[1,0]);
+    assert.equal((await teamDuel(db,'second',{act:'join',id:oldId,side:1},t)).room.side,1);
+    assert.equal((await teamDuel(db,'old',{act:'start',id:oldId},t)).room.phase,'live');
+    data['studyLog/second']=[row(t,5)];
+    const end=monthEnd(t);
+    await dueDuels(db,end);
+    await dueDuels(db,end+1);
+    assert.equal(data[oldPath].phase,'done');
+    assert.equal(data['users/second/points'],2000);
+    assert.equal(data[path].phase,'open');
+    assert.equal(data[path].host,'new');
 });
