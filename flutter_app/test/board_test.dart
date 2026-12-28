@@ -1,4 +1,7 @@
+import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:academy_app/data/board.dart';
@@ -23,23 +26,35 @@ Future<void> _fonts() async {
     );
   }
   await f.load();
-  final r = FontLoader('Ruqaa')
-    ..addFont(
+  final r = FontLoader('Marhey');
+  for (final w in ['Regular', 'Bold']) {
+    r.addFont(
       Future.value(
         ByteData.sublistView(
-          File('assets/fonts/ArefRuqaa-Bold.ttf').readAsBytesSync(),
+          File('assets/fonts/Marhey-$w.ttf').readAsBytesSync(),
         ),
       ),
     );
+  }
   await r.load();
+  await (FontLoader('BoardSymbols')..addFont(
+        Future.value(
+          ByteData.sublistView(
+            File('assets/fonts/BoardSymbols.ttf').readAsBytesSync(),
+          ),
+        ),
+      ))
+      .load();
 }
 
 final sample = {
+  'id': 'abc12345xyz',
   'title': 'حمض الإيثانويك',
   'left': 4,
   'limit': 5,
   'steps': [
     {
+      'v': '0123456789abcdef0123456789abcdef',
       'say': 'خلينا نحل السؤال سوه. المطلوب نسمي المركب ونوضح مجموعته الفعالة.',
       'items': [
         {'k': 'title', 't': 'سمِّ المركب ووضح مجموعته الفعالة'},
@@ -47,6 +62,7 @@ final sample = {
       ],
     },
     {
+      'v': '0123456789abcdef0123456789abcdef',
       'say': 'نرسم الصيغة: كاربون بيه ثلث هيدروجينات، وجنبه كاربون بيه أوكسجين بآصرة مزدوجة ومجموعة هيدروكسيل.',
       'items': [
         {
@@ -56,6 +72,7 @@ final sample = {
       ],
     },
     {
+      'v': '0123456789abcdef0123456789abcdef',
       'say': 'هذا الجزء اسمه مجموعة الكاربوكسيل، وهي اللي تخلي المركب حامض.',
       'items': [
         {
@@ -68,6 +85,7 @@ final sample = {
       ],
     },
     {
+      'v': '0123456789abcdef0123456789abcdef',
       'say': 'عدنا كاربونتين يعني إيثان، فالاسم حمض الإيثانويك.',
       'items': [
         {'k': 'text', 't': 'عدد ذرات الكاربون = 2 ← إيثان'},
@@ -75,6 +93,7 @@ final sample = {
       ],
     },
     {
+      'v': '0123456789abcdef0123456789abcdef',
       'say': 'وهاي مقارنة سريعة بين الحامض والإستر.',
       'items': [
         {
@@ -85,11 +104,55 @@ final sample = {
             ['إستر', "R-COO-R'"],
           ],
         },
-        {'k': 'tip', 't': 'حامض + كحول ← إستر + ماء'},
+        {
+          'k': 'flow',
+          'parts': ['حمض كاربوكسيلي', '+ كحول', 'إستر + ماء'],
+        },
+        {'k': 'tip', 't': 'الإستر ما بيه OH-'},
       ],
     },
   ],
 };
+
+String say(WidgetTester t) {
+  final w = find.byKey(const Key('board-say')).evaluate();
+  if (w.isEmpty) return '';
+  return (w.first.widget as Text).textSpan!.toPlainText();
+}
+
+/// A stand-in for Gemini's voice: each step's clip comes when the test says.
+class FakeVoice implements BoardVoice {
+  final gate = <int, Completer<BoardClip>>{};
+  final played = <double>[];
+  final fail = <int, String>{};
+  bool on = false;
+
+  @override
+  Future<BoardClip> load(String id, int k, BoardStep st) {
+    expect(st.sig, hasLength(32));
+    if (fail[k] != null) return Future.error(BoardVoiceErr(fail[k]!));
+    return (gate[k] ??= Completer()).future;
+  }
+
+  void give(int k, double sec) => (gate[k] ??= Completer()).complete(
+    BoardClip(Uint8List(44 + (sec * 48000).round()), sec),
+  );
+
+  @override
+  Future<void> play(BoardClip c, double speed) async {
+    played.add(c.sec);
+    on = true;
+  }
+
+  @override
+  Future<void> stop() async => on = false;
+  @override
+  Future<void> setSpeed(double s) async {}
+  @override
+  bool get playing => on;
+  @override
+  void dispose() {}
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -101,7 +164,13 @@ void main() {
     expect(b.left, 4);
     expect(b.steps[2].items.first.arrow, isTrue);
     expect(b.steps[0].items[1].color, bInk);
-    expect(b.steps[3].items[1].color, bGreen);
+    expect(b.steps[3].items[1].color, bInk);
+    expect(b.steps[4].items[1].parts, [
+      "حمض كاربوكسيلي",
+      "+ كحول",
+      "إستر + ماء",
+    ]);
+    expect(b.steps[4].items[2].color, bRed);
     expect(Board.parse({'steps': []}), isNull);
     expect(Board.parse('x'), isNull);
     final bad = Board.parse({
@@ -184,16 +253,15 @@ void main() {
     }
 
     await t.pump();
-    expect(find.text('1/5'), findsOneWidget);
+    expect(find.byKey(const Key('board-step-4')), findsOneWidget);
     for (var i = 0; i < 90; i++) {
       await t.pump(const Duration(milliseconds: 100));
     }
     expect(t.takeException(), isNull);
     await shot('board-mid');
-    await t.tap(find.byKey(const Key('board-next')));
+    await t.tap(find.byKey(const Key('board-step-2')));
     await t.pump(const Duration(milliseconds: 100));
-    final s = find.textContaining('/5').evaluate().first.widget as Text;
-    expect(s.data, isNot('1/5'));
+    expect(say(t), contains('مجموعة الكاربوكسيل'));
     await t.tap(find.byKey(const Key('board-play')));
     await t.pump(const Duration(seconds: 2));
     await t.tap(find.byKey(const Key('board-play')));
@@ -213,7 +281,7 @@ void main() {
     await t.tap(find.byKey(const Key('board-again')));
     await t.pump(const Duration(milliseconds: 300));
     expect(find.byKey(const Key('board-play')), findsOneWidget);
-    expect(find.text('1/5'), findsOneWidget);
+    expect(say(t), startsWith('خلينا'));
   });
 
   testWidgets('a small phone fits', (t) async {
@@ -234,5 +302,103 @@ void main() {
     }
     expect(t.takeException(), isNull);
     expect(find.byKey(const Key('board-ask')), findsOneWidget);
+  });
+
+  test('the voice: PCM made a WAV, and what the server sent read back', () {
+    final pcm = Uint8List(48000);
+    final w = wavFromPcm([pcm.sublist(0, 20000), pcm.sublist(20000)], 24000);
+    expect(w.length, 44 + 48000);
+    expect(ascii.decode(w.sublist(0, 4)), 'RIFF');
+    expect(ascii.decode(w.sublist(8, 12)), 'WAVE');
+    final h = ByteData.sublistView(w);
+    expect(h.getUint32(24, Endian.little), 24000);
+    expect(h.getUint32(40, Endian.little), 48000);
+    final c = boardClipFrom({
+      'a': [base64Encode(pcm), base64Encode(pcm)],
+      'rate': 24000,
+    })!;
+    expect(c.sec, 2);
+    expect(boardClipFrom({'a': <String>[], 'rate': 24000}), isNull);
+    expect(
+      boardClipFrom({
+        'a': ['!!'],
+        'rate': 24000,
+      }),
+      isNull,
+    );
+    expect(Board.parse(sample)!.id, 'abc12345xyz');
+    expect(Board.parse({...sample, 'id': '../x'})!.id, isNull);
+    expect(Board.parse(sample)!.steps.first.sig, hasLength(32));
+    expect(
+      Board.parse({
+        'steps': [
+          {
+            'say': 's',
+            'v': 'nothex',
+            'items': [
+              {'k': 'text', 't': 'x'},
+            ],
+          },
+        ],
+      })!.steps.first.sig,
+      isNull,
+    );
+  });
+
+  testWidgets('the pen waits for each step\'s voice, and for it to finish', (
+    t,
+  ) async {
+    t.view.physicalSize = const Size(390, 844) * 2;
+    t.view.devicePixelRatio = 2;
+    addTearDown(t.view.reset);
+    final v = FakeVoice()..fail[3] = 'limit';
+    await t.pumpWidget(
+      MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: Scaffold(
+            body: BoardPage(board: Board.parse(sample), voiceApi: v),
+          ),
+        ),
+      ),
+    );
+    for (var i = 0; i < 20; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    // no voice yet: the board waits
+    expect(find.byKey(const Key('board-wait')), findsOneWidget);
+    expect(v.played, isEmpty);
+    v.give(0, 3);
+    await t.pump(const Duration(milliseconds: 100));
+    await t.pump(const Duration(milliseconds: 100));
+    expect(v.played, [3]);
+    expect(say(t), startsWith('خلينا'));
+    // the voice still reading long after the writing is done: the step waits
+    for (var i = 0; i < 150; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(say(t), startsWith('خلينا'));
+    v.on = false;
+    v.give(1, 2);
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(say(t), startsWith('نرسم'));
+    expect(v.played, [3, 2]);
+    // the day's call minutes run out at step 4: the board goes on, silent
+    v.give(2, 2);
+    for (var i = 0; i < 5; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.textContaining('خلصت دقايق الصوت'), findsOneWidget);
+    v.on = false;
+    for (var i = 0; i < 900; i++) {
+      await t.pump(const Duration(milliseconds: 100));
+      v.on = false;
+      if (find.byKey(const Key('board-ask')).evaluate().isNotEmpty) break;
+    }
+    expect(find.byKey(const Key('board-ask')), findsOneWidget);
+    expect(v.played, [3, 2, 2]);
+    expect(t.takeException(), isNull);
   });
 }
