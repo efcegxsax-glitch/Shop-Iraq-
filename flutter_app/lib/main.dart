@@ -50,6 +50,7 @@ import 'widgets/tablet_scale.dart';
 import 'widgets/mascot.dart';
 import 'widgets/mascot_layer.dart';
 import 'widgets/premium_promo.dart';
+import 'widgets/opening_splash.dart';
 import 'widgets/reel_layer.dart';
 import 'data/reels.dart';
 
@@ -273,7 +274,10 @@ class AkadmyApp extends StatelessWidget {
           ),
         ),
       ),
-      home: const StartGate(child: HomeShell()),
+      home: const AnnotatedRegion<SystemUiOverlayStyle>(
+        value: appSystemBars,
+        child: OpeningSplash(child: StartGate(child: HomeShell())),
+      ),
     );
   }
 }
