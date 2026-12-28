@@ -1,3 +1,5 @@
+import 'board_page.dart';
+
 import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
@@ -783,6 +785,29 @@ class _TutorPageState extends State<TutorPage> {
     ),
   );
 
+  /// The student's turn that [m] answers (text, and a photo when it was one).
+  ({String q, ({String type, String data})? image})? _askedBefore(Map m) {
+    final i = msgs.indexOf(m as Map<String, dynamic>);
+    for (var k = i - 1; k >= 0; k--) {
+      final u = msgs[k];
+      if (u['role'] != 'user') continue;
+      final q = '${u['content'] ?? ''}'.trim();
+      final th = '${u['thumb'] ?? ''}';
+      final mt = RegExp(r'^data:(image/(?:jpeg|png|webp));base64,(.+)$')
+          .firstMatch(th);
+      final img = mt == null ? null : (type: mt.group(1)!, data: mt.group(2)!);
+      if (q.isEmpty && img == null) return null;
+      return (q: q, image: img);
+    }
+    return null;
+  }
+
+  void _board(Map m) {
+    final a = _askedBefore(m);
+    if (a == null || _needLogin()) return;
+    BoardPage.open(context, q: a.q, image: a.image);
+  }
+
   Widget _bubble(Map m) {
     final me = m['role'] == 'user';
     final err = m['error'] as String?;
@@ -950,6 +975,26 @@ class _TutorPageState extends State<TutorPage> {
                         ),
                         icon: const AkIcon(Icons.quiz_rounded),
                         label: const Text('ابدأ اختبار مفاجئ'),
+                      ),
+                    ),
+                  if (last &&
+                      !busy &&
+                      err == null &&
+                      m['quiz'] == null &&
+                      m['pending'] == null &&
+                      content.isNotEmpty &&
+                      _askedBefore(m) != null)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: OutlinedButton.icon(
+                        key: const Key('tutor-board'),
+                        onPressed: () => _board(m),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.green,
+                          side: const BorderSide(color: AppColors.green),
+                        ),
+                        icon: const Icon(Icons.draw_outlined, size: 19),
+                        label: const Text('اشرحلي على السبورة'),
                       ),
                     ),
                 ],

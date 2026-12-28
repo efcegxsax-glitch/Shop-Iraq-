@@ -41,6 +41,7 @@ class _Player extends VideoPlayerController {
   @override
   Future<void> dispose() async {
     releases++;
+    await super.dispose();
   }
 }
 
@@ -121,6 +122,22 @@ void main() {
       if (hang) p.ready.complete();
       await t.pumpWidget(const SizedBox());
     }
+  });
+
+  testWidgets('a decoder error after playback shows the final still', (t) async {
+    final p = _Player();
+    await t.pumpWidget(_app(p));
+    p.ready.complete();
+    await t.pump();
+    await t.pump();
+    p.value = p.value.copyWith(errorDescription: 'decoder unavailable');
+    await t.pump();
+    final image = t.widget<Image>(find.byType(Image));
+    expect((image.image as AssetImage).assetName, OpeningSplash.still);
+    expect(find.byType(VideoPlayer), findsNothing);
+    await t.pump(const Duration(milliseconds: 550));
+    await _settle(t);
+    expect(p.releases, 1);
   });
 
   testWidgets('a stalled playhead cannot block access', (t) async {

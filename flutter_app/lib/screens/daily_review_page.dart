@@ -14,6 +14,7 @@ import '../data/daily_review.dart';
 import '../data/mistakes.dart';
 import '../data/points.dart';
 import '../widgets/common.dart';
+import 'board_page.dart';
 import 'tutor_page.dart';
 
 const _gold = Color(0xFFE9C987);
@@ -430,6 +431,22 @@ class _DailyReviewPageState extends State<DailyReviewPage>
           Text(
             [if (why.isNotEmpty) why, when].join(' '),
             style: const TextStyle(fontSize: 13.5, height: 1.5),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: TextButton.icon(
+              key: const Key('dr-board'),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.green,
+                padding: const EdgeInsets.symmetric(horizontal: 4),
+              ),
+              onPressed: () => boardForMistake(context, x),
+              icon: const Icon(Icons.draw_outlined, size: 18),
+              label: const Text(
+                'اشرحه على السبورة',
+                style: TextStyle(fontWeight: FontWeight.w800),
+              ),
+            ),
           ),
         ],
       ),

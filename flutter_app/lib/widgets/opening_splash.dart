@@ -139,9 +139,40 @@ class _OpeningSplashState extends State<OpeningSplash>
     super.dispose();
   }
 
+  Widget _artwork(BuildContext context, BoxConstraints bounds) {
+    // Crop only the empty margins, even in split view.
+    final width = math.min(bounds.maxWidth, bounds.maxHeight * .68);
+    final height = math.min(bounds.maxHeight, width * 2.6);
+    final player = _player;
+    final frames = Stack(
+      fit: StackFit.expand,
+      children: [
+        if (!_poster && player != null && player.value.isInitialized)
+          VideoPlayer(player),
+        if (!_moving || _poster)
+          Image.asset(
+            _poster ? OpeningSplash.still : OpeningSplash.first,
+            excludeFromSemantics: true,
+            gaplessPlayback: true,
+            errorBuilder: (_, _, _) => const SizedBox.expand(),
+          ),
+      ],
+    );
+    return Center(
+      child: SizedBox(
+        width: width,
+        height: height,
+        child: FittedBox(
+          fit: BoxFit.cover,
+          clipBehavior: Clip.hardEdge,
+          child: SizedBox(width: 720, height: 1560, child: frames),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final player = _player;
     // Keep the child in the same slot through the fade. Start the home
     // promotions, reels and first-run tutorial only when they can be seen.
     return Stack(
@@ -167,50 +198,7 @@ class _OpeningSplashState extends State<OpeningSplash>
                   onTap: _finish,
                   child: ColoredBox(
                     color: OpeningSplash.background,
-                    child: LayoutBuilder(
-                      builder: (context, bounds) {
-                        // Crop only the empty margins, even in split view.
-                        final width = math.min(
-                          bounds.maxWidth,
-                          bounds.maxHeight * .68,
-                        );
-                        final height = math.min(bounds.maxHeight, width * 2.6);
-                        return Center(
-                          child: SizedBox(
-                            width: width,
-                            height: height,
-                            child: ClipRect(
-                              child: FittedBox(
-                                fit: BoxFit.cover,
-                                child: SizedBox(
-                                  width: 720,
-                                  height: 1560,
-                                  child: Stack(
-                                    fit: StackFit.expand,
-                                    children: [
-                                      if (!_poster &&
-                                          player != null &&
-                                          player.value.isInitialized)
-                                        VideoPlayer(player),
-                                      if (!_moving || _poster)
-                                        Image.asset(
-                                          _poster
-                                              ? OpeningSplash.still
-                                              : OpeningSplash.first,
-                                          excludeFromSemantics: true,
-                                          gaplessPlayback: true,
-                                          errorBuilder: (_, _, _) =>
-                                              const SizedBox.expand(),
-                                        ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ),
-                        );
-                      },
-                    ),
+                    child: LayoutBuilder(builder: _artwork),
                   ),
                 ),
               ),
