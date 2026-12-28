@@ -607,7 +607,7 @@ class Auth extends ChangeNotifier {
         'ak/timeout' => 'نافذة $name ما ردّت، حاول مرة ثانية',
         'ak/no-auth' => 'الدخول بحساب $name يشتغل من التطبيق على المتصفح بس',
         'ak/android-later' =>
-          'الدخول بحساب $name ما انفعّل بعد بتطبيق أندرويد، استخدم Google أو البريد',
+          'الدخول بحساب $name ما انفعّل بعد بالتطبيق، استخدم Google أو البريد',
         'ak/google-clientConfigurationError' ||
         'ak/google-providerConfigurationError' ||
         'ak/google-unknownError' => 'دخول Google يحتاج تفعيل بإعدادات Firebase لهذا التطبيق، استخدم البريد هسه',

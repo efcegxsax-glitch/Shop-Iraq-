@@ -10,6 +10,9 @@ import 'package:http/http.dart' as http;
 /// signs in with that token.
 const _webClientId =
     '16734952715-2kq836nngnijovq262o4vd5414u07t13.apps.googleusercontent.com';
+/// The iPhone client (GoogleService-Info.plist of iq.academy.academyApp).
+const _iosClientId =
+    '16734952715-5reies577af9vvb446q8alnn394omdkq.apps.googleusercontent.com';
 const _apiKey = 'AIzaSyBTb8xXZka320h1vS9Przl4ygzHXwesUWI';
 
 bool _ready = false;
@@ -19,15 +22,17 @@ bool _ready = false;
 Future<String> socialPopup(String provider) async {
   String fail(String code, [String msg = '']) =>
       jsonEncode({'ok': false, 'code': code, 'msg': msg});
-  // iPhone needs its own Google client (GoogleService-Info.plist) first.
-  if (provider != 'google.com' || Platform.isIOS) {
+  if (provider != 'google.com') {
     return fail('ak/android-later');
   }
   String idToken;
   try {
     final g = GoogleSignIn.instance;
     if (!_ready) {
-      await g.initialize(serverClientId: _webClientId);
+      await g.initialize(
+        clientId: Platform.isIOS ? _iosClientId : null,
+        serverClientId: _webClientId,
+      );
       _ready = true;
     }
     final acc = await g
