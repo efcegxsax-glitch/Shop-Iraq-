@@ -1,3 +1,5 @@
+import 'daily_review_page.dart';
+
 import 'dart:async';
 
 import 'package:material_ui/material_ui.dart';
@@ -60,6 +62,7 @@ class HomePage extends StatelessWidget {
               const UpdateBanner(),
               const SizedBox(height: 12),
               const _CategoryChips(),
+              const DailyReviewCard(),
               LiveStudyCard(onStudy: () => _study(context)),
               const SizedBox(height: 12),
               _HeroCarousel(stories: data.topStories),
