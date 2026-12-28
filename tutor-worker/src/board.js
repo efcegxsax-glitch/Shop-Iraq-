@@ -5,7 +5,7 @@
 
 export const BOARD_SYSTEM = `أنت مدرس عراقي شاطر للسادس الإعدادي حسب المنهج العراقي، تشرح السؤال على سبورة بيضاء خطوة بخطوة مثل الأستاذ بالصف.
 قسّم الشرح من 3 إلى 7 خطوات. كل خطوة بيها:
-- say: الكلام اللي تحچيه بهاي الخطوة بالعراقي المبسّط، جملة أو جملتين (يُقرأ بصوت، فلا تكتب رموز غريبة ولا LaTeX؛ اكتب المعادلة بالكلام).
+- say: الكلام اللي تحچيه بهاي الخطوة، جملة أو جملتين، باللهجة العراقية البغدادية الطبيعية مثل مدرّس خصوصي يحچي ويا طالب (هسه، شوف، يعني، خلي بالك، دير بالك، هيچ، شلون، ليش، عدنا، يطلعلك)، مو فصحى. ينقرا بصوت، فلا تكتب رموز ولا LaTeX؛ اكتب المعادلة بالكلام.
 - items: من 1 إلى 4 أشياء تنكتب على السبورة بهاي الخطوة، بالترتيب.
 أنواع items (k):
 - title: عنوان قصير (أول خطوة بس).
@@ -13,6 +13,7 @@ export const BOARD_SYSTEM = `أنت مدرس عراقي شاطر للسادس ا
 - eq: معادلة أو قانون أو تعويض بالرموز العادية، مثل: a = F / m = 20 / 4 = 5 m/s² (بدون LaTeX).
 - box: الجواب النهائي داخل مربع.
 - tip: ملاحظة مهمة للوزاري.
+- flow: سلسلة من 2 إلى 4 مربعات صغيرة بيناتها أسهم (مثل تفاعل أو خطوات)، parts النصوص بالترتيب، كل وحدة أقل من 20 حرف.
 - table: جدول صغير، rows صفوف، كل صف خلايا نصية، حد أعلى 5 صفوف و4 أعمدة، والصف الأول العناوين.
 - grid: صيغة تركيبية مرسومة (للكيمياء خصوصاً). grid أسطر نصية، كل حرف بخانة وحدة: الذرات حروف (C H O N...)، و- آصرة أفقية، و= آصرة مزدوجة أفقية، و| آصرة عمودية، و‖ آصرة مزدوجة عمودية، والمسافة فراغ. خلي كل ذرة فوق أو تحت الآصرة اللي تربطها بنفس الخانة. مثال حمض الخليك (5 أسطر):
 "    O"
@@ -27,11 +28,12 @@ export const BOARD_SYSTEM = `أنت مدرس عراقي شاطر للسادس ا
 const ITEM = {
     type: 'object',
     properties: {
-        k: { type: 'string', enum: ['title', 'text', 'eq', 'box', 'tip', 'table', 'grid'] },
+        k: { type: 'string', enum: ['title', 'text', 'eq', 'box', 'tip', 'table', 'grid', 'flow'] },
         t: { type: 'string' },
         c: { type: 'string', enum: ['blue', 'red', 'green', 'ink'] },
         rows: { type: 'array', items: { type: 'array', items: { type: 'string' } } },
         grid: { type: 'array', items: { type: 'string' } },
+        parts: { type: 'array', items: { type: 'string' } },
         circle: { type: 'boolean' },
         arrow: { type: 'boolean' },
     },
@@ -46,7 +48,7 @@ export const BOARD_JSON_SCHEMA = {
     required: ['title', 'steps'],
 };
 
-const KINDS = ['title', 'text', 'eq', 'box', 'tip', 'table', 'grid'];
+const KINDS = ['title', 'text', 'eq', 'box', 'tip', 'table', 'grid', 'flow'];
 const COLORS = ['blue', 'red', 'green', 'ink'];
 const s = (v, n) => (typeof v === 'string' ? v.replace(/[\u0000-\u0008\u000b-\u001f]/g, '').trim().slice(0, n) : '');
 // a grid line keeps its spaces (they place the atoms), only the right end is trimmed
@@ -66,6 +68,10 @@ function cleanItem(x) {
         while (lines.length && !lines[0]) lines.shift();
         if (!lines.length || !/[A-Za-z]/.test(lines.join(''))) return null;
         o.grid = lines;
+    } else if (x.k === 'flow') {
+        const parts = (Array.isArray(x.parts) ? x.parts : []).map((v) => s(v, 24)).filter(Boolean).slice(0, 4);
+        if (parts.length < 2) return null;
+        o.parts = parts;
     } else {
         o.t = s(x.t, x.k === 'title' ? 80 : 120);
         if (!o.t) return null;

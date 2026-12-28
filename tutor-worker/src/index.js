@@ -44,6 +44,7 @@ import { teamDuel, dueDuels } from './teamDuel.js';
 import { giftOpen } from './gift.js';
 import { vaultSync, vaultOpen, vaultRequest } from './vault.js';
 import { BOARD_SYSTEM, BOARD_JSON_SCHEMA, cleanBoard, boardLimit, takeBoard, boardLeft, boardPrompt } from './board.js';
+import { boardVoice, signBoard, newBoardId, geminiConnect } from './boardvoice.js';
 import { premActive } from './premium.js';
 import { featOn, GRADE_SYSTEM, gradePrompt, cleanGrade, SUMMARY_SYSTEM, cleanSummary, ytIdOf, ytTranscript } from './premium.js';
 import { newsRun, newsLoop, newsAct } from './newsrun.js';
@@ -1574,11 +1575,30 @@ export default {
                 const prompt = boardPrompt(q, subject);
                 const b = cleanBoard(useClaude ? await claudeBoard(env, prompt, image, context, uid) : await geminiBoard(env, prompt, image, context));
                 if (!b) { await take.undo(); return json(502, { error: 'board' }, headers); }
-                return json(200, { ...b, left: take.left, limit }, headers);
+                // each line signed, for its voice (src/boardvoice.js)
+                const id = newBoardId();
+                return json(200, { ...b, steps: await signBoard(env, uid, id, b.steps), id, left: take.left, limit }, headers);
             } catch (err) {
                 await take.undo();
                 console.error('board', err && err.message);
                 return json(502, { error: errorCode(err) }, headers);
+            }
+        }
+
+        // the board's voice: one step's line read by Gemini Live, counted from the call minutes (src/boardvoice.js)
+        if (body.mode === 'boardvoice') {
+            if (env.PER_CALL) {
+                const { success } = await env.PER_CALL.limit({ key: 'bv' + uid });
+                if (!success) return json(429, { error: 'slow_down' }, headers);
+            }
+            const db = makeDb(env);
+            if (!db.ok) return json(503, { error: 'no_db' }, headers);
+            try {
+                const { status, ...rest } = await boardVoice({ db, env, uid, body, now: Date.now(), connect: geminiConnect(env) });
+                return json(status, rest, headers);
+            } catch (e) {
+                console.error('boardvoice', e && e.message);
+                return json(502, { error: 'voice' }, headers);
             }
         }
 
