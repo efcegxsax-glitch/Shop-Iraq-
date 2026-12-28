@@ -1,3 +1,5 @@
+import 'board_page.dart';
+
 import 'dart:convert';
 import 'dart:ui' as ui;
 
@@ -1230,18 +1232,24 @@ class _MistakesPageState extends State<MistakesPage> {
           Expanded(
             child: _btn('اسأل المعلم', Icons.auto_awesome, _ask, ghost: true),
           ),
-          if (res != null) ...[
-            const SizedBox(width: 8),
-            Expanded(
-              child: _btn(
-                r.i + 1 < r.ids.length ? 'التالي' : 'خلصت',
-                Icons.chevron_left,
-                _next,
-              ),
-            ),
-          ],
+          const SizedBox(width: 8),
+          Expanded(
+            key: const Key('mk-board'),
+            child: _btn('على السبورة', Icons.draw_outlined, () {
+              final it = _cur;
+              if (it != null) boardForMistake(context, it);
+            }, ghost: true),
+          ),
         ],
       ),
+      if (res != null) ...[
+        const SizedBox(height: 8),
+        _btn(
+          r.i + 1 < r.ids.length ? 'التالي' : 'خلصت',
+          Icons.chevron_left,
+          _next,
+        ),
+      ],
       TextButton(
         onPressed: _delete,
         child: const Text(
