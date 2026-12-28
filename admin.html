@@ -422,6 +422,8 @@
         .gate-btn.gate-g { margin-top: 8px; background: #fff; color: #1E293B; }
         /* a moderator signed in: only their sections (the database rules refuse the rest anyway) */
         body.modmode .nav-group.mod-hide, body.modmode .tab.mod-hide { display: none !important; }
+        /* the statistics are the admin's alone: a moderator never sees them, even inside their own section */
+        body.modmode #sec-users, body.modmode .adm-stats { display: none !important; }
         #modBar { display: none; background: #1E3A8A; color: #fff; padding: 8px 14px; font-size: 13px; text-align: center; line-height: 1.7; }
         body.modmode #modBar { display: block; }
         #modKicked { position: fixed; inset: 0; z-index: 9500; display: none; align-items: center; justify-content: center; background: rgba(2,6,23,.92); color: #fff; text-align: center; padding: 24px; font-size: 16px; line-height: 1.9; }
@@ -1416,7 +1418,7 @@
                     </div>
                     <div id="newsList"></div>
                 </div>
-                <div class="card">
+                <div class="card adm-stats">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="bar-chart-3"></i></div>
                         <div><h3>إحصائيات الأخبار</h3><p>المشاهدات تنحسب مرة لكل جهاز، حتى ما تزيد بالتكرار</p></div>
@@ -5929,7 +5931,7 @@
             }).join('');
         }
         function renderNewsStats() {
-            const box = el('newsStats'); if (!box) return;
+            const box = el('newsStats'); if (!box || MODE) return; // the admin's alone
             const pub = newsAdm.filter((n) => !(Number(n.publishAt) > Date.now()));
             if (!pub.length) { box.innerHTML = '<p class="list-empty">ما كو أخبار بعد</p>'; return; }
             const total = pub.reduce((a, n) => a + nViews(n), 0), top = pub.slice().sort((a, b) => nViews(b) - nViews(a)).slice(0, 5), mx = Math.max(1, nViews(top[0]));
