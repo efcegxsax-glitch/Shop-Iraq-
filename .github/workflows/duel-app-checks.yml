@@ -1,7 +1,7 @@
-name: Akadmy team duel checks
+name: Test actual team duel animation
 on:
   push:
-    branches: [codex/akadmy-duel-preview-80]
+    branches: [codex/akadmy-duel-motion-test-80]
 permissions:
   contents: read
 jobs:
@@ -20,23 +20,6 @@ jobs:
           flutter-version: '3.50.3'
           cache: true
       - run: flutter pub get
-      - name: Format
-        run: dart format lib/data/team_duel.dart lib/screens/team_duel_page.dart lib/widgets/team_duel_art.dart test/team_duel_test.dart
-      - uses: actions/upload-artifact@v4
-        if: always()
-        with:
-          name: formatted
-          path: |
-            flutter_app/lib/data/team_duel.dart
-            flutter_app/lib/screens/team_duel_page.dart
-            flutter_app/lib/widgets/team_duel_art.dart
-            flutter_app/test/team_duel_test.dart
-      - name: Analyze
-        if: always()
-        run: flutter analyze --no-pub --no-fatal-infos lib/screens/section_pages.dart lib/widgets/common.dart lib/widgets/ak_icon.dart test/ak_icon_test.dart lib/data/team_duel.dart lib/screens/team_duel_page.dart lib/widgets/team_duel_art.dart test/team_duel_test.dart
-      - name: Widget tests
-        if: always()
-        run: flutter test --no-pub -r expanded test/team_duel_test.dart test/more_timers_test.dart test/ak_icon_test.dart
       - name: Render
         if: always()
         run: |
@@ -55,7 +38,7 @@ jobs:
           void main(){
             testWidgets('Preview', (t)async{
               t.view.devicePixelRatio=1;
-              t.view.physicalSize=const Size(400,845);
+              t.view.physicalSize=const Size(400,846);
               addTearDown(t.view.reset);
               await t.pumpWidget(const MaterialApp(home:Scaffold(body:SizedBox())));
               final ctx=t.element(find.byType(Scaffold));
@@ -74,17 +57,28 @@ jobs:
                 await Directory('test/views').create(recursive:true);
               });
               const k=Key('screen');
-              for(final n in ['home','open','live','done','banner']){
-                await t.pumpWidget(RepaintBoundary(key:k,child:MaterialApp(key:ValueKey(n),debugShowCheckedModeBanner:false,theme:appTheme(),builder:(c,child)=>Directionality(textDirection:TextDirection.rtl,child:FitText(child:child!)),home:n=='banner'?Scaffold(body:ListView(padding:EdgeInsets.all(16),children:[TeamDuelBanner(onOpen:(_){} )])):TeamDuelPage(request:(_)async=>matchSample(n)))));
-                await t.pump();await t.pump(const Duration(milliseconds:80));await t.pump(const Duration(milliseconds:1800));await t.pumpAndSettle();
+              Future<void> shot(int i)async{
                 final b=t.renderObject<RenderRepaintBoundary>(find.byKey(k));
                 await t.runAsync(()async{
-                  final image=await b.toImage(pixelRatio:2);
+                  final image=await b.toImage(pixelRatio:1.5);
                   final data=await image.toByteData(format:ui.ImageByteFormat.png);
-                  await File('test/views/$n.png').writeAsBytes(data!.buffer.asUint8List());
+                  await File('test/views/$i.png').writeAsBytes(data!.buffer.asUint8List());
                   image.dispose();
                 });
               }
+              final acts=<String>[];
+              await t.pumpWidget(RepaintBoundary(key:k,child:MaterialApp(debugShowCheckedModeBanner:false,theme:appTheme(),builder:(c,child)=>Directionality(textDirection:TextDirection.rtl,child:FitText(child:child!)),home:TeamDuelPage(request:(cmd)async{
+                acts.add(cmd['act']);return matchSample(acts.contains('start')?'live':'open');
+              }))));
+              await t.pump();
+              for(var i=0;i<293;i++){
+                if(i==137)await t.tap(find.text('ابدأ التحدّي'));
+                if(i==190)await t.tap(find.text('ابدأ التحدّي').last);
+                await t.pump(const Duration(microseconds:16667));
+                if(i<100 || (i>=137 && i<=162) || (i>=190 && i<=260))await shot(i);
+              }
+              expect(acts, ['state','start']);
+              expect(find.text('ابدأ الدراسة'),findsOneWidget);
               await t.pumpWidget(const SizedBox());
             });
           }
@@ -93,49 +87,6 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: views
+          name: movement
           retention-days: 1
           path: flutter_app/test/views
-  regression:
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    defaults:
-      run:
-        working-directory: flutter_app
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.3'
-          cache: true
-      - run: flutter pub get
-      - name: Full Flutter tests
-        run: flutter test --no-pub -r expanded --concurrency 4
-  android:
-    runs-on: ubuntu-latest
-    timeout-minutes: 24
-    defaults:
-      run:
-        working-directory: flutter_app
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v4
-        with:
-          java-version: '17'
-          distribution: temurin
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.3'
-          cache: true
-      - run: flutter pub get
-      - name: Compile Akadmy for Android (no production signing or publishing)
-        run: |
-          flutter build apk --release --target-platform android-arm64 --no-pub
-          unzip -Z1 build/app/outputs/flutter-apk/app-release.apk | grep 'assets/images/duel_' | tee /tmp/assets.txt
-          test $(wc -l < /tmp/assets.txt) -eq 7
-          unzip -Z1 build/app/outputs/flutter-apk/app-release.apk | grep 'assets/icons/teamDuel.webp'
-
