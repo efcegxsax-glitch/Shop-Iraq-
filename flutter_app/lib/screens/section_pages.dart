@@ -1448,7 +1448,7 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         page: ChalPage(),
       ),
       const MoreItem(
-        AkArt.teams,
+        AkArt.teamDuel,
         'تحدي الأصدقاء',
         'تحدّي الأصدقاء فريق ضد فريق، رمز دعوة ومكافأة شهرية',
         open: openTeamDuel,

@@ -72,6 +72,7 @@ enum AkArt {
 
   podium(Icons.leaderboard_rounded),
   challenges(Icons.emoji_events_rounded),
+  teamDuel(Icons.sports_kabaddi_rounded),
   wheel(Icons.casino_rounded),
   auction(Icons.gavel_rounded),
   seedling(Icons.park_rounded),

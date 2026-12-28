@@ -33,10 +33,10 @@ jobs:
             flutter_app/test/team_duel_test.dart
       - name: Analyze
         if: always()
-        run: flutter analyze --no-pub --no-fatal-infos lib/screens/section_pages.dart lib/widgets/common.dart lib/data/team_duel.dart lib/screens/team_duel_page.dart lib/widgets/team_duel_art.dart test/team_duel_test.dart
+        run: flutter analyze --no-pub --no-fatal-infos lib/screens/section_pages.dart lib/widgets/common.dart lib/widgets/ak_icon.dart test/ak_icon_test.dart lib/data/team_duel.dart lib/screens/team_duel_page.dart lib/widgets/team_duel_art.dart test/team_duel_test.dart
       - name: Widget tests
         if: always()
-        run: flutter test --no-pub -r expanded test/team_duel_test.dart test/more_timers_test.dart
+        run: flutter test --no-pub -r expanded test/team_duel_test.dart test/more_timers_test.dart test/ak_icon_test.dart
       - name: Render
         if: always()
         run: |
@@ -137,4 +137,5 @@ jobs:
           flutter build apk --release --target-platform android-arm64 --no-pub
           unzip -Z1 build/app/outputs/flutter-apk/app-release.apk | grep 'assets/images/duel_' | tee /tmp/assets.txt
           test $(wc -l < /tmp/assets.txt) -eq 7
+          unzip -Z1 build/app/outputs/flutter-apk/app-release.apk | grep 'assets/icons/teamDuel.webp'
 

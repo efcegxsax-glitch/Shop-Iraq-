@@ -912,11 +912,7 @@ class _TeamDuelState extends State<TeamDuelPage>
                       const SizedBox(width: 4),
                       if (!r.waiting)
                         Flexible(
-                          child: _fit(
-                            duelTime(list[i].minutes),
-                            15,
-                            _green,
-                          ),
+                          child: _fit(duelTime(list[i].minutes), 15, _green),
                         ),
                     ],
                   ),
