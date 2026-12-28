@@ -1,0 +1,67 @@
+name: Akadmy team duel server checks
+on:
+  push:
+    branches: [codex/akadmy-duel-server-80]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 14
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Test server and schedules
+        run: |
+          node tools/cron-test.mjs
+          node tools/gift-test.mjs
+          cd tutor-worker
+          npm ci --no-fund --no-audit
+          node --test test/*.test.mjs
+          sed -i 's/AVATARS_KV_ID/00000000000000000000000000000000/' wrangler.toml
+          npx wrangler deploy --dry-run --outdir /tmp/worker-build
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Check the actual database rules, roster, settlement and two balances on the local emulator
+        run: |
+          npm install --no-save --no-audit --no-fund firebase-tools@15
+          echo '{"database":{"rules":"database.rules.json"},"emulators":{"database":{"port":9000,"host":"127.0.0.1"}}}' > emu.json
+          cat > match-check.mjs <<'JS'
+          import {teamDuel,dueDuels,monthEnd} from './tutor-worker/src/teamDuel.js';
+          import assert from 'node:assert/strict';
+          const base='http://127.0.0.1:9000/';
+          async function req(k,m='GET',o,q='',headers={}) {
+            const r=await fetch(base+k+'.json?ns=demo-isp-default-rtdb'+q,{method:m,headers:{Authorization:'Bearer owner','content-type':'application/json',...headers},body:JSON.stringify(o)});
+            if(r.status===412)return false;
+            if(!r.ok)throw Error(await r.text());
+            return {v:await r.json(),tag:r.headers.get('etag')};
+          }
+          const db={ok:true,get:async(k,q)=>(await req(k,'GET',undefined,q)).v,
+            getE:k=>req(k,'GET',undefined,'',{'X-Firebase-ETag':'true'}),
+            putIf:async(k,v,t)=>!!(await req(k,'PUT',v,'',{'if-match':t})),
+            del:k=>req(k,'DELETE'),put:(k,v)=>req(k,'PUT',v),update:v=>req('','PATCH',v)};
+          const start=Date.now(), end=monthEnd(start);
+          for(const uid of ['a','b']){
+            await db.put('users/'+uid,{fullName:uid,points:9});
+            await db.put('leaderboard/'+uid,{points:9});
+          }
+          const {room:{id}}=await teamDuel(db,'a',{act:'create',green:'Green',red:'Red',side:0},start);
+          const denied=await fetch(base+'duelRooms/'+id+'.json?ns=demo-isp-default-rtdb');
+          assert.ok([401,403].includes(denied.status));
+          await teamDuel(db,'b',{act:'join',id,side:1},start);
+          assert.equal((await teamDuel(db,'a',{act:'start',id},start)).room.phase,'live');
+          await db.put('studyLog/b/sampleline',{s:start,e:start+300000,m:5,k:'timer',p:1});
+          await dueDuels(db,end+2);
+          await Promise.all([dueDuels(db,end+3),dueDuels(db,end+4)]);
+          await dueDuels(db,end+1000000);
+          for(const path of ['users/b/points','leaderboard/b/points'])assert.equal(await db.get(path),2009);
+          assert.equal(await db.get('users/a/points'),9);
+          assert.equal((await teamDuel(db,'b',{act:'state'},end+10)).room.reward,2000);
+          JS
+          npx firebase emulators:exec --config emu.json --only database --project demo-isp "node match-check.mjs"

@@ -40,6 +40,7 @@ import { accountInfo, setSignIn } from './adminwho.js';
 import { voiceStart, voiceEnd, voiceLeft, geminiTokenMaker } from './voice.js';
 import { phoneInfo, phoneClaim } from './phone.js';
 import { spin as wheelSpin } from './wheel.js';
+import { teamDuel, dueDuels } from './teamDuel.js';
 import { giftOpen } from './gift.js';
 import { vaultSync, vaultOpen, vaultRequest } from './vault.js';
 import { featOn, GRADE_SYSTEM, gradePrompt, cleanGrade, SUMMARY_SYSTEM, cleanSummary, ytIdOf, ytTranscript } from './premium.js';
@@ -975,6 +976,7 @@ export default {
     async scheduled(event, env, ctx) {
         // each schedule is named in src/cron.js; one that is not named does nothing
         const job = routeCron(event.cron);
+        if (job === 'duels') return dueDuels(makeDb(env), Date.now());
         // which schedule text arrives (for the panel: the news watcher's own heartbeat carries it; the other two are noted here)
         if (job === 'poll' || job === 'coach') { const d = makeDb(env); if (d.ok) ctx.waitUntil(d.put('newsBot/ticks/' + job, { cron: String(event.cron).slice(0, 40), at: Date.now() }).catch(() => {})); }
         if (job === 'poll') { ctx.waitUntil(ytNotify(env, ctx, event.scheduledTime).then((r) => console.log('yt notify', r))); ctx.waitUntil(tgNotify(env, ctx, event.scheduledTime).then((r) => console.log('tg notify', r))); ctx.waitUntil(motivNotify(env, ctx, event.scheduledTime).then((r) => console.log('motiv notify', r))); }
@@ -1056,6 +1058,15 @@ export default {
         if (!isAdm && body && MOD_MODES[body.mode]) {
             const t = /^Bearer (.+)$/.exec(req.headers.get('Authorization') || '');
             modOk = modAllowed(body.mode, await dbGet(env, 'mods/' + uid, t ? t[1] : ''), body);
+        }
+        if (body?.mode === 'teamDuel') {
+            if (env.PER_NOTIFY && !(await env.PER_NOTIFY.limit({ key: 'duel:' + uid })).success) {
+                return json(429, { error: 'slow_down' }, headers);
+            }
+            const db = makeDb(env);
+            if (!db.ok) return json(503, { error: 'no_db' }, headers);
+            try { return json(200, await teamDuel(db, uid, body, Date.now()), headers); }
+            catch { return json(503, { error: 'db' }, headers); }
         }
         // عجلة الحظ: today's spin, drawn here (see src/wheel.js)
         if (body.mode === 'spin') {
