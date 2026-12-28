@@ -1,0 +1,81 @@
+name: Akadmy launch checks
+on:
+  push:
+    branches: [codex/akadmy-opening-splash]
+    paths: ['flutter_app/**', '.github/workflows/launch-checks.yml']
+  pull_request:
+    branches: [main]
+    paths: ['flutter_app/lib/widgets/opening_splash.dart', 'flutter_app/assets/launch/**', 'flutter_app/test/opening_splash_test.dart']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: flutter_app
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Check startup code
+        run: flutter analyze --no-pub --no-fatal-infos lib/main.dart lib/widgets/opening_splash.dart test/opening_splash_test.dart
+      - name: Run Flutter tests
+        if: success() || failure()
+        run: flutter test --no-pub -r expanded --concurrency 4
+  packages:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: android
+            runner: ubuntu-latest
+          - target: ios
+            runner: macos-latest
+          - target: web
+            runner: ubuntu-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        if: matrix.target == 'android'
+        with:
+          java-version: '17'
+          distribution: temurin
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Build and verify all three launch assets byte for byte
+        env:
+          TARGET: ${{ matrix.target }}
+        run: |
+          case "$TARGET" in
+            android)
+              flutter build apk --release --no-pub --target-platform android-arm64
+              unzip -q build/app/outputs/flutter-apk/app-release.apk 'assets/flutter_assets/assets/launch/*' -d "$RUNNER_TEMP/apk"
+              files="$RUNNER_TEMP/apk/assets/flutter_assets/assets/launch"
+              ;;
+            ios)
+              flutter build ios --release --no-codesign --no-pub
+              files=build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/assets/launch
+              ;;
+            web)
+              flutter build web --release --no-pub --base-href /akadmy/
+              files=build/web/assets/assets/launch
+              ;;
+          esac
+          for name in first.webp still.webp opening.mp4; do
+            cmp "assets/launch/$name" "$files/$name"
+          done
+          echo "Launch media matches on $TARGET"
