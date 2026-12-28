@@ -210,7 +210,7 @@ class _TeamDuelState extends State<TeamDuelPage> with SingleTickerProviderStateM
               trailing:const Text('دعوة'),onTap:()=>Navigator.pop(ctx,'${k.key}'));
           });
         })),
-      ])))));
+      ]))));
     if(to==null || !mounted || room?.id!=r.id)return;
     if(to=='#copy'){await Clipboard.setData(ClipboardData(text:r.id));_say('تم نسخ رمز الدعوة.');return;}
     if(to=='#share'){await _share('${r.names[0]} ضد ${r.names[1]} ⚔️\nافتح أكاديمي ← المزيد ← تحدّي الأصدقاء ← عندي رمز دعوة\n${r.id}');return;}
@@ -304,7 +304,7 @@ class _TeamDuelState extends State<TeamDuelPage> with SingleTickerProviderStateM
       if(seated)...[
         const SizedBox(height:6),
         TextButton.icon(onPressed:()async{
-          await Clipboard.setData(ClipboardData(text:r!.id));_say('تم نسخ رمز التحدّي.');
+          await Clipboard.setData(ClipboardData(text:r.id));_say('تم نسخ رمز التحدّي.');
         },icon:const Icon(Icons.copy_rounded,size:17),label:Text('رمز الدعوة  ${r!.id}',style:_bold(16,_green))),
       ],
       _gap,_appear(_panel(Column(children:[
@@ -426,7 +426,7 @@ class _TeamDuelState extends State<TeamDuelPage> with SingleTickerProviderStateM
         if(won)Padding(padding:const EdgeInsets.only(top:5),child:_fit(names[r.side],20,Colors.white)),
         const SizedBox(height:6),
       ],
-      if(won)AspectRatio(aspectRatio:916/549,child:duelImage('cup'))
+      if(won)AspectRatio(aspectRatio:916/549,child:Stack(fit:StackFit.expand,children:[duelImage('cup'),if(r?.winner==1)Align(alignment:const Alignment(0,-.775),child:FractionallySizedBox(widthFactor:.207,heightFactor:.363,child:duelImage('lion')))]))
       else Stack(children:[
         DuelArt(progress:_intro),
         if(!live)header,

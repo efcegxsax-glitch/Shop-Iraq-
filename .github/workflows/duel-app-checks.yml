@@ -96,4 +96,45 @@ jobs:
           name: views
           retention-days: 1
           path: flutter_app/test/views
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Full Flutter tests
+        run: flutter test --no-pub -r expanded --concurrency 4
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Compile Akadmy for Android (no production signing or publishing)
+        run: |
+          flutter build apk --release --target-platform android-arm64 --no-pub
+          unzip -Z1 build/app/outputs/flutter-apk/app-release.apk | grep 'assets/images/duel_' | tee /tmp/assets.txt
+          test $(wc -l < /tmp/assets.txt) -eq 7
 
