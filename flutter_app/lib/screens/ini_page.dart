@@ -16,6 +16,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../widgets/ak_icon.dart';
+import '../data/admin_check.dart';
 import '../data/auth.dart';
 import '../data/models.dart' show iraqGovernorates, normalizeGov;
 import '../data/shop_store.dart';
@@ -116,11 +117,15 @@ class _IniTabState extends State<IniTab> {
   final s = ShopStore.instance;
   Timer? _feed;
   int feedI = 0;
+  bool _admin = false;
 
   @override
   void initState() {
     super.initState();
     s.addListener(_up);
+    AdminCheck.mine().then((v) {
+      if (mounted && v) setState(() => _admin = true);
+    });
     _feed = Timer.periodic(const Duration(seconds: 3), (_) {
       if (mounted) setState(() => feedI++);
     });
@@ -162,7 +167,7 @@ class _IniTabState extends State<IniTab> {
             const SizedBox(height: 16),
             _donLine(),
           ] else ...[
-            _liveBox(now),
+            if (_admin) _liveBox(now),
             if (mine.isNotEmpty) _mineBox(mine),
             if (live.isNotEmpty) ...[
               _head(

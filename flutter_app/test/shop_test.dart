@@ -1,3 +1,4 @@
+import 'package:academy_app/data/admin_check.dart';
 import 'package:academy_app/data/auth.dart';
 import 'package:academy_app/data/shop_store.dart';
 import 'package:academy_app/screens/ini_page.dart';
@@ -286,18 +287,27 @@ void main() {
         'phone': '07701234567',
         'msg': 'نجهزه باجر',
       };
+      AdminCheck.debugValue = false;
       addTearDown(() {
         s.joins = {};
         s.req.clear();
+        AdminCheck.debugValue = null;
       });
-      await t.pumpWidget(
-        MaterialApp(
-          home: Directionality(
-            textDirection: TextDirection.rtl,
-            child: const ShopPage(tab: 'ini'),
-          ),
+      Widget page() => MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: ShopPage(key: UniqueKey(), tab: 'ini'),
         ),
       );
+      // a student: no live numbers box
+      await t.pumpWidget(page());
+      await t.pump();
+      await t.pump(const Duration(milliseconds: 1000));
+      expect(t.takeException(), isNull);
+      expect(find.text('الأرقام الحقيقية'), findsNothing);
+      // the admin sees it
+      AdminCheck.debugValue = true;
+      await t.pumpWidget(page());
       await t.pump();
       await t.pump(const Duration(milliseconds: 1000));
       expect(t.takeException(), isNull);
@@ -326,4 +336,11 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
   }
+  test('admin check: the panel account or admins/{uid} true', () {
+    expect(adminFrom(panelAdminEmail, null), isTrue);
+    expect(adminFrom('student@x.com', true), isTrue);
+    expect(adminFrom('student@x.com', null), isFalse);
+    expect(adminFrom(null, 'true'), isFalse);
+    expect(adminFrom(null, false), isFalse);
+  });
 }
