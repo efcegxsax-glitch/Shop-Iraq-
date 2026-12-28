@@ -43,6 +43,8 @@ import { spin as wheelSpin } from './wheel.js';
 import { teamDuel, dueDuels } from './teamDuel.js';
 import { giftOpen } from './gift.js';
 import { vaultSync, vaultOpen, vaultRequest } from './vault.js';
+import { BOARD_SYSTEM, BOARD_JSON_SCHEMA, cleanBoard, boardLimit, takeBoard, boardLeft, boardPrompt } from './board.js';
+import { premActive } from './premium.js';
 import { featOn, GRADE_SYSTEM, gradePrompt, cleanGrade, SUMMARY_SYSTEM, cleanSummary, ytIdOf, ytTranscript } from './premium.js';
 import { newsRun, newsLoop, newsAct } from './newsrun.js';
 
@@ -223,6 +225,18 @@ async function claudeQuiz(env, prompt, context, uid) {
     if (res.stop_reason === 'refusal') return null;
     return res.parsed_output;
 }
+async function claudeBoard(env, prompt, image, context, uid) {
+    const content = image ? [{ type: 'image', source: { type: 'base64', media_type: image.type, data: image.data } }, { type: 'text', text: prompt + '\n\nارجع JSON بس بهذا الشكل: ' + JSON.stringify(BOARD_JSON_SCHEMA) }] : prompt + '\n\nارجع JSON بس بهذا الشكل: ' + JSON.stringify(BOARD_JSON_SCHEMA);
+    const res = await claudeClient(env).messages.create({
+        model: CLAUDE_MODEL, max_tokens: 8000, system: claudeSystem(BOARD_SYSTEM, context),
+        messages: [{ role: 'user', content }],
+        output_config: { effort: 'low' },
+        metadata: { user_id: uid },
+    });
+    if (res.stop_reason === 'refusal') return null;
+    const t = res.content.filter((b) => b.type === 'text').map((b) => b.text).join('');
+    try { return JSON.parse(t.slice(t.indexOf('{'), t.lastIndexOf('}') + 1)); } catch { return null; }
+}
 async function claudeNudge(env, prompt, context, uid) {
     const res = await claudeClient(env).messages.create({
         model: CLAUDE_MODEL, max_tokens: 2000, system: claudeSystem(NUDGE_SYSTEM, context),
@@ -377,6 +391,14 @@ async function geminiQuiz(env, prompt, context) {
     const res = await geminiTry(env, (model) => geminiClient(env).models.generateContent({
         model, contents: prompt,
         config: { systemInstruction: geminiSystem(QUIZ_SYSTEM, context), responseMimeType: 'application/json', responseJsonSchema: QUIZ_JSON_SCHEMA, maxOutputTokens: 8000 },
+    }));
+    try { return JSON.parse(res.text || ''); } catch { return null; }
+}
+async function geminiBoard(env, prompt, image, context) {
+    const parts = image ? [{ inlineData: { mimeType: image.type, data: image.data } }, { text: prompt }] : [{ text: prompt }];
+    const res = await geminiTry(env, (model) => geminiClient(env).models.generateContent({
+        model, contents: [{ role: 'user', parts }],
+        config: { systemInstruction: geminiSystem(BOARD_SYSTEM, context), responseMimeType: 'application/json', responseJsonSchema: BOARD_JSON_SCHEMA, maxOutputTokens: 8000 },
     }));
     try { return JSON.parse(res.text || ''); } catch { return null; }
 }
@@ -1532,6 +1554,31 @@ export default {
             } catch (err) {
                 console.error(body.mode, err && err.message);
                 return fail(502, errorCode(err));
+            }
+        }
+
+        // ----- اشرحلي على السبورة: the explanation as steps the app draws; a daily allowance (5, Premium 20, from premCfg/board)
+        if (body.mode === 'board' || body.mode === 'boardleft') {
+            const cfg = await dbGet(env, 'premCfg', tok);
+            if (!featOn(cfg, 'board')) return json(403, { error: 'off' }, headers);
+            const now = Date.now();
+            const limit = boardLimit(cfg, premActive(await dbGet(env, 'premium/' + uid, tok), now));
+            if (body.mode === 'boardleft') return json(200, { left: await boardLeft(env.AVATARS, uid, limit, now), limit }, headers);
+            const q = str(body.q, 1500), subject = str(body.subject, 60);
+            const img = body.image;
+            const image = img && IMAGE_TYPES.includes(img.type) && typeof img.data === 'string' && img.data.length <= MAX_IMAGE_B64 && /^[A-Za-z0-9+/=]+$/.test(img.data) ? { type: img.type, data: img.data } : null;
+            if (!q && !image) return json(400, { error: 'empty' }, headers);
+            const take = await takeBoard(env.AVATARS, uid, limit, now);
+            if (!take.ok) return json(429, { error: 'limit', limit }, headers);
+            try {
+                const prompt = boardPrompt(q, subject);
+                const b = cleanBoard(useClaude ? await claudeBoard(env, prompt, image, context, uid) : await geminiBoard(env, prompt, image, context));
+                if (!b) { await take.undo(); return json(502, { error: 'board' }, headers); }
+                return json(200, { ...b, left: take.left, limit }, headers);
+            } catch (err) {
+                await take.undo();
+                console.error('board', err && err.message);
+                return json(502, { error: errorCode(err) }, headers);
             }
         }
 
