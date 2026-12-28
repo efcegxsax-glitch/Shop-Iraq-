@@ -9,6 +9,8 @@ import '../widgets/mascot.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/subject_float.dart';
 import 'city_pages.dart';
+import '../widgets/team_duel_art.dart';
+import 'team_duel_page.dart';
 import 'daily_pages.dart';
 import 'extra_pages.dart';
 import 'yt_study_page.dart';
@@ -1446,6 +1448,12 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         page: ChalPage(),
       ),
       const MoreItem(
+        AkArt.teams,
+        'تحدي الأصدقاء',
+        'تحدّي الأصدقاء فريق ضد فريق، رمز دعوة ومكافأة شهرية',
+        open: openTeamDuel,
+      ),
+      const MoreItem(
         AkArt.wheel,
         'عجلة الحظ',
         'ادرس ساعة ولف العجلة',
@@ -1682,6 +1690,8 @@ class _MorePageState extends State<MorePage> {
               ),
               if (_q.isEmpty) ...[
                 const SizedBox(height: 16),
+                const TeamDuelBanner(onOpen: openTeamDuel),
+                const SizedBox(height: 14),
                 const _QuickRow(),
               ],
               for (final s in found) ...[
