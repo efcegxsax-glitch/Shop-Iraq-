@@ -30,15 +30,15 @@ int ytCooldownLeft(Object? until, int now) {
   return u > now ? ((u - now) / 60000).ceil() : 0;
 }
 
-/// يوتيوب دراسة: watch a lesson from YouTube; every 3–6 minutes "are you
-/// still here?" — answer within 30 s for +10 points, miss it and lose 1000
-/// points and 24 hours of points (website: goToYoutubeStudy …
-/// stopYoutubeStudySession).
-class YtStudyPage extends StatefulWidget {
-  const YtStudyPage({super.key, this.checkEvery});
+/// Minutes of playing video for one point, as the other timers pay.
+const ytPointEvery = 20;
 
-  /// For tests: the wait before each check (default 3–6 minutes).
-  final Duration? checkEvery;
+/// يوتيوب دراسة: watch a lesson from YouTube. No "are you still here?"
+/// questions: the minutes count only while the video really plays, and every
+/// [ytPointEvery] of them earn a point (doubled with premium, like the other
+/// timers).
+class YtStudyPage extends StatefulWidget {
+  const YtStudyPage({super.key});
   @override
   State<YtStudyPage> createState() => _YtStudyPageState();
 }
@@ -48,10 +48,10 @@ class _YtStudyPageState extends State<YtStudyPage>
   final input = TextEditingController();
   YoutubePlayerController? ctl;
   Map user = {};
-  bool active = false, asking = false;
-  int sessionPts = 0, countdown = 30;
-  Timer? _check, _resp, _cd;
-  final _rnd = math.Random();
+  bool active = false, playing = false;
+  int sessionPts = 0, _watchMs = 0, _lastMs = 0;
+  Timer? _tick;
+  StreamSubscription<YoutubePlayerValue>? _state;
 
   @override
   void initState() {
@@ -68,8 +68,11 @@ class _YtStudyPageState extends State<YtStudyPage>
     } catch (_) {}
   }
 
-  int get _cool =>
-      ytCooldownLeft(user['youtubeStudyCooldownUntil'], Points.instance.now());
+  /// Minutes until the next point.
+  int get toNext {
+    const every = ytPointEvery * 60000;
+    return ((every - _watchMs % every) / 60000).ceil();
+  }
 
   void _toast(String t) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(t)));
@@ -98,9 +101,21 @@ class _YtStudyPageState extends State<YtStudyPage>
     );
     setState(() {
       active = true;
+      playing = false;
       sessionPts = 0;
+      _watchMs = 0;
     });
-    StudyClock.ytStudying = true;
+    _state?.cancel();
+    _state = ctl!.stream.listen((v) {
+      final on = v.playerState == PlayerState.playing;
+      if (on == playing || !mounted) return;
+      setState(() => playing = on);
+      // only a playing video counts as studying
+      StudyClock.ytStudying = on;
+    });
+    _lastMs = Points.instance.now();
+    _tick?.cancel();
+    _tick = Timer.periodic(const Duration(seconds: 1), (_) => _count());
     Mascot.instance.hold(this, 'timer');
     unawaited(
       a
@@ -114,74 +129,39 @@ class _YtStudyPageState extends State<YtStudyPage>
           })
           .catchError((_) => false),
     );
-    if (_cool == 0) {
-      _schedule();
-    } else {
-      _toast('الفيديو يشتغل، بس ما تنحسب نقاط بسبب فترة الإيقاف المؤقت');
-    }
   }
 
-  void _schedule() {
-    if (!active) return;
-    _check?.cancel();
-    _check = Timer(
-      widget.checkEvery ??
-          Duration(milliseconds: ((3 + _rnd.nextDouble() * 3) * 60000).round()),
-      _ask,
-    );
+  /// One second more of the video, if it plays; a point at each
+  /// [ytPointEvery] minutes.
+  Future<void> _count() async {
+    final now = Points.instance.now();
+    // a phone asleep is not counted
+    final d = math.max(0, math.min(now - _lastMs, 3000));
+    _lastMs = now;
+    if (!active || !playing) return;
+    const every = ytPointEvery * 60000;
+    final before = _watchMs ~/ every, shown = toNext;
+    _watchMs += d;
+    // the page is drawn again only when the minute shown changes
+    if (mounted && toNext != shown) setState(() {});
+    if (_watchMs ~/ every > before) await _earn();
   }
 
-  void _ask() {
-    if (!active || !mounted) return;
-    setState(() {
-      asking = true;
-      countdown = 30;
-    });
-    _cd?.cancel();
-    _cd = Timer.periodic(const Duration(seconds: 1), (t) {
-      if (!mounted) return;
-      setState(() => countdown = math.max(0, countdown - 1));
-      if (countdown <= 0) t.cancel();
-    });
-    _resp?.cancel();
-    _resp = Timer(const Duration(seconds: 30), _fail);
-  }
-
-  Future<void> _confirm() async {
-    _resp?.cancel();
-    _cd?.cancel();
-    setState(() => asking = false);
-    _schedule();
-    final r = await Points.instance.add(10);
+  Future<void> _earn() async {
+    final p = Points.instance;
+    final r = await p.add(1);
     if (r == null || !mounted) return;
-    unawaited(Points.instance.logActivity(points: 10).catchError((_) {}));
-    setState(() => sessionPts += 10);
-    _toast('أحسنت! +10 نقاط');
-  }
-
-  Future<void> _fail() async {
-    _cd?.cancel();
-    if (!mounted) return;
-    setState(() => asking = false);
-    _stop();
-    final until = Points.instance.now() + 24 * 3600000;
-    setState(() => user = {...user, 'youtubeStudyCooldownUntil': until});
-    await Points.instance.add(-1000);
-    await Points.instance
-        .saveStats({'youtubeStudyCooldownUntil': until})
-        .catchError((_) {});
-    if (mounted) {
-      _toast('تم خصم 1000 نقطة لعدم تأكيد الحضور، وتوقف احتساب النقاط 24 ساعة');
-    }
+    unawaited(p.logActivity(points: 1).catchError((_) {}));
+    setState(() => sessionPts += p.lastGain);
   }
 
   void _stop({bool paint = true}) {
-    _check?.cancel();
-    _resp?.cancel();
-    _cd?.cancel();
+    _tick?.cancel();
+    _state?.cancel();
+    _state = null;
     final wasActive = active;
     active = false;
-    asking = false;
+    playing = false;
     StudyClock.ytStudying = false;
     Mascot.instance.release(this);
     ctl?.close();
@@ -238,9 +218,7 @@ class _YtStudyPageState extends State<YtStudyPage>
                 ),
               ],
             )
-          : Stack(
-              children: [active ? _player() : _setup(), if (asking) _askCard()],
-            ),
+          : Stack(children: [active ? _player() : _setup()]),
     );
   }
 
@@ -354,30 +332,6 @@ class _YtStudyPageState extends State<YtStudyPage>
     ),
   );
 
-  Widget _cooldownNote() => Container(
-    padding: const EdgeInsets.all(12),
-    margin: const EdgeInsets.only(bottom: 12),
-    decoration: BoxDecoration(
-      color: AppColors.red.withValues(alpha: .08),
-      borderRadius: BorderRadius.circular(16),
-      border: Border.all(color: AppColors.red.withValues(alpha: .3)),
-    ),
-    child: Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        const Icon(Icons.hourglass_top_rounded, color: AppColors.red, size: 20),
-        const SizedBox(width: 8),
-        Expanded(
-          child: Text(
-            'تم إيقاف احتساب نقاط المشاهدة مؤقتاً بسبب تجاهل سؤال التحقق. '
-            'تكدر تشوف فيديو بس بدون نقاط لمدة $_cool دقيقة إضافية.',
-            style: const TextStyle(color: AppColors.red, fontSize: 13),
-          ),
-        ),
-      ],
-    ),
-  );
-
   Widget _rule(IconData icon, Color c, String big, String small) => Expanded(
     child: Container(
       margin: const EdgeInsets.symmetric(horizontal: 3),
@@ -428,16 +382,14 @@ class _YtStudyPageState extends State<YtStudyPage>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                if (_cool > 0) _cooldownNote(),
                 const Text(
                   'ذاكر من فيديو يوتيوب',
                   style: TextStyle(fontWeight: FontWeight.w900, fontSize: 20),
                 ),
                 const SizedBox(height: 6),
                 const Text(
-                  'الصق رابط الدرس. كل 3–6 دقايق نسألك «هل ما زلت هنا؟» — '
-                  'أكّد خلال 30 ثانية وتاخذ +10 نقاط، وإذا ما أكدت تنخصم '
-                  '1000 نقطة ويتوقف احتساب النقاط 24 ساعة.',
+                  'الصق رابط الدرس وشغّله. كل 20 دقيقة مشاهدة تاخذ نقطة، '
+                  'ودبل ويا Premium. الوقت ينحسب بس والفيديو شغّال.',
                   style: TextStyle(
                     color: AppColors.muted,
                     fontSize: 13,
@@ -450,20 +402,20 @@ class _YtStudyPageState extends State<YtStudyPage>
                     _rule(
                       Icons.schedule_rounded,
                       AppColors.green,
-                      '3–6 د',
-                      'سؤال حضور',
+                      '20 د',
+                      'نقطة',
                     ),
                     _rule(
-                      Icons.add_circle_outline_rounded,
+                      Icons.workspace_premium_rounded,
                       AppColors.copper,
-                      '+10',
-                      'كل تأكيد',
+                      '×2',
+                      'ويا Premium',
                     ),
                     _rule(
-                      Icons.remove_circle_outline_rounded,
-                      AppColors.red,
-                      '−1000',
-                      'إذا ما أكدت',
+                      Icons.check_circle_outline_rounded,
+                      AppColors.green,
+                      'بدون',
+                      'أسئلة حضور',
                     ),
                   ],
                 ),
@@ -589,23 +541,25 @@ class _YtStudyPageState extends State<YtStudyPage>
                     ],
                   ),
                 ),
-                if (_cool > 0) ...[const SizedBox(height: 12), _cooldownNote()],
                 const SizedBox(height: 12),
                 Container(
                   padding: const EdgeInsets.all(12),
                   decoration: cardDecoration(radius: 16),
-                  child: const Row(
+                  child: Row(
                     children: [
-                      Icon(
+                      const Icon(
                         Icons.visibility_rounded,
                         color: AppColors.green,
                         size: 20,
                       ),
-                      SizedBox(width: 8),
+                      const SizedBox(width: 8),
                       Expanded(
                         child: Text(
-                          'خلّك وية الدرس، راح نسألك «هل ما زلت هنا؟»',
-                          style: TextStyle(fontSize: 12.5),
+                          playing
+                              ? 'باقي $toNext د للنقطة الجاية'
+                              : 'الفيديو واكف، الوقت ما ينحسب لحد ما تشغّله',
+                          key: const Key('ytNext'),
+                          style: const TextStyle(fontSize: 12.5),
                         ),
                       ),
                     ],
@@ -639,83 +593,5 @@ class _YtStudyPageState extends State<YtStudyPage>
         ),
       ),
     ],
-  );
-
-  Widget _askCard() => Positioned.fill(
-    child: ColoredBox(
-      color: Colors.black54,
-      child: Center(
-        child: Container(
-          margin: const EdgeInsets.all(28),
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: AppColors.card,
-            borderRadius: BorderRadius.circular(26),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              SizedBox(
-                width: 84,
-                height: 84,
-                child: Stack(
-                  alignment: Alignment.center,
-                  children: [
-                    SizedBox.expand(
-                      child: CircularProgressIndicator(
-                        value: countdown / 30,
-                        strokeWidth: 6,
-                        color: countdown > 10 ? AppColors.green : AppColors.red,
-                        backgroundColor: AppColors.chip,
-                        strokeCap: StrokeCap.round,
-                      ),
-                    ),
-                    Text(
-                      '$countdown',
-                      style: TextStyle(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w900,
-                        color: countdown > 10 ? AppColors.green : AppColors.red,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(height: 14),
-              const Text(
-                'هل ما زلت هنا؟',
-                style: TextStyle(fontWeight: FontWeight.w900, fontSize: 19),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                'أكّد حضورك خلال $countdown ثانية وإلا تنخصم 1000 نقطة',
-                textAlign: TextAlign.center,
-                style: const TextStyle(color: AppColors.muted, fontSize: 13),
-              ),
-              const SizedBox(height: 16),
-              SizedBox(
-                width: double.infinity,
-                child: FilledButton.icon(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.green,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                  ),
-                  onPressed: _confirm,
-                  icon: const Icon(Icons.waving_hand_rounded),
-                  label: const Text(
-                    'نعم، موجود',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ),
   );
 }

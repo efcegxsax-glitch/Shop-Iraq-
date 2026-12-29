@@ -25,7 +25,9 @@ void main() {
       await t.pump();
       expect(t.takeException(), isNull);
       expect(find.text('ذاكر من فيديو يوتيوب'), findsOneWidget);
-      expect(find.text('+10'), findsOneWidget);
+      expect(find.text('×2'), findsOneWidget);
+      expect(find.text('أسئلة حضور'), findsOneWidget);
+      expect(find.textContaining('1000'), findsNothing);
       await t.drag(find.byType(ListView).first, const Offset(0, -600));
       await t.pump();
       expect(t.takeException(), isNull);
