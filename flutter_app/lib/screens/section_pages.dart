@@ -12,6 +12,7 @@ import '../widgets/mascot.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/subject_float.dart';
 import 'city_pages.dart';
+import 'backlog_page.dart';
 import '../widgets/team_duel_art.dart';
 import 'team_duel_page.dart';
 import 'daily_pages.dart';
@@ -1219,6 +1220,12 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'دراسة اليوم',
         'هدفك اليومي وسلسلة أيامك، وكم درست اليوم',
         page: StudyTodayPage(),
+      ),
+      const MoreItem(
+        AkArt.backlog,
+        'تراكماتي',
+        'دروسك المتراكمة وخطة توزعها على الأيام لحد ما تخلصها',
+        page: BacklogPage(),
       ),
       const MoreItem(
         AkArt.rescue,

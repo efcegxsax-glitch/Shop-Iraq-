@@ -12,7 +12,7 @@ void main() {
   test(
     'every illustration is bundled and every More destination has its own icon',
     () async {
-      expect(AkArt.values, hasLength(104));
+      expect(AkArt.values, hasLength(105));
       final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
       final included = assets.listAssets().toSet();
       for (final art in AkArt.values) {

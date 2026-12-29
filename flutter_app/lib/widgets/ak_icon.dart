@@ -114,6 +114,7 @@ enum AkArt {
   attachment(Icons.attach_file),
   send(Icons.send_rounded),
   rescue(Icons.alarm_on_rounded),
+  backlog(Icons.stacked_bar_chart_rounded),
   city(Icons.location_city_rounded),
   chest(Icons.inventory_2_rounded);
 

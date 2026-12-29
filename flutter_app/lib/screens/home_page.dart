@@ -1,4 +1,5 @@
 import 'daily_review_page.dart';
+import 'backlog_page.dart';
 
 import 'dart:async';
 
@@ -63,6 +64,7 @@ class HomePage extends StatelessWidget {
               const SizedBox(height: 12),
               const _CategoryChips(),
               const DailyReviewCard(),
+              const BacklogHomeCard(),
               LiveStudyCard(onStudy: () => _study(context)),
               const SizedBox(height: 12),
               _HeroCarousel(stories: data.topStories),
