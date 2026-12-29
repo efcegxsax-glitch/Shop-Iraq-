@@ -236,11 +236,19 @@ class Points {
     return (add: n, pn: had + max(0, n), fresh: fresh);
   }
 
+  /// premium/{uid} is read with the student's own sign-in: the rules open
+  /// it to signed-in readers only, so a plain read was refused and premium
+  /// was never seen here (no ×2 on the timers).
+  @visibleForTesting
+  Future<Object?> Function(String path)? debugRead;
+  Future<Object?> _read(String path) =>
+      (debugRead ?? Auth.instance.getAs)(path);
+
   /// Premium as the rules see it (premium/{uid}: until in the future, or
   /// given for good).
   Future<bool> _premiumOn() async {
     try {
-      final p = await Rtdb.instance.get('premium/${Auth.instance.uid}');
+      final p = await _read('premium/${Auth.instance.uid}');
       if (p is! Map) return false;
       final until = p['until'];
       return until is num ? until > now() : p['at'] is num;
@@ -249,16 +257,21 @@ class Points {
     }
   }
 
+  @visibleForTesting
+  Future<int> debugPremiumMult() => _premiumMult();
+
   Future<int> _premiumMult() async {
     final a = Auth.instance;
     try {
-      final p = await Rtdb.instance.get('premium/${a.uid}');
+      final p = await _read('premium/${a.uid}');
       if (p is! Map) return 1;
       final until = p['until'];
       if (until is num && until <= now()) {
         return 1;
       }
-      final cfg = await Rtdb.instance.get('premCfg');
+      final cfg = debugRead != null
+          ? await debugRead!('premCfg')
+          : await Rtdb.instance.get('premCfg');
       final f = cfg is Map ? cfg['f'] : null;
       if (f is Map && f['mult'] == false) return 1;
       final n = (cfg is Map && cfg['mult'] is num)

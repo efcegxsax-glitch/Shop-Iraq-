@@ -142,7 +142,7 @@ class _GemsPageState extends State<GemsPage> {
         Rtdb.instance.get('gemShop/cfg').catchError((_) => null),
         Rtdb.instance.get('verified/${a.uid}').catchError((_) => null),
         a.getAs('gemLog/${a.uid}').catchError((_) => null),
-        Rtdb.instance.get('premium/${a.uid}').catchError((_) => null),
+        a.getAs('premium/${a.uid}').catchError((_) => null),
       ]);
       user = r[0] is Map ? r[0] as Map : {};
       cfg = r[1] is Map ? r[1] as Map : {};
@@ -1263,7 +1263,7 @@ class _PremiumPageState extends State<PremiumPage> {
     try {
       final r = await Future.wait([
         a.getAs('users/${a.uid}'),
-        Rtdb.instance.getFresh('premium/${a.uid}'),
+        a.getAs('premium/${a.uid}').catchError((_) => null),
         Rtdb.instance.get('premCfg').catchError((_) => null),
       ]);
       user = r[0] is Map ? r[0] as Map : {};
