@@ -1,0 +1,26 @@
+name: Akadmy call validation
+on:
+  push:
+    branches: [codex/akadmy-call-validation]
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: flutter_app
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Verify merged sources
+        run: flutter analyze --no-pub lib/data/calls.dart lib/widgets/call_*.dart test/calls_test.dart
+      - name: Check calls and notification integration on the merged app
+        run: flutter test --no-pub -r expanded test/calls_test.dart test/alert_channel_test.dart
