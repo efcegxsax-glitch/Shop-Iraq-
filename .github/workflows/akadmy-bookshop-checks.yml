@@ -1,0 +1,27 @@
+name: Akadmy bookshop validation
+on:
+  push:
+    branches: [codex/akadmy-bookshop-checks]
+permissions:
+  contents: read
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Exercise real checkout rules against the local emulator only
+        run: |
+          node --check js/shop.js
+          npm install --no-save --no-audit --no-fund firebase-tools@15 @firebase/rules-unit-testing firebase@12.18.0
+          echo '{"emulators":{"database":{"port":9000,"host":"127.0.0.1"}}}' > "$RUNNER_TEMP/shop-emu.json"
+          npx firebase emulators:exec --config "$RUNNER_TEMP/shop-emu.json" --only database --project demo-isp "node tools/shop-premium-emulator-test.mjs"

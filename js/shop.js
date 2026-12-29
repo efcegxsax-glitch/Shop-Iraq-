@@ -293,8 +293,10 @@
             } else if (s.step === 'form') {
                 const u = this.currentUser || {}, d = s.form || {};
                 const govs = ['بغداد', 'البصرة', 'نينوى', 'أربيل', 'السليمانية', 'دهوك', 'حلبجة', 'كركوك', 'الأنبار', 'صلاح الدين', 'ديالى', 'بابل', 'كربلاء', 'النجف', 'واسط', 'القادسية', 'ذي قار', 'ميسان', 'المثنى'];
-                const gov = d.gov || this._myGov() || '', pts = Number(u.points) || 0, canPts = pts >= totalP;
-                const pay = d.pay || (canPts ? 'points' : 'cash');
+                const gov = d.gov || this._myGov() || '', pts = Number(u.points) || 0;
+                const premium = this.premActive?.() === true;
+                const canPts = premium && totalP > 0 && pts >= totalP;
+                const pay = d.pay || 'cash';
                 h = head('معلومات التوصيل', 'cart') + `<div class="sh-form">
                     <label>الاسم</label><input id="shfName" maxlength="60" value="${esc(d.name || u.fullName || '')}" placeholder="اسمك الكامل">
                     <label>رقم الهاتف</label><input id="shfPhone" type="tel" dir="ltr" maxlength="16" inputmode="tel" value="${esc(d.phone || u.phone || '')}" placeholder="07XXXXXXXXX">
@@ -303,10 +305,10 @@
                     <label>ملاحظة (اختياري)</label><input id="shfNote" maxlength="300" value="${esc(d.note || '')}" placeholder="مثلاً: اتصل قبل ما توصل">
                     <label>طريقة الدفع</label>
                     <div class="sh-pay">
-                        <button class="${pay === 'points' ? 'on' : ''}" ${canPts ? '' : 'disabled'} onclick="app._shPay('points')"><i data-lucide="star"></i><b>${fmt(totalP)} نقطة</b><small>${canPts ? 'رصيدك ' + fmt(pts) : 'نقاطك ' + fmt(pts) + ' ما تكفي'}</small></button>
+                        <button class="${pay === 'points' ? 'on' : ''}" ${canPts ? '' : 'disabled'} onclick="app._shPay('points')"><i data-lucide="star"></i><b>${fmt(totalP)} نقطة</b><small>${!premium ? 'للمشتركين في Premium فقط' : canPts ? 'رصيدك ' + fmt(pts) : 'نقاطك ' + fmt(pts) + ' ما تكفي'}</small></button>
                         <button class="${pay === 'cash' ? 'on' : ''}" onclick="app._shPay('cash')"><i data-lucide="banknote"></i><b>${fmt(totalD)} د.ع</b><small>نقداً عند الاستلام</small></button>
                     </div>
-                    <button class="sh-buy" id="shSend" onclick="app.shOrder()"><i data-lucide="send"></i>أرسل الطلب</button>
+                    <button class="sh-buy" id="shSend" ${(pay === 'points' && !canPts) || s.sending ? 'disabled' : ''} onclick="app.shOrder()"><i data-lucide="send"></i>أرسل الطلب</button>
                 </div>`;
                 s.form = Object.assign({}, d, { pay });
             } else {
@@ -341,10 +343,11 @@
             if (!document.getElementById('shfName')) return;
             s.form = Object.assign({}, s.form, { name: v('shfName'), phone: v('shfPhone'), gov: v('shfGov'), addr: v('shfAddr'), note: v('shfNote') });
         },
-        _shPay(p) { this._shKeepForm(); this._sh.form.pay = p; this._shCartRender(); },
+        _shPay(p) { if (this._sh.sending || (p === 'points' && !this.premActive?.())) return; this._shKeepForm(); this._sh.form.pay = p; this._shCartRender(); },
 
         async shOrder() {
             const s = this._sh;
+            if (!this.authUid || s.sending) return;
             this._shKeepForm();
             const f = s.form || {}, lines = this._shLines();
             const name = String(f.name || '').trim(), phone = String(f.phone || '').replace(/[\s-]/g, ''), addr = String(f.addr || '').trim();
@@ -355,6 +358,7 @@
             if (addr.length < 5) return this.showToast('اكتب عنوانك بالتفصيل');
             const btn = document.getElementById('shSend');
             if (btn) btn.disabled = true;
+            s.sending = true;
             const items = {};
             lines.forEach((l) => { items[l.id] = { n: String(l.x.n).slice(0, 80), q: l.q, pd: Number(l.x.pd), pp: this._shPts(l.x) }; });
             const totalD = lines.reduce((a, l) => a + Number(l.x.pd) * l.q, 0), totalP = lines.reduce((a, l) => a + this._shPts(l.x) * l.q, 0);
@@ -365,6 +369,14 @@
             const extra = { ['shopOrders/' + id]: order, ['shopMine/' + this.authUid + '/' + id]: true };
             try {
                 if (order.pay === 'points') {
+                    const { ref, get } = window.firebaseDbHelpers;
+                    const membership = (await get(ref(window.firebaseDb, 'premium/' + order.u))).val();
+                    const active = membership && (typeof membership.until === 'number'
+                        ? membership.until > Date.now() : membership.until == null && typeof membership.at === 'number');
+                    if (this.authUid !== order.u || !active) {
+                        this.showToast('الدفع بالنقاط يحتاج اشتراك Premium فعّال');
+                        return;
+                    }
                     const np = await this.addPointsAtomic(-totalP, { reject: true, spend: 's:' + id, extra });
                     if (np === null) throw new Error('points');
                     if (this.currentUser) this.currentUser.points = np;
@@ -381,6 +393,8 @@
             } catch (e) {
                 console.warn('Order failed:', e);
                 this.showToast(e.message === 'points' ? 'نقاطك ما تكفي، اختار الدفع عند الاستلام' : 'ما وصل الطلب، تأكد من النت وحاول مرة ثانية');
+            } finally {
+                s.sending = false;
                 if (btn) btn.disabled = false;
             }
         },
