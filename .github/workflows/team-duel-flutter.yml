@@ -1,0 +1,76 @@
+name: Akadmy friends challenge
+on:
+  push:
+    branches: [codex/akadmy-team-duel-91]
+    paths: ['flutter_app/**', '.github/workflows/team-duel-flutter.yml']
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: flutter_app
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Analyze the integration
+        run: >-
+          flutter analyze --no-pub --no-fatal-infos
+          lib/screens/section_pages.dart lib/widgets/common.dart lib/widgets/ak_icon.dart
+          test/ak_icon_test.dart lib/data/team_duel.dart lib/screens/team_duel_page.dart
+          lib/widgets/team_duel_art.dart test/team_duel_test.dart
+      - name: Run Flutter suite
+        if: success() || failure()
+        run: flutter test --no-pub -r expanded --concurrency 4
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: temurin
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Build release APK with lint and check all eight duel assets
+        run: |
+          flutter build apk --release --target-platform android-arm64 --no-pub
+          unzip -Z1 build/app/outputs/flutter-apk/app-release.apk > "$RUNNER_TEMP/apk-files"
+          for name in blade cup falcon lion prize river vs; do
+            grep -F "assets/images/duel_$name.webp" "$RUNNER_TEMP/apk-files"
+          done
+          grep -F 'assets/icons/teamDuel.webp' "$RUNNER_TEMP/apk-files"
+  ios:
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Compile iPhone without signing or publishing
+        run: |
+          flutter build ios --release --no-codesign --no-pub
+          assets=build/ios/iphoneos/Runner.app/Frameworks/App.framework/flutter_assets/assets
+          for name in blade cup falcon lion prize river vs; do
+            test -s "$assets/images/duel_$name.webp"
+          done
+          test -s "$assets/icons/teamDuel.webp"

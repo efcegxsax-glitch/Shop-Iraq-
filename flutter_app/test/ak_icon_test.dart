@@ -12,7 +12,7 @@ void main() {
   test(
     'every illustration is bundled and every More destination has its own icon',
     () async {
-      expect(AkArt.values, hasLength(103));
+      expect(AkArt.values, hasLength(104));
       final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
       final included = assets.listAssets().toSet();
       for (final art in AkArt.values) {
@@ -20,6 +20,10 @@ void main() {
       }
       final items = [for (final group in moreSections) ...group.$3];
       expect(items.map((it) => it.artwork).toSet(), hasLength(items.length));
+      expect(
+        items.singleWhere((it) => it.title == 'تحدي الأصدقاء').artwork,
+        AkArt.teamDuel,
+      );
       expect(
         items.singleWhere((it) => it.title == 'شباك العاصفة').artwork,
         AkArt.stormWindow,
