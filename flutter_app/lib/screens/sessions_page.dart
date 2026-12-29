@@ -8,6 +8,7 @@ import '../widgets/ak_icon.dart';
 import '../widgets/common.dart';
 import '../data/models.dart';
 import 'account_pages.dart';
+import '../widgets/gold_seal.dart';
 
 // جلساتي: every study session from every timer, kept in the student's
 // account (study_log.dart). Today, the week and the timer used most on top,
@@ -545,9 +546,11 @@ class _SessionsPageState extends State<SessionsPage> {
               ),
             ),
             if (l.points > 0)
-              Text(
-                '+${arabicDigits(l.points)} نقطة',
-                style: const TextStyle(fontSize: 12, color: AppColors.copper),
+              GoldPoints(
+                child: Text(
+                  '+${arabicDigits(l.points)} نقطة',
+                  style: const TextStyle(fontSize: 12, color: AppColors.copper),
+                ),
               ),
           ],
         ),

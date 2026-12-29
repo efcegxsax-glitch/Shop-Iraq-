@@ -15,6 +15,7 @@ import '../widgets/my_room_sound/room_sound.dart';
 import '../widgets/storm_window.dart';
 import '../data/study_block.dart';
 import '../widgets/block_bits.dart';
+import '../widgets/gold_seal.dart';
 
 const _cream = Color(0xFFFFF8E8),
     _amber = Color(0xFFFFCC83),
@@ -347,7 +348,12 @@ class _StormWindowPageState extends State<StormWindowPage>
           ),
           const Icon(Icons.star_rounded, color: _amber, size: 19),
           const SizedBox(width: 5),
-          Text('${s.points} نقطة', style: const TextStyle(color: _amber)),
+          GoldPoints(
+            child: Text(
+              '${s.points} نقطة',
+              style: const TextStyle(color: _amber),
+            ),
+          ),
         ],
       ),
     );
@@ -535,12 +541,14 @@ class _StormWindowPageState extends State<StormWindowPage>
               children: [
                 const Icon(Icons.star_rounded, size: 20, color: _amber),
                 const SizedBox(width: 3),
-                Text(
-                  '${clock.earned} نقطة',
-                  style: const TextStyle(
-                    color: _amber,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
+                GoldPoints(
+                  child: Text(
+                    '${clock.earned} نقطة',
+                    style: const TextStyle(
+                      color: _amber,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),

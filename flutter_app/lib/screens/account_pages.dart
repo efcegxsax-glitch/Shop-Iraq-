@@ -699,13 +699,15 @@ class _ProfilePageState extends State<ProfilePage> {
                     FittedBox(
                       fit: BoxFit.scaleDown,
                       alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        arabicNumber(points),
-                        style: const TextStyle(
-                          fontSize: 34,
-                          fontWeight: FontWeight.w900,
-                          color: AppColors.green,
-                          height: 1.1,
+                      child: GoldPoints(
+                        child: Text(
+                          arabicNumber(points),
+                          style: const TextStyle(
+                            fontSize: 34,
+                            fontWeight: FontWeight.w900,
+                            color: AppColors.green,
+                            height: 1.1,
+                          ),
                         ),
                       ),
                     ),

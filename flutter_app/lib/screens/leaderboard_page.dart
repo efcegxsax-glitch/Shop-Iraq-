@@ -17,6 +17,7 @@ import '../widgets/vip.dart';
 import 'account_pages.dart';
 import 'forum_page.dart';
 import 'popularity_board.dart';
+import '../widgets/gold_seal.dart';
 
 // المتقدمون, laid out like the website (renderLeaderboard): the week's
 // prizes, the hero with the stage tabs and the podium, "where am I", the
@@ -804,12 +805,15 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
             ),
           ),
           const SizedBox(height: 3),
-          FullText(
-            _fmt(e),
-            style: const TextStyle(
-              color: AppColors.muted,
-              fontSize: 11.5,
-              fontWeight: FontWeight.w700,
+          GoldPoints(
+            uid: _sort == 'hours' ? '' : e.uid,
+            child: FullText(
+              _fmt(e),
+              style: const TextStyle(
+                color: AppColors.muted,
+                fontSize: 11.5,
+                fontWeight: FontWeight.w700,
+              ),
             ),
           ),
           const SizedBox(height: 8),
@@ -1329,11 +1333,14 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                 Column(
                   crossAxisAlignment: CrossAxisAlignment.end,
                   children: [
-                    Text(
-                      hours ? lbFmtMin(e.v) : arabicNumber(e.points),
-                      style: TextStyle(
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.text,
+                    GoldPoints(
+                      uid: hours ? '' : e.uid,
+                      child: Text(
+                        hours ? lbFmtMin(e.v) : arabicNumber(e.points),
+                        style: TextStyle(
+                          fontWeight: FontWeight.w900,
+                          color: AppColors.text,
+                        ),
                       ),
                     ),
                     if (!hours)

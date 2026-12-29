@@ -139,12 +139,6 @@ class Points {
   bool _doubt = false; // the clock jumped and the server wasn't reached yet
   Future<void>? _asking;
 
-  /// Told when Premium multiplied points from studying ([base] became [got]).
-  /// Told after earned points are saved: [base] as earned, [got] as added
-  /// (more than [base] when premium doubled them). Prizes the student
-  /// claims ([claim]) and payments are not told: they show their own.
-  static void Function(int base, int got)? onEarned;
-
   /// The points the last saved addition really added (after premium and
   /// the day's cap).
   int lastGain = 0;
@@ -425,7 +419,6 @@ class Points {
     final a = Auth.instance;
     if (expectedUid != null && a.uid != expectedUid) return null;
     if (!a.signedIn || delta == 0) return null;
-    final earned = delta;
     await syncClock();
     if (delta > 0 && !claim && !fixed && spend == null) {
       final m = await _premiumMult();
@@ -505,9 +498,6 @@ class Points {
       if (canPost != null && !await canPost()) return null;
       if (await a.patchAs('', up)) {
         lastGain = next - p.toInt();
-        if (earned > 0 && lastGain > 0 && !claim && spend == null) {
-          onEarned?.call(earned, lastGain);
-        }
         return next;
       }
       tries++;

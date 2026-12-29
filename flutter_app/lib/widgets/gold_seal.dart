@@ -2,6 +2,7 @@ import 'dart:math' as math;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../data/auth.dart';
 import '../data/mods.dart';
 import 'vip.dart' show SlowClock;
 
@@ -177,5 +178,38 @@ class PremiumMark extends StatelessWidget {
     builder: (_, _) => ModStore.instance.isPremium(uid)
         ? GoldSeal(size: size)
         : const SizedBox.shrink(),
+  );
+}
+
+/// Gold for the points of a Premium student: the points he earns come
+/// doubled, so they are drawn in gold wherever he sees them. [uid] null is
+/// the signed-in student (gold whether or not the panel shows the seal);
+/// another student's points are gold only when the panel shows the seal.
+class GoldPoints extends StatelessWidget {
+  final Widget child;
+  final String? uid;
+  const GoldPoints({super.key, required this.child, this.uid});
+
+  static const gold = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [Color(0xFFE0B04A), Color(0xFFC48A22), Color(0xFF9C6B12)],
+  );
+
+  static bool on(String? uid) => uid == null
+      ? ModStore.instance.isPremiumNow(Auth.instance.uid)
+      : ModStore.instance.isPremium(uid);
+
+  @override
+  Widget build(BuildContext context) => ListenableBuilder(
+    listenable: ModStore.instance,
+    builder: (_, _) => on(uid)
+        ? ShaderMask(
+            key: const Key('gold-points'),
+            blendMode: BlendMode.srcIn,
+            shaderCallback: gold.createShader,
+            child: child,
+          )
+        : child,
   );
 }

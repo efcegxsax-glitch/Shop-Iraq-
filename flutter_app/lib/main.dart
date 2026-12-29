@@ -108,7 +108,6 @@ void main() {
   Mascot.instance.start();
   ModStore.instance.start();
   Vault.instance.start();
-  Points.onEarned = pointsEarnedNote;
   Calls.instance.start();
   TaskStore.instance.startReminders(_taskNote);
   // phone notifications (OneSignal, like the website); a tapped one opens its page

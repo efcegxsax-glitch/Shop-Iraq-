@@ -12,6 +12,7 @@ import '../data/study_clock.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot.dart';
 import 'account_pages.dart' show LoginPage;
+import '../widgets/gold_seal.dart';
 
 /// The video id in a YouTube link, or a bare 11-character id (website:
 /// extractYoutubeId).
@@ -529,13 +530,15 @@ class _YtStudyPageState extends State<YtStudyPage>
                           style: TextStyle(fontWeight: FontWeight.w700),
                         ),
                       ),
-                      Text(
-                        '$sessionPts',
-                        key: const Key('ytPts'),
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 26,
-                          color: AppColors.green,
+                      GoldPoints(
+                        child: Text(
+                          '$sessionPts',
+                          key: const Key('ytPts'),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.w900,
+                            fontSize: 26,
+                            color: AppColors.green,
+                          ),
                         ),
                       ),
                     ],

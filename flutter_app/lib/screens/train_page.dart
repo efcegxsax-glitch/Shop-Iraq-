@@ -14,6 +14,7 @@ import '../widgets/common.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show MyProfile;
 import '../widgets/float_clock.dart';
+import '../widgets/gold_seal.dart';
 
 // قطار الدراسة (in the المؤقتات group of المزيد): make a train, friends get
 // on with its number, and it runs from city to city only while everyone
@@ -904,12 +905,14 @@ class _TrainRidePageState extends State<TrainRidePage>
               Column(
                 children: [
                   const Icon(Icons.stars_rounded, color: Color(0xFFF5C451)),
-                  Text(
-                    s.points > 0 ? '+${s.points}' : '0',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 18,
+                  GoldPoints(
+                    child: Text(
+                      s.points > 0 ? '+${s.points}' : '0',
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 18,
+                      ),
                     ),
                   ),
                   const Text(

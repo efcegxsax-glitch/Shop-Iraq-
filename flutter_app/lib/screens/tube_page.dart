@@ -12,6 +12,7 @@ import '../data/points.dart';
 import '../widgets/common.dart';
 import 'teachers_page.dart' show Channel;
 import 'ytroom_page.dart';
+import '../widgets/gold_seal.dart';
 
 /// تيوب المدرسين (js/ytube.js): a teacher's video inside the app with
 /// nothing around it to pull attention away. Watching earns points with
@@ -609,10 +610,12 @@ class _TubePlayerPageState extends State<TubePlayerPage>
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  '+${l?.earned.round() ?? 0}/$yrDayCap',
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
+                GoldPoints(
+                  child: Text(
+                    '+${l?.earned.round() ?? 0}/$yrDayCap',
+                    textDirection: TextDirection.ltr,
+                    style: const TextStyle(fontWeight: FontWeight.w800),
+                  ),
                 ),
               ],
             ),

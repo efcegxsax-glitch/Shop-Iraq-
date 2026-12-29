@@ -20,6 +20,7 @@ import '../widgets/common.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show filterBadWords, liteImg, MyProfile;
 import 'teachers_page.dart' show Channel, parseChannels;
+import '../widgets/gold_seal.dart';
 
 /// غرفة يوتيوب جماعية (js/ytroom.js): a student opens a room, invites
 /// friends, and the host picks what plays; everyone's player follows the
@@ -2814,22 +2815,24 @@ class _YtRoomPageState extends State<YtRoomPage>
             ),
           ),
           const SizedBox(width: 8),
-          Text.rich(
-            TextSpan(
-              text: '+${l.earned.round()}',
-              style: const TextStyle(fontWeight: FontWeight.w900),
-              children: const [
-                TextSpan(
-                  text: ' /$yrDayCap اليوم',
-                  style: TextStyle(
-                    fontSize: 10,
-                    color: AppColors.muted,
-                    fontWeight: FontWeight.w400,
+          GoldPoints(
+            child: Text.rich(
+              TextSpan(
+                text: '+${l.earned.round()}',
+                style: const TextStyle(fontWeight: FontWeight.w900),
+                children: const [
+                  TextSpan(
+                    text: ' /$yrDayCap اليوم',
+                    style: TextStyle(
+                      fontSize: 10,
+                      color: AppColors.muted,
+                      fontWeight: FontWeight.w400,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
+              textDirection: TextDirection.ltr,
             ),
-            textDirection: TextDirection.ltr,
           ),
         ],
       ),
