@@ -159,6 +159,28 @@ class Reminders {
     color: Color(0xFF1C5B3A),
   );
 
+  /// The channel the server's pushes are shown in (PUSH_LOOK's
+  /// existing_android_channel_id in tutor-worker). Its importance is the
+  /// highest, so a push pops down over the screen like other apps' do; the
+  /// library's own fallback channel ("Miscellaneous") only lands in the shade.
+  /// A channel's importance can not be raised once made, hence a new id.
+  static const alertChannel = AndroidNotificationChannel(
+    'akadmy_alerts',
+    'إشعارات أكاديمي',
+    description: 'الرسائل والمكالمات والأخبار وتذكيرات الدراسة',
+    importance: Importance.max,
+  );
+
+  static Future<void> createAlertChannel(
+    FlutterLocalNotificationsPlugin p,
+  ) async {
+    await p
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >()
+        ?.createNotificationChannel(alertChannel);
+  }
+
   Future<void> start() async {
     if (_started || !supported) return;
     _started = true;
@@ -172,6 +194,7 @@ class Reminders {
         onDidReceiveBackgroundNotificationResponse: blockActionInBackground,
       );
       BlockAlarm.plugin = _plugin;
+      await createAlertChannel(_plugin);
       final launch = await _plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp == true) {
         _tapped(launch!.notificationResponse?.payload);
