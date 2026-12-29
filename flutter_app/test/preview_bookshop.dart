@@ -7,6 +7,7 @@ import 'package:academy_app/data/points.dart';
 import 'package:academy_app/data/shop_store.dart';
 import 'package:academy_app/screens/shop_page.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/painting.dart' as painting;
 import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -37,6 +38,8 @@ Future<List<String>> coverArt()async{
 
 void main(){
  testWidgets('Bookshop motion demo using a local catalogue and a mock wallet',(t)async{
+   painting.debugDisableShadows=false;
+   addTearDown(() {painting.debugDisableShadows=true;});
    t.view.devicePixelRatio=1;
    t.view.physicalSize=const Size(396,858);
    addTearDown(t.view.reset);
@@ -91,19 +94,90 @@ void main(){
      await expectLater(boundary.toImage(pixelRatio:2.5),matchesGoldenFile('renders/$name.png'));
    }
 
+   // Draw the actual Flutter render tree at a fixed time step. Reuse still
+   // frames without changing animation timing.
+   final plan=<int>[];
+   await t.runAsync(()=>io.Directory('movie').create(recursive:true));
+   var seq=0;
+   Future<void> frame(int copies)async{
+     final boundary=t.renderObject<RenderRepaintBoundary>(find.byKey(key));
+     final image=await boundary.toImage(pixelRatio:30/11);
+     final raw=await t.runAsync(()async{
+       final data=await image.toByteData(format:ui.ImageByteFormat.png);
+       await io.File('movie/src$seq.png').writeAsBytes(data!.buffer.asUint8List());
+       image.dispose();
+       return true;
+     });
+     expect(raw,isTrue);
+     for(var n=0;n<copies;n++){plan.add(seq);}
+     seq++;
+   }
+   Future<void> hold(double seconds)async{
+     await t.pumpAndSettle();
+     await frame((48*seconds).round());
+   }
+   Future<void> animate(double seconds,{Offset? pointer,void Function(double t)? step})async{
+     final steps=(seconds*48).round();
+     for(var n=0;n<steps;n++){
+       final v=(n+1)/steps;
+       final p=n/18;
+       if(step!=null)step(v);
+       if(pointer!=null&&p<1){
+         marker.value=(point:pointer,progress:p);
+       }else{
+         marker.value=null;
+       }
+       await t.pump(const Duration(microseconds:20833));
+       await frame(1);
+     }
+     marker.value=null;
+   }
+   Future<void> press(Finder f,{double seconds=.5})async{
+     expect(f,findsWidgets);
+     final pos=t.getCenter(f.first);
+     await t.tapAt(pos);
+     await t.pump();
+     await animate(seconds,pointer:pos);
+   }
    await snapshot('shop');
    await t.tap(find.text('مكتبة أكاديمي'));
-   await prepare();await snapshot('library');
-   await t.tap(find.text('ملزمة الأحياء'));
-   await prepare();await snapshot('detail');
-   await t.tap(find.text('أضف للسلة'));
-   await prepare();await snapshot('added');
-   await t.tap(find.text('عرض السلة (1)'));
-   await prepare();await snapshot('cart');
-   await t.tap(find.text('إكمال الطلب'));
-   await prepare();await snapshot('checkout');
-   await t.tap(find.text('65,000 نقطة'));
-   await prepare();await snapshot('premium');
+   await prepare();
+   await snapshot('library');
+   await hold(1.85);
+   await press(find.byTooltip('حفظ'));
+   await hold(.45);
+   await press(find.text('المحفوظات'));
+   await hold(.82);
+   await press(find.text('الكل'));
+   await hold(.52);
+   final scroller=find.descendant(of:find.byType(AkadmyLibraryPage),matching:find.byType(CustomScrollView)).first;
+   final controller=t.widget<CustomScrollView>(scroller).controller!;
+   final travel=controller.position.maxScrollExtent.clamp(0.0,365.0);
+   await animate(1.18,step:(v)=>controller.jumpTo(travel*Curves.easeInOutCubic.transform(v)));
+   await hold(.72);
+   await animate(.78,step:(v)=>controller.jumpTo(travel*(1-Curves.easeInOutCubic.transform(v))));
+   await hold(.6);
+   await press(find.text('ملزمة الأحياء'),seconds:.55);
+   await prepare();
+   await snapshot('detail');
+   await hold(1.42);
+   await press(find.text('أضف للسلة'),seconds:.55);
+   await hold(.9);
+   await snapshot('added');
+   await press(find.text('عرض السلة (1)'),seconds:.54);
+   await hold(1.12);
+   await press(find.byTooltip('زيادة الكمية'));
+   await hold(1.12);
+   await snapshot('cart');
+   await press(find.text('إكمال الطلب'),seconds:.55);
+   await prepare();
+   await snapshot('checkout');
+   await hold(1.35);
+   await press(find.text('130,000 نقطة'));
+   await hold(2);
+   await snapshot('premium');
+   await t.runAsync(()=>io.File('movie/plan.json').writeAsString(jsonEncode(plan)));
    await t.pumpWidget(const SizedBox());
- });
+   marker.dispose();
+ },timeout:const Timeout(Duration(minutes:10)));
 }

@@ -75,7 +75,7 @@ class _AkadmyLibraryPageState extends State<AkadmyLibraryPage> {
     super.initState();
     favourites=SharedPreferences.getInstance();
     favourites.then((prefs){
-      if(mounted)setState(()=>saved.addAll(prefs.getStringList(savedKey)??[]));
+      if(mounted){setState(()=>saved.addAll(prefs.getStringList(savedKey)??[]));}
     });
   }
   @override
@@ -355,7 +355,7 @@ class _ShelfCard extends StatelessWidget {
               child:Stack(children:[
                 Positioned.fill(child:Padding(padding:const EdgeInsets.fromLTRB(19,16,19,19),
                   child:Center(child:_ShelfCover(source:'${item['img']}',book:_paperItem(category))))),
-                Positioned(top:4,left:4,child:IconButton(onPressed:onSave,
+                Positioned(top:3,left:1,child:IconButton(onPressed:onSave,
                   tooltip:favourite?'إزالة من المحفوظات':'حفظ',
                   icon:AnimatedSwitcher(duration:const Duration(milliseconds:210),
                     transitionBuilder:(child,animation)=>ScaleTransition(scale:CurvedAnimation(parent:animation,curve:Curves.easeOutBack),child:child),
@@ -575,8 +575,9 @@ extension _LibraryCartView on _CartPageState {
     return Column(children:[
       Expanded(child:ListView(padding:const EdgeInsets.fromLTRB(17,12,17,10),children:[
         Padding(padding:const EdgeInsets.only(bottom:14),child:Row(children:[
-          _subtitle('المنتجات (${s.cartCount})'),const Spacer(),
-          TextButton(onPressed:()=>Navigator.maybePop(context),child:const Text('متابعة التسوّق')),
+          Expanded(child:FittedBox(fit:BoxFit.scaleDown,alignment:AlignmentDirectional.centerStart,
+            child:_subtitle('المنتجات (${s.cartCount})'))),const SizedBox(width:8),
+          Flexible(child:TextButton(onPressed:()=>Navigator.maybePop(context),child:const FittedBox(fit:BoxFit.scaleDown,child:Text('متابعة التسوّق')))),
         ])),
         for(final line in lines)
           _sheetGroup([Row(children:[
@@ -604,7 +605,7 @@ extension _LibraryCartView on _CartPageState {
       ])),
       Padding(padding:const EdgeInsets.fromLTRB(17,10,17,14),child:SizedBox(width:double.infinity,child:
         FilledButton.icon(style:_actionStyle(),onPressed:_checkout,
-          icon:const Icon(Icons.arrow_forward_rounded,size:20),iconAlignment:IconAlignment.end,label:const Text('إكمال الطلب')))),
+          icon:const Icon(Icons.arrow_forward_rounded,size:20),iconAlignment:IconAlignment.end,label:const FittedBox(fit:BoxFit.scaleDown,child:Text('إكمال الطلب'))))),
     ]);
   }
 
@@ -633,7 +634,7 @@ extension _LibraryCartView on _CartPageState {
                 Text(hint,style:const TextStyle(fontSize:12,color:_fade)),
               ])),
               const SizedBox(width:6),
-              Flexible(fit:FlexFit.loose,child:FittedBox(fit:BoxFit.scaleDown,
+              Expanded(child:FittedBox(fit:BoxFit.scaleDown,alignment:AlignmentDirectional.centerEnd,
                 child:Text(price,style:TextStyle(fontSize:15,color:enabled?_wine:_fade,fontWeight:FontWeight.w900)))),
               const SizedBox(width:7),
               Icon(!enabled?Icons.lock_outline_rounded:selected?Icons.check_circle_rounded:Icons.circle_outlined,
