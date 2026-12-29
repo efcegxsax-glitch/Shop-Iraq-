@@ -94,7 +94,7 @@ class _Dock extends StatelessWidget {
                   ]),
                 child:AnimatedSwitcher(duration:duration,child:Icon(icon,key:ValueKey(icon),
                   size:diameter*.51,color:tap==null?Colors.white54:selected?_ink:Colors.white)),
-              )))),
+              ))),
               SizedBox(height:size*.14),
               Flexible(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),
                 child:FittedBox(fit:BoxFit.scaleDown,child:Text(title,maxLines:1,
