@@ -93,7 +93,7 @@ class _Dock extends StatelessWidget {
                     BoxShadow(spreadRadius:strong?5:0,color:fill.withValues(alpha:strong? .08:0)),
                   ]),
                 child:AnimatedSwitcher(duration:duration,child:Icon(icon,key:ValueKey(icon),
-                  size:diameter*.51,color:tap==null?Colors.white54:selected?_ink:Colors.white)),
+                  size:diameter*.51,color:selected?_ink:tap==null?Colors.white54:Colors.white)),
               ))),
               SizedBox(height:size*.14),
               Flexible(child:Padding(padding:const EdgeInsets.symmetric(horizontal:2),
@@ -139,7 +139,7 @@ class _MiniActions extends StatelessWidget {
         IconButton(
           tooltip:c.muted?'إلغاء الكتم':'كتم الصوت',onPressed:c.stream==null?null:k.toggleMute,
           style:IconButton.styleFrom(backgroundColor:c.muted?_ice:Colors.white10,
-            foregroundColor:c.muted?_ink:_ice,disabledForegroundColor:Colors.white38),
+            foregroundColor:c.muted?_ink:_ice,disabledForegroundColor:c.muted?_ink:Colors.white38),
           icon:Icon(c.muted?Icons.mic_off_outlined:Icons.mic_none_rounded,size:22)),
         Expanded(child:Semantics(label:'تكبير المكالمة',button:true,child:InkWell(
           onTap:expand,child:LayoutBuilder(builder:(_,box)=>Align(
@@ -194,9 +194,14 @@ class _Reward extends StatelessWidget {
                   const Icon(Icons.check_circle_outline_rounded,color:_mint,size:36)
                 else
                   SizedBox(width:99,child:FittedBox(fit:BoxFit.scaleDown,child:Column(children:[
-                    Text('+$callBlockPts نقاط',style:_font(20,color:_gold,weight:FontWeight.w800)),
+                    Row(mainAxisSize:MainAxisSize.min,children:[
+                      Text('+$callBlockPts',textDirection:TextDirection.ltr,
+                        style:_font(20,color:_gold,digits:true,weight:FontWeight.w800)),
+                      const SizedBox(width:7),
+                      Text('نقاط',style:_font(17,color:_gold,weight:FontWeight.w800)),
+                    ]),
                     const SizedBox(height:5),
-                    Text('بعد ${callClock(remain)}',style:_font(15,color:const Color(0xFFDBEBEA))),
+                    Text('بعد ${callClock(remain).padLeft(5,'0')}',style:_font(15,color:const Color(0xFFDBEBEA))),
                   ]))),
               ])),
               const SizedBox(height:7),

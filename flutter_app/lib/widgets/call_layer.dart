@@ -110,7 +110,10 @@ class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
     vsync: this, value: widget.small ? 1 : 0,
     duration: const Duration(milliseconds: 660),
   );
-  late final _win = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  late final _join = AnimationController(
+    vsync:this, value: _talking ? 1 : 0, duration: const Duration(milliseconds:510),
+  );
+  late final _win = AnimationController(vsync: this, animationBehavior: AnimationBehavior.preserve, duration: const Duration(milliseconds: 2600));
   late int _points;
   double _target = 0;
   bool _calm = false;
@@ -123,6 +126,7 @@ class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
   void initState() {
     super.initState();
     _points = c.pts;
+    _join.value = _talking ? 1 : 0;
   }
 
   @override
@@ -133,6 +137,7 @@ class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
       _wave.stop();
       _fold.value = widget.small ? 1 : 0;
       _voice.value = 0;
+      _join.value = _talking ? 1 : 0;
     } else if (!_wave.isAnimating) {
       _wave.repeat();
     }
@@ -162,6 +167,11 @@ class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
       }
     }
     _syncVoice();
+    if (!_talking || _calm) {
+      _join.value = _talking ? 1 : 0;
+    } else if (_join.isDismissed) {
+      _join.forward();
+    }
     // Call is mutable. React to a confirmed credit, never the timer rollover.
     if (c.pts > _points && !widget.small) _win.forward(from: 0);
     _points = c.pts;
@@ -172,6 +182,7 @@ class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
     _voice.dispose();
     _wave.dispose();
     _fold.dispose();
+    _join.dispose();
     _win.dispose();
     super.dispose();
   }
@@ -196,7 +207,7 @@ class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
           final w = math.min(440.0, safe.width - (safe.width < 360 ? 16 : 36));
           final pill = Rect.fromLTWH(safe.center.dx - w/2, safe.top+6, w, _pillHeight);
           return AnimatedBuilder(
-            animation: _fold,
+            animation: Listenable.merge([_fold,_join]),
             builder: (context, _) {
               final t = Curves.easeInOutCubic.transform(_fold.value);
               final box = Rect.lerp(full, pill, t)!;
@@ -256,14 +267,15 @@ class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
     final cardY = dockY - (short ? 42*scale : 64*scale) - cardH;
     final cardW = span - (span*.136).clamp(20.0,60.0);
     final headingY = safe.top + (h >= 600 ? 9 : 1);
+    final connected = Curves.easeInOutCubic.transform(_join.value);
     final titleY = short ? safe.bottom - 75*scale :
-      (_talking ? cardY - 104*scale : dockY - 139*scale);
+      lerpDouble(dockY - 139*scale, cardY - 104*scale,connected)!;
     final top = headingY + 48;
     final heroY = top + (titleY-top)*.53;
     final d = math.min(176*scale, math.max(54.0, (titleY-top)*.52));
     final miniX = box.width - 45;
     final miniTextLeft = box.width >= 338 ? 163.0 : 105.0;
-    final miniTextW = box.width - 81 - miniTextLeft;
+    final miniTextW = math.max(1.0, box.width - 81 - miniTextLeft);
     final pic = mix(d,44);
     final x = mix(heroX,miniX);
     final y = mix(heroY,box.height/2);
@@ -290,10 +302,13 @@ class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
             child:_Header(call:c, onQuality:()=>setState(()=>_quality=true))),
           if (_talking)
             Positioned(left:dockX-cardW/2,top:cardY,width:cardW,height:cardH,
-              child: _Reward(call:c,win:_win,calm:_calm)),
-          if (mutedHere)
-            Positioned(top:dockY-(short?37:48)*scale,left:dockX-span/2,width:span,
-              height:34*scale,child:const _Notice(Icons.mic_off_outlined,'المايك مكتوم')),
+              child:Opacity(opacity:connected,child:Transform.translate(
+                offset:Offset(0,(1-connected)*18),
+                child: _Reward(call:c,win:_win,calm:_calm)) )),
+          Positioned(top:dockY-(short?37:48)*scale,left:dockX-span/2,width:span,
+              height:34*scale,child:AnimatedSwitcher(
+                duration:_calm?Duration.zero:const Duration(milliseconds:200),
+                child:mutedHere?const _Notice(Icons.mic_off_outlined,'المايك مكتوم'):null)),
           Positioned(top:dockY,left:dockX-span/2,width:span,height:dockH,
             child:_Dock(call:c,calm:_calm)),
         ]))),
@@ -352,8 +367,11 @@ class _Portrait extends StatelessWidget {
       child: ClipOval(child: BanPic(uid:call.otherUid,size:diameter,
         child: Stack(fit:StackFit.expand,children:[
           letter,
-          if (remote || src.startsWith('data:image/'))
-            NetImage(src,key:ValueKey(src),fallbackWidget:letter),
+          if (remote)
+            Image.network(src, key:ValueKey(src),fit:BoxFit.cover,
+              errorBuilder:(_,_,_)=>const SizedBox.shrink())
+          else if (src.startsWith('data:image/'))
+            NetImage(src,key:ValueKey(src),fallbackWidget:const SizedBox.shrink()),
         ]),
       )),
     );

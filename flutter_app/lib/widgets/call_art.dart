@@ -29,12 +29,11 @@ class _Orbit extends CustomPainter {
     final w=size.width*88/half;
     final field=Rect.fromCenter(center:Offset.zero,width:w,height:330);
     if(!small){
-      canvas.drawRect(field,paint..shader=const LinearGradient(
-        colors:[Color(0x0002A588),Color(0x1402A588),Color(0x0002A588)],
-        begin:Alignment.topCenter,end:Alignment.bottomCenter,
+      canvas.drawRect(field,paint..shader=const RadialGradient(
+        colors:[Color(0x4402A588),Color(0x0002A588)],
       ).createShader(field));
       final ribbon=const LinearGradient(
-        colors:[Color(0x1007C6A2),Color(0x2054F8D2),Color(0x195EC6FF),Color(0x124E8CF8)],
+        colors:[Color(0x0007C6A2),Color(0x2654F8D2),Color(0x235EC6FF),Color(0x004E8CF8)],
       ).createShader(field);
       paint..shader=ribbon..style=PaintingStyle.stroke..strokeWidth=.62;
       final curve=Path();
@@ -68,7 +67,7 @@ class _Orbit extends CustomPainter {
       colors:[Color(0xFF27BBA9),Color(0xFF59FBD4),Color(0xFF49D6FF),Color(0xFF428DFF)],
     ).createShader(const Rect.fromLTRB(-111,-111,111,111));
     paint..style=PaintingStyle.stroke..shader=spectrum..strokeCap=StrokeCap.round;
-    final layers=small?4:16;
+    final layers=small?4:18;
     final n=small?54:98;
     final path=Path();
     for(int j=0;j<layers;j++){
@@ -85,7 +84,7 @@ class _Orbit extends CustomPainter {
       path.close();
       final edge=j==0||j==layers-1;
       paint..strokeWidth=small?2.4:edge?1.15:.72
-        ..color=Colors.white.withValues(alpha:edge? .67:.145+.11*v);
+        ..color=Colors.white.withValues(alpha:edge? .76:.17+.12*v);
       canvas.drawPath(path,paint);
     }
     if(!small){

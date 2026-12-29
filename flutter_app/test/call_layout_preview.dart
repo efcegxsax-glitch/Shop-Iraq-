@@ -1,8 +1,12 @@
 import 'package:academy_app/data/calls.dart';
 import 'package:academy_app/widgets/call_layer.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter/rendering.dart' show RenderRepaintBoundary;
+import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
+
+class _Audio extends Fake implements rtc.MediaStream {}
 
 void main(){
  testWidgets('Review rendered call layouts', (t) async{
@@ -18,7 +22,7 @@ void main(){
    await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
    const key=ValueKey('frame');
    final k=Calls.instance;
-   final c=Call('caller','me','user','مصطفى عصام','')..st='on'..secs=1494..level=.65..spk=true;
+   final c=Call('caller','me','user','مصطفى عصام','')..st='on'..secs=1494..level=.65..spk=true..stream=_Audio();
    k.debugShow(c);
    await t.pumpWidget(MaterialApp(
     theme:ThemeData(fontFamily:'Tajawal'),
@@ -33,14 +37,16 @@ void main(){
      k.debugShow(c);
      await t.pump();
      await t.pump(Duration(milliseconds:ms));
-     await expectLater(find.byKey(key),matchesGoldenFile('renders/$name.png'));
+     final boundary = t.renderObject<RenderRepaintBoundary>(find.byKey(key));
+     await expectLater(boundary.toImage(pixelRatio:2.5),matchesGoldenFile('renders/$name.png'));
    }
    await capture('active');
    c.muted=true;
    await capture('mute');
    c..muted=false..secs=1500..pts=10;
-   await capture('reward',530);
+   await capture('reward',730);
    c.min=true;
+   await capture('fold',330);
    await capture('mini');
    c..min=false..st='in';
    await capture('incoming');

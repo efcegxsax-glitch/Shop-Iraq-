@@ -5,6 +5,7 @@ import 'package:academy_app/data/calls.dart';
 import 'package:academy_app/data/live.dart';
 import 'package:academy_app/widgets/call_layer.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:material_ui/material_ui.dart';
 
 void main() {
@@ -114,7 +115,8 @@ void main() {
     expect(find.text('1:05'), findsOneWidget);
     expect(find.text('كاتم الصوت'), findsOneWidget);
     expect(find.text('إنهاء'), findsOneWidget);
-    expect(find.text('+10 نقاط'), findsOneWidget);
+    expect(find.text('+10'), findsOneWidget);
+    expect(find.text('نقاط'), findsOneWidget);
     expect(find.text('بعد 23:55'), findsOneWidget);
     await t.tap(find.text('مشفّرة بين الطرفين'));
     await t.pump();
@@ -227,7 +229,7 @@ void main() {
   testWidgets('timer alone never announces a reward, and a credit only plays once', (t) async{
     final c=Call('caller','me','peer','عدنان','')..st='on'..secs=1499;
     await show(t,c);
-    expect(find.text('بعد 0:01'), findsOneWidget);
+    expect(find.text('بعد 00:01'), findsOneWidget);
     c.secs=1500;
     k.debugShow(c);
     await t.pump();
@@ -263,4 +265,43 @@ void main() {
     await t.pumpAndSettle();
     expect(t.binding.transientCallbackCount,0);
   });
+
+  testWidgets('mic changes the active track in the dock and the compact strip', (t) async {
+    final input = _Input();
+    final c = Call('caller','me','peer','لينا','')..st='on'..stream=input;
+    await show(t,c);
+    await t.tap(find.text('كتم الصوت'));
+    await t.pump();
+    expect(input.track.enabled, isFalse);
+    expect(find.text('المايك مكتوم'),findsOneWidget);
+    expect(find.text('إلغاء الكتم'),findsOneWidget);
+    await t.tap(find.text('مكبّر الصوت'));
+    await t.pump();
+    expect(c.spk,isTrue);
+    k.minimize();
+    await t.pump();
+    await t.pump(const Duration(milliseconds:730));
+    await t.tap(find.byTooltip('إلغاء الكتم'));
+    await t.pump();
+    expect(input.track.enabled,isTrue);
+    expect(c.muted,isFalse);
+    expect(c.spk,isTrue);
+    k.maximize();
+    await t.pump();
+    await t.pump(const Duration(milliseconds:730));
+    expect(find.text('كتم الصوت'),findsOneWidget);
+    expect(t.takeException(),isNull);
+  });
+
+}
+
+class _Input extends Fake implements rtc.MediaStream {
+  final track = _Track();
+  @override
+  List<rtc.MediaStreamTrack> getAudioTracks() => [track];
+}
+
+class _Track extends Fake implements rtc.MediaStreamTrack {
+  @override
+  bool enabled = true;
 }
