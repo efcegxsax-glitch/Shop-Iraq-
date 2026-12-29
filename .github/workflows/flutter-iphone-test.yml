@@ -4,6 +4,12 @@
 name: Flutter iPhone test build
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Mac to build on (macos-latest is often full; macos-15-intel is a separate pool)
+        default: macos-15-intel
+        type: choice
+        options: [macos-15-intel, macos-latest, macos-15, macos-14]
   push:
     branches: [claude/flutter-app]
     paths: [flutter_app/**, .github/workflows/flutter-iphone-test.yml]
@@ -11,7 +17,8 @@ permissions:
   contents: write
 jobs:
   ipa:
-    runs-on: macos-latest
+    # a push builds on Intel too: the Apple-silicon Macs are often all taken
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     timeout-minutes: 60
     defaults:
       run:
@@ -43,6 +50,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           V=$(grep '^version:' pubspec.yaml | cut -d' ' -f2)
-          gh release view iphone-latest >/dev/null 2>&1 || gh release create iphone-latest --target "$GITHUB_SHA" --prerelease --title "أكاديمي للآيفون (تجريبي)" --notes "نسخة تجريبية غير موقّعة، توقّعها بشهادتك أو Sideloadly."
+          gh release view iphone-latest >/dev/null 2>&1 || gh release create iphone-latest --target "$GITHUB_SHA" --prerelease --title "أكادمي للآيفون (تجريبي)" --notes "نسخة تجريبية غير موقّعة، توقّعها بشهادتك أو Sideloadly."
           gh release edit iphone-latest --notes "نسخة $V (بناء ${{ github.run_number }}). غير موقّعة: توقّعها بشهادتك أو بـ Sideloadly."
           gh release upload iphone-latest out/akadmy-iphone.ipa --clobber
