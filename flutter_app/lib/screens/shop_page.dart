@@ -1820,9 +1820,11 @@ class CartPage extends StatefulWidget {
   const CartPage({
     super.key,
     this.step = 'cart',
+    this.library = false,
     this.checkout = const ShopCheckout(),
     @visibleForTesting this.sampleProfile,
   });
+  final bool library;
   final ShopCheckout checkout;
   final Map? sampleProfile;
   final String step;
@@ -2058,27 +2060,29 @@ class _CartPageState extends State<CartPage> {
       onPopInvokedWithResult: (did, _) {
         if (!did && !busy) setState(() => step = 'cart');
       },
-      child: Scaffold(
-        backgroundColor: AppColors.bg,
-        appBar: AppBar(
-          title: Text(title),
-          backgroundColor: AppColors.bg,
-          surfaceTintColor: Colors.transparent,
-        ),
-        body: Column(
-          children: [
-            if (step != 'orders') _steps(),
-            Expanded(
-              child: switch (step) {
-                'done' => _done(),
-                'form' => AbsorbPointer(absorbing: busy, child: _form()),
-                'orders' => _ordersList(),
-                _ => _cart(),
-              },
+      child: widget.library
+          ? _libraryFrame()
+          : Scaffold(
+              backgroundColor: AppColors.bg,
+              appBar: AppBar(
+                title: Text(title),
+                backgroundColor: AppColors.bg,
+                surfaceTintColor: Colors.transparent,
+              ),
+              body: Column(
+                children: [
+                  if (step != 'orders') _steps(),
+                  Expanded(
+                    child: switch (step) {
+                      'done' => _done(),
+                      'form' => AbsorbPointer(absorbing: busy, child: _form()),
+                      'orders' => _ordersList(),
+                      _ => _cart(),
+                    },
+                  ),
+                ],
+              ),
             ),
-          ],
-        ),
-      ),
     );
   }
 
@@ -2621,7 +2625,10 @@ class _CartPageState extends State<CartPage> {
           isDense: true,
           filled: true,
           fillColor: AppColors.bg,
-          prefixIcon: AkIcon(ic, size: 20, color: AppColors.green),
+          counterText: widget.library ? '' : null,
+          prefixIcon: widget.library
+              ? Icon(ic, size: 20, color: _wine)
+              : AkIcon(ic, size: 20, color: AppColors.green),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: AppColors.border),
@@ -2702,59 +2709,65 @@ class _CartPageState extends State<CartPage> {
       );
     }
 
+    final address = <Widget>[
+      TextField(
+        controller: name,
+        maxLength: 60,
+        decoration: dec('الاسم', Icons.person_outline_rounded, 'اسمك الكامل'),
+      ),
+      TextField(
+        controller: phone,
+        maxLength: 16,
+        keyboardType: TextInputType.phone,
+        textDirection: TextDirection.ltr,
+        decoration: dec('رقم الهاتف', Icons.phone_outlined, '07XXXXXXXXX'),
+      ),
+      DropdownButtonFormField<String>(
+        key: ValueKey(gov),
+        initialValue: gov.isEmpty ? null : gov,
+        isExpanded: true,
+        decoration: dec('المحافظة', Icons.location_city_outlined),
+        hint: const Text('اختار محافظتك'),
+        items: [
+          for (final g in iraqGovernorates)
+            DropdownMenuItem(value: g, child: Text(g)),
+        ],
+        onChanged: (v) => setState(() => gov = v ?? ''),
+      ),
+      const SizedBox(height: 12),
+      TextField(
+        controller: addr,
+        maxLength: 300,
+        maxLines: 2,
+        decoration: dec(
+          'العنوان',
+          Icons.home_outlined,
+          'المنطقة، أقرب نقطة دالة',
+        ),
+      ),
+      TextField(
+        controller: note,
+        maxLength: 300,
+        decoration: dec(
+          'ملاحظة (اختياري)',
+          Icons.edit_note_rounded,
+          'مثلاً: اتصل قبل ما توصل',
+        ),
+      ),
+    ];
+    if (widget.library) {
+      return _libraryCheckout(
+        address,
+        can,
+        member,
+        details,
+        (value) => setState(() => pay = value),
+      );
+    }
     return ListView(
       padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
       children: [
-        _box(Icons.local_shipping_outlined, 'وين نوصلك الطلب؟', [
-          TextField(
-            controller: name,
-            maxLength: 60,
-            decoration: dec(
-              'الاسم',
-              Icons.person_outline_rounded,
-              'اسمك الكامل',
-            ),
-          ),
-          TextField(
-            controller: phone,
-            maxLength: 16,
-            keyboardType: TextInputType.phone,
-            textDirection: TextDirection.ltr,
-            decoration: dec('رقم الهاتف', Icons.phone_outlined, '07XXXXXXXXX'),
-          ),
-          DropdownButtonFormField<String>(
-            key: ValueKey(gov),
-            initialValue: gov.isEmpty ? null : gov,
-            isExpanded: true,
-            decoration: dec('المحافظة', Icons.location_city_outlined),
-            hint: const Text('اختار محافظتك'),
-            items: [
-              for (final g in iraqGovernorates)
-                DropdownMenuItem(value: g, child: Text(g)),
-            ],
-            onChanged: (v) => setState(() => gov = v ?? ''),
-          ),
-          const SizedBox(height: 12),
-          TextField(
-            controller: addr,
-            maxLength: 300,
-            maxLines: 2,
-            decoration: dec(
-              'العنوان',
-              Icons.home_outlined,
-              'المنطقة، أقرب نقطة دالة',
-            ),
-          ),
-          TextField(
-            controller: note,
-            maxLength: 300,
-            decoration: dec(
-              'ملاحظة (اختياري)',
-              Icons.edit_note_rounded,
-              'مثلاً: اتصل قبل ما توصل',
-            ),
-          ),
-        ]),
+        _box(Icons.local_shipping_outlined, 'وين نوصلك الطلب؟', address),
         _box(Icons.account_balance_wallet_outlined, 'طريقة الدفع', [
           IntrinsicHeight(
             child: Row(
