@@ -1122,7 +1122,7 @@ class _LibraryProduct extends StatelessWidget {
         child: Padding(
           padding: const EdgeInsets.all(7),
           child: NetImage(
-            '${item['img']}',
+            shopImg(item['img']),
             fit: BoxFit.contain,
             fallbackWidget: Center(
               child: AkIcon.art(_categoryIcon(category), size: 45),
@@ -1588,6 +1588,7 @@ void _bookDetails(BuildContext context, Map item, Color tone, String category) {
   showModalBottomSheet<void>(
     context: context,
     useSafeArea: true,
+    showDragHandle: false,
     isScrollControlled: true,
     backgroundColor: _paper,
     clipBehavior: Clip.antiAlias,
@@ -1637,7 +1638,7 @@ void _bookDetails(BuildContext context, Map item, Color tone, String category) {
                             builder: (_, v) {
                               final source = (v.data ?? '').isNotEmpty
                                   ? v.data!
-                                  : '${item['img']}';
+                                  : shopImg(item['img']);
                               return Center(
                                 child: GestureDetector(
                                   onTap: () => showDialog<void>(
@@ -2005,7 +2006,7 @@ extension _LibraryCartView on _CartPageState {
                         ),
                         child: Center(
                           child: NetImage(
-                            '${line.x['img']}',
+                            shopImg(line.x['img']),
                             fit: BoxFit.contain,
                             fallbackWidget: const Icon(
                               Icons.auto_stories_outlined,
