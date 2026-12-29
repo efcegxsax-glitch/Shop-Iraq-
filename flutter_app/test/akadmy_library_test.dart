@@ -174,8 +174,8 @@ void main() {
       await t.enterText(find.byType(TextField).first, 'احياء');
       await t.pumpAndSettle();
       expect(find.text('أقلام ملوّنة'), findsNothing);
-      await t.ensureVisible(find.text('أضف للسلة').first);
-      await t.tap(find.text('أضف للسلة').first);
+      await t.ensureVisible(find.byTooltip('أضف للسلة').first);
+      await t.tap(find.byTooltip('أضف للسلة').first);
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('زيادة الكمية'));
       await t.pumpAndSettle();
@@ -307,7 +307,7 @@ void main() {
         t.getCenter(find.text('أقلام ملوّنة')).dx,
         greaterThan(t.getCenter(find.text('ملزمة الأحياء')).dx),
       );
-      await t.tap(find.text('أضف للسلة').first);
+      await t.tap(find.byTooltip('أضف للسلة').first);
       await t.pumpAndSettle();
       expect(store.cart, {'i3': 1, 'i2': 1});
       await t.tap(find.byTooltip('حذف من السلة'));

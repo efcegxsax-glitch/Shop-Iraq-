@@ -1820,9 +1820,11 @@ class CartPage extends StatefulWidget {
   const CartPage({
     super.key,
     this.step = 'cart',
+    this.library=false,
     this.checkout = const ShopCheckout(),
     @visibleForTesting this.sampleProfile,
   });
+  final bool library;
   final ShopCheckout checkout;
   final Map? sampleProfile;
   final String step;
@@ -2058,7 +2060,7 @@ class _CartPageState extends State<CartPage> {
       onPopInvokedWithResult: (did, _) {
         if (!did && !busy) setState(() => step = 'cart');
       },
-      child: Scaffold(
+      child: widget.library?_libraryFrame():Scaffold(
         backgroundColor: AppColors.bg,
         appBar: AppBar(
           title: Text(title),
@@ -2621,7 +2623,8 @@ class _CartPageState extends State<CartPage> {
           isDense: true,
           filled: true,
           fillColor: AppColors.bg,
-          prefixIcon: AkIcon(ic, size: 20, color: AppColors.green),
+          counterText:widget.library?'':null,
+          prefixIcon: widget.library?Icon(ic,size:20,color:_wine):AkIcon(ic, size: 20, color: AppColors.green),
           border: OutlineInputBorder(
             borderRadius: BorderRadius.circular(14),
             borderSide: const BorderSide(color: AppColors.border),
@@ -2702,10 +2705,7 @@ class _CartPageState extends State<CartPage> {
       );
     }
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
-      children: [
-        _box(Icons.local_shipping_outlined, 'وين نوصلك الطلب؟', [
+    final address = <Widget>[
           TextField(
             controller: name,
             maxLength: 60,
@@ -2754,7 +2754,14 @@ class _CartPageState extends State<CartPage> {
               'مثلاً: اتصل قبل ما توصل',
             ),
           ),
-        ]),
+    ];
+    if(widget.library){
+      return _libraryCheckout(address,can,member,details,(value)=>setState(()=>pay=value));
+    }
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(14, 4, 14, 24),
+      children: [
+        _box(Icons.local_shipping_outlined, 'وين نوصلك الطلب؟', address),
         _box(Icons.account_balance_wallet_outlined, 'طريقة الدفع', [
           IntrinsicHeight(
             child: Row(
