@@ -1,0 +1,46 @@
+name: Akadmy call validation
+on:
+  push:
+    branches: [codex/akadmy-call-validation]
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: flutter_app
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Format changed sources
+        run: dart format lib/data/calls.dart lib/widgets/call_*.dart test/calls_test.dart
+      - name: Analyze call feature
+        if: success() || failure()
+        run: flutter analyze --no-pub --no-fatal-infos lib/data/calls.dart lib/widgets/call_*.dart test/calls_test.dart
+      - name: Call widget tests
+        if: success() || failure()
+        run: flutter test --no-pub test/calls_test.dart -r expanded
+      - name: Render Flutter layouts with bundled typefaces
+        if: success() || failure()
+        run: flutter test --no-pub --update-goldens test/call_layout_preview.dart -r expanded
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: call-review
+          retention-days: 2
+          path: |
+            flutter_app/test/renders/*.png
+            flutter_app/lib/widgets/call_*.dart
+            flutter_app/lib/data/calls.dart
+            flutter_app/test/calls_test.dart
+      - name: Flutter suite
+        if: success()
+        run: flutter test --no-pub -r expanded --concurrency 4

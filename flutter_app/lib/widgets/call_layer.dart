@@ -1,17 +1,43 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show FontFeature, lerpDouble;
 
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'ak_icon.dart';
 import '../data/calls.dart';
-import '../screens/account_pages.dart' show Avatar;
 import 'common.dart';
+import 'marks.dart' show BanPic;
 
-/// The call screen over the whole app (website calls.js _clRender): ringing,
-/// answering, the timer, mute, speaker, the security code, the points ring, a
-/// small pill while minimised, and a goodbye line at the end.
+part 'call_art.dart';
+part 'call_controls.dart';
+
+const _mint = Color(0xFF76FFDB);
+const _gold = Color(0xFFFFD780);
+const _ice = Color(0xFFF6FFFE);
+const _dim = Color(0xFFB5CAD1);
+const _ink = Color(0xFF0B2630);
+const _coral = Color(0xFFFB5352);
+const _pillHeight = 74.0;
+const _callBars = SystemUiOverlayStyle(
+  statusBarColor: Colors.transparent,
+  statusBarBrightness: Brightness.dark,
+  statusBarIconBrightness: Brightness.light,
+  systemNavigationBarIconBrightness: Brightness.light,
+  systemNavigationBarColor: Colors.transparent,
+  systemNavigationBarContrastEnforced: false,
+);
+const _sky = BoxDecoration(
+  gradient: LinearGradient(
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+    colors: [Color(0xFF071823), Color(0xFF092B30), Color(0xFF091E29),
+      Color(0xFF08151F), Color(0xFF050F1B)],
+  ),
+);
+
+/// Keep the navigator mounted, including its current chat, focus and scroll.
 class CallLayer extends StatefulWidget {
   const CallLayer({super.key, required this.child});
   final Widget child;
@@ -19,645 +45,363 @@ class CallLayer extends StatefulWidget {
   State<CallLayer> createState() => _CallLayerState();
 }
 
-class _CallLayerState extends State<CallLayer>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _pulse = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 1800),
-  )..repeat();
-  StreamSubscription? _toasts;
+class _CallLayerState extends State<CallLayer> {
+  final calls = Calls.instance;
+  late final StreamSubscription<String> _toasts;
 
   @override
   void initState() {
     super.initState();
-    _toasts = Calls.instance.toasts.stream.listen(
-      (t) => appMessengerKey.currentState?.showSnackBar(
-        SnackBar(content: Text(t)),
-      ),
-    );
+    _toasts = calls.toasts.stream.listen((text) =>
+      appMessengerKey.currentState?.showSnackBar(SnackBar(content: Text(text))));
   }
 
   @override
   void dispose() {
-    _toasts?.cancel();
-    _pulse.dispose();
+    _toasts.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: Calls.instance,
-    builder: (context, _) {
-      final k = Calls.instance;
-      final c = k.cur;
-      return Stack(
-        children: [
-          widget.child,
-          if (c != null && c.min && c.st != 'in')
-            _pill(c)
-          else if (c != null)
-            Positioned.fill(child: _screen(c))
-          else if (k.bye != null)
-            Positioned.fill(child: _byeScreen(k)),
-        ],
-      );
+    listenable: calls,
+    child: widget.child,
+    builder: (context, child) {
+      final c = calls.cur;
+      final small = c != null && c.min && c.st != 'in';
+      final mq = MediaQuery.of(context);
+      const reserve = _pillHeight + 14;
+      // The floating controls must leave the back arrow and chat title usable.
+      final under = small ? mq.copyWith(
+        padding: mq.padding.copyWith(top: mq.padding.top + reserve),
+        viewPadding: mq.viewPadding.copyWith(top: mq.viewPadding.top + reserve),
+      ) : mq;
+      final covered = c != null && !small;
+      return Stack(fit: StackFit.expand, children: [
+        ExcludeSemantics(
+          excluding: covered,
+          child: ExcludeFocus(
+            excluding: covered,
+            child: MediaQuery(data: under, child: child!),
+          ),
+        ),
+        if (c != null)
+          _LiveCall(key: ObjectKey(c), call: c, small: small)
+        else if (calls.bye != null)
+          _Goodbye(calls),
+      ]);
     },
   );
+}
 
-  static const _gold = Color(0xFFE9C987);
+class _LiveCall extends StatefulWidget {
+  const _LiveCall({super.key, required this.call, required this.small});
+  final Call call;
+  final bool small;
+  @override
+  State<_LiveCall> createState() => _LiveCallState();
+}
 
-  Widget _pill(Call c) => Positioned(
-    top: MediaQuery.paddingOf(context).top + 8,
-    left: 0,
-    right: 0,
-    child: Center(
-      child: Material(
-        color: Colors.transparent,
-        child: InkWell(
-          borderRadius: BorderRadius.circular(30),
-          onTap: Calls.instance.maximize,
-          child: Ink(
-            padding: const EdgeInsets.fromLTRB(8, 6, 16, 6),
-            decoration: BoxDecoration(
-              gradient: const LinearGradient(
-                colors: [Color(0xFF0F3523), AppColors.green],
-              ),
-              borderRadius: BorderRadius.circular(30),
-              border: Border.all(color: _gold.withValues(alpha: .7)),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x40000000),
-                  blurRadius: 14,
-                  offset: Offset(0, 5),
-                ),
-              ],
-            ),
-            child: Row(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                AnimatedBuilder(
-                  animation: _pulse,
-                  builder: (_, child) => Container(
-                    padding: EdgeInsets.all(2 + 2 * _pulse.value),
-                    decoration: BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _gold.withValues(alpha: .3 * (1 - _pulse.value)),
-                    ),
-                    child: child,
-                  ),
-                  child: Container(
-                    width: 28,
-                    height: 28,
-                    decoration: const BoxDecoration(
-                      shape: BoxShape.circle,
-                      color: _gold,
-                    ),
-                    child: const Icon(
-                      Icons.call,
-                      color: AppColors.greenDark,
-                      size: 16,
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  c.otherName,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  c.st == 'on' ? callClock(c.secs) : '...',
-                  textDirection: TextDirection.ltr,
-                  style: const TextStyle(
-                    color: _gold,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    ),
+class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
+  // Only the artwork repaints on each tick. No idle animator behind the app.
+  late final _wave = AnimationController(vsync: this, duration: const Duration(seconds: 12));
+  late final _voice = AnimationController(vsync: this);
+  late final _fold = AnimationController(
+    vsync: this, value: widget.small ? 1 : 0,
+    duration: const Duration(milliseconds: 660),
   );
+  late final _win = AnimationController(vsync: this, duration: const Duration(milliseconds: 2600));
+  late int _points;
+  double _target = 0;
+  bool _calm = false;
+  bool _quality = false;
+  Call get c => widget.call;
+  bool get _talking => c.st == 'on' || c.st == 'reconnect';
+  bool get _ringing => c.st == 'in' || c.st == 'out';
 
-  Widget _bg({required Widget child}) => Material(
-    color: Colors.transparent,
-    child: Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color(0xFF0B2219), Color(0xFF15412F), Color(0xFF0A1C15)],
-        ),
-      ),
-      child: Stack(
-        children: [
-          Positioned(top: -120, left: -80, child: _ringDeco(320, .08)),
-          Positioned(bottom: -140, right: -100, child: _ringDeco(360, .06)),
-          SafeArea(child: child),
-        ],
-      ),
-    ),
-  );
+  @override
+  void initState() {
+    super.initState();
+    _points = c.pts;
+  }
 
-  Widget _ringDeco(double d, double a) => Container(
-    width: d,
-    height: d,
-    decoration: BoxDecoration(
-      shape: BoxShape.circle,
-      border: Border.all(color: _gold.withValues(alpha: a), width: 26),
-    ),
-  );
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _calm = MediaQuery.disableAnimationsOf(context);
+    if (_calm) {
+      _wave.stop();
+      _fold.value = widget.small ? 1 : 0;
+      _voice.value = 0;
+    } else if (!_wave.isAnimating) {
+      _wave.repeat();
+    }
+    _syncVoice();
+  }
 
-  Widget _orb(Call? c, String name, String avatar, {bool ringing = false}) {
-    const size = 128.0;
-    return SizedBox(
-      width: 270,
-      height: 250,
-      child: AnimatedBuilder(
-        animation: _pulse,
-        builder: (_, _) {
-          final talk = c?.level ?? 0;
-          return Stack(
-            alignment: Alignment.center,
-            children: [
-              if (ringing)
-                for (var i = 0; i < 3; i++)
-                  Builder(
-                    builder: (_) {
-                      final t = (_pulse.value + i / 3) % 1;
-                      return Container(
-                        width: size + t * 130,
-                        height: size + t * 130,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: _gold.withValues(alpha: (1 - t) * .55),
-                            width: 2,
+  void _syncVoice() {
+    final v = _calm || c.otherMuted || c.st != 'on' ? 0.0 : c.level;
+    if (_target == v) return;
+    _target = v;
+    if (_calm) return;
+    _voice.animateTo(v, duration: Duration(milliseconds: v > _voice.value ? 160 : 360),
+      curve: Curves.easeOutCubic);
+  }
+
+  @override
+  void didUpdateWidget(_LiveCall oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.small != oldWidget.small) {
+      _quality = false;
+      if (_calm) {
+        _fold.value = widget.small ? 1 : 0;
+      } else if (widget.small) {
+        _fold.forward();
+      } else {
+        _fold.reverse();
+      }
+    }
+    _syncVoice();
+    // Call is mutable. React to a confirmed credit, never the timer rollover.
+    if (c.pts > _points && !widget.small) _win.forward(from: 0);
+    _points = c.pts;
+  }
+
+  @override
+  void dispose() {
+    _voice.dispose();
+    _wave.dispose();
+    _fold.dispose();
+    _win.dispose();
+    super.dispose();
+  }
+
+  void _closeSheet() {
+    if (c.showCode) Calls.instance.toggleCode();
+    if (_quality) setState(() => _quality = false);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final insets = MediaQuery.paddingOf(context);
+    final details = !widget.small && (_quality || c.showCode);
+    return Directionality(
+      textDirection: TextDirection.rtl,
+      child: DefaultTextStyle(
+        style: const TextStyle(fontFamily: 'Tajawal', color: _ice, fontWeight: FontWeight.w700),
+        child: LayoutBuilder(builder: (context, bounds) {
+          final size = bounds.biggest;
+          final full = Offset.zero & size;
+          final safe = insets.deflateRect(full);
+          final w = math.min(440.0, safe.width - (safe.width < 360 ? 16 : 36));
+          final pill = Rect.fromLTWH(safe.center.dx - w/2, safe.top+6, w, _pillHeight);
+          return AnimatedBuilder(
+            animation: _fold,
+            builder: (context, _) {
+              final t = Curves.easeInOutCubic.transform(_fold.value);
+              final box = Rect.lerp(full, pill, t)!;
+              final radius = BorderRadius.circular(37*t);
+              return Stack(fit: StackFit.expand, children: [
+                if (t > 0)
+                  Positioned.fromRect(rect: box, child: DecoratedBox(
+                    decoration: BoxDecoration(borderRadius: radius, boxShadow: [
+                      BoxShadow(color: Colors.black.withValues(alpha: .22*t),
+                        blurRadius: 14, offset: const Offset(0, 4)),
+                    ]),
+                  )),
+                Positioned.fromRect(
+                  rect: box,
+                  child: AnnotatedRegion<SystemUiOverlayStyle>(
+                    value: _callBars,
+                    child: ClipRRect(
+                      borderRadius: radius,
+                      child: Material(
+                        type: MaterialType.transparency,
+                        child: DecoratedBox(
+                          decoration: _sky,
+                          child: IgnorePointer(
+                            ignoring: _fold.isAnimating,
+                            child: _content(safe.shift(-box.topLeft), box.size, t),
                           ),
                         ),
-                      );
-                    },
-                  ),
-              // the far side's voice makes the halo grow
-              Container(
-                width: size + 22 + talk * 56,
-                height: size + 22 + talk * 56,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: RadialGradient(
-                    colors: [
-                      _gold.withValues(alpha: .18 + talk * .3),
-                      Colors.transparent,
-                    ],
-                  ),
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.all(4),
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  gradient: const LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    colors: [_gold, AppColors.copper],
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: .35),
-                      blurRadius: 24,
-                      offset: const Offset(0, 10),
+                      ),
                     ),
-                  ],
+                  ),
                 ),
-                child: Avatar(src: avatar, name: name, size: size),
-              ),
-            ],
+                if (details)
+                  _Details(call: c, quality: _quality, onClose: _closeSheet, calm: _calm),
+              ]);
+            },
           );
-        },
+        }),
       ),
     );
   }
 
-  Widget _chip(IconData ic, String t, {Color? color}) => Container(
-    margin: const EdgeInsets.only(top: 10),
-    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-    decoration: BoxDecoration(
-      color: color ?? Colors.white.withValues(alpha: .1),
-      borderRadius: BorderRadius.circular(20),
-      border: Border.all(color: Colors.white.withValues(alpha: .12)),
-    ),
-    child: Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        AkIcon(ic, size: 15, color: Colors.white),
-        const SizedBox(width: 5),
-        Text(t, style: const TextStyle(color: Colors.white, fontSize: 12.5)),
-      ],
-    ),
-  );
-
-  Widget _round(
-    IconData ic,
-    String label,
-    VoidCallback? f, {
-    Color? color,
-    bool on = false,
-    double level = 0,
-    double size = 64,
-  }) => Column(
-    mainAxisSize: MainAxisSize.min,
-    children: [
-      Stack(
-        alignment: Alignment.center,
-        children: [
-          if (level > .05)
-            Container(
-              width: size + level * 18,
-              height: size + level * 18,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: _gold.withValues(alpha: .2),
-              ),
-            ),
-          SizedBox(
-            width: size,
-            height: size,
-            child: Material(
-              shape: const CircleBorder(),
-              color: on ? _gold : color ?? Colors.white.withValues(alpha: .12),
-              child: InkWell(
-                customBorder: const CircleBorder(),
-                onTap: f,
-                child: AkIcon(
-                  ic,
-                  size: size * .43,
-                  color: on ? AppColors.greenDark : Colors.white,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-      const SizedBox(height: 6),
-      Text(
-        label,
-        style: TextStyle(
-          color: Colors.white.withValues(alpha: .8),
-          fontSize: 12.5,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    ],
-  );
-
-  Widget _bars(int q) => Row(
-    textDirection: TextDirection.ltr,
-    mainAxisSize: MainAxisSize.min,
-    crossAxisAlignment: CrossAxisAlignment.end,
-    children: [
-      for (var i = 0; i < 3; i++)
-        Container(
-          margin: const EdgeInsets.symmetric(horizontal: 1.5),
-          width: 4,
-          height: 6.0 + i * 5,
-          decoration: BoxDecoration(
-            color: i < q ? (q == 1 ? AppColors.red : _gold) : Colors.white24,
-            borderRadius: BorderRadius.circular(2),
-          ),
-        ),
-    ],
-  );
-
-  Widget _screen(Call c) {
+  // The same portrait, clock and name travel into the pill. All full-screen
+  // coordinates stay relative to the safe rectangle while its clip shrinks.
+  Widget _content(Rect safe, Size box, double t) {
     final k = Calls.instance;
-    final ringing = c.st == 'out' || c.st == 'in';
-    final status =
-        const {
-          'out': 'جاي يرن...',
-          'in': 'مكالمة صوتية واردة',
-          'connecting': 'جاي يتصل...',
-          'reconnect': 'جاي يرجع الاتصال...',
-        }[c.st] ??
-        callClock(c.secs);
-    final talking = c.st == 'on' || c.st == 'reconnect';
-    final left = callBlockS - (c.secs % callBlockS);
-    return _bg(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(8, 6, 8, 0),
-            child: Row(
-              children: [
-                if (c.st != 'in')
-                  IconButton(
-                    tooltip: 'تصغير',
-                    style: IconButton.styleFrom(
-                      backgroundColor: Colors.white.withValues(alpha: .1),
-                    ),
-                    onPressed: k.minimize,
-                    icon: const Icon(
-                      Icons.keyboard_arrow_down,
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                  )
-                else
-                  const SizedBox(width: 48),
-                Expanded(
-                  child: Center(
-                    child: TextButton.icon(
-                      style: TextButton.styleFrom(
-                        backgroundColor: Colors.white.withValues(alpha: .08),
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(horizontal: 14),
-                      ),
-                      onPressed: k.toggleCode,
-                      icon: const Icon(Icons.lock, size: 14, color: _gold),
-                      label: const Text(
-                        'مشفّرة بين الطرفين',
-                        style: TextStyle(color: Colors.white, fontSize: 12.5),
-                      ),
-                    ),
-                  ),
-                ),
-                SizedBox(width: 48, child: Center(child: _bars(c.q))),
-              ],
-            ),
-          ),
-          if (c.showCode)
-            GestureDetector(
-              onTap: k.toggleCode,
-              child: Container(
-                margin: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-                padding: const EdgeInsets.all(14),
-                decoration: BoxDecoration(
-                  color: Colors.white.withValues(alpha: .07),
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: _gold.withValues(alpha: .4)),
-                ),
-                child: Column(
-                  children: [
-                    const Text(
-                      'رمز الأمان',
-                      style: TextStyle(color: _gold, fontSize: 12.5),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      c.code.isEmpty ? 'يطلع بعد ما يرد' : c.code,
-                      textDirection: TextDirection.ltr,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 22,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 2,
-                      ),
-                    ),
-                    const SizedBox(height: 6),
-                    const Text(
-                      'الصوت يروح مشفّر من تلفونك لتلفونه مباشرة، ولا أحد بالنص '
-                      'يكدر يسمعه، حتى إحنا. إذا هذا الرقم نفسه عند صاحبك، '
-                      'فمكالمتكم ما يسمعها غيركم.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(color: Colors.white60, fontSize: 12),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          Expanded(
-            child: SingleChildScrollView(
-              child: Column(
-                children: [
-                  const SizedBox(height: 6),
-                  _orb(c, c.otherName, c.otherAvatar, ringing: ringing),
-                  Text(
-                    c.otherName,
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w900,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 14,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: c.st == 'on'
-                          ? _gold.withValues(alpha: .16)
-                          : Colors.white.withValues(alpha: .08),
-                      borderRadius: BorderRadius.circular(20),
-                    ),
-                    child: Text(
-                      status,
-                      textDirection: c.st == 'on'
-                          ? TextDirection.ltr
-                          : TextDirection.rtl,
-                      style: TextStyle(
-                        color: c.st == 'reconnect'
-                            ? AppColors.copperLight
-                            : c.st == 'on'
-                            ? _gold
-                            : Colors.white70,
-                        fontSize: 16,
-                        fontWeight: c.st == 'on'
-                            ? FontWeight.w900
-                            : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                  if (c.otherMuted && c.st == 'on')
-                    _chip(Icons.mic_off, 'كاتم الصوت'),
-                  if (c.net != null && talking)
-                    _chip(
-                      Icons.network_check,
-                      c.net!.text,
-                      color: c.net!.lvl == 'lost'
-                          ? AppColors.red.withValues(alpha: .7)
-                          : AppColors.copper.withValues(alpha: .7),
-                    ),
-                  if (talking)
-                    Container(
-                      margin: const EdgeInsets.fromLTRB(32, 18, 32, 0),
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                          colors: [
-                            _gold.withValues(alpha: .16),
-                            Colors.white.withValues(alpha: .05),
-                          ],
-                        ),
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(color: _gold.withValues(alpha: .3)),
-                      ),
-                      child: Row(
-                        children: [
-                          SizedBox(
-                            width: 42,
-                            height: 42,
-                            child: Stack(
-                              alignment: Alignment.center,
-                              children: [
-                                SizedBox.expand(
-                                  child: CircularProgressIndicator(
-                                    value: 1 - left / callBlockS,
-                                    strokeWidth: 4,
-                                    color: _gold,
-                                    backgroundColor: Colors.white12,
-                                  ),
-                                ),
-                                const Icon(
-                                  Icons.stars_rounded,
-                                  color: _gold,
-                                  size: 18,
-                                ),
-                              ],
-                            ),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  '+$callBlockPts نقاط بعد ${callClock(left)}',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                                Text(
-                                  'جمعت بهذي المكالمة: ${c.pts}',
-                                  style: const TextStyle(
-                                    color: Colors.white60,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 8, 16, 20),
-            padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 8),
-            decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: .07),
-              borderRadius: BorderRadius.circular(32),
-              border: Border.all(color: Colors.white.withValues(alpha: .1)),
-            ),
-            child: c.st == 'in'
-                ? Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      _round(
-                        Icons.call_end,
-                        'رفض',
-                        k.decline,
-                        color: AppColors.red,
-                        size: 70,
-                      ),
-                      AnimatedBuilder(
-                        animation: _pulse,
-                        builder: (_, child) => Transform.translate(
-                          offset: Offset(
-                            0,
-                            -6 * math.sin(_pulse.value * 2 * math.pi).abs(),
-                          ),
-                          child: child,
-                        ),
-                        child: _round(
-                          Icons.call,
-                          'رد',
-                          k.accept,
-                          color: const Color(0xFF22A45D),
-                          size: 70,
-                        ),
-                      ),
-                    ],
-                  )
-                : Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                    children: [
-                      if (!kIsWeb)
-                        _round(
-                          Icons.volume_up,
-                          'السماعة',
-                          k.toggleSpeaker,
-                          on: c.spk,
-                        ),
-                      _round(
-                        c.muted ? Icons.mic_off : Icons.mic,
-                        c.muted ? 'مكتوم' : 'كتم',
-                        c.stream == null ? null : k.toggleMute,
-                        on: c.muted,
-                        level: c.muted ? 0 : c.myLevel,
-                      ),
-                      _round(
-                        Icons.call_end,
-                        'إنهاء',
-                        k.hangup,
-                        color: AppColors.red,
-                        size: 70,
-                      ),
-                    ],
-                  ),
-          ),
-        ],
+    double mix(double a, double b) => lerpDouble(a,b,t)!;
+    final short = safe.height < 466 && safe.width > safe.height;
+    final span = math.min(510.0, short ? safe.width * .47 : safe.width);
+    final h = safe.height;
+    final scale = math.min(span/440, h/(short ? 540 : 862)).clamp(.64,1.16);
+    final cx = safe.center.dx;
+    final heroX = short ? safe.right - safe.width*.24 : cx;
+    final dockX = short ? safe.left + safe.width*.25 : cx;
+    final dockH = 118*scale;
+    final dockY = safe.bottom - dockH - (short ? 8 : math.min(55.0, h*.06));
+    final cardH = 107*scale;
+    final cardY = dockY - (short ? 42*scale : 64*scale) - cardH;
+    final cardW = span - (span*.136).clamp(20.0,60.0);
+    final headingY = safe.top + (h >= 600 ? 9 : 1);
+    final titleY = short ? safe.bottom - 75*scale :
+      (_talking ? cardY - 104*scale : dockY - 139*scale);
+    final top = headingY + 48;
+    final heroY = top + (titleY-top)*.53;
+    final d = math.min(176*scale, math.max(54.0, (titleY-top)*.52));
+    final miniX = box.width - 45;
+    final miniTextLeft = box.width >= 338 ? 163.0 : 105.0;
+    final miniTextW = box.width - 81 - miniTextLeft;
+    final pic = mix(d,44);
+    final x = mix(heroX,miniX);
+    final y = mix(heroY,box.height/2);
+    final titleW = mix(span-24,miniTextW);
+    final titleX = mix(heroX,miniTextLeft+miniTextW/2) - 32*math.sin(t*math.pi);
+    final titleTop = mix(titleY-26*scale,11);
+    final fade = (1 - t*2.2).clamp(0.0,1.0);
+    final result = t == 1;
+    final info = c.net;
+    final muted = c.otherMuted && c.st == 'on';
+    final mutedHere = c.muted;
+    final showInfo = (muted || info != null) && _talking;
+    return Stack(clipBehavior: Clip.none, children: [
+      Positioned(
+        top: y-pic*.96, left: x-(result ? 45 : math.max(box.width, pic*1.95)/2),
+        width: result ? 90 : math.max(box.width, pic*1.95), height: pic*1.92,
+        child: RepaintBoundary(child: CustomPaint(painter: _Orbit(
+          _wave, _voice, diameter: pic, ringing: _ringing, fold: t))),
       ),
+      if (fade > 0)
+        Positioned.fill(child: Opacity(opacity: fade,child: Stack(clipBehavior: Clip.none,children: [
+          Positioned(top:headingY,left:cx-math.min(safe.width,520.0)/2,
+            width:math.min(safe.width,520.0),height:48,
+            child:_Header(call:c, onQuality:()=>setState(()=>_quality=true))),
+          if (_talking)
+            Positioned(left:dockX-cardW/2,top:cardY,width:cardW,height:cardH,
+              child: _Reward(call:c,win:_win,calm:_calm)),
+          if (mutedHere)
+            Positioned(top:dockY-(short?37:48)*scale,left:dockX-span/2,width:span,
+              height:34*scale,child:const _Notice(Icons.mic_off_outlined,'المايك مكتوم')),
+          Positioned(top:dockY,left:dockX-span/2,width:span,height:dockH,
+            child:_Dock(call:c,calm:_calm)),
+        ]))),
+      Positioned(left:x-pic/2,top:y-pic/2,width:pic,height:pic,
+        child: RepaintBoundary(child:_Portrait(call:c,diameter:pic))),
+      if (showInfo && fade>0)
+        Positioned(left:heroX-span/2+6,width:span-12,top:top,height:32*scale,
+          child: Opacity(opacity:fade,child: Row(mainAxisAlignment: MainAxisAlignment.center, children:[
+            if(muted) const Flexible(child:_Notice(Icons.mic_off_outlined,'كاتم الصوت')),
+            if(muted && info!=null) const SizedBox(width:4),
+            if(info!=null) Flexible(flex:2,child:_Notice(Icons.network_check,info.text)),
+          ]))),
+      Positioned(
+        left:titleX-titleW/2,top:titleTop,width:titleW,height:mix(54*scale,25),
+        child: Center(child: Text(c.otherName.trim().isEmpty?'طالب':c.otherName,
+          textAlign:TextAlign.center,maxLines:1,overflow:TextOverflow.ellipsis,
+          style:_font(mix(36*scale,16.5),weight:FontWeight.w800))),
+      ),
+      Positioned(
+        left:titleX-titleW/2,top:mix(titleY+31*scale,39),
+        width:titleW,height:mix(36*scale,22),
+        child: _Status(call:c,wave:_wave,voice:_voice,size:mix(23.5*scale,14)),
+      ),
+      if (t>.55)
+        Positioned.fill(child:Opacity(opacity:((t-.55)/.45).clamp(0.0,1.0),
+          child:_MiniActions(c, expand:k.maximize))),
+    ]);
+  }
+}
+
+TextStyle _font(double size, {Color color=_ice, FontWeight weight=FontWeight.w700, bool digits=false}) =>
+    TextStyle(fontFamily: digits ? 'BaghdadClock' : 'Tajawal',fontSize:size,
+      fontWeight:weight,color:color,height:1.15,
+      fontFeatures:digits ? const [FontFeature.tabularFigures()] : null);
+
+class _Portrait extends StatelessWidget {
+  const _Portrait({required this.call, required this.diameter});
+  final Call call;
+  final double diameter;
+
+  @override
+  Widget build(BuildContext context) {
+    final name = call.otherName.trim();
+    final src = call.otherAvatar.trim();
+    final uri = src.startsWith('http') ? Uri.tryParse(src) : null;
+    final remote = uri != null && (uri.scheme=='https'||uri.scheme=='http') &&
+      uri.host.isNotEmpty && uri.host!='ui-avatars.com' && !uri.host.endsWith('.ui-avatars.com');
+    final letter = DecoratedBox(
+      decoration: const BoxDecoration(gradient:LinearGradient(
+        begin:Alignment.topLeft,end:Alignment.bottomRight,
+        colors:[Color(0xFF51BBAA),Color(0xFF18576A),Color(0xFF123143)])),
+      child: Center(child:Text(name.isEmpty?'؟':name.characters.first,
+        style:_font(diameter*.47,weight:FontWeight.w800))),
+    );
+    return ExcludeSemantics(
+      child: ClipOval(child: BanPic(uid:call.otherUid,size:diameter,
+        child: Stack(fit:StackFit.expand,children:[
+          letter,
+          if (remote || src.startsWith('data:image/'))
+            NetImage(src,key:ValueKey(src),fallbackWidget:letter),
+        ]),
+      )),
     );
   }
+}
 
-  Widget _byeScreen(Calls k) => IgnorePointer(
-    child: _bg(
-      child: Center(
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 96,
-              height: 96,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: Colors.white.withValues(alpha: .08),
-                border: Border.all(
-                  color: _gold.withValues(alpha: .4),
-                  width: 2,
-                ),
-              ),
-              child: const Icon(Icons.call_end, color: _gold, size: 44),
-            ),
-            const SizedBox(height: 16),
-            Text(
-              k.bye! + (k.byeSecs > 0 ? ' · ${callClock(k.byeSecs)}' : ''),
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 19,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            if (k.byePts > 0)
-              _chip(
-                Icons.stars,
-                'ربحت ${k.byePts} نقطة من المكالمة',
-                color: AppColors.copper,
-              ),
-          ],
-        ),
-      ),
-    ),
-  );
+class _Status extends StatelessWidget {
+  const _Status({required this.call,required this.wave,required this.voice,required this.size});
+  final Call call;
+  final Animation<double> wave,voice;
+  final double size;
+
+  @override
+  Widget build(BuildContext context) {
+    final live = call.st=='on';
+    final status = switch (call.st) {
+      'out'=>'جاي يرن...',
+      'in'=>'مكالمة صوتية واردة',
+      'connecting'=>'جاي يتصل...',
+      'reconnect'=>'جاي يرجع الاتصال...',
+      _=>callClock(call.secs),
+    };
+    return FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[
+      if(live && !call.otherMuted)...[
+        CustomPaint(size: Size(size*1.05,size),painter:_VoiceBars(wave,voice)),
+        SizedBox(width:size*.34),
+      ],
+      Text(status,textDirection:live?TextDirection.ltr:TextDirection.rtl,
+        style:_font(live?size:size*.86,weight:live?FontWeight.w400:FontWeight.w700,
+        digits:live,color:call.st=='reconnect'?_gold:const Color(0xFFD3EEE8))),
+    ]));
+  }
+}
+
+class _Goodbye extends StatelessWidget {
+  const _Goodbye(this.calls);
+  final Calls calls;
+  @override
+  Widget build(BuildContext context) => IgnorePointer(child:AnnotatedRegion<SystemUiOverlayStyle>(
+    value:_callBars,child:DecoratedBox(decoration:_sky,child:SafeArea(
+    child:Center(child:Column(mainAxisSize: MainAxisSize.min,children:[
+      const Icon(Icons.call_end_rounded,size:58,color:_coral),
+      const SizedBox(height:16),
+      Text(calls.bye!,style:_font(22,weight:FontWeight.w800)),
+      if(calls.byeSecs>0) Text(callClock(calls.byeSecs),
+        textDirection: TextDirection.ltr,style:_font(19,digits:true,color:_dim)),
+      if(calls.byePts>0) Padding(padding:const EdgeInsets.only(top:12),
+        child:Text('ربحت ${calls.byePts} نقطة من المكالمة',style:_font(16,color:_gold))),
+    ])),
+  ))));
 }
