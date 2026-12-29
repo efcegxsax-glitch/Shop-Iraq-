@@ -1,0 +1,30 @@
+name: Akadmy call validation
+on:
+  push:
+    branches: [codex/akadmy-call-validation]
+permissions:
+  contents: read
+defaults:
+  run:
+    working-directory: flutter_app
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 22
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - name: Verify format
+        run: dart format --output=none --set-exit-if-changed lib/data/calls.dart lib/widgets/call_*.dart test/calls_test.dart
+      - name: Analyze the exact call changes
+        run: flutter analyze --no-pub lib/data/calls.dart lib/widgets/call_*.dart test/calls_test.dart
+      - name: Call tests
+        run: flutter test --no-pub -r expanded test/calls_test.dart
+      - name: Flutter suite
+        run: flutter test --no-pub -r expanded --concurrency 4
