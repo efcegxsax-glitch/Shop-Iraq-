@@ -1,210 +1,50 @@
 part of 'shop_page.dart';
 
-const _pine = Color(0xff0d443a), _honey = Color(0xffffd486);
-const _paper = Color(0xfff7f5f0);
-const _libraryArt = 'assets/images/akadmy_library.webp';
+const _paper=AppColors.bg;
+const _ink=AppColors.greenDark;
+const _goldLeaf=Color(0xffe9c987);
+const _type=AppColors.text;
+const _fade=AppColors.muted;
+const _rule=AppColors.border;
+const _ease=Curves.easeOutCubic;
+const _motion=Duration(milliseconds:250);
 
-/// The entry on the shop tab and the expanded library share the same artwork.
+/// The shop uses its normal destination tiles for the library as well.
 class _LibraryBanner extends StatelessWidget {
-  const _LibraryBanner({this.inside = false});
-  final bool inside;
-
+  const _LibraryBanner();
   @override
-  Widget build(BuildContext context) {
-    return LayoutBuilder(
-      builder: (context, b) {
-        final compact = b.maxWidth < 350;
-        final size = (b.maxWidth * .38).clamp(97.0, inside ? 172.0 : 134.0);
-        final border = BorderRadius.circular(24);
-        return Material(
-          color: _pine,
-          borderRadius: border,
-          clipBehavior: Clip.antiAlias,
-          child: Ink(
-            decoration: const BoxDecoration(
-              gradient: LinearGradient(
-                begin: Alignment.topRight,
-                end: Alignment.bottomLeft,
-                colors: [
-                  Color(0xff0a352d),
-                  Color(0xff105448),
-                  Color(0xff24745b),
-                ],
-              ),
-            ),
-            child: InkWell(
-              borderRadius: border,
-              onTap: inside
-                  ? null
-                  : () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const AkadmyLibraryPage(),
-                      ),
-                    ),
-              child: Stack(
-                alignment: Alignment.centerLeft,
-                children: [
-                  Positioned(
-                    left: -size * .38,
-                    top: -size * .38,
-                    child: DecoratedBox(
-                      decoration: const BoxDecoration(
-                        gradient: RadialGradient(
-                          colors: [Color(0x55ffde8a), Color(0x00ffc963)],
-                        ),
-                      ),
-                      child: SizedBox.square(dimension: size * 1.9),
-                    ),
-                  ),
-                  for (final ratio in [1.25, 1.55, 1.92])
-                    Positioned(
-                      left: size * (.55 - ratio / 2),
-                      child: Container(
-                        width: size * ratio,
-                        height: size * ratio,
-                        decoration: BoxDecoration(
-                          shape: BoxShape.circle,
-                          border: Border.all(
-                            color: _honey.withValues(alpha: .17),
-                          ),
-                        ),
-                      ),
-                    ),
-                  Positioned(
-                    left: 7,
-                    child: Hero(
-                      tag: 'akadmy-library-art',
-                      child: Image.asset(
-                        _libraryArt,
-                        width: size,
-                        height: size,
-                        fit: BoxFit.contain,
-                        excludeFromSemantics: true,
-                      ),
-                    ),
-                  ),
-                  ConstrainedBox(
-                    constraints: BoxConstraints(minHeight: size + 9),
-                    child: Padding(
-                      padding: EdgeInsets.fromLTRB(
-                        size + 12,
-                        16,
-                        compact ? 14 : 22,
-                        16,
-                      ),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          if (inside) ...[
-                            const Row(
-                              children: [
-                                Icon(
-                                  Icons.auto_awesome_rounded,
-                                  size: 15,
-                                  color: _honey,
-                                ),
-                                SizedBox(width: 6),
-                                Flexible(
-                                  child: Text(
-                                    'اختيارات للدراسة',
-                                    style: TextStyle(
-                                      color: _honey,
-                                      fontSize: 12,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ),
-                            const SizedBox(height: 4),
-                          ],
-                          FittedBox(
-                            fit: BoxFit.scaleDown,
-                            alignment: AlignmentDirectional.centerStart,
-                            child: Text(
-                              'مكتبة أكاديمي',
-                              style: TextStyle(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
-                                fontSize: inside ? 29 : 24,
-                                height: 1.4,
-                              ),
-                            ),
-                          ),
-                          if (inside)
-                            const Text(
-                              'اطلب هسه وادفع عند الاستلام\nأو بنقاطك إذا مشترك بـ Premium',
-                              style: TextStyle(
-                                color: Color(0xffe4f6ef),
-                                fontSize: 12.5,
-                                height: 1.55,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            )
-                          else ...[
-                            const Text(
-                              'كتب، ملازم وقرطاسية',
-                              style: TextStyle(
-                                color: Color(0xffe4f6ef),
-                                fontSize: 13,
-                                fontWeight: FontWeight.w500,
-                              ),
-                            ),
-                            const SizedBox(height: 10),
-                            Align(
-                              alignment: AlignmentDirectional.centerStart,
-                              child: DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: _honey,
-                                  borderRadius: BorderRadius.circular(20),
-                                ),
-                                child: const Padding(
-                                  padding: EdgeInsets.symmetric(
-                                    horizontal: 12,
-                                    vertical: 6,
-                                  ),
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Flexible(
-                                        child: Text(
-                                          'تصفّح المكتبة',
-                                          style: TextStyle(
-                                            fontSize: 12,
-                                            fontWeight: FontWeight.w900,
-                                            color: _pine,
-                                          ),
-                                        ),
-                                      ),
-                                      SizedBox(width: 6),
-                                      Icon(
-                                        Icons.arrow_back_rounded,
-                                        textDirection: TextDirection.ltr,
-                                        color: _pine,
-                                        size: 16,
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        );
-      },
-    );
+  Widget build(BuildContext context){
+    return Material(color:Colors.transparent,child:Ink(
+      decoration:cardDecoration(radius:20),child:InkWell(
+        onTap:()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const AkadmyLibraryPage())),
+        borderRadius:BorderRadius.circular(20),
+        child:Padding(padding:const EdgeInsets.symmetric(horizontal:14,vertical:14),child:Row(children:[
+          Container(height:59,width:59,decoration:BoxDecoration(color:AppColors.greenLight,borderRadius:BorderRadius.circular(17)),
+            alignment:Alignment.center,child:AkIcon.art(AkArt.books,size:44)),
+          const SizedBox(width:13),
+          const Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
+            Text('مكتبة أكاديمي',style:TextStyle(fontWeight:FontWeight.w900,fontSize:19,color:_ink)),
+            SizedBox(height:3),
+            Text('ملازم، كتب وقرطاسية',style:TextStyle(fontWeight:FontWeight.w600,fontSize:13,color:_fade)),
+          ])),
+          const SizedBox(width:8),
+          Container(width:36,height:36,decoration:BoxDecoration(color:AppColors.green,borderRadius:BorderRadius.circular(12)),
+            child:const Icon(Icons.arrow_forward_rounded,size:20,color:Colors.white)),
+        ])))));
   }
 }
 
+AkArt _categoryIcon(String label){
+  final text=libraryText(label);
+  if(text.contains('ملازم')||text.contains('ملزمه'))return AkArt.notes;
+  if(text.contains('قرطاس')||text.contains('اقلام')||text.contains('ادوات'))return AkArt.edit;
+  if(text.contains('دفتر')||text.contains('دفاتر'))return AkArt.agenda;
+  if(text.contains('اختبار')||text.contains('اسئله'))return AkArt.quiz;
+  if(text.contains('جهاز')||text.contains('حاسب'))return AkArt.admissionCalculator;
+  if(text.contains('عروض'))return AkArt.gift;
+  if(text.contains('منوعات'))return AkArt.store;
+  return AkArt.books;
+}
 enum _SortBooks {
   picked('ترتيب المكتبة'),
   recent('الأحدث'),
@@ -225,160 +65,288 @@ class _AkadmyLibraryPageState extends State<AkadmyLibraryPage> {
   final store = ShopStore.instance;
   final search = TextEditingController();
   late final admin = AdminCheck.mine();
+  final saved = <String>{};
+  final focus = FocusNode();
+  final scroll = ScrollController();
   String category = '';
   _SortBooks sort = _SortBooks.picked;
+  bool savedOnly=false, grid=false, affordableOnly=false;
+  ShopWallet? balance;
+  int walletRequest=0;
+  String get savedKey=>'akadmy_library_favourites_${Auth.instance.uid??"guest"}';
+  static const gridKey='akadmy_library_grid';
+  late final Future<SharedPreferences> favourites;
 
   @override
+  void initState(){
+    super.initState();
+    favourites=SharedPreferences.getInstance();
+    Auth.instance.addListener(_loadPersonal);
+    _loadPersonal();
+  }
+  Future<void> _loadPersonal() async{
+    final account=Auth.instance.uid, request=++walletRequest;
+    if(mounted){
+      setState((){balance=null; affordableOnly=false;saved.clear();});
+    }
+    final prefs=await favourites;
+    if(!mounted||walletRequest!=request)return;
+    setState((){
+      grid=prefs.getBool(gridKey)??false;
+      saved.addAll(prefs.getStringList(savedKey)??[]);
+    });
+    if(account==null)return;
+    try{
+      final wallet=await const ShopCheckout().wallet(account);
+      if(mounted&&walletRequest==request&&Auth.instance.uid==account){
+        setState(()=>balance=wallet);
+      }
+    }catch(_){
+      // The catalog and cash checkout remain available without a points read.
+    }
+  }
+
+  Future<void> _layout(bool useGrid)async{
+    if(grid==useGrid)return;
+    _change(()=>grid=useGrid);
+    final prefs=await favourites;
+    await prefs.setBool(gridKey,useGrid);
+  }
+  @override
   void dispose() {
+    Auth.instance.removeListener(_loadPersonal);
     search.dispose();
+    focus.dispose();
+    scroll.dispose();
     super.dispose();
+  }
+
+  Future<void> _bookmark(String id) async {
+    final prefs = await favourites;
+    if (!mounted) return;
+    setState(() {
+      if (!saved.add(id)) saved.remove(id);
+    });
+    await prefs.setStringList(savedKey, saved.toList());
   }
 
   Future<void> _history() async {
     if (await shopNeedLogin(context, 'سجّل دخولك حتى تشوف طلباتك') && mounted) {
-      openCart(context, step: 'orders');
+      _openBag(context, orders: true);
     }
   }
 
-  Widget _filter(String id, String text) {
-    final active = category == id;
-    return Padding(
-      padding: const EdgeInsetsDirectional.only(end: 8),
-      child: TextButton(
-        onPressed: () => setState(() => category = id),
-        style: TextButton.styleFrom(
-          backgroundColor: active ? _pine : Colors.white,
-          foregroundColor: active ? Colors.white : AppColors.text,
-          minimumSize: const Size(62, 38),
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          side: BorderSide(color: active ? _pine : AppColors.border),
-          shape: const StadiumBorder(),
-        ),
-        child: Semantics(
-          selected: active,
-          child: Text(
-            text,
-            style: const TextStyle(fontWeight: FontWeight.w800),
-          ),
-        ),
-      ),
-    );
+  void _change(VoidCallback change) {
+    setState(change);
+    if (scroll.hasClients && scroll.offset > 0) {
+      scroll.animateTo(0, duration: _motion, curve: _ease);
+    }
   }
 
-  Widget _searchBox() => TextField(
-    controller: search,
-    onChanged: (_) => setState(() {}),
-    textInputAction: TextInputAction.search,
-    decoration: InputDecoration(
-      hintText: 'ابحث عن كتاب، ملزمة أو قرطاسية',
-      hintStyle: const TextStyle(color: AppColors.muted, fontSize: 13),
-      filled: true,
-      fillColor: Colors.white,
-      prefixIcon: const Icon(Icons.search_rounded, color: _pine),
-      suffixIcon: search.text.isEmpty
-          ? null
-          : IconButton(
-              tooltip: 'مسح البحث',
-              onPressed: () => setState(search.clear),
-              icon: const Icon(Icons.close_rounded),
-            ),
-      enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: AppColors.border),
-      ),
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(16),
-        borderSide: const BorderSide(color: _pine, width: 1.5),
-      ),
-      contentPadding: const EdgeInsets.symmetric(vertical: 14),
-    ),
-  );
 
-  Widget _heading(int count, bool filtered) => Row(
-    children: [
-      Flexible(
-        child: Text(
-          filtered ? 'نتائج البحث' : 'رفوف المكتبة',
-          maxLines: 1,
-          overflow: TextOverflow.ellipsis,
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w900,
-            color: AppColors.text,
-          ),
-        ),
-      ),
-      const SizedBox(width: 7),
-      Text(
-        shopFmt(count),
-        style: const TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w700,
-          color: AppColors.muted,
-        ),
-      ),
-      const Spacer(),
-      PopupMenuButton<_SortBooks>(
-        tooltip: 'ترتيب المنتجات',
-        initialValue: sort,
-        onSelected: (v) => setState(() => sort = v),
-        itemBuilder: (_) => [
-          for (final value in _SortBooks.values)
-            CheckedPopupMenuItem(
-              value: value,
-              checked: value == sort,
-              child: Text(value.label),
-            ),
-        ],
-        child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Icon(Icons.swap_vert_rounded, color: _pine, size: 18),
-              const SizedBox(width: 3),
-              Text(
-                sort == _SortBooks.picked ? 'ترتيب' : sort.label,
-                style: const TextStyle(
-                  color: _pine,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    ],
-  );
+  Widget _glass(IconData icon,String hint,VoidCallback onTap,{int badge=0}){
+    return Material(color:Colors.white.withValues(alpha:.12),
+      shape:RoundedRectangleBorder(side:BorderSide(color:Colors.white.withValues(alpha:.18)),
+        borderRadius:BorderRadius.circular(14)),
+      child:SizedBox.square(dimension:44,child:IconButton(tooltip:hint,onPressed:onTap,color:Colors.white,
+        icon:Badge(isLabelVisible:badge>0,label:Text('$badge'),backgroundColor:_goldLeaf,textColor:_ink,
+          child:Icon(icon,size:22)))));
+  }
+
+  Widget _header(int n){
+    final wallet=balance;
+    final active=wallet?.premium==true;
+    return Container(clipBehavior:Clip.antiAlias,decoration:const BoxDecoration(
+      gradient:LinearGradient(begin:AlignmentDirectional.topStart,end:AlignmentDirectional.bottomEnd,
+        colors:[Color(0xff0f3523),AppColors.greenDark,AppColors.green]),
+      borderRadius:BorderRadius.vertical(bottom:Radius.circular(28))),
+      child:Stack(children:[
+        const Positioned.fill(child:IgnorePointer(child:CustomPaint(painter:_PageLines()))),
+        SafeArea(bottom:false,child:Padding(padding:const EdgeInsets.fromLTRB(14,11,14,15),
+          child:Column(mainAxisSize:MainAxisSize.min,children:[
+            Row(children:[
+              _glass(Icons.arrow_back_rounded,'رجوع',()=>Navigator.maybePop(context)),
+              const SizedBox(width:11),
+              Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                const FittedBox(fit:BoxFit.scaleDown,alignment:AlignmentDirectional.centerStart,
+                  child:Text('مكتبة أكاديمي',style:TextStyle(color:Colors.white,fontSize:23,height:1.35,fontWeight:FontWeight.w900))),
+                const SizedBox(height:3),
+                FittedBox(fit:BoxFit.scaleDown,alignment:AlignmentDirectional.centerStart,child:Row(mainAxisSize:MainAxisSize.min,children:[
+                  if(wallet!=null)...[
+                    const Icon(Icons.stars_rounded,color:_goldLeaf,size:16),const SizedBox(width:4),
+                    Text('رصيدك ${shopFmt(wallet.balance)} نقطة',style:const TextStyle(color:_goldLeaf,fontWeight:FontWeight.w700,fontSize:13)),
+                    if(active)...[const SizedBox(width:8),AkIcon.art(AkArt.premium,size:18),
+                     const SizedBox(width:4),const Text('Premium',style:TextStyle(color:_goldLeaf,fontSize:12,fontWeight:FontWeight.w800))],
+                  ]else
+                    const Text('ملازم، كتب وقرطاسية',style:TextStyle(fontWeight:FontWeight.w600,color:_goldLeaf,fontSize:13)),
+                ])),
+              ])),
+              FutureBuilder<bool>(future:admin,builder:(_,a)=>a.data==true?
+                Padding(padding:const EdgeInsetsDirectional.only(start:5),
+                  child:_glass(Icons.tune_rounded,'إدارة المكتبة',()=>Navigator.push(context,MaterialPageRoute(builder:(_)=>const _LibraryEditor())))):
+                const SizedBox.shrink()),
+              const SizedBox(width:9),_glass(Icons.shopping_bag_outlined,'السلة',()=>_openBag(context),badge:n),
+            ]),
+            const SizedBox(height:15),
+            Container(height:49,padding:const EdgeInsets.all(4),
+              decoration:BoxDecoration(color:Colors.white.withValues(alpha:.11),borderRadius:BorderRadius.circular(16),
+                border:Border.all(color:Colors.white.withValues(alpha:.16))),
+              child:LayoutBuilder(builder:(context,b){
+                final width=b.maxWidth/3;
+                Widget item(String title,IconData icon,bool selected,VoidCallback onTap)=>Expanded(
+                  child:Semantics(selected:selected,button:true,child:Material(type:MaterialType.transparency,child:InkWell(
+                    borderRadius:BorderRadius.circular(12),onTap:onTap,
+                    child:Padding(padding:const EdgeInsets.symmetric(horizontal:6),
+                      child:Center(child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[
+                        Icon(icon,size:17,color:selected?_ink:Colors.white),
+                        const SizedBox(width:5),
+                        Text(title,style:TextStyle(fontSize:14,color:selected?_ink:Colors.white,fontWeight:FontWeight.w800)),
+                      ]))))))));
+                return Stack(fit:StackFit.expand,children:[
+                  AnimatedPositionedDirectional(duration:_motion,curve:_ease,start:savedOnly?width:0,top:0,bottom:0,width:width,
+                    child:DecoratedBox(decoration:BoxDecoration(color:_goldLeaf,borderRadius:BorderRadius.circular(12),
+                      boxShadow:const [BoxShadow(color:Color(0x33000000),offset:Offset(0,2),blurRadius:5)]))),
+                  Row(children:[
+                    item('تسوّق',Icons.storefront_outlined,!savedOnly,()=>_change((){savedOnly=false;category='';search.clear();})),
+                    item('المحفوظات',savedOnly?Icons.bookmark_rounded:Icons.bookmark_border_rounded,savedOnly,
+                      ()=>_change((){savedOnly=true;category='';search.clear();})),
+                    item('طلباتي',Icons.receipt_long_outlined,false,_history),
+                  ]),
+                ]);
+              })),
+          ]))),
+      ]));
+  }
+
+  Widget _searchRow()=>Padding(padding:const EdgeInsets.fromLTRB(15,16,15,16),
+    child:Row(children:[
+      Expanded(child:TextField(controller:search,focusNode:focus,
+        textInputAction:TextInputAction.search,onChanged:(_)=>_change((){}),
+        decoration:InputDecoration(filled:true,fillColor:Colors.white,
+          hintText:'ابحث عن منتج أو مادة',hintStyle:const TextStyle(fontSize:14,color:_fade),
+          prefixIcon:const AkIcon(Icons.search_rounded,size:23),
+          suffixIcon:search.text.isEmpty?null:IconButton(tooltip:'مسح البحث',onPressed:()=>_change(search.clear),icon:const Icon(Icons.close_rounded)),
+          contentPadding:const EdgeInsets.symmetric(horizontal:14,vertical:14),
+          enabledBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:const BorderSide(color:_rule)),
+          focusedBorder:OutlineInputBorder(borderRadius:BorderRadius.circular(16),borderSide:const BorderSide(color:AppColors.green,width:1.4))))),
+      const SizedBox(width:10),
+      PopupMenuButton<_SortBooks>(tooltip:'ترتيب المنتجات',color:Colors.white,
+        position:PopupMenuPosition.under,offset:const Offset(0,7),
+        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(18)),
+        initialValue:sort,onSelected:(v)=>_change(()=>sort=v),
+        itemBuilder:(_)=>[for(final value in _SortBooks.values)PopupMenuItem(
+          value:value,child:Row(children:[
+            Expanded(child:Text(value.label)),if(value==sort)const Icon(Icons.check_rounded,color:_ink,size:19)]))],
+        child:Container(width:50,height:50,alignment:Alignment.center,decoration:cardDecoration(radius:16),
+          child:Badge(isLabelVisible:sort!=_SortBooks.picked,backgroundColor:AppColors.copper,
+            child:AkIcon.art(AkArt.tune,size:25)))),
+    ]));
+
+  Widget _categories(Map<String,String> cats){
+    return LayoutBuilder(builder:(context,b){
+      final all={'':'الكل',...cats};
+      final n=all.length.clamp(1,6);
+      final width=((b.maxWidth-30-9*(n-1))/n).clamp(65.0,95.0);
+      return SingleChildScrollView(scrollDirection:Axis.horizontal,padding:const EdgeInsets.symmetric(horizontal:15),
+        child:Row(children:[
+          for(final c in all.entries)...[
+            if(c.key!='')const SizedBox(width:9),
+            Semantics(selected:c.key==category,child:Material(color:Colors.transparent,child:InkWell(
+              onTap:()=>_change(()=>category=c.key),borderRadius:BorderRadius.circular(17),
+              child:AnimatedContainer(duration:_motion,curve:_ease,width:width,height:85,
+                padding:const EdgeInsets.fromLTRB(5,10,5,7),
+                decoration:BoxDecoration(color:c.key==category?AppColors.greenLight:Colors.white,
+                  borderRadius:BorderRadius.circular(17),border:Border.all(
+                    color:c.key==category?AppColors.green:_rule,width:c.key==category?1.55:1),
+                  boxShadow:const [BoxShadow(color:Color(0x062a2622),offset:Offset(0,3),blurRadius:7)]),
+                child:Column(children:[
+                  AkIcon.art(c.key==''?AkArt.more:_categoryIcon(c.value),size:35),
+                  const SizedBox(height:7),
+                  Expanded(child:Center(child:FittedBox(fit:BoxFit.scaleDown,
+                    child:Text(c.value,maxLines:1,style:TextStyle(fontSize:13,fontWeight:FontWeight.w800,
+                      color:c.key==category?_ink:_type))))),
+                ]))))),
+          ],
+        ]));
+    });
+  }
+
+  Widget _section(String title,int count){
+    Widget icon(bool tiles)=>Semantics(selected:grid==tiles,child:IconButton(
+      tooltip:tiles?'عرض شبكي':'عرض القائمة',
+      padding:EdgeInsets.zero,
+      constraints:const BoxConstraints.tightFor(width:36,height:34),
+      style:IconButton.styleFrom(foregroundColor:grid==tiles?Colors.white:_fade,
+        backgroundColor:grid==tiles?AppColors.green:Colors.transparent,
+        shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(10))),
+      icon:Icon(tiles?Icons.grid_view_rounded:Icons.view_agenda_outlined,size:18),
+      onPressed:()=>_layout(tiles)));
+    return Padding(padding:const EdgeInsets.fromLTRB(16,19,16,12),child:Row(children:[
+      Container(width:4,height:20,decoration:BoxDecoration(color:_goldLeaf,borderRadius:BorderRadius.circular(2))),
+      const SizedBox(width:8),
+      Flexible(flex:7,child:Text(title,style:const TextStyle(color:_type,fontSize:18,fontWeight:FontWeight.w900),
+        maxLines:1,overflow:TextOverflow.ellipsis)),
+      const SizedBox(width:7),
+      Container(padding:const EdgeInsets.symmetric(horizontal:8,vertical:2),decoration:BoxDecoration(
+        color:AppColors.greenLight,borderRadius:BorderRadius.circular(20)),
+        child:Text('$count',style:const TextStyle(color:_ink,fontSize:12,fontWeight:FontWeight.w800))),
+      const Spacer(flex:1),
+      if(balance?.premium==true && MediaQuery.sizeOf(context).width>=365 && MediaQuery.textScalerOf(context).scale(13)<=15)
+        Padding(padding:const EdgeInsetsDirectional.only(end:8),child:Tooltip(message:'منتجات ضمن رصيدك',
+          child:Material(color:affordableOnly?AppColors.green:Colors.white,
+            shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(12),side:const BorderSide(color:_rule)),
+            child:InkWell(onTap:()=>_change(()=>affordableOnly=!affordableOnly),borderRadius:BorderRadius.circular(12),
+              child:Padding(padding:const EdgeInsets.symmetric(horizontal:9,vertical:10),child:Row(children:[
+                Icon(Icons.stars_rounded,color:affordableOnly?_goldLeaf:const Color(0xffb17a1f),size:15),
+                const SizedBox(width:4),Text('ضمن رصيدي',style:TextStyle(fontSize:11,fontWeight:FontWeight.w800,
+                  color:affordableOnly?Colors.white:_ink))])))))),
+      Container(padding:const EdgeInsets.all(3),decoration:BoxDecoration(borderRadius:BorderRadius.circular(13),
+        color:Colors.white,border:Border.all(color:_rule)),child:Row(mainAxisSize:MainAxisSize.min,children:[icon(false),icon(true)])),
+    ]));
+  }
 
   Widget _empty(bool noProducts) {
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 32),
+      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 44),
       child: Column(
         children: [
           Icon(
-            noProducts ? Icons.menu_book_rounded : Icons.search_off_rounded,
-            size: 50,
-            color: _pine,
+            savedOnly
+                ? Icons.bookmark_border_rounded
+                : noProducts
+                ? Icons.menu_book_rounded
+                : Icons.search_off_rounded,
+            size: 47,
+            color: AppColors.green,
           ),
-          const SizedBox(height: 15),
+          const SizedBox(height: 13),
           Text(
             noProducts
                 ? 'بعد ما نزلت منتجات بالمكتبة'
-                : 'ما لقينا شي يطابق بحثك',
+                : savedOnly && search.text.isEmpty
+                ? 'ما حفظت أي منتج بعد'
+                : affordableOnly?'ماكو منتجات ضمن رصيدك حالياً':'ما لقينا شي يطابق بحثك',
             textAlign: TextAlign.center,
-            style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+            style: const TextStyle(
+              color: _type,
+              fontSize: 17,
+              fontWeight: FontWeight.w800,
+            ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 10),
           TextButton(
             onPressed: noProducts
                 ? () => Navigator.maybePop(context)
-                : () => setState(() {
+                : () => _change(() {
                     search.clear();
                     category = '';
+                    savedOnly = false;
+                    affordableOnly = false;
                   }),
-            child: Text(noProducts ? 'ارجع للمتجر' : 'اعرض كل المنتجات'),
+            child: Text(
+              noProducts ? 'ارجع للمتجر' : 'اعرض كل المنتجات',
+              style: const TextStyle(color: AppColors.green),
+            ),
           ),
         ],
       ),
@@ -403,6 +371,8 @@ class _AkadmyLibraryPageState extends State<AkadmyLibraryPage> {
         final query = libraryText(search.text);
         final shown = items.where((x) {
           final id = cats.containsKey(x['cat']) ? x['cat'] : misc;
+          if(affordableOnly&&balance?.covers(shopPts(x,store.rate))!=true)return false;
+          if (savedOnly && !saved.contains(x['id'])) return false;
           if (category.isNotEmpty && category != id) return false;
           if (query.isEmpty) return true;
           final text = libraryText(
@@ -421,397 +391,299 @@ class _AkadmyLibraryPageState extends State<AkadmyLibraryPage> {
           );
         }
         final count = store.cartCount;
-        return Scaffold(
-          backgroundColor: _paper,
-          appBar: AppBar(
-            backgroundColor: _paper,
-            surfaceTintColor: Colors.transparent,
-            foregroundColor: _pine,
-            titleSpacing: 0,
-            centerTitle: false,
-            title: const Text(
-              'المتجر',
-              style: TextStyle(fontSize: 18, fontWeight: FontWeight.w900),
-            ),
-            actions: [
-              FutureBuilder<bool>(
-                future: admin,
-                builder: (context, v) => v.data == true
-                    ? IconButton(
-                        tooltip: 'إدارة المكتبة',
-                        icon: const Icon(Icons.tune_rounded),
-                        onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (_) => const _LibraryEditor(),
-                          ),
-                        ),
-                      )
-                    : const SizedBox.shrink(),
-              ),
-              IconButton(
-                tooltip: 'طلباتي',
-                onPressed: _history,
-                icon: const Icon(Icons.receipt_long_outlined),
-              ),
-              IconButton(
-                tooltip: 'السلة',
-                onPressed: () => openCart(context),
-                icon: Badge(
-                  isLabelVisible: count > 0,
-                  backgroundColor: AppColors.copper,
-                  label: Text('$count'),
-                  child: const Icon(Icons.shopping_bag_outlined),
-                ),
-              ),
-              const SizedBox(width: 8),
-            ],
-          ),
-          bottomNavigationBar: AnimatedSize(
-            duration: const Duration(milliseconds: 240),
-            curve: Curves.easeOutCubic,
-            child: count == 0
-                ? const SizedBox.shrink()
-                : _LibraryCart(count: count),
-          ),
-          body: SafeArea(
-            top: false,
-            bottom: count == 0,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 950),
-                child: LayoutBuilder(
-                  builder: (context, b) {
-                    final textScale =
-                        MediaQuery.textScalerOf(context).scale(16) / 16;
-                    final cols = (b.maxWidth < 305 || textScale > 1.4)
-                        ? 1
-                        : b.maxWidth >= 840
-                        ? 4
-                        : b.maxWidth >= 595
-                        ? 3
-                        : 2;
-                    final width = (b.maxWidth - 32 - 12 * (cols - 1)) / cols;
-                    final cover = (width * .83).clamp(118.0, 214.0);
-                    final height =
-                        cover + 170 + (textScale - 1).clamp(0.0, 3.0) * 108;
-                    return RefreshIndicator(
-                      onRefresh: store.refresh,
-                      child: CustomScrollView(
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        slivers: [
-                          SliverPadding(
-                            padding: const EdgeInsets.fromLTRB(16, 4, 16, 0),
-                            sliver: SliverToBoxAdapter(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  const _LibraryBanner(inside: true),
-                                  const SizedBox(height: 16),
-                                  _searchBox(),
-                                  if (cats.length > 1) ...[
-                                    const SizedBox(height: 10),
-                                    SingleChildScrollView(
-                                      scrollDirection: Axis.horizontal,
-                                      child: Row(
-                                        children: [
-                                          _filter('', 'الكل'),
-                                          for (final e in cats.entries)
-                                            _filter(e.key, e.value),
-                                        ],
-                                      ),
-                                    ),
-                                  ],
-                                  _heading(shown.length, query.isNotEmpty),
-                                ],
-                              ),
-                            ),
-                          ),
-                          if (!store.itemsLoaded)
-                            const SliverToBoxAdapter(
-                              child: Center(child: CircularProgressIndicator()),
-                            )
-                          else if (shown.isEmpty)
-                            SliverToBoxAdapter(child: _empty(items.isEmpty))
-                          else
-                            SliverPadding(
-                              padding: const EdgeInsets.only(
-                                left: 16,
-                                right: 16,
-                                bottom: 22,
-                              ),
-                              sliver: SliverGrid(
-                                gridDelegate:
-                                    SliverGridDelegateWithFixedCrossAxisCount(
-                                      crossAxisCount: cols,
-                                      crossAxisSpacing: 12,
-                                      mainAxisSpacing: 14,
-                                      mainAxisExtent: height,
-                                    ),
-                                delegate: SliverChildBuilderDelegate((
-                                  context,
-                                  i,
-                                ) {
-                                  final x = shown[i];
-                                  return _BookCard(
-                                    key: ValueKey(x['id']),
-                                    item: x,
-                                    cover: cover,
-                                    category: cats[x['cat']] ?? 'منوّعات',
-                                  );
-                                }, childCount: shown.length),
-                              ),
-                            ),
-                        ],
-                      ),
-                    );
-                  },
-                ),
-              ),
-            ),
-          ),
-        );
-      },
-    );
+
+
+
+        final sizing=MediaQuery.textScalerOf(context).scale(16)/16;
+        final pad=MediaQuery.paddingOf(context);
+        final title=query.isNotEmpty?'نتائج البحث':savedOnly?'محفوظاتي':category.isNotEmpty?cats[category]??'المنتجات':'كل المنتجات';
+        final displayFilter=balance?.premium==true&&(MediaQuery.sizeOf(context).width<365||sizing>1.15);
+        return Scaffold(backgroundColor:_paper,
+          body:SafeArea(top:false,bottom:false,child:Column(children:[
+            _header(count),
+            Expanded(child:Stack(children:[
+              RefreshIndicator(onRefresh:()async{await Future.wait([store.refresh(),_loadPersonal()]);},
+                child:CustomScrollView(controller:scroll,physics:const AlwaysScrollableScrollPhysics(),
+                  keyboardDismissBehavior:ScrollViewKeyboardDismissBehavior.onDrag,slivers:[
+                    SliverToBoxAdapter(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+                      _searchRow(),
+                      if(cats.isNotEmpty)_categories(cats),
+                      if(displayFilter)Align(alignment:AlignmentDirectional.centerStart,
+                        child:Padding(padding:const EdgeInsetsDirectional.only(start:16,top:10),
+                          child:FilterChip(label:const Text('ضمن رصيدي'),selected:affordableOnly,
+                            onSelected:(v)=>_change(()=>affordableOnly=v)))),
+                      _section(title,shown.length),
+                    ])),
+                    if(!store.itemsLoaded)
+                      const SliverToBoxAdapter(child:Center(child:CircularProgressIndicator()))
+                    else if(shown.isEmpty)
+                      SliverToBoxAdapter(child:_empty(items.isEmpty))
+                    else
+                    SliverPadding(padding:EdgeInsets.fromLTRB(15,0,15,pad.bottom+(count>0?104:24)),
+                      sliver:SliverLayoutBuilder(builder:(context,limits){
+                        final width=limits.crossAxisExtent;
+                        final useGrid=grid&&width>=280&&sizing<=1.42;
+                        Widget buildCard(BuildContext context,int i){
+                          final item=shown[i],id='${item['id']}';
+                          return _LibraryProduct(key:ValueKey((id,useGrid)),item:item,index:i,
+                            category:cats[item['cat']]??'منوّعات',grid:useGrid,
+                            saved:saved.contains(id),onSave:()=>_bookmark(id),quantity:store.cart[id]??0);
+                        }
+                        final cards=SliverChildBuilderDelegate(buildCard,childCount:shown.length);
+                        if(!useGrid)return SliverList(delegate:cards);
+                        final columns=width>=820?4:width>=560?3:2;
+                        return SliverGrid(gridDelegate:SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount:columns,crossAxisSpacing:12,mainAxisSpacing:13,
+                          mainAxisExtent:298+(sizing-1).clamp(0.0,1.0)*90),
+                          delegate:cards);
+                      })),
+                  ])),
+              Positioned(bottom:0,left:0,right:0,child:AnimatedSwitcher(
+                duration:_motion,switchInCurve:_ease,switchOutCurve:Curves.easeIn,
+                transitionBuilder:(child,a)=>SlideTransition(position:Tween(begin:const Offset(0,1),end:Offset.zero).animate(a),
+                  child:FadeTransition(opacity:a,child:child)),
+                child:count>0&&MediaQuery.viewInsetsOf(context).bottom==0?_BagBar(count:count):const SizedBox.shrink())),
+            ])),
+          ])));
+      });
   }
 }
 
-class _BookCard extends StatelessWidget {
-  const _BookCard({
-    super.key,
-    required this.item,
-    required this.cover,
-    required this.category,
-  });
+/// A small fan of pages tucked into the green shop header.
+class _PageLines extends CustomPainter {
+  const _PageLines();
+  @override
+  void paint(Canvas canvas,Size size){
+    final h=size.height,w=size.width;
+    final line=Paint()..style=PaintingStyle.stroke..strokeWidth=.9;
+    for(int i=0;i<15;i++){
+      final t=i/14;
+      line.color=_goldLeaf.withValues(alpha:.08+.085*t);
+      canvas.drawPath(Path()..moveTo(-20,h*(.12+.9*t))
+        ..cubicTo(w*.22,h*(.75-.82*t),w*.24,h*(.1+.84*t),w*.61,-8),line);
+    }
+    canvas.drawCircle(Offset(w*.90,h*1.35),h*.98,Paint()..color=Colors.white.withValues(alpha:.037));
+    canvas.drawCircle(Offset(w*.89,h*1.35),h*1.13,Paint()..style=PaintingStyle.stroke..strokeWidth=1.0..color=Colors.white.withValues(alpha:.035));
+  }
+  @override
+  bool shouldRepaint(_PageLines old)=>false;
+}
+
+class _LibraryProduct extends StatelessWidget{
+  const _LibraryProduct({super.key,required this.item,required this.index,required this.category,
+    required this.grid, required this.saved, required this.onSave,required this.quantity});
   final Map item;
-  final double cover;
+  final int index,quantity;
   final String category;
+  final bool grid,saved;
+  final VoidCallback onSave;
+
+  Widget _image(){
+    return DecoratedBox(decoration:BoxDecoration(borderRadius:BorderRadius.circular(15),color:_paper),
+      child:ClipRRect(borderRadius:BorderRadius.circular(15),child:Padding(padding:const EdgeInsets.all(7),
+        child:NetImage('${item['img']}',fit:BoxFit.contain,fallbackWidget:Center(child:AkIcon.art(_categoryIcon(category),size:45))))));
+  }
+
+  Widget _save()=>IconButton(tooltip:saved?'إزالة من المحفوظات':'حفظ',onPressed:onSave,
+    constraints:const BoxConstraints.tightFor(width:38,height:38),
+    style:IconButton.styleFrom(backgroundColor:saved?AppColors.greenLight:Colors.white),
+    padding:EdgeInsets.zero,
+    icon:AnimatedSwitcher(duration:const Duration(milliseconds:210),
+      transitionBuilder:(child,a)=>ScaleTransition(scale:a,child:child),
+      child:Icon(saved?Icons.bookmark_rounded:Icons.bookmark_border_rounded,key:ValueKey(saved),
+        color:saved?AppColors.green:_fade,size:22)));
+
+  Widget _button(String id,bool small){
+    final store=ShopStore.instance;
+    return SizedBox(height:40,child:AnimatedSwitcher(duration:const Duration(milliseconds:210),child:quantity>0?
+      SizedBox(key:const ValueKey('counter'),height:40,child:_ShelfCounter(q:quantity,compact:!grid,
+        change:(d)=>store.line(id,d)))
+      :SizedBox(key:const ValueKey('add'),width:double.infinity,height:40,child:Tooltip(message:'أضف للسلة',
+        child:FilledButton(onPressed:()=>store.add(id,1),style:FilledButton.styleFrom(
+            backgroundColor:AppColors.green,foregroundColor:Colors.white,padding:const EdgeInsets.symmetric(horizontal:6),
+            shape:RoundedRectangleBorder(borderRadius:BorderRadius.circular(13))),
+          child:FittedBox(fit:BoxFit.scaleDown,child:Row(mainAxisSize:MainAxisSize.min,children:[
+            const Icon(Icons.add_shopping_cart_rounded,size:18),
+            if(!small)...[const SizedBox(width:5),Text(grid?'أضف للسلة':'أضف',style:const TextStyle(fontWeight:FontWeight.w800,fontSize:13))],
+          ])))))));
+  }
 
   @override
+  Widget build(BuildContext context){
+    final id='${item['id']}';
+    final art=_categoryIcon(category);
+    final amounts=_Amounts(dinar:shopFmt(item['pd']),points:shopFmt(shopPts(item,ShopStore.instance.rate)));
+    final title=Text('${item['n']}',maxLines:2,overflow:TextOverflow.ellipsis,
+      style:const TextStyle(color:_type,fontWeight:FontWeight.w900,fontSize:16.5,height:1.32));
+    void open()=>_bookDetails(context,item,AppColors.bg,category);
+    final child=grid?
+      Column(crossAxisAlignment:CrossAxisAlignment.stretch,children:[
+        SizedBox(height:125,child:Stack(fit:StackFit.expand,children:[
+          _image(),Positioned(top:1,left:1,child:_save())])),
+        const SizedBox(height:8),title,const Spacer(),amounts,const SizedBox(height:8),_button(id,false),
+      ])
+      :LayoutBuilder(builder:(context,b){
+        final narrow=b.maxWidth<304;
+        final picture=(b.maxWidth*.29).clamp(76.0,124.0);
+        final stacked=b.maxWidth<251||MediaQuery.textScalerOf(context).scale(16)>21;
+        Widget addButton()=>SizedBox(width:quantity>0?83:narrow?42:75,child:_button(id,narrow));
+        return Row(crossAxisAlignment:CrossAxisAlignment.center,children:[
+          SizedBox(height:picture*1.18,width:picture,child:_image()),
+          SizedBox(width:narrow?10:13),
+          Expanded(child:Column(crossAxisAlignment:CrossAxisAlignment.stretch,mainAxisSize:MainAxisSize.min,children:[
+            Row(children:[
+              Flexible(child:Container(padding:const EdgeInsets.symmetric(horizontal:9,vertical:3),
+                decoration:BoxDecoration(color:art==AkArt.edit||art==AkArt.agenda?AppColors.copperLight:AppColors.greenLight,borderRadius:BorderRadius.circular(8)),
+                child:Text(category,style:TextStyle(fontWeight:FontWeight.w800,fontSize:11.5,height:1.25,
+                  color:art==AkArt.edit||art==AkArt.agenda?const Color(0xff8c491b):_ink),maxLines:1,overflow:TextOverflow.ellipsis))),
+              const Spacer(),_save(),
+            ]),
+            title,const SizedBox(height:11),
+            if(stacked)...[amounts,const SizedBox(height:7),_button(id,false)]
+            else Row(children:[Expanded(child:amounts),const SizedBox(width:5),addButton()]),
+          ])),
+        ]);
+      });
+    return Padding(padding:EdgeInsets.only(bottom:grid?0:12),child:TweenAnimationBuilder<double>(duration:Duration(milliseconds:270+index%4*40),
+      curve:_ease,tween:Tween(begin:0,end:1),builder:(context,t,child)=>Transform.translate(offset:Offset(0,10*(1-t)),child:Opacity(opacity:t,child:child)),
+      child:Material(color:Colors.transparent,child:Ink(decoration:cardDecoration(radius:21),
+        child:InkWell(onTap:open,borderRadius:BorderRadius.circular(21),
+          child:Padding(padding:EdgeInsets.fromLTRB(grid?10:13,grid?10:11,grid?10:13,grid?11:14),child:child))))));
+  }
+}
+
+class _Amounts extends StatelessWidget {
+  const _Amounts({required this.dinar, required this.points});
+  final String dinar, points;
+  @override
   Widget build(BuildContext context) {
-    final s = ShopStore.instance;
-    final id = '${item['id']}', q = s.cart[id] ?? 0;
-    final points = shopFmt(shopPts(item, s.rate));
-    return Material(
-      color: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppColors.border),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => openProduct(context, id),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Container(
-              height: cover,
-              margin: const EdgeInsets.fromLTRB(6, 6, 6, 0),
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: const Color(0xfff5f4ef),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: ClipRRect(
-                borderRadius: BorderRadius.circular(10),
-                child: NetImage(
-                  '${item['img']}',
-                  fit: BoxFit.contain,
-                  fallbackWidget: const Icon(
-                    Icons.menu_book_rounded,
-                    color: _pine,
-                    size: 40,
-                  ),
-                ),
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Text(
+            '$dinar د.ع',
+            style: const TextStyle(
+              color: AppColors.green,
+              fontSize: 17,
+              height: 1.36,
+              fontWeight: FontWeight.w900,
             ),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(10, 8, 10, 9),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      category,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 11,
-                        color: AppColors.muted,
-                        fontWeight: FontWeight.w700,
-                        height: 1.35,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '${item['n']}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        height: 1.28,
-                        fontWeight: FontWeight.w900,
-                        color: AppColors.text,
-                      ),
-                    ),
-                    const Spacer(),
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: AlignmentDirectional.centerStart,
-                      child: Text(
-                        '${shopFmt(item['pd'])} د.ع',
-                        style: const TextStyle(
-                          fontSize: 17,
-                          fontWeight: FontWeight.w900,
-                          height: 1.22,
-                          color: _pine,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Semantics(
-                      label: 'أو $points نقطة لمشتركي Premium',
-                      excludeSemantics: true,
-                      child: Row(
-                        children: [
-                          const Icon(
-                            Icons.stars_rounded,
-                            color: Color(0xffb67819),
-                            size: 15,
-                          ),
-                          const SizedBox(width: 3),
-                          Flexible(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: AlignmentDirectional.centerStart,
-                              child: Text(
-                                '$points نقطة',
-                                style: const TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w700,
-                                  height: 1.3,
-                                  color: Color(0xff88520c),
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 7),
-                    SizedBox(
-                      height: 39,
-                      child: AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 180),
-                        layoutBuilder: (current, previous) => Stack(
-                          alignment: Alignment.center,
-                          fit: StackFit.expand,
-                          children: [...previous, ?current],
-                        ),
-                        child: q == 0
-                            ? FilledButton(
-                                onPressed: () => s.add(id, 1),
-                                style: FilledButton.styleFrom(
-                                  backgroundColor: _pine,
-                                  foregroundColor: Colors.white,
-                                  shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 5,
-                                  ),
-                                ),
-                                child: const FittedBox(
-                                  fit: BoxFit.scaleDown,
-                                  child: Row(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Icon(
-                                        Icons.add_shopping_cart_rounded,
-                                        size: 17,
-                                      ),
-                                      SizedBox(width: 6),
-                                      Text(
-                                        'أضف للسلة',
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          fontWeight: FontWeight.w800,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              )
-                            : DecoratedBox(
-                                decoration: BoxDecoration(
-                                  color: AppColors.greenLight,
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: IconButton(
-                                        tooltip: 'زيادة الكمية',
-                                        padding: EdgeInsets.zero,
-                                        onPressed: q < 20
-                                            ? () => s.line(id, 1)
-                                            : null,
-                                        icon: const Icon(
-                                          Icons.add_rounded,
-                                          size: 20,
-                                        ),
-                                      ),
-                                    ),
-                                    SizedBox(
-                                      width: 30,
-                                      child: FittedBox(
-                                        fit: BoxFit.scaleDown,
-                                        child: Text(
-                                          '$q',
-                                          style: const TextStyle(
-                                            color: _pine,
-                                            fontSize: 16,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: IconButton(
-                                        tooltip: q > 1
-                                            ? 'تقليل الكمية'
-                                            : 'حذف من السلة',
-                                        padding: EdgeInsets.zero,
-                                        onPressed: () => s.line(id, -1),
-                                        icon: Icon(
-                                          q > 1
-                                              ? Icons.remove_rounded
-                                              : Icons.delete_outline_rounded,
-                                          color: q > 1 ? _pine : AppColors.red,
-                                          size: 20,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ],
+          ),
         ),
+        const SizedBox(height: 2),
+        FittedBox(
+          fit: BoxFit.scaleDown,
+          alignment: AlignmentDirectional.centerStart,
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.stars_rounded,
+                color: Color(0xffbf872b),
+                size: 15,
+              ),
+              const SizedBox(width: 4),
+              Text(
+                '$points نقطة',
+                style: const TextStyle(
+                  color: Color(0xff8c6224),
+                  fontSize: 12.5,
+                  height: 1.42,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _ShelfCounter extends StatelessWidget {
+  const _ShelfCounter({
+    required this.q,
+    required this.change,
+    this.compact = false,
+    this.canDelete = true,
+  });
+  final int q;
+  final ValueChanged<int> change;
+  final bool compact, canDelete;
+  @override
+  Widget build(BuildContext context) {
+    Widget control(int d) {
+      final del = d < 0 && q == 1 && canDelete;
+      return Expanded(
+        child: IconButton(
+          tooltip: d > 0
+              ? 'زيادة الكمية'
+              : del
+              ? 'حذف من السلة'
+              : 'تقليل الكمية',
+          padding: EdgeInsets.zero,
+          onPressed: (d > 0 && q >= 20) || (d < 0 && !canDelete && q == 1)
+              ? null
+              : () => change(d),
+          icon: Icon(
+            d > 0
+                ? Icons.add_rounded
+                : del
+                ? Icons.delete_outline_rounded
+                : Icons.remove_rounded,
+            size: compact ? 17 : 21,
+          ),
+          color: AppColors.green,
+        ),
+      );
+    }
+
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: AppColors.greenLight,
+        borderRadius: BorderRadius.circular(13),
+      ),
+      child: Row(
+        children: [
+          control(1),
+          SizedBox(
+            width: compact ? 17 : 28,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                '$q',
+                style: const TextStyle(
+                  color: _ink,
+                  fontSize: 16,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+          ),
+          control(-1),
+        ],
       ),
     );
   }
 }
 
-class _LibraryCart extends StatelessWidget {
-  const _LibraryCart({required this.count});
+Future<void> _openBag(BuildContext context, {bool orders = false}) async {
+    final library=context.findAncestorStateOfType<_AkadmyLibraryPageState>();
+    await Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) =>
+            CartPage(step: orders ? 'orders' : 'cart', library: true),
+      ),
+    );
+    if(library!=null&&library.mounted)await library._loadPersonal();
+}
+
+class _BagBar extends StatelessWidget {
+  const _BagBar({required this.count});
   final int count;
   @override
   Widget build(BuildContext context) {
@@ -821,27 +693,29 @@ class _LibraryCart extends StatelessWidget {
     );
     return SafeArea(
       top: false,
-      minimum: const EdgeInsets.fromLTRB(16, 8, 16, 10),
+      minimum: const EdgeInsets.fromLTRB(15, 6, 15, 14),
       child: Material(
-        color: _pine,
-        borderRadius: BorderRadius.circular(18),
+        color: _ink,
+        elevation: 8,
+        shadowColor: _ink.withValues(alpha: .34),
         clipBehavior: Clip.antiAlias,
+        borderRadius: BorderRadius.circular(19),
         child: InkWell(
-          onTap: () => openCart(context),
+          onTap: () => _openBag(context),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
+            padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 13),
             child: Row(
               children: [
                 const Icon(
                   Icons.shopping_bag_outlined,
-                  color: _honey,
-                  size: 23,
+                  color: _goldLeaf,
+                  size: 24,
                 ),
-                const SizedBox(width: 9),
+                const SizedBox(width: 10),
                 Expanded(
                   child: FittedBox(
-                    alignment: AlignmentDirectional.centerStart,
                     fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerStart,
                     child: Text(
                       'عرض السلة ($count)',
                       style: const TextStyle(
@@ -852,31 +726,730 @@ class _LibraryCart extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: 6),
                 Flexible(
                   child: FittedBox(
                     fit: BoxFit.scaleDown,
                     child: Text(
                       '${shopFmt(price)} د.ع',
                       style: const TextStyle(
-                        color: _honey,
-                        fontSize: 16,
+                        color: _goldLeaf,
+                        fontSize: 17,
                         fontWeight: FontWeight.w900,
                       ),
                     ),
                   ),
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 12),
                 const Icon(
                   Icons.arrow_forward_rounded,
                   color: Colors.white,
-                  size: 19,
+                  size: 20,
                 ),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+void _bookDetails(BuildContext context, Map item, Color tone, String category) {
+  final store = ShopStore.instance, id = '${item['id']}';
+  // The existing sheet handles products with a video or external order link.
+  if (shopHttps(item['tt']).isNotEmpty || shopHttps(item['buy']).isNotEmpty) {
+    openProduct(context, id);
+    return;
+  }
+  final full = store.fullImg(id);
+  var qty = 1;
+  final remaining = 20 - (store.cart[id] ?? 0);
+  final inBag = remaining <= 0;
+  showModalBottomSheet<void>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    backgroundColor: _paper,
+    clipBehavior: Clip.antiAlias,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+    ),
+    builder: (sheet) => StatefulBuilder(
+      builder: (_, update) {
+        void add({bool go = false}) {
+          if (!inBag) store.add(id, qty);
+          Navigator.pop(sheet);
+          if (go && context.mounted) _openBag(context);
+        }
+
+        final desc = '${item['d'] ?? ''}'.trim();
+        return SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Container(
+                  height: (MediaQuery.sizeOf(sheet).height * .35).clamp(
+                    196.0,
+                    334.0,
+                  ),
+                  color: tone,
+                  child: Stack(
+                    children: [
+                      Align(
+                        alignment: Alignment.topCenter,
+                        child: Container(
+                          margin: const EdgeInsets.only(top: 12),
+                          height: 4,
+                          width: 42,
+                          decoration: BoxDecoration(
+                            color: const Color(0x40674743),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                        ),
+                      ),
+                      Positioned.fill(
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(28, 34, 28, 24),
+                          child: FutureBuilder<String>(
+                            future: full,
+                            builder: (_, v) {
+                              final source = (v.data ?? '').isNotEmpty
+                                  ? v.data!
+                                  : '${item['img']}';
+                              return Center(
+                                child: GestureDetector(
+                                  onTap: () => showDialog<void>(
+                                    context: sheet,
+                                    builder: (context) => Dialog.fullscreen(
+                                      backgroundColor: _paper,
+                                      child: SafeArea(
+                                        child: Stack(
+                                          children: [
+                                            Positioned.fill(
+                                              child: InteractiveViewer(
+                                                maxScale: 5,
+                                                child: NetImage(
+                                                  source,
+                                                  fit: BoxFit.contain,
+                                                ),
+                                              ),
+                                            ),
+                                            const Align(
+                                              alignment:
+                                                  AlignmentDirectional.topStart,
+                                              child: CloseButton(),
+                                            ),
+                                          ],
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                  child:NetImage(source,fit:BoxFit.contain,fallbackWidget:AkIcon.art(_categoryIcon(category),size:68)),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        top: 12,
+                        right: 12,
+                        child: IconButton.filledTonal(
+                          style: IconButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: _ink,
+                          ),
+                          tooltip: 'إغلاق',
+                          onPressed: () => Navigator.pop(sheet),
+                          icon: const Icon(Icons.close_rounded, size: 21),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(22, 20, 22, 21),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        category,
+                        style: const TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          color: AppColors.green,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        '${item['n']}',
+                        style: const TextStyle(
+                          color: _type,
+                          fontSize: 23,
+                          fontWeight: FontWeight.w900,
+                          height: 1.45,
+                        ),
+                      ),
+                      if (desc.isNotEmpty) ...[
+                        const SizedBox(height: 6),
+                        Text(
+                          desc,
+                          style: const TextStyle(
+                            color: _fade,
+                            fontSize: 15,
+                            height: 1.6,
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: _Amounts(
+                              dinar: shopFmt((item['pd'] as num) * qty),
+                              points: shopFmt(shopPts(item, store.rate) * qty),
+                            ),
+                          ),
+                          if (!inBag)
+                            SizedBox(
+                              width: 132,
+                              height: 45,
+                              child: _ShelfCounter(
+                                q: qty,
+                                canDelete: false,
+                                change: (d) => update(
+                                  () => qty = (qty + d).clamp(1, remaining),
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                      const SizedBox(height: 13),
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.workspace_premium_outlined,
+                            color: Color(0xff9e6a21),
+                            size: 18,
+                          ),
+                          SizedBox(width: 5),
+                          Expanded(
+                            child: Text(
+                              'الدفع بالنقاط لمشتركي Premium',
+                              style: TextStyle(
+                                fontSize: 13,
+                                color: _fade,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 18),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: FilledButton.icon(
+                              style: _actionStyle(),
+                              onPressed: () => add(go: inBag),
+                              icon: const Icon(
+                                Icons.shopping_bag_outlined,
+                                size: 20,
+                              ),
+                              label: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(inBag ? 'عرض السلة' : 'أضف للسلة'),
+                              ),
+                            ),
+                          ),
+                          if (!inBag) ...[
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: OutlinedButton(
+                                onPressed: () => add(go: true),
+                                style: OutlinedButton.styleFrom(
+                                  minimumSize: const Size(0, 54),
+                                  foregroundColor: AppColors.green,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  side: const BorderSide(color: AppColors.green),
+                                  textStyle: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w800,
+                                    fontFamily: 'Tajawal',
+                                  ),
+                                ),
+                                child: const FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text('اطلب هسه'),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    ),
+  );
+}
+
+ButtonStyle _actionStyle() => FilledButton.styleFrom(
+  minimumSize: const Size(0, 54),
+  padding: const EdgeInsets.symmetric(horizontal: 12),
+  backgroundColor: AppColors.green,
+  foregroundColor: Colors.white,
+  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+  textStyle: const TextStyle(
+    fontSize: 16,
+    fontWeight: FontWeight.w800,
+    fontFamily: 'Tajawal',
+  ),
+);
+
+Widget _sheetGroup(List<Widget> children) => Container(
+  margin: const EdgeInsets.only(bottom: 14),
+  padding: const EdgeInsets.all(16),
+  decoration: BoxDecoration(
+    color: Colors.white,
+    borderRadius: BorderRadius.circular(20),
+    border: Border.all(color: _rule),
+  ),
+  child: Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: children,
+  ),
+);
+
+Widget _subtitle(String text) => Text(
+  text,
+  style: const TextStyle(
+    fontSize: 17,
+    fontWeight: FontWeight.w900,
+    color: _type,
+  ),
+);
+
+/// Use the same shared cart and checkout state, including all validation and the
+/// account-bound Premium recheck on submission. Only the presentation differs.
+extension _LibraryCartView on _CartPageState {
+  Widget _libraryFrame() {
+    final title = switch (step) {
+      'form' => 'الدفع والتوصيل',
+      'orders' => 'طلباتي',
+      'done' => 'تم الطلب',
+      _ => 'سلة التسوّق',
+    };
+    final scheme = ColorScheme.fromSeed(
+      seedColor: AppColors.green,
+      primary: AppColors.green,
+      surface: _paper,
+    );
+    return Theme(
+      data: Theme.of(context).copyWith(colorScheme: scheme),
+      child: Scaffold(
+        backgroundColor: _paper,
+        appBar: AppBar(
+          centerTitle: true,
+          backgroundColor: _paper,
+          surfaceTintColor: Colors.transparent,
+          foregroundColor: _ink,
+          title: Text(
+            title,
+            style: const TextStyle(fontSize: 19, fontWeight: FontWeight.w900),
+          ),
+          actions: [
+            if (step == 'cart')
+              IconButton(
+                onPressed: _orders,
+                tooltip: 'طلباتي',
+                icon: const Icon(Icons.receipt_long_outlined),
+              ),
+          ],
+        ),
+        body: SafeArea(
+          top: false,
+          child: AnimatedSwitcher(
+            duration: _motion,
+            switchInCurve: _ease,
+            layoutBuilder: (current, previous) =>
+                Stack(fit: StackFit.expand, children: [...previous, ?current]),
+            transitionBuilder: (child, a) => FadeTransition(
+              opacity: a,
+              child: SlideTransition(
+                position: Tween(
+                  begin: const Offset(-.06, 0),
+                  end: Offset.zero,
+                ).animate(a),
+                child: child,
+              ),
+            ),
+            child: KeyedSubtree(
+              key: ValueKey(step),
+              child: switch (step) {
+                'done' => _done(),
+                'orders' => _ordersList(),
+                'form' => AbsorbPointer(absorbing: busy, child: _form()),
+                _ => _libraryBag(),
+              },
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _libraryBag() {
+    if (s.lines.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(Icons.shopping_bag_outlined, color: AppColors.green, size: 62),
+            const SizedBox(height: 15),
+            _subtitle('سلتك فارغة'),
+            const SizedBox(height: 18),
+            FilledButton(
+              onPressed: () => Navigator.maybePop(context),
+              style: _actionStyle(),
+              child: const Text('تصفّح المكتبة'),
+            ),
+          ],
+        ),
+      );
+    }
+    final lines = s.lines;
+    return Column(
+      children: [
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(17, 12, 17, 10),
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(bottom: 14),
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: AlignmentDirectional.centerStart,
+                        child: _subtitle('المنتجات (${s.cartCount})'),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: TextButton(
+                        onPressed: () => Navigator.maybePop(context),
+                        child: const FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text('متابعة التسوّق'),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              for (final line in lines)
+                _sheetGroup([
+                  Row(
+                    children: [
+                      Container(
+                        width: 76,
+                        height: 108,
+                        padding: const EdgeInsets.all(9),
+                        decoration: BoxDecoration(
+                          color: _paper,
+                          borderRadius: BorderRadius.circular(13),
+                        ),
+                        child: Center(
+                          child: NetImage(
+                            '${line.x['img']}',
+                            fit: BoxFit.contain,
+                            fallbackWidget: const Icon(
+                              Icons.auto_stories_outlined,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 13),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              '${line.x['n']}',
+                              style: const TextStyle(
+                                fontSize: 16,
+                                color: _type,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${shopFmt((line.x['pd'] as num) * line.q)} د.ع',
+                              style: const TextStyle(
+                                color: AppColors.green,
+                                fontSize: 16,
+                                fontWeight: FontWeight.w900,
+                              ),
+                            ),
+                            const SizedBox(height: 9),
+                            SizedBox(
+                              height: 39,
+                              width: 112,
+                              child: _ShelfCounter(
+                                q: line.q,
+                                change: (d) => s.line(line.id, d),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ]),
+              _sheetGroup([
+                _subtitle('ملخّص الطلب'),
+                const SizedBox(height: 16),
+                _sumRow('عدد القطع', '${s.cartCount}'),
+                const Divider(color: _rule, height: 29),
+                _sumRow('المجموع', '${shopFmt(totalD)} د.ع', strong: true),
+                const SizedBox(height: 8),
+                _sumRow(
+                  'أو بنقاط Premium',
+                  '${shopFmt(totalP)} نقطة',
+                  gold: true,
+                ),
+              ]),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(17, 10, 17, 14),
+          child: SizedBox(
+            width: double.infinity,
+            child: FilledButton.icon(
+              style: _actionStyle(),
+              onPressed: _checkout,
+              icon: const Icon(Icons.arrow_forward_rounded, size: 20),
+              iconAlignment: IconAlignment.end,
+              label: const FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text('إكمال الطلب'),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sumRow(
+    String name,
+    String value, {
+    bool strong = false,
+    bool gold = false,
+  }) => Row(
+    children: [
+      Expanded(
+        child: Text(
+          name,
+          style: TextStyle(
+            fontWeight: strong ? FontWeight.w800 : FontWeight.w600,
+            color: strong ? _type : _fade,
+          ),
+        ),
+      ),
+      if (gold)
+        const Icon(Icons.stars_rounded, color: Color(0xffbc8424), size: 17),
+      const SizedBox(width: 5),
+      Flexible(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            value,
+            style: TextStyle(
+              fontWeight: FontWeight.w900,
+              color: gold ? const Color(0xff91601c) : AppColors.green,
+              fontSize: strong ? 19 : 15,
+            ),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _libraryCheckout(
+    List<Widget> address,
+    bool can,
+    bool member,
+    String details,
+    ValueChanged<String> select,
+  ) {
+    Widget choice(
+      String method,
+      String label,
+      String price,
+      String hint,
+      IconData icon,
+    ) {
+      final enabled = method == 'cash' || can;
+      final selected = pay == method;
+      return Semantics(
+        button: true,
+        selected: selected,
+        enabled: enabled,
+        child: InkWell(
+          onTap: enabled ? () => select(method) : null,
+          borderRadius: BorderRadius.circular(15),
+          child: AnimatedContainer(
+            duration: const Duration(milliseconds: 225),
+            curve: _ease,
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 13),
+            decoration: BoxDecoration(
+              color: selected ? const Color(0xfff0f8f1) : _paper,
+              borderRadius: BorderRadius.circular(15),
+              border: Border.all(color: selected ? AppColors.green : _rule, width: 1.35),
+            ),
+            child: Row(
+              children: [
+                Icon(icon, color: enabled ? AppColors.green : _fade, size: 23),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        label,
+                        style: TextStyle(
+                          fontSize: 14.5,
+                          fontWeight: FontWeight.w800,
+                          color: enabled ? _type : _fade,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      Text(
+                        hint,
+                        style: const TextStyle(fontSize: 12, color: _fade),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: AlignmentDirectional.centerEnd,
+                    child: Text(
+                      price,
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: enabled ? AppColors.green : _fade,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 7),
+                Icon(
+                  !enabled
+                      ? Icons.lock_outline_rounded
+                      : selected
+                      ? Icons.check_circle_rounded
+                      : Icons.circle_outlined,
+                  size: 19,
+                  color: selected ? AppColors.green : const AppColors.muted,
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    return ListView(
+      key: const PageStorageKey('library-checkout'),
+      padding: const EdgeInsets.fromLTRB(16, 10, 16, 24),
+      children: [
+        _sheetGroup([
+          _subtitle('طريقة الدفع'),
+          const SizedBox(height: 13),
+          choice(
+            'cash',
+            'نقداً',
+            '${shopFmt(totalD)} د.ع',
+            'عند الاستلام',
+            Icons.payments_outlined,
+          ),
+          const SizedBox(height: 10),
+          choice(
+            'points',
+            'نقاط Premium',
+            '${shopFmt(totalP)} نقطة',
+            details,
+            Icons.stars_rounded,
+          ),
+          if (checking)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: LinearProgressIndicator(),
+            )
+          else if (wallet == null || member && !can)
+            TextButton(
+              onPressed: _refreshWallet,
+              child: const Text('تحديث الاشتراك والرصيد'),
+            )
+          else if (!member)
+            TextButton.icon(
+              onPressed: _premium,
+              icon: const Icon(Icons.workspace_premium_outlined),
+              label: const Text('اشترك بـ Premium للدفع بالنقاط'),
+            )
+          else if (pay == 'points')
+            Padding(
+              padding: const EdgeInsets.only(top: 14),
+              child: _sumRow(
+                'رصيدك بعد الطلب',
+                '${shopFmt(wallet!.balance - totalP)} نقطة',
+                gold: true,
+              ),
+            ),
+          if (pay == 'points' && !checking && !can)
+            const Text(
+              'ما تم إرسال الطلب. اختار طريقة دفع متاحة.',
+              style: TextStyle(color: AppColors.red),
+            ),
+        ]),
+        _sheetGroup([
+          _subtitle('معلومات التوصيل'),
+          for (final field in address)
+            if (field is! SizedBox)
+              Padding(padding: const EdgeInsets.only(top: 14), child: field),
+        ]),
+        FilledButton.icon(
+          style: _actionStyle(),
+          onPressed: busy || s.lines.isEmpty || pay == 'points' && !can
+              ? null
+              : _send,
+          icon: busy
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                )
+              : const Icon(Icons.send_rounded, size: 19),
+          label: const Text('أرسل الطلب'),
+        ),
+      ],
     );
   }
 }
@@ -976,7 +1549,7 @@ class _LibraryEditorState extends State<_LibraryEditor> {
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: shelf.contains(id)
-                                      ? _pine
+                                      ? AppColors.green
                                       : AppColors.muted,
                                 ),
                               ),

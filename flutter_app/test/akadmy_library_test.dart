@@ -174,8 +174,8 @@ void main() {
       await t.enterText(find.byType(TextField).first, 'احياء');
       await t.pumpAndSettle();
       expect(find.text('أقلام ملوّنة'), findsNothing);
-      await t.ensureVisible(find.text('أضف للسلة').first);
-      await t.tap(find.text('أضف للسلة').first);
+      await t.ensureVisible(find.byTooltip('أضف للسلة').first);
+      await t.tap(find.byTooltip('أضف للسلة').first);
       await t.pumpAndSettle();
       await t.tap(find.byTooltip('زيادة الكمية'));
       await t.pumpAndSettle();
@@ -304,10 +304,10 @@ void main() {
       await t.tap(find.text('الأقل سعراً'));
       await t.pumpAndSettle();
       expect(
-        t.getCenter(find.text('أقلام ملوّنة')).dx,
-        greaterThan(t.getCenter(find.text('ملزمة الأحياء')).dx),
+        t.getCenter(find.text('أقلام ملوّنة')).dy,
+        lessThan(t.getCenter(find.text('ملزمة الأحياء')).dy),
       );
-      await t.tap(find.text('أضف للسلة').first);
+      await t.tap(find.byTooltip('أضف للسلة').first);
       await t.pumpAndSettle();
       expect(store.cart, {'i3': 1, 'i2': 1});
       await t.tap(find.byTooltip('حذف من السلة'));
@@ -319,4 +319,91 @@ void main() {
       await t.pumpWidget(const SizedBox());
     },
   );
+  testWidgets('bookmarks are local and never change basket contents', (
+    t,
+  ) async {
+    await pump(t, const AkadmyLibraryPage(), width: 390);
+    await t.tap(find.byTooltip('حفظ').first);
+    await t.pumpAndSettle();
+    await t.pumpWidget(const SizedBox());
+    await pump(t, const AkadmyLibraryPage(), width: 390);
+    await t.ensureVisible(find.text('المحفوظات'));
+    await t.pumpAndSettle();
+    await t.tap(find.text('المحفوظات'));
+    await t.pumpAndSettle();
+    expect(find.text('ملزمة الأحياء'), findsOneWidget);
+    expect(find.text('أقلام ملوّنة'), findsNothing);
+    await t.tap(find.byTooltip('إزالة من المحفوظات'));
+    await t.pumpAndSettle();
+    expect(find.text('ما حفظت أي منتج بعد'), findsOneWidget);
+    expect(store.cart, isEmpty);
+    await t.pumpWidget(const SizedBox());
+  });
+
+  for (final member in [true, false]) {
+    testWidgets(
+      'library checkout respects membership and sends only once ($member)',
+      (t) async {
+        final gateway = FakeCheckout()..state = ShopWallet(member, 20000);
+        store.cart = {'i1': 1};
+        await pump(
+          t,
+          CartPage(
+            library: true,
+            checkout: gateway,
+            sampleProfile: const {
+              'fullName': 'طالب',
+              'phone': '٠٧٧٠٠٠٠٠٠٠٠',
+              'governorate': 'بغداد',
+            },
+          ),
+          width: 320,
+          height: 1150,
+        );
+        await t.tap(find.text('إكمال الطلب'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('15,000 نقطة'));
+        await t.pumpAndSettle();
+        if (member) {
+          expect(find.text('رصيدك بعد الطلب'), findsOneWidget);
+          expect(find.text('5,000 نقطة'), findsOneWidget);
+        } else {
+          expect(find.text('للمشتركين فقط'), findsOneWidget);
+        }
+        await t.enterText(find.byType(TextField).at(2), 'المنصور قرب المدرسة');
+        await t.pumpAndSettle();
+        await t.ensureVisible(find.text('أرسل الطلب'));
+        await t.pumpAndSettle();
+        await t.tap(find.text('أرسل الطلب'));
+        await t.pumpAndSettle();
+        expect(gateway.pointsOrders, hasLength(member ? 1 : 0));
+        expect(gateway.cashOrders, hasLength(member ? 0 : 1));
+        expect(store.cart, isEmpty);
+        await t.pumpWidget(const SizedBox());
+      },
+    );
+  }
+
+  for(final w in [320.0,396.0,800.0]){
+    testWidgets('grid toggle remembers layout and keeps search and basket at $w',(t)async{
+      await pump(t,const AkadmyLibraryPage(),width:w);
+      await t.tap(find.byTooltip('عرض شبكي'));
+      await t.pumpAndSettle();
+      expect(find.byType(SliverGrid),findsOneWidget);
+      await t.tap(find.byTooltip('أضف للسلة').first);
+      await t.pumpAndSettle();
+      expect(store.cart,{'i1':1});
+      await t.pumpWidget(const SizedBox());
+      await pump(t,const AkadmyLibraryPage(),width:w);
+      expect(find.byType(SliverGrid),findsOneWidget);
+      await t.enterText(find.byType(TextField).first,'احياء');
+      await t.pumpAndSettle();
+      await t.tap(find.byTooltip('عرض القائمة'));
+      await t.pumpAndSettle();
+      expect(find.text('ملزمة الأحياء'),findsOneWidget);
+      expect(find.text('أقلام ملوّنة'),findsNothing);
+      expect(store.cart,{'i1':1});
+      await t.pumpWidget(const SizedBox());
+    });
+  }
 }
