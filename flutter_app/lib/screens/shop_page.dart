@@ -411,13 +411,22 @@ class _ShopTabState extends State<_ShopTab> {
 
   @override
   Widget build(BuildContext context) {
-    if (!s.itemsLoaded) return ListView(padding:const EdgeInsets.all(14),children:const [_LibraryBanner(),SizedBox(height:56), Center(child:CircularProgressIndicator())]);
+    if (!s.itemsLoaded) {
+      return ListView(
+        padding: const EdgeInsets.all(14),
+        children: const [
+          _LibraryBanner(),
+          SizedBox(height: 56),
+          Center(child: CircularProgressIndicator()),
+        ],
+      );
+    }
     if (s.items.isEmpty) {
       return RefreshIndicator(
         onRefresh: s.refresh,
         child: ListView(
           children: const [
-            Padding(padding: EdgeInsets.all(14), child:_LibraryBanner()),
+            Padding(padding: EdgeInsets.all(14), child: _LibraryBanner()),
             SizedBox(height: 48),
             EmptyState(
               icon: Icons.storefront_outlined,
@@ -514,7 +523,10 @@ class _ShopTabState extends State<_ShopTab> {
           child: ListView(
             padding: EdgeInsets.fromLTRB(14, 14, 14, n > 0 ? 100 : 30),
             children: [
-              if (qq.isEmpty) ...[const _LibraryBanner(),const SizedBox(height:14)],
+              if (qq.isEmpty) ...[
+                const _LibraryBanner(),
+                const SizedBox(height: 14),
+              ],
               _search(),
               if (feat.isNotEmpty) ...[const SizedBox(height: 16), _spot(feat)],
               if (cats.length > 1 && qq.isEmpty) ...[
@@ -1805,7 +1817,12 @@ void openCart(BuildContext context, {String step = 'cart'}) =>
         .push(MaterialPageRoute(builder: (_) => CartPage(step: step)));
 
 class CartPage extends StatefulWidget {
-  const CartPage({super.key, this.step = 'cart',this.checkout=const ShopCheckout(),@visibleForTesting this.sampleProfile});
+  const CartPage({
+    super.key,
+    this.step = 'cart',
+    this.checkout = const ShopCheckout(),
+    @visibleForTesting this.sampleProfile,
+  });
   final ShopCheckout checkout;
   final Map? sampleProfile;
   final String step;
@@ -1851,43 +1868,58 @@ class _CartPageState extends State<CartPage> {
 
   Future<void> _refreshWallet() async {
     final account = owner, ticket = ++request;
-    if (account==null || !mounted) return;
-    setState(() {checking=true;wallet=null;});
+    if (account == null || !mounted) return;
+    setState(() {
+      checking = true;
+      wallet = null;
+    });
     ShopWallet? loaded;
     try {
-      loaded=await widget.checkout.wallet(account);
+      loaded = await widget.checkout.wallet(account);
     } catch (_) {
       // Keep cash available even when membership cannot be verified.
     }
-    if (!mounted || request!=ticket) return;
-    setState((){
-      checking=false;
-      wallet = account==widget.checkout.uid ? loaded : null;
+    if (!mounted || request != ticket) return;
+    setState(() {
+      checking = false;
+      wallet = account == widget.checkout.uid ? loaded : null;
     });
   }
 
   Future<void> _premium() async {
-    await Navigator.push(context,MaterialPageRoute(builder:(_)=>const PremiumPage()));
-    if(mounted) await _refreshWallet();
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PremiumPage()),
+    );
+    if (mounted) await _refreshWallet();
   }
 
   Future<void> _checkout() async {
-    if (!await shopNeedLogin(context, 'سجّل دخولك حتى تطلب') || !mounted) return;
-    final account=widget.checkout.uid;
-    if (account==null) return;
-    if(owner!=account){
-      for(final c in [name,phone,addr,note]) {c.clear();}
-      gov='';
+    if (!await shopNeedLogin(context, 'سجّل دخولك حتى تطلب') || !mounted) {
+      return;
+    }
+    final account = widget.checkout.uid;
+    if (account == null) return;
+    if (owner != account) {
+      for (final c in [name, phone, addr, note]) {
+        c.clear();
+      }
+      gov = '';
     }
     setState(() {
-      owner=account;
-      pay='cash';
-      step='form';
+      owner = account;
+      pay = 'cash';
+      step = 'form';
     });
     unawaited(_refreshWallet());
     try {
-      final u=widget.sampleProfile ?? await MyProfile.get();
-      if (!mounted || account!=widget.checkout.uid || owner!=account || step!='form') return;
+      final u = widget.sampleProfile ?? await MyProfile.get();
+      if (!mounted ||
+          account != widget.checkout.uid ||
+          owner != account ||
+          step != 'form') {
+        return;
+      }
       setState(() {
         if (name.text.isEmpty) name.text = '${u['fullName'] ?? ''}';
         if (phone.text.isEmpty) phone.text = '${u['phone'] ?? ''}';
@@ -1901,14 +1933,17 @@ class _CartPageState extends State<CartPage> {
 
   Future<void> _send() async {
     if (busy) return;
-    final uid=owner;
-    if(uid==null || widget.checkout.uid!=uid){
-      setState(()=>step='cart');
-      return shopToast(context,'تغيّر الحساب، راجع السلة وسجّل دخولك');
+    final uid = owner;
+    if (uid == null || widget.checkout.uid != uid) {
+      setState(() => step = 'cart');
+      return shopToast(context, 'تغيّر الحساب، راجع السلة وسجّل دخولك');
     }
-    final lines=s.lines;
-    final rawPhone=phone.text.replaceAll(RegExp(r'[\s-]'), '');
-    final ph=rawPhone.replaceAllMapped(RegExp('[٠-٩۰-۹]'), (m)=>iniDigits(m[0]));
+    final lines = s.lines;
+    final rawPhone = phone.text.replaceAll(RegExp(r'[\s-]'), '');
+    final ph = rawPhone.replaceAllMapped(
+      RegExp('[٠-٩۰-۹]'),
+      (m) => iniDigits(m[0]),
+    );
     if (lines.isEmpty) return setState(() => step = 'cart');
     final n = name.text.trim(), ad = addr.text.trim();
     if (n.isEmpty) return shopToast(context, 'اكتب اسمك');
@@ -1917,8 +1952,8 @@ class _CartPageState extends State<CartPage> {
     }
     if (gov.isEmpty) return shopToast(context, 'اختار محافظتك');
     if (ad.length < 5) return shopToast(context, 'اكتب عنوانك بالتفصيل');
-    final tp = totalP,td = totalD,p=pay;
-    if(p=='points' && wallet?.covers(tp)!=true) return;
+    final tp = totalP, td = totalD, p = pay;
+    if (p == 'points' && wallet?.covers(tp) != true) return;
     setState(() => busy = true);
     final id = 'o${shopNewId()}';
     final order = <String, dynamic>{
@@ -1949,32 +1984,37 @@ class _CartPageState extends State<CartPage> {
             ? note.text.trim().substring(0, 300)
             : note.text.trim(),
     };
-    final issue=await widget.checkout.submit(id,order);
-    if(!mounted) return;
-    if(issue!=null){
-      setState((){
-        busy=false;
-        if (issue==ShopIssue.account) step='cart';
+    final issue = await widget.checkout.submit(id, order);
+    if (!mounted) return;
+    if (issue != null) {
+      setState(() {
+        busy = false;
+        if (issue == ShopIssue.account) step = 'cart';
       });
-      if(p=='points' && issue!=ShopIssue.account) unawaited(_refreshWallet());
-      return shopToast(context,switch(issue){
-        ShopIssue.premium=>'الدفع بالنقاط يحتاج اشتراك Premium فعّال',
-        ShopIssue.balance=>'رصيدك ما يكفي، راجع السلة أو اختار الدفع عند الاستلام',
-        ShopIssue.account=>'تغيّر الحساب، راجع السلة وسجّل دخولك',
-        ShopIssue.failed=>'ما تأكّد الطلب، راجع طلباتك وتأكد من الاتصال',
+      if (p == 'points' && issue != ShopIssue.account) {
+        unawaited(_refreshWallet());
+      }
+      return shopToast(context, switch (issue) {
+        ShopIssue.premium => 'الدفع بالنقاط يحتاج اشتراك Premium فعّال',
+        ShopIssue.balance =>
+          'رصيدك ما يكفي، راجع السلة أو اختار الدفع عند الاستلام',
+        ShopIssue.account => 'تغيّر الحساب، راجع السلة وسجّل دخولك',
+        ShopIssue.failed => 'ما تأكّد الطلب، راجع طلباتك وتأكد من الاتصال',
       });
     }
-    if(uid==widget.checkout.uid) unawaited(s.saveCart({}));
+    if (uid == widget.checkout.uid) unawaited(s.saveCart({}));
     note.clear();
     setState(() {
-      busy=false;
+      busy = false;
       lastOrder = id.substring(id.length - 6).toUpperCase();
       step = 'done';
     });
   }
 
   Future<void> _orders() async {
-    if (!await shopNeedLogin(context, 'سجّل دخولك حتى تشوف طلباتك') || !mounted) return;
+    if (!await shopNeedLogin(context, 'سجّل دخولك حتى تشوف طلباتك') || !mounted) {
+      return;
+    }
     setState(() {
       step = 'orders';
       orders = null;
@@ -2030,7 +2070,7 @@ class _CartPageState extends State<CartPage> {
             Expanded(
               child: switch (step) {
                 'done' => _done(),
-                'form' => AbsorbPointer(absorbing:busy,child:_form()),
+                'form' => AbsorbPointer(absorbing: busy, child: _form()),
                 'orders' => _ordersList(),
                 _ => _cart(),
               },
@@ -2469,7 +2509,14 @@ class _CartPageState extends State<CartPage> {
             icon: const AkIcon(Icons.check_rounded),
             label: const Text('إكمال الطلب'),
           ),
-          const Padding(padding: EdgeInsets.only(top:10),child:Text('الدفع عند الاستلام للجميع، وبالنقاط لمشتركي Premium',textAlign:TextAlign.center,style:TextStyle(fontSize:12,color:AppColors.muted))),
+          const Padding(
+            padding: EdgeInsets.only(top: 10),
+            child: Text(
+              'الدفع عند الاستلام للجميع، وبالنقاط لمشتركي Premium',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: AppColors.muted),
+            ),
+          ),
         ],
         const SizedBox(height: 4),
         TextButton.icon(
@@ -2554,12 +2601,18 @@ class _CartPageState extends State<CartPage> {
   );
 
   Widget _form() {
-    final tp = totalP, can=wallet?.covers(totalP)==true;
-    final p=pay;
-    final member=wallet?.premium==true;
-    final details = checking ? 'نتحقق من اشتراكك…' : wallet==null ? 'تعذّر التحقق' :
-        !member ? 'للمشتركين فقط' : can ? 'رصيدك ${shopFmt(wallet!.balance)}' :
-        'ينقصك ${shopFmt(tp-wallet!.balance)} نقطة';
+    final tp = totalP, can = wallet?.covers(totalP) == true;
+    final p = pay;
+    final member = wallet?.premium == true;
+    final details = checking
+        ? 'نتحقق من اشتراكك…'
+        : wallet == null
+        ? 'تعذّر التحقق'
+        : !member
+        ? 'للمشتركين فقط'
+        : can
+        ? 'رصيدك ${shopFmt(wallet!.balance)}'
+        : 'ينقصك ${shopFmt(tp - wallet!.balance)} نقطة';
     InputDecoration dec(String l, IconData ic, [String h = '']) =>
         InputDecoration(
           labelText: l,
@@ -2669,7 +2722,7 @@ class _CartPageState extends State<CartPage> {
             decoration: dec('رقم الهاتف', Icons.phone_outlined, '07XXXXXXXXX'),
           ),
           DropdownButtonFormField<String>(
-            key:ValueKey(gov),
+            key: ValueKey(gov),
             initialValue: gov.isEmpty ? null : gov,
             isExpanded: true,
             decoration: dec('المحافظة', Icons.location_city_outlined),
@@ -2708,7 +2761,7 @@ class _CartPageState extends State<CartPage> {
               children: [
                 payBtn(
                   'points',
-                  member?Icons.stars_rounded:Icons.lock_outline_rounded,
+                  member ? Icons.stars_rounded : Icons.lock_outline_rounded,
                   '${shopFmt(tp)} نقطة',
                   details,
                   can,
@@ -2725,15 +2778,38 @@ class _CartPageState extends State<CartPage> {
             ),
           ),
           if (checking)
-            const Padding(padding:EdgeInsets.only(top:12),child:LinearProgressIndicator())
-          else if(wallet==null || (member && !can))
-            TextButton.icon(onPressed:_refreshWallet,icon:const Icon(Icons.refresh),label:const Text('تحديث الاشتراك والرصيد'))
-          else if(!member)
-            TextButton.icon(onPressed:_premium,icon:const Icon(Icons.workspace_premium_outlined),label:const Text('اشترك بـ Premium للدفع بالنقاط'))
-          else if(p=='points')
-            Padding(padding:const EdgeInsets.only(top:10),child:Text('رصيدك بعد الطلب ${shopFmt(wallet!.balance-tp)} نقطة',style:const TextStyle(color:AppColors.green,fontWeight:FontWeight.bold))),
-          if(p=='points'&&!checking&&!can)
-            const Text('ما تم إرسال الطلب. اختار طريقة دفع متاحة.',style:TextStyle(color:AppColors.red)),
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: LinearProgressIndicator(),
+            )
+          else if (wallet == null || (member && !can))
+            TextButton.icon(
+              onPressed: _refreshWallet,
+              icon: const Icon(Icons.refresh),
+              label: const Text('تحديث الاشتراك والرصيد'),
+            )
+          else if (!member)
+            TextButton.icon(
+              onPressed: _premium,
+              icon: const Icon(Icons.workspace_premium_outlined),
+              label: const Text('اشترك بـ Premium للدفع بالنقاط'),
+            )
+          else if (p == 'points')
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                'رصيدك بعد الطلب ${shopFmt(wallet!.balance - tp)} نقطة',
+                style: const TextStyle(
+                  color: AppColors.green,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          if (p == 'points' && !checking && !can)
+            const Text(
+              'ما تم إرسال الطلب. اختار طريقة دفع متاحة.',
+              style: TextStyle(color: AppColors.red),
+            ),
         ]),
         const SizedBox(height: 4),
         FilledButton.icon(
@@ -2743,7 +2819,9 @@ class _CartPageState extends State<CartPage> {
               borderRadius: BorderRadius.circular(18),
             ),
           ),
-          onPressed: busy || s.lines.isEmpty || (p=='points'&&!can) ? null : _send,
+          onPressed: busy || s.lines.isEmpty || (p == 'points' && !can)
+              ? null
+              : _send,
           icon: busy
               ? const SizedBox(
                   width: 18,

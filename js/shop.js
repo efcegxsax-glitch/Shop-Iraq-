@@ -294,7 +294,7 @@
                 const u = this.currentUser || {}, d = s.form || {};
                 const govs = ['بغداد', 'البصرة', 'نينوى', 'أربيل', 'السليمانية', 'دهوك', 'حلبجة', 'كركوك', 'الأنبار', 'صلاح الدين', 'ديالى', 'بابل', 'كربلاء', 'النجف', 'واسط', 'القادسية', 'ذي قار', 'ميسان', 'المثنى'];
                 const gov = d.gov || this._myGov() || '', pts = Number(u.points) || 0;
-                const premium = this.premActive?.() === true;
+                const premium = !!this.premActive?.();
                 const canPts = premium && totalP > 0 && pts >= totalP;
                 const pay = d.pay || 'cash';
                 h = head('معلومات التوصيل', 'cart') + `<div class="sh-form">
@@ -387,7 +387,7 @@
                 if (this.currentUser && !this.currentUser.phone) this.currentUser.phone = phone;
                 this._shCartSave({});
                 s.lastOrder = id.slice(-6).toUpperCase();
-                s.form = Object.assign({}, f, { note: '' });
+                s.form = Object.assign({}, f, { note: '', pay: 'cash' });
                 s.step = 'done';
                 this._shCartRender();
             } catch (e) {

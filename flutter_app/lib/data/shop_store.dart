@@ -192,19 +192,26 @@ String shopNewId() {
 }
 
 /// Search common Arabic spellings without changing the displayed text.
-String libraryText(Object? input) => (input ?? '').toString().toLowerCase()
+String libraryText(Object? input) => (input ?? '')
+    .toString()
+    .toLowerCase()
     .replaceAll(RegExp(r'[ً-ٰٟـ]'), '')
     .replaceAll(RegExp('[أإآٱ]'), 'ا')
-    .replaceAll('ى','ي').replaceAll('ة','ه')
-    .replaceAll(RegExp(r'\s+'), ' ').trim();
+    .replaceAll('ى', 'ي')
+    .replaceAll('ة', 'ه')
+    .replaceAll(RegExp(r'\s+'), ' ')
+    .trim();
 
 final _shelfWord = RegExp(
-  r'(?:^|[^ء-يa-z])(?:و?(?:ال)?(?:مكتبه|كتب|كتاب|ملازم|ملزمه|قرطاسيه|قرطاسيات|دفاتر|دفتر|كراسات|كراسه|اقلام|ادوات مدرسيه|لوازم مدرسيه|مستلزمات مدرسيه)|books?|stationery)(?=$|[^ء-يa-z])');
+  r'(?:^|[^ء-يa-z])(?:و?(?:ال)?(?:مكتبه|كتب|كتاب|ملازم|ملزمه|قرطاسيه|قرطاسيات|دفاتر|دفتر|كراسات|كراسه|اقلام|ادوات مدرسيه|لوازم مدرسيه|مستلزمات مدرسيه)|books?|stationery)(?=$|[^ء-يa-z])',
+);
 
 bool onLibraryShelf(Map item, String category, {bool? placement}) {
   if (item['h'] == true || shopPts(item, shopRate) <= 0) return false;
-  return placement ?? _shelfWord.hasMatch(libraryText(category.trim().isEmpty
-      ? item['n'] : category));
+  return placement ??
+      _shelfWord.hasMatch(
+        libraryText(category.trim().isEmpty ? item['n'] : category),
+      );
 }
 
 /// The whole shop's state, shared by the pages.
@@ -213,27 +220,34 @@ class ShopStore extends ChangeNotifier {
   static final instance = ShopStore._();
 
   List<Map> cats = [], items = [], inits = [];
-  Map<String,bool> placement = {};
+  Map<String, bool> placement = {};
   int _placementRevision = 0;
 
   List<Map> get libraryItems {
-    final labels = {for(final c in cats) c['id']: '${c['n']}'};
+    final labels = {for (final c in cats) c['id']: '${c['n']}'};
     return [
       for (final x in items)
-        if (onLibraryShelf(x, labels[x['cat']] ?? '', placement:placement[x['id']])) x,
+        if (onLibraryShelf(
+          x,
+          labels[x['cat']] ?? '',
+          placement: placement[x['id']],
+        ))
+          x,
     ];
   }
 
   /// A missing override restores automatic placement. Only shop admins can
   /// write this branch. Never overwrite a product to change its placement.
   Future<bool> setPlacement(String id, bool? choice) async {
-    if(!items.any((x)=>x['id']==id)) return false;
-    if (!_sample && !await Auth.instance.putAs('shop/library/$id', choice)) return false;
+    if (!items.any((x) => x['id'] == id)) return false;
+    if (!_sample && !await Auth.instance.putAs('shop/library/$id', choice)) {
+      return false;
+    }
     _placementRevision++;
-    if(choice==null){
+    if (choice == null) {
       placement.remove(id);
-    }else{
-      placement[id]=choice;
+    } else {
+      placement[id] = choice;
     }
     notifyListeners();
     return true;
@@ -340,9 +354,9 @@ class ShopStore extends ChangeNotifier {
     cats = c;
     if (revision == _placementRevision) {
       placement = {
-        if(r[2] is Map)
-          for(final e in (r[2] as Map).entries)
-            if(e.value is bool) '${e.key}':e.value as bool,
+        if (r[2] is Map)
+          for (final e in (r[2] as Map).entries)
+            if (e.value is bool) '${e.key}': e.value as bool,
       };
     }
     items = _list(
