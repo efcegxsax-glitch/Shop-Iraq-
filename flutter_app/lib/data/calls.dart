@@ -303,6 +303,7 @@ class Calls extends ChangeNotifier {
     c.st = 'out';
     bye = null;
     notifyListeners();
+    unawaited(refreshPeerAvatar(c, _a.getAs));
     _tone(c, 'out');
     final ready = Future.wait([mic(), iceServers()]);
     final my = await _myProfile();
@@ -357,6 +358,26 @@ class Calls extends ChangeNotifier {
       debugPrint('call offer failed $e');
       if (cur == c) _end('fail');
     }
+  }
+
+  /// The ring only carries 600 characters and chat summaries can be stale.
+  /// Read just the peer's public photo, as in friends search. Never delay
+  /// ringing or replace a different call's image when a late reply arrives.
+  Future<void> refreshPeerAvatar(
+    Call c,
+    Future<Object?> Function(String path) read,
+  ) async {
+    Object? photo;
+    try {
+      photo = await read('leaderboard/${c.otherUid}/avatar');
+    } catch (_) {
+      return; // Keep the supplied image when offline.
+    }
+    if (cur != c || photo is! String) return;
+    final src = photo.trim();
+    if (src == c.otherAvatar) return;
+    c.otherAvatar = src;
+    notifyListeners();
   }
 
   Future<Map> _myProfile() async {
@@ -429,6 +450,7 @@ class Calls extends ChangeNotifier {
     c.at = at;
     bye = null;
     notifyListeners();
+    unawaited(refreshPeerAvatar(c, _a.getAs));
     unawaited(iceServers());
     _tone(c, 'in');
     _watch(c);
@@ -512,6 +534,7 @@ class Calls extends ChangeNotifier {
 
   void minimize() {
     if (cur != null) {
+      cur!.showCode = false;
       cur!.min = true;
       notifyListeners();
     }
