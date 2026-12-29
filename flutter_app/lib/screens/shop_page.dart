@@ -185,7 +185,7 @@ class _ShopPageState extends State<ShopPage>
                                 SizedBox(width: 4),
                                 Flexible(
                                   child: Text(
-                                    'أكاديمي ستور',
+                                    'أكادمي ستور',
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                     style: TextStyle(

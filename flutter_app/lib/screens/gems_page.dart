@@ -1482,7 +1482,7 @@ class _PremiumPageState extends State<PremiumPage> {
               const Text.rich(
                 TextSpan(
                   children: [
-                    TextSpan(text: 'أكاديمي '),
+                    TextSpan(text: 'أكادمي '),
                     TextSpan(
                       text: 'Premium',
                       style: TextStyle(color: Color(0xFFF3C75A)),

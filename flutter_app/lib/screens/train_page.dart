@@ -556,7 +556,7 @@ class _TrainRidePageState extends State<TrainRidePage>
     await SharePlus.instance.share(
       ShareParams(
         text:
-            'اركب قطاري بأكاديمي: ${s.route.name}\nرقم القطار: ${widget.tid}\nافتح قطار الدراسة واكتب الرقم.',
+            'اركب قطاري بأكادمي: ${s.route.name}\nرقم القطار: ${widget.tid}\nافتح قطار الدراسة واكتب الرقم.',
       ),
     );
   }

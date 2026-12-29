@@ -241,7 +241,7 @@ Future<Uint8List?> cityStory(int minutes) async {
         Paint()..filterQuality = FilterQuality.high,
       );
       c.restore();
-      paintText(c, 'أكاديمي', 487, 162, size: 52, color: _cream);
+      paintText(c, 'أكادمي', 487, 162, size: 52, color: _cream);
       paintText(
         c,
         'نوّرت شبّاكي ببغداد',
@@ -299,7 +299,7 @@ Future<void> shareStudy(BuildContext context, int minutes) async {
         await sharePng(
           png,
           'akadmy-lights.png',
-          text: 'نوّر شبّاكك وياي بأكاديمي\n$appSiteUrl',
+          text: 'نوّر شبّاكك وياي بأكادمي\n$appSiteUrl',
         )) {
       return;
     }

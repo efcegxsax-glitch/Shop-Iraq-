@@ -211,7 +211,7 @@ class _Header extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'أكاديمي',
+                          'أكادمي',
                           style: TextStyle(
                             fontSize: 23,
                             height: 1.1,

@@ -448,7 +448,7 @@ class _TeamDuelState extends State<TeamDuelPage>
     }
     if (to == '#share') {
       await _share(
-        '${r.names[0]} ضد ${r.names[1]}\nافتح أكاديمي ← المزيد ← تحدّي الأصدقاء ← عندي رمز دعوة\n${r.id}',
+        '${r.names[0]} ضد ${r.names[1]}\nافتح أكادمي ← المزيد ← تحدّي الأصدقاء ← عندي رمز دعوة\n${r.id}',
       );
       return;
     }
@@ -1032,7 +1032,7 @@ class _TeamDuelState extends State<TeamDuelPage>
         if (won)
           TextButton.icon(
             onPressed: () => _share(
-              'فزنا بتحدّي الأصدقاء في أكاديمي! فريق ${names[r.side]} حقق متوسط ${duelTime(r.mean(r.side).round())} لكل عضو وربحنا 2,000 نقطة لكل واحد',
+              'فزنا بتحدّي الأصدقاء في أكادمي! فريق ${names[r.side]} حقق متوسط ${duelTime(r.mean(r.side).round())} لكل عضو وربحنا 2,000 نقطة لكل واحد',
             ),
             icon: const Icon(Icons.share),
             label: const Text('شارك الفوز'),

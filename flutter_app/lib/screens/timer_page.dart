@@ -49,7 +49,7 @@ const _phaseName = {
 
 /// Backgrounds (gradients), by the website's categories
 const _themes = <(String, String, List<Color>)>[
-  ('ap', 'أكاديمي', [Color(0xFF2A7A50), AppColors.green, AppColors.greenDark]),
+  ('ap', 'أكادمي', [Color(0xFF2A7A50), AppColors.green, AppColors.greenDark]),
   (
     'nt',
     'ليلة نجوم',

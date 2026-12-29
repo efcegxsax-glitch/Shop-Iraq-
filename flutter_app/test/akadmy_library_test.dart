@@ -158,7 +158,7 @@ void main() {
       t,
     ) async {
       await pump(t, const ShopPage(tab: 'shop'), width: width);
-      await t.tap(find.text('مكتبة أكاديمي'));
+      await t.tap(find.text('مكتبة أكادمي'));
       await t.pumpAndSettle();
       expect(find.byType(AkadmyLibraryPage), findsOneWidget);
       expect(find.text('ساعة'), findsNothing);

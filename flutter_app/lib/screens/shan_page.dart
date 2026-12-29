@@ -840,7 +840,7 @@ class _StreetSheetState extends State<_StreetSheet> {
   Future<void> _share(ShanStreet s) => SharePlus.instance.share(
     ShareParams(
       text:
-          'تعال ابني بيتك بشارعي «${s.name}» بأكاديمي\n'
+          'تعال ابني بيتك بشارعي «${s.name}» بأكادمي\n'
           'رقم الشارع: ${s.sid}\n'
           'افتح شناشيل ← زر الشارع واكتب الرقم.',
     ),

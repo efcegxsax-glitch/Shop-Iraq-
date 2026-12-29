@@ -423,7 +423,7 @@ class PushSettingsPage extends StatelessWidget {
               if (push.supported) _PhoneCard(allowed: push.allowed),
               if (!push.supported)
                 const _Note(
-                  'إشعارات الموبايل تشتغل من تطبيق أكاديمي على الأندرويد. '
+                  'إشعارات الموبايل تشتغل من تطبيق أكادمي على الأندرويد. '
                   'اختياراتك هنا تنحفظ بحسابك وتمشي على كل أجهزتك.',
                 ),
               const SizedBox(height: 10),

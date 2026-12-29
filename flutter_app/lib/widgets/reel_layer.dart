@@ -334,7 +334,7 @@ class _ReelViewState extends State<ReelView>
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 Text(
-                                  'أكاديمي',
+                                  'أكادمي',
                                   style: TextStyle(
                                     color: Colors.white,
                                     fontWeight: FontWeight.w800,

@@ -368,7 +368,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             const SizedBox(width: 6),
                             Flexible(
                               child: Text(
-                                'أكاديمي · الإصدار $appVersion',
+                                'أكادمي · الإصدار $appVersion',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: const TextStyle(
@@ -489,7 +489,7 @@ class _ProfilePageState extends State<ProfilePage> {
                             ),
                           ),
                           FullText(
-                            'أكاديمي · AKADMY',
+                            'أكادمي · AKADMY',
                             style: TextStyle(
                               color: Color(0xB3FFFFFF),
                               fontSize: 10.5,

@@ -160,7 +160,7 @@ List<_Block> _blocks(ExamPaper x) {
     if (c != null) bsm.paint(c, Offset(_padX, y));
     h += bsm.height + 6;
     // brand on the right, the details on the left
-    final b1 = _tp('أكاديمي السادس', size: 24, bold: true, lh: 1.2);
+    final b1 = _tp('أكادمي السادس', size: 24, bold: true, lh: 1.2);
     final b2 = _tp(
       'تطبيق الطالب العراقي',
       size: 14,
@@ -257,7 +257,7 @@ List<_Block> _blocks(ExamPaper x) {
 
 /// The small head of the pages after the first.
 double _mini(Canvas? c, double y, ExamPaper x, ui.Image? logo) {
-  final r = _tp('أكاديمي السادس', size: 15, lh: 1.4);
+  final r = _tp('أكادمي السادس', size: 15, lh: 1.4);
   final l = _tp(
     '${x.sub} - ${x.topic}',
     size: 15,

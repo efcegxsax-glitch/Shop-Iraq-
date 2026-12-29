@@ -788,7 +788,7 @@ class _WelcomePageState extends State<WelcomePage> {
                           child: authLogo(size: z(86)),
                         ),
                         Text(
-                          'أكاديمي',
+                          'أكادمي',
                           style: TextStyle(
                             color: Colors.white,
                             fontSize: z(34),

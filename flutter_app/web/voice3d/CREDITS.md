@@ -1,4 +1,4 @@
-# أكاديمي (teacher.glb)
+# أكادمي (teacher.glb)
 
 Made with MPFB (MakeHuman for Blender) from MakeHuman assets, then compressed (gltf-transform, meshopt).
 The licence of each asset is as written in its own file.

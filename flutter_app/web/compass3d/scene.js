@@ -62,7 +62,7 @@ function dialCanvas(n = 1024) {
         const a = (d - 90) * Math.PI / 180; x.save(); x.translate(m + Math.cos(a) * m * 0.6, m + Math.sin(a) * m * 0.6); x.rotate(a + Math.PI / 2); x.fillStyle = col; x.fillText(t, 0, 0); x.restore();
     });
     // a maker's line
-    x.font = `600 ${n * 0.022}px ${FONT}`; x.fillStyle = 'rgba(233,220,192,.55)'; x.fillText('أكاديمي · بغداد', m, m + m * 0.2);
+    x.font = `600 ${n * 0.022}px ${FONT}`; x.fillStyle = 'rgba(233,220,192,.55)'; x.fillText('أكادمي · بغداد', m, m + m * 0.2);
     return c;
 }
 

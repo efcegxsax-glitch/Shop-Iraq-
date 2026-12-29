@@ -192,7 +192,7 @@ class _OpeningSplashState extends State<OpeningSplash>
               ),
               child: Semantics(
                 button: true,
-                label: 'تخطّي افتتاحية أكاديمي',
+                label: 'تخطّي افتتاحية أكادمي',
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: _finish,

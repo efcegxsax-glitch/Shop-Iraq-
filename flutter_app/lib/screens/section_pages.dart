@@ -1730,7 +1730,7 @@ class _MorePageState extends State<MorePage> {
                   SizedBox(width: 12),
                   Expanded(
                     child: FullText(
-                      'كل أقسام أكاديمي بمكان واحد',
+                      'كل أقسام أكادمي بمكان واحد',
                       textAlign: TextAlign.end,
                       style: TextStyle(fontSize: 13, color: AppColors.muted),
                     ),

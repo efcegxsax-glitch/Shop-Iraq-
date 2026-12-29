@@ -124,7 +124,7 @@ class _LibraryBanner extends StatelessWidget {
                             fit: BoxFit.scaleDown,
                             alignment: AlignmentDirectional.centerStart,
                             child: Text(
-                              'مكتبة أكاديمي',
+                              'مكتبة أكادمي',
                               style: TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w900,

@@ -15,7 +15,7 @@
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>حتى تختار صورة السؤال ويحله المعلم الذكي</string>
 	<key>CFBundleDisplayName</key>
-	<string>أكاديمي</string>
+	<string>أكادمي</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

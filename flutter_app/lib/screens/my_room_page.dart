@@ -1451,7 +1451,7 @@ class _FriendsBodyState extends State<_FriendsBody> {
   Future<void> _share(RoomHall h) => SharePlus.instance.share(
     ShareParams(
       text:
-          'تعال ادرس ويّاي بالغرفة الكبيرة بأكاديمي \n'
+          'تعال ادرس ويّاي بالغرفة الكبيرة بأكادمي \n'
           'رقم الغرفة: ${h.hid}\n'
           'افتح المزيد ← غرفتي ← أصدقائي واكتب الرقم.',
     ),

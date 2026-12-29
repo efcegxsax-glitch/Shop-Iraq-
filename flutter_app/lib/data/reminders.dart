@@ -179,7 +179,7 @@ class Reminders {
   /// A channel's importance can not be raised once made, hence a new id.
   static const alertChannel = AndroidNotificationChannel(
     'akadmy_alerts',
-    'إشعارات أكاديمي',
+    'إشعارات أكادمي',
     description: 'الرسائل والمكالمات والأخبار وتذكيرات الدراسة',
     importance: Importance.max,
   );

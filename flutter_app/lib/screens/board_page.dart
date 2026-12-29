@@ -402,7 +402,7 @@ class _BoardPageState extends State<BoardPage>
       c.restore();
       final tp = TextPainter(
         text: const TextSpan(
-          text: 'أكاديمي · المعلم الذكي',
+          text: 'أكادمي · المعلم الذكي',
           style: TextStyle(
             fontFamily: 'Tajawal',
             fontWeight: FontWeight.w800,
