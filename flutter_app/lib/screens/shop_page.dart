@@ -10,13 +10,17 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/models.dart' show iraqGovernorates, normalizeGov;
-import '../data/points.dart';
+import '../data/admin_check.dart';
+import '../data/shop_checkout.dart';
 import '../data/shop_store.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart' show LoginPage;
 import 'chat_pages.dart' show MyProfile;
+import 'gems_page.dart' show PremiumPage;
 import 'ini_page.dart';
 import 'rewards_page.dart';
+
+part 'akadmy_library.dart';
 
 void shopToast(BuildContext context, String m) => ScaffoldMessenger.of(context)
   ..hideCurrentSnackBar()
@@ -406,15 +410,24 @@ class _ShopTabState extends State<_ShopTab> {
   }
 
   @override
-  @override
   Widget build(BuildContext context) {
-    if (!s.itemsLoaded) return const Center(child: CircularProgressIndicator());
+    if (!s.itemsLoaded) {
+      return ListView(
+        padding: const EdgeInsets.all(14),
+        children: const [
+          _LibraryBanner(),
+          SizedBox(height: 56),
+          Center(child: CircularProgressIndicator()),
+        ],
+      );
+    }
     if (s.items.isEmpty) {
       return RefreshIndicator(
         onRefresh: s.refresh,
         child: ListView(
           children: const [
-            SizedBox(height: 80),
+            Padding(padding: EdgeInsets.all(14), child: _LibraryBanner()),
+            SizedBox(height: 48),
             EmptyState(
               icon: Icons.storefront_outlined,
               text: 'المتجر يتجهز\nالمنتجات راح تنزل قريباً إن شاء الله.',
@@ -510,9 +523,11 @@ class _ShopTabState extends State<_ShopTab> {
           child: ListView(
             padding: EdgeInsets.fromLTRB(14, 14, 14, n > 0 ? 100 : 30),
             children: [
+              if (qq.isEmpty) ...[
+                const _LibraryBanner(),
+                const SizedBox(height: 14),
+              ],
               _search(),
-              const SizedBox(height: 10),
-              _perks(cats.length),
               if (feat.isNotEmpty) ...[const SizedBox(height: 16), _spot(feat)],
               if (cats.length > 1 && qq.isEmpty) ...[
                 const SizedBox(height: 18),
@@ -570,44 +585,6 @@ class _ShopTabState extends State<_ShopTab> {
       ),
     ),
   );
-
-  Widget _perks(int nc) {
-    Widget p(IconData ic, String t) => Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-        color: AppColors.card,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: AppColors.border),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          AkIcon(ic, size: 14, color: AppColors.copper),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              t,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                fontSize: 11.5,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-    return Wrap(
-      spacing: 6,
-      runSpacing: 6,
-      children: [
-        p(Icons.inventory_2_outlined, '${s.items.length} منتج'),
-        if (nc > 0) p(Icons.category_outlined, '$nc أقسام'),
-        p(Icons.stars_rounded, 'ادفع بالنقاط أو عند الاستلام'),
-      ],
-    );
-  }
 
   Widget _spot(List<Map> feat) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -1491,7 +1468,7 @@ class _ProductState extends State<_Product> {
                         Expanded(
                           child: _ticket(
                             Icons.stars_rounded,
-                            'ادفع بالنقاط',
+                            'نقاط Premium',
                             '${shopFmt(pts)} نقطة',
                             AppColors.copper,
                             AppColors.copperLight,
@@ -1840,7 +1817,14 @@ void openCart(BuildContext context, {String step = 'cart'}) =>
         .push(MaterialPageRoute(builder: (_) => CartPage(step: step)));
 
 class CartPage extends StatefulWidget {
-  const CartPage({super.key, this.step = 'cart'});
+  const CartPage({
+    super.key,
+    this.step = 'cart',
+    this.checkout = const ShopCheckout(),
+    @visibleForTesting this.sampleProfile,
+  });
+  final ShopCheckout checkout;
+  final Map? sampleProfile;
   final String step;
   @override
   State<CartPage> createState() => _CartPageState();
@@ -1851,9 +1835,11 @@ class _CartPageState extends State<CartPage> {
   late String step = widget.step;
   final name = TextEditingController(), phone = TextEditingController();
   final addr = TextEditingController(), note = TextEditingController();
-  String gov = '', pay = '', lastOrder = '';
-  int points = 0;
-  bool busy = false, gotPts = false;
+  String gov = '', pay = 'cash', lastOrder = '';
+  bool busy = false, checking = false;
+  String? owner;
+  ShopWallet? wallet;
+  int request = 0;
   List<Map>? orders;
 
   @override
@@ -1880,17 +1866,61 @@ class _CartPageState extends State<CartPage> {
       s.lines.fold(0, (a, l) => a + (l.x['pd'] as num? ?? 0).round() * l.q);
   int get totalP => s.lines.fold(0, (a, l) => a + shopPts(l.x, s.rate) * l.q);
 
-  Future<void> _checkout() async {
-    if (!await shopNeedLogin(context, 'سجّل دخولك حتى تطلب')) return;
-    setState(() => step = 'form');
-    if (gotPts) return;
+  Future<void> _refreshWallet() async {
+    final account = owner, ticket = ++request;
+    if (account == null || !mounted) return;
+    setState(() {
+      checking = true;
+      wallet = null;
+    });
+    ShopWallet? loaded;
     try {
-      final u = await MyProfile.get();
-      final p = await Auth.instance.getAs('users/${Auth.instance.uid}/points');
-      if (!mounted) return;
+      loaded = await widget.checkout.wallet(account);
+    } catch (_) {
+      // Keep cash available even when membership cannot be verified.
+    }
+    if (!mounted || request != ticket) return;
+    setState(() {
+      checking = false;
+      wallet = account == widget.checkout.uid ? loaded : null;
+    });
+  }
+
+  Future<void> _premium() async {
+    await Navigator.push(
+      context,
+      MaterialPageRoute(builder: (_) => const PremiumPage()),
+    );
+    if (mounted) await _refreshWallet();
+  }
+
+  Future<void> _checkout() async {
+    if (!await shopNeedLogin(context, 'سجّل دخولك حتى تطلب') || !mounted) {
+      return;
+    }
+    final account = widget.checkout.uid;
+    if (account == null) return;
+    if (owner != account) {
+      for (final c in [name, phone, addr, note]) {
+        c.clear();
+      }
+      gov = '';
+    }
+    setState(() {
+      owner = account;
+      pay = 'cash';
+      step = 'form';
+    });
+    unawaited(_refreshWallet());
+    try {
+      final u = widget.sampleProfile ?? await MyProfile.get();
+      if (!mounted ||
+          account != widget.checkout.uid ||
+          owner != account ||
+          step != 'form') {
+        return;
+      }
       setState(() {
-        gotPts = true;
-        points = p is num ? p.toInt() : 0;
         if (name.text.isEmpty) name.text = '${u['fullName'] ?? ''}';
         if (phone.text.isEmpty) phone.text = '${u['phone'] ?? ''}';
         if (gov.isEmpty) {
@@ -1898,13 +1928,22 @@ class _CartPageState extends State<CartPage> {
           if (iraqGovernorates.contains(g)) gov = g;
         }
       });
-    } catch (_) {
-      if (mounted) setState(() => gotPts = true);
-    }
+    } catch (_) {}
   }
 
   Future<void> _send() async {
-    final lines = s.lines, ph = phone.text.replaceAll(RegExp(r'[\s-]'), '');
+    if (busy) return;
+    final uid = owner;
+    if (uid == null || widget.checkout.uid != uid) {
+      setState(() => step = 'cart');
+      return shopToast(context, 'تغيّر الحساب، راجع السلة وسجّل دخولك');
+    }
+    final lines = s.lines;
+    final rawPhone = phone.text.replaceAll(RegExp(r'[\s-]'), '');
+    final ph = rawPhone.replaceAllMapped(
+      RegExp('[٠-٩۰-۹]'),
+      (m) => iniDigits(m[0]),
+    );
     if (lines.isEmpty) return setState(() => step = 'cart');
     final n = name.text.trim(), ad = addr.text.trim();
     if (n.isEmpty) return shopToast(context, 'اكتب اسمك');
@@ -1913,13 +1952,10 @@ class _CartPageState extends State<CartPage> {
     }
     if (gov.isEmpty) return shopToast(context, 'اختار محافظتك');
     if (ad.length < 5) return shopToast(context, 'اكتب عنوانك بالتفصيل');
-    final tp = totalP,
-        td = totalD,
-        p = pay.isNotEmpty ? pay : (points >= tp ? 'points' : 'cash');
+    final tp = totalP, td = totalD, p = pay;
+    if (p == 'points' && wallet?.covers(tp) != true) return;
     setState(() => busy = true);
-    final uid = Auth.instance.uid!;
-    final id =
-        'o${DateTime.now().millisecondsSinceEpoch.toRadixString(36)}${shopNewId().substring(8, 11)}';
+    final id = 'o${shopNewId()}';
     final order = <String, dynamic>{
       'u': uid,
       'name': n.length > 60 ? n.substring(0, 60) : n,
@@ -1948,35 +1984,38 @@ class _CartPageState extends State<CartPage> {
             ? note.text.trim().substring(0, 300)
             : note.text.trim(),
     };
-    final extra = {'shopOrders/$id': order, 'shopMine/$uid/$id': true};
-    var ok = false;
-    String err = 'ما وصل الطلب، تأكد من النت وحاول مرة ثانية';
-    if (p == 'points') {
-      final np = await Points.instance.add(
-        -tp,
-        reject: true,
-        spend: 's:$id',
-        extra: extra,
-      );
-      ok = np != null;
-      if (ok) points = np;
-      if (!ok) err = 'نقاطك ما تكفي، اختار الدفع عند الاستلام';
-    } else {
-      ok = await Auth.instance.patchAs('', extra);
-    }
+    final issue = await widget.checkout.submit(id, order);
     if (!mounted) return;
-    setState(() => busy = false);
-    if (!ok) return shopToast(context, err);
-    await s.saveCart({});
+    if (issue != null) {
+      setState(() {
+        busy = false;
+        if (issue == ShopIssue.account) step = 'cart';
+      });
+      if (p == 'points' && issue != ShopIssue.account) {
+        unawaited(_refreshWallet());
+      }
+      return shopToast(context, switch (issue) {
+        ShopIssue.premium => 'الدفع بالنقاط يحتاج اشتراك Premium فعّال',
+        ShopIssue.balance =>
+          'رصيدك ما يكفي، راجع السلة أو اختار الدفع عند الاستلام',
+        ShopIssue.account => 'تغيّر الحساب، راجع السلة وسجّل دخولك',
+        ShopIssue.failed => 'ما تأكّد الطلب، راجع طلباتك وتأكد من الاتصال',
+      });
+    }
+    if (uid == widget.checkout.uid) unawaited(s.saveCart({}));
     note.clear();
     setState(() {
+      busy = false;
       lastOrder = id.substring(id.length - 6).toUpperCase();
       step = 'done';
     });
   }
 
   Future<void> _orders() async {
-    if (!await shopNeedLogin(context, 'سجّل دخولك حتى تشوف طلباتك')) return;
+    if (!await shopNeedLogin(context, 'سجّل دخولك حتى تشوف طلباتك') ||
+        !mounted) {
+      return;
+    }
     setState(() {
       step = 'orders';
       orders = null;
@@ -2017,7 +2056,7 @@ class _CartPageState extends State<CartPage> {
     return PopScope(
       canPop: step == 'cart' || step == 'done' || widget.step == 'orders',
       onPopInvokedWithResult: (did, _) {
-        if (!did) setState(() => step = 'cart');
+        if (!did && !busy) setState(() => step = 'cart');
       },
       child: Scaffold(
         backgroundColor: AppColors.bg,
@@ -2032,7 +2071,7 @@ class _CartPageState extends State<CartPage> {
             Expanded(
               child: switch (step) {
                 'done' => _done(),
-                'form' => _form(),
+                'form' => AbsorbPointer(absorbing: busy, child: _form()),
                 'orders' => _ordersList(),
                 _ => _cart(),
               },
@@ -2471,6 +2510,14 @@ class _CartPageState extends State<CartPage> {
             icon: const AkIcon(Icons.check_rounded),
             label: const Text('إكمال الطلب'),
           ),
+          const Padding(
+            padding: EdgeInsets.only(top: 10),
+            child: Text(
+              'الدفع عند الاستلام للجميع، وبالنقاط لمشتركي Premium',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 12, color: AppColors.muted),
+            ),
+          ),
         ],
         const SizedBox(height: 4),
         TextButton.icon(
@@ -2555,8 +2602,18 @@ class _CartPageState extends State<CartPage> {
   );
 
   Widget _form() {
-    final tp = totalP, can = points >= tp;
-    final p = pay.isNotEmpty ? pay : (can ? 'points' : 'cash');
+    final tp = totalP, can = wallet?.covers(totalP) == true;
+    final p = pay;
+    final member = wallet?.premium == true;
+    final details = checking
+        ? 'نتحقق من اشتراكك…'
+        : wallet == null
+        ? 'تعذّر التحقق'
+        : !member
+        ? 'للمشتركين فقط'
+        : can
+        ? 'رصيدك ${shopFmt(wallet!.balance)}'
+        : 'ينقصك ${shopFmt(tp - wallet!.balance)} نقطة';
     InputDecoration dec(String l, IconData ic, [String h = '']) =>
         InputDecoration(
           labelText: l,
@@ -2581,7 +2638,7 @@ class _CartPageState extends State<CartPage> {
           borderRadius: BorderRadius.circular(18),
           onTap: on ? () => setState(() => pay = id) : null,
           child: Opacity(
-            opacity: on ? 1 : .5,
+            opacity: on ? 1 : .8,
             child: AnimatedContainer(
               duration: const Duration(milliseconds: 200),
               padding: const EdgeInsets.all(12),
@@ -2666,6 +2723,7 @@ class _CartPageState extends State<CartPage> {
             decoration: dec('رقم الهاتف', Icons.phone_outlined, '07XXXXXXXXX'),
           ),
           DropdownButtonFormField<String>(
+            key: ValueKey(gov),
             initialValue: gov.isEmpty ? null : gov,
             isExpanded: true,
             decoration: dec('المحافظة', Icons.location_city_outlined),
@@ -2704,11 +2762,9 @@ class _CartPageState extends State<CartPage> {
               children: [
                 payBtn(
                   'points',
-                  Icons.stars_rounded,
+                  member ? Icons.stars_rounded : Icons.lock_outline_rounded,
                   '${shopFmt(tp)} نقطة',
-                  can
-                      ? 'رصيدك ${shopFmt(points)}'
-                      : 'نقاطك ${shopFmt(points)} ما تكفي',
+                  details,
                   can,
                 ),
                 const SizedBox(width: 8),
@@ -2722,7 +2778,39 @@ class _CartPageState extends State<CartPage> {
               ],
             ),
           ),
-          const SizedBox(height: 8),
+          if (checking)
+            const Padding(
+              padding: EdgeInsets.only(top: 12),
+              child: LinearProgressIndicator(),
+            )
+          else if (wallet == null || (member && !can))
+            TextButton.icon(
+              onPressed: _refreshWallet,
+              icon: const Icon(Icons.refresh),
+              label: const Text('تحديث الاشتراك والرصيد'),
+            )
+          else if (!member)
+            TextButton.icon(
+              onPressed: _premium,
+              icon: const Icon(Icons.workspace_premium_outlined),
+              label: const Text('اشترك بـ Premium للدفع بالنقاط'),
+            )
+          else if (p == 'points')
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                'رصيدك بعد الطلب ${shopFmt(wallet!.balance - tp)} نقطة',
+                style: const TextStyle(
+                  color: AppColors.green,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ),
+          if (p == 'points' && !checking && !can)
+            const Text(
+              'ما تم إرسال الطلب. اختار طريقة دفع متاحة.',
+              style: TextStyle(color: AppColors.red),
+            ),
         ]),
         const SizedBox(height: 4),
         FilledButton.icon(
@@ -2732,7 +2820,9 @@ class _CartPageState extends State<CartPage> {
               borderRadius: BorderRadius.circular(18),
             ),
           ),
-          onPressed: busy ? null : _send,
+          onPressed: busy || s.lines.isEmpty || (p == 'points' && !can)
+              ? null
+              : _send,
           icon: busy
               ? const SizedBox(
                   width: 18,
