@@ -25,3 +25,44 @@ jobs:
           npm install --no-save --no-audit --no-fund firebase-tools@15 @firebase/rules-unit-testing firebase@12.18.0
           echo '{"emulators":{"database":{"port":9000,"host":"127.0.0.1"}}}' > "$RUNNER_TEMP/shop-emu.json"
           npx firebase emulators:exec --config "$RUNNER_TEMP/shop-emu.json" --only database --project demo-isp "node tools/shop-premium-emulator-test.mjs"
+
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: flutter pub get
+      - run: dart format lib/data/shop_checkout.dart lib/data/shop_store.dart lib/screens/shop_page.dart lib/screens/akadmy_library.dart test/akadmy_library_test.dart
+      - name: Analyze shop
+        if: success() || failure()
+        run: flutter analyze --no-pub --no-fatal-infos lib/data/shop_checkout.dart lib/data/shop_store.dart lib/screens/shop_page.dart lib/screens/akadmy_library.dart test/akadmy_library_test.dart
+      - name: Store tests
+        if: success() || failure()
+        run: flutter test --no-pub -r expanded test/akadmy_library_test.dart test/shop_test.dart
+      - name: Preview library
+        if: success() || failure()
+        run: flutter test --no-pub -r expanded --update-goldens test/preview_bookshop.dart
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: library-review
+          retention-days: 2
+          path: |
+            flutter_app/test/renders/*.png
+            flutter_app/lib/data/shop_checkout.dart
+            flutter_app/lib/data/shop_store.dart
+            flutter_app/lib/screens/shop_page.dart
+            flutter_app/lib/screens/akadmy_library.dart
+            flutter_app/test/akadmy_library_test.dart
+      - name: All Flutter tests
+        if: success()
+        run: flutter test --no-pub -r expanded --concurrency 4

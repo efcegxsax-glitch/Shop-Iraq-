@@ -191,12 +191,54 @@ String shopNewId() {
       List.generate(6, (_) => r.nextInt(36).toRadixString(36)).join();
 }
 
+/// Search common Arabic spellings without changing the displayed text.
+String libraryText(Object? input) => (input ?? '').toString().toLowerCase()
+    .replaceAll(RegExp(r'[ً-ٰٟـ]'), '')
+    .replaceAll(RegExp('[أإآٱ]'), 'ا')
+    .replaceAll('ى','ي').replaceAll('ة','ه')
+    .replaceAll(RegExp(r'\s+'), ' ').trim();
+
+final _shelfWord = RegExp(
+  r'(?:^|[^ء-يa-z])(?:و?(?:ال)?(?:مكتبه|كتب|كتاب|ملازم|ملزمه|قرطاسيه|قرطاسيات|دفاتر|دفتر|كراسات|كراسه|اقلام|ادوات مدرسيه|لوازم مدرسيه|مستلزمات مدرسيه)|books?|stationery)(?=$|[^ء-يa-z])');
+
+bool onLibraryShelf(Map item, String category, {bool? placement}) {
+  if (item['h'] == true || shopPts(item, shopRate) <= 0) return false;
+  return placement ?? _shelfWord.hasMatch(libraryText(category.trim().isEmpty
+      ? item['n'] : category));
+}
+
 /// The whole shop's state, shared by the pages.
 class ShopStore extends ChangeNotifier {
   ShopStore._();
   static final instance = ShopStore._();
 
   List<Map> cats = [], items = [], inits = [];
+  Map<String,bool> placement = {};
+  int _placementRevision = 0;
+
+  List<Map> get libraryItems {
+    final labels = {for(final c in cats) c['id']: '${c['n']}'};
+    return [
+      for (final x in items)
+        if (onLibraryShelf(x, labels[x['cat']] ?? '', placement:placement[x['id']])) x,
+    ];
+  }
+
+  /// A missing override restores automatic placement. Only shop admins can
+  /// write this branch. Never overwrite a product to change its placement.
+  Future<bool> setPlacement(String id, bool? choice) async {
+    if(!items.any((x)=>x['id']==id)) return false;
+    if (!_sample && !await Auth.instance.putAs('shop/library/$id', choice)) return false;
+    _placementRevision++;
+    if(choice==null){
+      placement.remove(id);
+    }else{
+      placement[id]=choice;
+    }
+    notifyListeners();
+    return true;
+  }
+
   int rate = shopRate;
   Map tg = {}, don = {}, extra = {}, stats = {}, joins = {};
   String note = '';
@@ -218,6 +260,7 @@ class ShopStore extends ChangeNotifier {
     List<Map> inits = const [],
     int rate = shopRate,
   }) {
+    placement = {};
     this.cats = cats;
     this.items = items;
     this.inits = inits;
@@ -275,9 +318,11 @@ class ShopStore extends ChangeNotifier {
       cached ? Rtdb.instance.cached(p) : Rtdb.instance.get(p);
 
   Future<void> _loadItems({bool cached = false}) async {
+    final revision = _placementRevision;
     final r = await Future.wait([
       _get('shop/cats', cached),
       _get('shop/items', cached),
+      _get('shop/library', cached),
     ]);
     if (cached && r.every((x) => x == null)) return;
     final c = <Map>[];
@@ -293,6 +338,13 @@ class ShopStore extends ChangeNotifier {
       return o != 0 ? o : '${a['n']}'.compareTo('${b['n']}');
     });
     cats = c;
+    if (revision == _placementRevision) {
+      placement = {
+        if(r[2] is Map)
+          for(final e in (r[2] as Map).entries)
+            if(e.value is bool) '${e.key}':e.value as bool,
+      };
+    }
     items = _list(
       r[1],
       (x) =>
