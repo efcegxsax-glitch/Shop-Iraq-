@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: Mac to build on (macos-latest is often full; macos-15-intel is a separate pool)
-        default: macos-15-intel
+        description: Mac to build on (if macos-latest is full, try macos-26; the Intel Macs' Xcode is too old)
+        default: macos-latest
         type: choice
-        options: [macos-15-intel, macos-latest, macos-15, macos-14]
+        options: [macos-latest, macos-26, macos-15]
   push:
     branches: [claude/flutter-app]
     paths: [flutter_app/**, .github/workflows/flutter-iphone-test.yml]
@@ -17,8 +17,7 @@ permissions:
   contents: write
 jobs:
   ipa:
-    # a push builds on Intel too: the Apple-silicon Macs are often all taken
-    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     timeout-minutes: 60
     defaults:
       run:
