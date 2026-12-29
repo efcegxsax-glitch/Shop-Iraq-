@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:academy_app/widgets/common.dart' show NetImage;
 import 'package:academy_app/data/calls.dart';
 import 'package:academy_app/data/live.dart';
 import 'package:academy_app/widgets/call_layer.dart';
+import 'package:academy_app/widgets/common.dart' show NetImage;
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart' as rtc;
 import 'package:material_ui/material_ui.dart';
@@ -188,7 +188,14 @@ void main() {
     expect(t.widget<NetImage>(find.byType(NetImage)).src,photo);
     await t.tap(find.byTooltip('تصغير'));
     await t.pump();
-    await t.pump(const Duration(milliseconds:320));
+    // Check intermediate frames, including the point where the portrait
+    // and text used to cross while the surrounding surface shrank.
+    for (int i = 0; i < 10; i++) {
+      await t.pump(const Duration(milliseconds:60));
+      final photoBox = t.getRect(find.byType(NetImage));
+      expect(photoBox.overlaps(t.getRect(find.text(' مصطفى عصام'))),isFalse);
+      expect(photoBox.overlaps(t.getRect(find.text('1:58'))),isFalse);
+    }
     expect(find.byType(NetImage),findsOneWidget);
     c.secs=119;
     k.debugShow(c);

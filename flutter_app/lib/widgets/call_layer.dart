@@ -232,7 +232,7 @@ class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
                           decoration: _sky,
                           child: IgnorePointer(
                             ignoring: _fold.isAnimating,
-                            child: _content(safe.shift(-box.topLeft), box.size, t),
+                            child: _content(safe.shift(-box.topLeft), pill.shift(-box.topLeft), box.size, t),
                           ),
                         ),
                       ),
@@ -251,7 +251,7 @@ class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
 
   // The same portrait, clock and name travel into the pill. All full-screen
   // coordinates stay relative to the safe rectangle while its clip shrinks.
-  Widget _content(Rect safe, Size box, double t) {
+  Widget _content(Rect safe, Rect pill, Size box, double t) {
     final k = Calls.instance;
     double mix(double a, double b) => lerpDouble(a,b,t)!;
     final short = safe.height < 466 && safe.width > safe.height;
@@ -273,15 +273,22 @@ class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
     final top = headingY + 48;
     final heroY = top + (titleY-top)*.53;
     final d = math.min(176*scale, math.max(54.0, (titleY-top)*.52));
-    final miniX = box.width - 45;
-    final miniTextLeft = box.width >= 338 ? 163.0 : 105.0;
-    final miniTextW = math.max(1.0, box.width - 81 - miniTextLeft);
+    // Interpolate to the fixed destination, never the moving clip's center.
+    // Separate the name and portrait along opposite sides of a shallow arc.
+    final miniTextLeft = pill.left + (pill.width >= 338 ? 154 : 105);
+    final miniTextW = math.max(1.0, pill.right - 81 - miniTextLeft);
     final pic = mix(d,44);
-    final x = mix(heroX,miniX);
-    final y = mix(heroY,box.height/2);
-    final titleW = mix(span-24,miniTextW);
-    final titleX = mix(heroX,miniTextLeft+miniTextW/2) - 32*math.sin(t*math.pi);
-    final titleTop = mix(titleY-26*scale,11);
+    final x = mix(heroX,pill.right-45);
+    final y = mix(heroY,pill.center.dy);
+    final arc = math.sin(t*math.pi);
+    final drop = short ? 0.0 : math.min(42.0,h*.08)*arc;
+    final titleX = mix(heroX,miniTextLeft+miniTextW/2) -
+        (short ? span*.28 : math.min(42.0,span*.10))*arc;
+    final sideBySide = (short ? (t-.08)/.2 : (t-.44)/.24).clamp(0.0,1.0);
+    final besidePhoto = math.max(1.0,2*(x-pic/2-titleX-6));
+    final titleW = math.min(mix(span-24,miniTextW),
+      math.min(besidePhoto+(1-sideBySide)*span,2*titleX-6));
+    final titleTop = mix(titleY-26*scale,pill.top+11)+drop;
     final fade = (1 - t*2.2).clamp(0.0,1.0);
     final result = t == 1;
     final info = c.net;
@@ -328,7 +335,7 @@ class _LiveCallState extends State<_LiveCall> with TickerProviderStateMixin {
           style:_font(mix(36*scale,16.5),weight:FontWeight.w800))),
       ),
       Positioned(
-        left:titleX-titleW/2,top:mix(titleY+31*scale,39),
+        left:titleX-titleW/2,top:mix(titleY+31*scale,pill.top+39)+drop,
         width:titleW,height:mix(36*scale,22),
         child: _Status(call:c,wave:_wave,voice:_voice,size:mix(23.5*scale,14)),
       ),

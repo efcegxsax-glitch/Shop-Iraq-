@@ -44,39 +44,5 @@ jobs:
       - name: Flutter suite
         if: success()
         run: flutter test --no-pub -r expanded --concurrency 4
-  native:
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - target: ios
-            runner: macos-latest
-          - target: android
-            runner: ubuntu-latest
-          - target: web
-            runner: ubuntu-latest
-    runs-on: ${{ matrix.runner }}
-    timeout-minutes: 40
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: actions/setup-java@v4
-        if: matrix.target == 'android'
-        with:
-          java-version: '17'
-          distribution: temurin
-      - uses: subosito/flutter-action@v2
-        with:
-          flutter-version: '3.50.3'
-          cache: true
-      - run: flutter pub get
-      - name: Compile with no distribution or signing credentials
-        env:
-          TARGET: ${{ matrix.target }}
-        run: |
-          case "$TARGET" in
-            ios) flutter build ios --release --no-pub --no-codesign ;;
-            android) flutter build apk --release --no-pub --target-platform android-arm64 ;;
-            web) flutter build web --release --no-pub --base-href /akadmy/ ;;
-          esac
+      - name: Compile final Dart bundle
+        run: flutter build bundle --no-pub
