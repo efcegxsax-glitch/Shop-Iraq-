@@ -59,6 +59,9 @@ const MAX_TURNS = 20, MAX_CHARS = 4000, MAX_CONTEXT = 3400, MAX_IMAGE_B64 = 2_00
 const PUSH_LOOK = (env) => ({
     large_icon: (env.APP_URL || 'https://efcegxsax-glitch.github.io/Shop-Iraq-/') + 'icons/notif-large.png',
     android_accent_color: 'FF0F766E', priority: 10, android_visibility: 1,
+    // the app's own channel, made at the highest importance (flutter_app lib/data/reminders.dart), so a push pops
+    // down over the screen; a phone without it (an older app) falls back to OneSignal's own channel as before
+    existing_android_channel_id: 'akadmy_alerts',
     web_url: env.APP_URL || 'https://efcegxsax-glitch.github.io/Shop-Iraq-/',
 });
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
