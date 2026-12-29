@@ -1,16 +1,19 @@
-// Monthly friends' study duels. All duel* paths are server-only (the default
-// RTDB rule). No client-supplied identity, time, scores or awards are accepted.
+// Monthly friends' study duels. Only the Worker creates team rooms and
+// computes scores, membership and awards.
 const MIN = 60000, DAY = 1440 * MIN, BAGHDAD = 180 * MIN;
 const LIMIT = 20, PRIZE = 2000;
-const roomPath = id => 'duelRooms/' + id;
+// Only pre-upgrade invites start with D. Keep their seat and scheduled
+// settlement intact. New T rooms use a separate, private collection, never
+// the live quiz collection. Resolve by prefix, without a second DB lookup.
+const roomPath = id => (id.startsWith('T') ? 'teamDuelRooms/' : 'duelRooms/') + id;
 const queue = r => 'duelDue/' + r.end + '_' + r.id;
-const validId = s => typeof s === 'string' && /^D[A-F0-9]{8}$/.test(s);
+const validId = s => typeof s === 'string' && /^[DT][A-F0-9]{8}$/.test(s);
 const validUser = s => typeof s === 'string' && /^[a-zA-Z0-9_-]{1,128}$/.test(s) && !Object.hasOwn(Object.prototype, s);
 const err = why => ({ error: why });
 const sideOK = n => n === 0 || n === 1;
 const seats = (r, side) => Object.values(r.members).filter(m => m.side === side).length;
 const label = s => typeof s === 'string' ? s.replace(/[\p{Cc}\p{Cf}]/gu, '').trim().replace(/\s+/g, ' ') : '';
-const randomId = () => 'D' + crypto.randomUUID().slice(0, 8).toUpperCase();
+const randomId = () => 'T' + crypto.randomUUID().slice(0, 8).toUpperCase();
 
 export function monthEnd(start) {
     const d = new Date(start + BAGHDAD);
