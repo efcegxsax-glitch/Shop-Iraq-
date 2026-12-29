@@ -5,6 +5,9 @@ import 'dart:ui' show Color;
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+
+import 'reminders.dart';
+
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/timezone.dart' as tz;
 
@@ -151,7 +154,10 @@ class BlockAlarm {
           DateTime.now().add(Duration(milliseconds: math.max(1000, inMs))),
           tz.UTC,
         ),
-        notificationDetails: const NotificationDetails(android: _channel),
+        notificationDetails: const NotificationDetails(
+          android: _channel,
+          iOS: Reminders.iosDetails,
+        ),
         androidScheduleMode: exact
             ? AndroidScheduleMode.exactAllowWhileIdle
             : AndroidScheduleMode.inexactAllowWhileIdle,

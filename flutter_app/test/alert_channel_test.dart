@@ -10,4 +10,12 @@ void main() {
     expect(Reminders.alertChannel.playSound, isTrue);
     expect(Reminders.alertChannel.enableVibration, isTrue);
   });
+
+  test('iPhone: the reminders are banners, also with the app open', () {
+    expect(Reminders.iosDetails.presentBanner, isTrue);
+    expect(Reminders.iosDetails.presentAlert, isTrue);
+    expect(Reminders.iosDetails.presentSound, isTrue);
+    // the phone keeps 64 waiting notifications at most
+    expect(Reminders.iosMax, lessThan(64));
+  });
 }

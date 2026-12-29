@@ -147,7 +147,20 @@ class Reminders {
   String _sig = '';
 
   bool get supported =>
-      !kIsWeb && defaultTargetPlatform == TargetPlatform.android;
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  /// iPhone: shown as a banner even while the app is open. The phone keeps
+  /// at most 64 waiting notifications, so the plan is cut at [iosMax].
+  static const iosDetails = DarwinNotificationDetails(
+    presentAlert: true,
+    presentBanner: true,
+    presentList: true,
+    presentSound: true,
+  );
+  static const iosMax = 56;
+  static bool get _ios => defaultTargetPlatform == TargetPlatform.iOS;
 
   static const _channel = AndroidNotificationDetails(
     'isp_reminders',
@@ -189,12 +202,29 @@ class Reminders {
       await _plugin.initialize(
         settings: const InitializationSettings(
           android: AndroidInitializationSettings('ic_stat_onesignal_default'),
+          iOS: DarwinInitializationSettings(
+            requestAlertPermission: false,
+            requestBadgePermission: false,
+            requestSoundPermission: false,
+          ),
         ),
         onDidReceiveNotificationResponse: _response,
         onDidReceiveBackgroundNotificationResponse: blockActionInBackground,
       );
       BlockAlarm.plugin = _plugin;
       await createAlertChannel(_plugin);
+      if (_ios) {
+        // the iPhone asks once; without leave the in-app notes stay on
+        final ok = await _plugin
+            .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin
+            >()
+            ?.requestPermissions(alert: true, sound: true, badge: false);
+        if (ok != true) {
+          _started = false;
+          return;
+        }
+      }
       final launch = await _plugin.getNotificationAppLaunchDetails();
       if (launch?.didNotificationLaunchApp == true) {
         _tapped(launch!.notificationResponse?.payload);
@@ -262,13 +292,16 @@ class Reminders {
             AndroidFlutterLocalNotificationsPlugin
           >();
       final exact = await android?.canScheduleExactNotifications() ?? false;
-      for (final r in list) {
+      for (final r in _ios ? list.take(iosMax) : list) {
         await _plugin.zonedSchedule(
           id: r.id,
           title: r.title,
           body: r.body,
           scheduledDate: tz.TZDateTime.from(r.at, tz.UTC),
-          notificationDetails: const NotificationDetails(android: _channel),
+          notificationDetails: const NotificationDetails(
+            android: _channel,
+            iOS: iosDetails,
+          ),
           androidScheduleMode: exact
               ? AndroidScheduleMode.exactAllowWhileIdle
               : AndroidScheduleMode.inexactAllowWhileIdle,
