@@ -99,21 +99,101 @@ void main(){
      final boundary=t.renderObject<RenderRepaintBoundary>(find.byKey(key));
      await expectLater(boundary.toImage(pixelRatio:2.5),matchesGoldenFile('renders/$name.png'));
    }
-
+   // Draw the actual Flutter render tree at a fixed time step. Reuse still
+   // frames without changing animation timing.
+   final plan=<int>[];
+   await t.runAsync(()=>io.Directory('movie').create(recursive:true));
+   var seq=0;
+   Future<void> frame(int copies)async{
+     final boundary=t.renderObject<RenderRepaintBoundary>(find.byKey(key));
+     final image=await boundary.toImage(pixelRatio:30/11);
+     final raw=await t.runAsync(()async{
+       final data=await image.toByteData(format:ui.ImageByteFormat.png);
+       await io.File('movie/src$seq.png').writeAsBytes(data!.buffer.asUint8List());
+       image.dispose();
+       return true;
+     });
+     expect(raw,isTrue);
+     for(var n=0;n<copies;n++){plan.add(seq);}
+     seq++;
+   }
+   Future<void> hold(double seconds)async{
+     await t.pumpAndSettle();
+     await frame((48*seconds).round());
+   }
+   Future<void> animate(double seconds,{Offset? pointer,void Function(double t)? step})async{
+     final steps=(seconds*48).round();
+     for(var n=0;n<steps;n++){
+       final v=(n+1)/steps;
+       final p=n/18;
+       if(step!=null)step(v);
+       if(pointer!=null&&p<1){
+         marker.value=(point:pointer,progress:p);
+       }else{
+         marker.value=null;
+       }
+       await t.pump(const Duration(microseconds:20833));
+       await frame(1);
+     }
+     marker.value=null;
+   }
+   Future<void> press(Finder f,{double seconds=.5})async{
+     expect(f,findsWidgets);
+     final pos=t.getCenter(f.first);
+     await t.tapAt(pos);
+     await t.pump();
+     await animate(seconds,pointer:pos);
+   }
 
    await snapshot('entry');
    await t.tap(find.text('مكتبة أكاديمي'));
-   await prepare();await snapshot('library');
-   await t.tap(find.byTooltip('عرض شبكي'));
-   await prepare();await snapshot('grid');
-   await t.tap(find.byTooltip('عرض القائمة'));
    await prepare();
-   await t.tap(find.byTooltip('أضف للسلة').first);
-   await prepare();await snapshot('added');
-   await t.tap(find.text('عرض السلة (1)'));
-   await prepare();await snapshot('cart');
-   await t.tap(find.text('إكمال الطلب'));
-   await prepare();await snapshot('checkout');
+   await snapshot('library');
+   await hold(1.95);
+   await press(find.byTooltip('حفظ').first);
+   await hold(.42);
+   await press(find.text('المحفوظات'));
+   await hold(.85);
+   await snapshot('saved');
+   await press(find.text('تسوّق'));
+   await hold(.4);
+   await press(find.text('قرطاسية').first);
+   await hold(.9);
+   await snapshot('stationery');
+   await press(find.byTooltip('أضف للسلة').first);
+   await hold(.82);
+   await press(find.text('الكل').first);
+   await hold(.55);
+   await press(find.byTooltip('عرض شبكي'));
+   await prepare();
+   await snapshot('grid');
+   await hold(1.13);
+   final scroller=find.descendant(of:find.byType(AkadmyLibraryPage),matching:find.byType(CustomScrollView)).first;
+   final controller=t.widget<CustomScrollView>(scroller).controller!;
+   final travel=controller.position.maxScrollExtent.clamp(0.0,340.0);
+   await animate(1.15,step:(v)=>controller.jumpTo(travel*Curves.easeInOutCubic.transform(v)));
+   await hold(.88);
+   await animate(.81,step:(v)=>controller.jumpTo(travel*(1-Curves.easeInOutCubic.transform(v))));
+   await hold(.6);
+   await press(find.text('ملزمة الأحياء للسادس العلمي'),seconds:.55);
+   await prepare();
+   await snapshot('detail');
+   await hold(1);
+   await press(find.text('أضف للسلة').last,seconds:.65);
+   await hold(.83);
+   await press(find.text('عرض السلة (2)'),seconds:.55);
+   await prepare();
+   await snapshot('cart');
+   await hold(1.55);
+   await press(find.text('إكمال الطلب'),seconds:.55);
+   await prepare();
+   await snapshot('checkout');
+   await hold(.95);
+   await press(find.text('75,000 نقطة'));
+   await hold(1.75);
+   await snapshot('premium');
+   await t.runAsync(()=>io.File('movie/plan.json').writeAsString(jsonEncode(plan)));
    await t.pumpWidget(const SizedBox());
- });
+   marker.dispose();
+ },timeout:const Timeout(Duration(minutes:10)));
 }

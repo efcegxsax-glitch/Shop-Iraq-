@@ -1368,7 +1368,7 @@ extension _LibraryCartView on _CartPageState {
                       ? Icons.check_circle_rounded
                       : Icons.circle_outlined,
                   size: 19,
-                  color: selected ? AppColors.green : const AppColors.muted,
+                  color: selected ? AppColors.green : AppColors.muted,
                 ),
               ],
             ),
