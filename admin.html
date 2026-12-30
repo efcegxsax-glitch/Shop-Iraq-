@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="558e790aa6">
+    <meta name="admin-build" content="ce743b1bd3">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -57,80 +57,124 @@
         input:focus, select:focus, textarea:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px rgba(37,99,235,.18); }
         label { font-size: 12.5px; font-weight: 700; color: var(--text2); display: block; margin-bottom: 6px; }
 
-        /* ---------- Top bar ---------- */
-        .topbar { position: sticky; top: 0; z-index: 30; background: rgba(15,23,42,.92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
-        .topbar-inner { max-width: 1120px; margin: 0 auto; padding: 14px 20px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
-        .brand { display: flex; align-items: center; gap: 12px; }
-        .brand-icon { width: 42px; height: 42px; border-radius: 12px; background: linear-gradient(135deg, #2563EB, #1D4ED8); display: flex; align-items: center; justify-content: center; font-size: 19px; flex-shrink: 0; }
-        .brand h1 { font-size: 15px; font-weight: 800; margin: 0; }
-        .brand p { font-size: 11.5px; color: var(--text2); margin: 2px 0 0; }
-        .badges { display: flex; gap: 8px; flex-wrap: wrap; }
-        .badge { font-size: 11px; font-weight: 700; padding: 5px 12px; border-radius: 999px; white-space: nowrap; }
-
-        /* ---------- Shell / layout ---------- */
-        /* Mobile-first: stacked (nav strip on top, content below). Switched to a
-           side-by-side sidebar layout only from 900px up. */
-        .shell { max-width: 1120px; margin: 0 auto; padding: 14px 14px 40px; display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
-        .sidenav { display: flex; flex-direction: row; gap: 8px; overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: none; padding-bottom: 2px; }
-        .sidenav::-webkit-scrollbar { display: none; }
-        .nav-group-label { display: none; }
-        .nav-group { display: contents; }   /* the groups only hold the buttons: the strip / column / grid layouts below are unchanged */
-        .nav-search { flex: 0 0 150px; }
-        .nav-search input { width: 100%; height: 100%; min-height: 38px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font: inherit; font-size: 13px; }
-        .nav-search input:focus { outline: 2px solid var(--primary); outline-offset: 1px; }
+        /* ---------- Layout: 8 groups on the side, the open group's sections as tabs on top of the page ---------- */
         .ns-off { display: none !important; }
-        /* start page: the 8 responsibilities as big boxes */
-        .hm-hello h3 { font-size: 20px; margin-bottom: 6px; }
-        .hm-hello p { color: var(--text2); line-height: 1.7; }
-        .hm-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; margin-top: 14px; }
-        .hm-box { background: var(--panel); border: 1px solid var(--border); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
-        .hm-head { display: flex; align-items: center; gap: 12px; }
-        .hm-num { width: 46px; height: 46px; border-radius: 14px; background: var(--primary); color: #fff; font-size: 22px; font-weight: 900; display: grid; place-items: center; flex: none; }
-        .hm-box.boss .hm-num { background: #B45309; }
-        .hm-head b { font-size: 16.5px; display: block; }
-        .hm-head small { color: var(--text2); font-size: 12.5px; display: block; margin-top: 2px; line-height: 1.5; }
-        .hm-n { margin-inline-start: auto; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 99px; background: #DC2626; color: #fff; font-weight: 900; font-size: 13px; display: grid; place-items: center; }
-        .hm-links { display: flex; flex-direction: column; gap: 6px; }
-        .hm-link { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); background: transparent; color: inherit; font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; text-align: start; }
-        .hm-link:hover { border-color: var(--primary); }
-        .hm-link svg { width: 18px; height: 18px; flex: none; opacity: .8; }
-        .hm-link span { flex: 1; }
-        .hm-link .tab-badge { position: static; }
-        .site-tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
-        .site-tab { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text2); font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
-        .site-tab.on { background: var(--primary); border-color: var(--primary); color: #fff; }
+        body { font-size: 15px; }
+        .app { display: flex; align-items: flex-start; min-height: calc(100vh / var(--z, 1)); }
+        .side { display: none; }
+        .mainc { flex: 1; min-width: 0; }
+        .topbar { position: sticky; top: 0; z-index: 30; background: rgba(15,23,42,.94); backdrop-filter: blur(10px); border-bottom: 1px solid var(--border); }
+        .topbar-inner { display: flex; align-items: center; gap: 12px; padding: 11px 14px; }
+        .find { position: relative; flex: 1; min-width: 0; max-width: 640px; }
+        .find > svg { position: absolute; top: 50%; right: 13px; width: 19px; height: 19px; margin-top: -9.5px; color: var(--text2); pointer-events: none; }
+        .find input { height: 44px; padding: 0 42px 0 12px; border-radius: 12px; background: var(--panel); font-size: 16px; }
+        .find input::-webkit-search-cancel-button { filter: invert(.7); }
+        .find-res { position: absolute; top: 50px; right: 0; left: 0; z-index: 60; max-height: min(70vh, 520px); overflow-y: auto; background: #1F2C42; border: 1px solid #3B4D6B; border-radius: 14px; box-shadow: 0 20px 50px rgba(0,0,0,.5); }
+        .find-res button { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px 14px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; text-align: right; cursor: pointer; }
+        .find-res button:last-child { border-bottom: 0; }
+        .find-res button:hover, .find-res button.hit { background: #26395A; }
+        .find-res b { display: block; font-size: 14.5px; }
+        .find-res small { display: block; font-size: 12.5px; color: var(--text2); }
+        .find-res p { margin: 0; padding: 16px; text-align: center; color: var(--text2); font-size: 13.5px; }
+        .badges { display: flex; align-items: center; gap: 10px; margin-inline-start: auto; flex: none; }
+        .badge { white-space: nowrap; font-size: 13px; color: var(--text2); }
+        #modeBadge::before { content: ""; display: inline-block; width: 8px; height: 8px; margin-inline-end: 7px; border-radius: 50%; background: #64748B; }
+        #modeBadge.on::before { background: #22C55E; } #modeBadge.off::before { background: #EF4444; }
+        .badges .badge { display: none; }
+        .rowic { width: 42px; height: 42px; flex: none; border-radius: 12px; display: grid; place-items: center; background: #233148; color: #BFD3F2; }
+        .rowic svg { width: 20px; height: 20px; }
+        .rowic.r { background: #43202A; color: #FDA4AF; } .rowic.o { background: #40301A; color: #FCD34D; }
+        .num { flex: none; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 99px; background: #DC2626; color: #fff; font-size: 11.5px; font-weight: 800; line-height: 20px; text-align: center; }
 
-        .tab { display: flex; align-items: center; gap: 9px; padding: 10px 14px; border-radius: 12px; font-size: 13px; font-weight: 700; cursor: pointer; background: var(--panel); border: 1px solid var(--border); color: var(--text2); white-space: nowrap; transition: .15s ease; flex-shrink: 0; }
-        .tab:hover { color: var(--text); border-color: #475569; }
-        .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
-        .tab-ic { font-size: 15px; line-height: 1; }
+        .pg { padding: 18px 14px 100px; max-width: 1320px; }
+        .pg-t { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.35; }
+        .pg-d { margin: 3px 0 14px; color: var(--text2); font-size: 14px; }
+        .subnav { margin: 0 0 16px; border-bottom: 1px solid var(--border); }
+        .tabset { display: none; gap: 2px; overflow-x: auto; scrollbar-width: none; }
+        .tabset::-webkit-scrollbar { display: none; }
+        .tabset.on { display: flex; }
+        .subnav.one { display: none; }
+        .tab { display: flex; align-items: center; gap: 7px; flex: none; min-height: 44px; padding: 8px 13px; border: 0; border-bottom: 3px solid transparent; background: transparent; color: var(--text2); font: inherit; font-size: 14.5px; font-weight: 700; white-space: nowrap; cursor: pointer; }
+        .tab:hover { color: var(--text); }
+        .tab.active { color: #fff; border-bottom-color: #3B82F6; }
+        .tab .tab-ic { display: none; }
+        .tab:focus-visible, .side-item:focus-visible, .bot button:focus-visible, .sheet button:focus-visible, .hm button:focus-visible, .fold > .card-head:focus-visible { outline: 2px solid #60A5FA; outline-offset: -2px; }
+        body.modmode .mod-hide { display: none !important; }
 
-        .content { flex: 1; min-width: 0; width: 100%; }
+        /* phone: a bar at the bottom, the rest behind "المزيد" */
+        .bot { position: fixed; right: 0; left: 0; bottom: 0; z-index: 40; display: flex; padding: 7px 4px calc(8px + env(safe-area-inset-bottom)); background: #141E31; border-top: 1px solid var(--border); }
+        .bot button { position: relative; flex: 1; min-width: 0; display: grid; justify-items: center; gap: 3px; padding: 4px 0; border: 0; background: transparent; color: var(--text2); font: inherit; font-size: 11.5px; font-weight: 700; cursor: pointer; }
+        .bot button svg { width: 22px; height: 22px; }
+        .bot button.on { color: #60A5FA; }
+        .bot .num { position: absolute; top: -3px; right: calc(50% + 5px); min-width: 17px; height: 17px; line-height: 17px; padding: 0 4px; font-size: 10.5px; }
+        .sheet { position: fixed; inset: 0; z-index: 39; overflow-y: auto; padding: 20px 16px 110px; background: var(--bg); }
+        .sheet.hidden { display: none; }
+        .sheet h2 { margin: 0 0 14px; font-size: 21px; font-weight: 800; }
+        .sheet-g { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .sheet button { display: flex; align-items: center; gap: 11px; min-height: 64px; padding: 12px; border: 1px solid var(--border); border-radius: 15px; background: var(--panel); color: var(--text); font: inherit; font-size: 14.5px; font-weight: 700; text-align: right; cursor: pointer; }
+        .sheet button svg { width: 21px; height: 21px; flex: none; color: #60A5FA; }
+        .sheet button .num { margin-inline-start: auto; }
+        .sheet .sheet-out { width: 100%; margin-top: 14px; min-height: 50px; justify-content: center; color: #FDA4AF; }
+
+        /* home */
+        .hm { display: grid; gap: 22px; }
+        .hm h3 { margin: 0 0 11px; font-size: 16px; font-weight: 800; }
+        .hm-list { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+        .hm-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 13px 14px; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font: inherit; text-align: right; cursor: pointer; }
+        .hm-row:last-child { border-bottom: 0; }
+        .hm-row:hover { background: #24324A; }
+        .hm-row > span:nth-child(2) { flex: 1; min-width: 0; }
+        .hm-row b { display: block; font-size: 15px; } .hm-row small { display: block; font-size: 13px; color: var(--text2); line-height: 1.5; }
+        .hm-row strong { min-width: 30px; font-size: 20px; font-weight: 800; text-align: center; }
+        .hm-row em { flex: none; padding: 7px 15px; border-radius: 10px; background: #2F405C; font-style: normal; font-size: 13.5px; font-weight: 700; }
+        .hm-row:first-child em { background: var(--primary); color: #fff; }
+        .hm-none { display: flex; align-items: center; gap: 14px; padding: 22px 18px; color: var(--text2); font-size: 14px; } .hm-none b { display: block; color: var(--text); font-size: 16px; }
+        .hm-none .rowic { background: #143524; color: #86EFAC; }
+        .hm-q { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .hm-q button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 13px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; text-align: right; cursor: pointer; }
+        .hm-q button:hover { border-color: #64748B; }
+        .hm-q svg { width: 19px; height: 19px; flex: none; color: #60A5FA; }
+        .hm-nums { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+        .hm-nums div { padding: 14px 16px; box-shadow: 0 0 0 .5px var(--border); } .hm-nums b { display: block; font-size: 22px; font-weight: 800; line-height: 1.3; } .hm-nums small { color: var(--text2); font-size: 13px; }
+        body.modmode .hm-nums { display: none; }
+
+        /* a card that is one line until it is opened */
+        .card.fold { padding: 0; margin-bottom: 10px; }
+        .card.fold > :not(.card-head) { margin-inline: 18px; }
+        .card.fold > :last-child { margin-bottom: 18px; }
+        .card.fold:not(.open) > :not(.card-head) { display: none !important; }
+        .fold > .card-head { align-items: center; margin: 0; padding: 13px 16px; border-bottom: 0; cursor: pointer; border-radius: 16px; }
+        .fold:not(.open) > .card-head:hover { background: #24324A; }
+        .fold.open > .card-head { margin-bottom: 16px; border-bottom: 1px solid var(--border); border-radius: 16px 16px 0 0; }
+        .fold > .card-head > div:not(.ic) { flex: 1; min-width: 0; }
+        .fold:not(.open) > .card-head p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .fold-st { flex: none; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 700; background: #143524; color: #86EFAC; } .fold-st.no { background: #334155; color: #CBD5E1; } .fold-st.bad { background: #43202A; color: #FDA4AF; }
+        .fold-b { flex: none; padding: 7px 15px; border-radius: 10px; background: #2F405C; font-size: 13.5px; font-weight: 700; }
+        .card.flash { box-shadow: 0 0 0 2px #60A5FA; }
+        .card { margin-bottom: 14px; }
+        .card-head h3 { font-size: 16px; } .card-head p { font-size: 13px; line-height: 1.6; }
 
         @media (min-width: 900px) {
-            .shell { flex-direction: row; align-items: flex-start; gap: 22px; padding: 18px 20px 60px; }
-            .sidenav { flex-direction: column; width: 230px; flex-shrink: 0; position: sticky; top: 92px; overflow-x: visible; padding-bottom: 0; }
-            .nav-group-label { display: block; font-size: 10.5px; font-weight: 800; color: var(--text2); text-transform: uppercase; letter-spacing: .06em; margin: 16px 4px 7px; }
-            .nav-search { flex: none; }
-            .nav-search + .nav-group > .nav-group-label { margin-top: 12px; }
-            .nav-group-label { display: flex; align-items: center; gap: 6px; cursor: pointer; user-select: none; }
-            .nav-group-label .ng-t { flex: 1; }
-            .nav-group-label .ng-n { min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px; background: #DC2626; color: #fff; font-size: 10.5px; font-weight: 800; display: grid; place-items: center; text-transform: none; letter-spacing: 0; }
-            .nav-group-label .ng-n.hidden { display: none; }
-            .nav-group-label .ng-chev::before { content: "\25BE"; font-size: 12px; display: inline-block; transition: transform .2s; }
-            .nav-group.closed > .nav-group-label .ng-chev::before { transform: rotate(90deg); }
-            .nav-group.closed > .tab { display: none; }
-            .sidenav.ns-q .nav-group.closed > .tab { display: flex; }
-            .tab { width: 100%; }
+            .bot, .sheet { display: none; }
+            .side { position: sticky; top: 0; display: flex; flex-direction: column; gap: 4px; flex: none; width: 250px; height: calc(100vh / var(--z, 1)); overflow-y: auto; padding: 18px 13px; background: #141E31; border-inline-end: 1px solid var(--border); scrollbar-width: thin; scrollbar-color: #475569 transparent; }
+            .brand { display: flex; align-items: center; gap: 10px; padding: 2px 9px 16px; } .brand svg { width: 24px; height: 24px; color: #60A5FA; } .brand h1 { margin: 0; font-size: 18px; font-weight: 800; }
+            .side-item { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 46px; padding: 9px 12px; border: 0; border-radius: 12px; background: transparent; color: var(--text2); font: inherit; font-size: 15px; font-weight: 700; text-align: right; cursor: pointer; }
+            .side-item svg { width: 20px; height: 20px; flex: none; } .side-item > span { flex: 1; }
+            .side-item:hover { background: #1E2C44; color: var(--text); }
+            .side-item.on { background: var(--primary); color: #fff; }
+            .side-foot { margin-top: auto; padding: 14px 8px 0; border-top: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 12.5px; color: var(--text2); }
+            .side .gate-out { position: static; background: transparent; }
+            .topbar-inner { padding: 14px 28px; }
+            .badges .badge { display: inline-block; }
+            .pg { padding: 24px 28px 60px; } .pg-t { font-size: 25px; }
+            .hm { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 26px; align-items: start; }
+            .hm-nums { grid-column: 1 / -1; grid-template-columns: repeat(4, 1fr); }
         }
-
-
-
 
         /* ---------- alerts: a badge on every section that has something new, and a bell that lists them ---------- */
         .tab-badge { animation: tbPulse 1.8s ease-in-out infinite; }
         @keyframes tbPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(220,38,38,.55); } 50% { box-shadow: 0 0 0 6px rgba(220,38,38,0); } }
-        .tab.active .tab-badge { background: #fff; color: #DC2626; }
+        
         .alert-wrap { position: relative; display: inline-block; }
         .alert-btn { position: relative; width: 36px; height: 36px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text); display: grid; place-items: center; cursor: pointer; }
         .alert-btn svg { width: 18px; height: 18px; }
@@ -151,45 +195,25 @@
             .zoom-ctl button { width: 28px; height: 28px; border-radius: 8px; border: 1px solid var(--border); background: var(--panel); color: var(--text); font-weight: 800; font-size: 15px; line-height: 1; cursor: pointer; }
             .zoom-ctl button:hover { border-color: #64748B; }
             .zoom-ctl b { min-width: 40px; text-align: center; font-size: 11.5px; color: var(--text2); }
-            .sidenav { max-height: calc(100vh / var(--z, 1) - 104px); }
-            /* the 27 sections as a compact two-column grid so (almost) all of them are in view at once */
-            .sidenav { width: 304px; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; align-content: start; }
-            .sidenav .nav-group-label { grid-column: 1 / -1; margin: 10px 4px 2px; }
-            .sidenav .nav-search { grid-column: 1 / -1; }
-            .sidenav .nav-search + .nav-group > .nav-group-label { margin-top: 8px; }
-            .sidenav .tab { padding: 7px 9px; gap: 7px; font-size: 12px; line-height: 1.25; min-height: 36px; border-radius: 10px; min-width: 0; }
-            .sidenav .tab > span:not(.tab-ic) { min-width: 0; overflow-wrap: anywhere; }
-            .sidenav .tab .tab-ic svg { width: 15px; height: 15px; }
-            .sidenav .tab { white-space: normal; text-align: right; }
         }
 
-        /* ---------- Desktop (≥1100px): use the whole screen ----------
-           wide shell, a sidebar that scrolls by itself (27 tabs are taller than the screen), cards in two balanced
-           columns (three on very wide screens; big lists, tables and forms take the full width), compact buttons. */
+        /* ---------- Desktop (≥1100px): cards in two columns, three on very wide screens ---------- */
         @media (min-width: 1100px) {
-            .topbar-inner, .shell { max-width: 1760px; }
-            .topbar-inner { padding: 14px 32px; }
-            .shell { padding: 22px 32px 70px; gap: 30px; }
-            .sidenav { width: 264px; top: 84px; max-height: calc(100vh / var(--z, 1) - 104px); overflow-y: auto; padding: 0 4px 12px 8px; scrollbar-width: thin; scrollbar-color: #475569 transparent; }
-            .sidenav::-webkit-scrollbar { display: block; width: 6px; }
-            .sidenav::-webkit-scrollbar-thumb { background: #475569; border-radius: 6px; }
-            .tab { padding: 11px 14px; font-size: 13.5px; }
-            .content > div[id^="sec-"]:not(.hidden) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; align-items: start; grid-auto-flow: row dense; }
+            .content > div[id^="sec-"]:not(.hidden) { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; align-items: start; grid-auto-flow: row dense; }
             .content > div[id^="sec-"] > * { margin: 0; min-width: 0; }
             .content > div[id^="sec-"] > .live-note,
             .content > div[id^="sec-"] > .subtabs,
             .content > div[id^="sec-"] > .stat-grid,
-            .content > div[id^="sec-"] > .hm-hello,
-            .content > div[id^="sec-"] > .hm-grid,
+            .content > div[id^="sec-"] > .hm,
+            .content > div[id^="sec-"] > .fold,
             .content > div[id^="sec-"] > .card:has(table, .stat-grid, textarea, canvas, .user-row, .row-item, .ord, .err-row, .pl-row, .un-a-grid, .shp-pic, [data-wide]) { grid-column: 1 / -1; }
-            .card { padding: 22px 24px; }
+            .content > div[data-list]:not(.hidden) { grid-template-columns: minmax(0, 1fr); gap: 10px; max-width: 940px; }
+            .card { padding: 20px 22px; }
             input, select, textarea { font-size: 14.5px; padding: 10px 13px; }
+            .find input { padding: 0 42px 0 12px; font-size: 15px; }
             .content .btn { width: auto; min-width: 150px; padding: 11px 28px; display: inline-block; }
             .sw-row { padding: 13px 0; }
             #toast { max-width: 460px; }
-        }
-        @media (min-width: 1900px) {
-            .content > div[id^="sec-"]:not(.hidden) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
         }
 
         /* ---------- Cards ---------- */
@@ -332,6 +356,7 @@
            Tailwind's own specificity guarantee for that class. */
         .hidden { display: none !important; }
         .flex { display: flex; }
+        .gap-2 { gap: 8px; }
         .flex-col { flex-direction: column; }
         .flex-1 { flex: 1 1 0%; }
         .min-w-0 { min-width: 0; }
@@ -421,7 +446,6 @@
         .gate-tabs button.on { background: #2563EB; color: #fff; }
         .gate-btn.gate-g { margin-top: 8px; background: #fff; color: #1E293B; }
         /* a moderator signed in: only their sections (the database rules refuse the rest anyway) */
-        body.modmode .nav-group.mod-hide, body.modmode .tab.mod-hide { display: none !important; }
         /* the statistics are the admin's alone: a moderator never sees them, even inside their own section */
         body.modmode #sec-users, body.modmode .adm-stats { display: none !important; }
         #modBar { display: none; background: #1E3A8A; color: #fff; padding: 8px 14px; font-size: 13px; text-align: center; line-height: 1.7; }
@@ -431,7 +455,7 @@
         .gate-btn:disabled { opacity: .6; }
         .gate-err { min-height: 20px; margin-top: 10px; text-align: center; color: #FCA5A5; font-size: 12.5px; font-weight: 700; }
         .gate-out.hidden { display: none; }
-        .gate-out { position: fixed; left: 14px; bottom: 14px; z-index: 50; padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text2); font-family: inherit; font-size: 12.5px; cursor: pointer; }
+        .gate-out { padding: 8px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--panel); color: var(--text2); font-family: inherit; font-size: 12.5px; cursor: pointer; }
         .ax-bg { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 22px; background: rgba(2,6,23,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); animation: axFade .2s ease; }
         .ax-bg.out { animation: axFadeOut .18s ease forwards; }
         .ax { width: 100%; max-width: 360px; padding: 24px 20px 18px; border-radius: 22px; text-align: center; background: var(--panel); border: 1px solid var(--border); box-shadow: 0 30px 70px -20px rgba(0,0,0,.7); animation: axPop .32s cubic-bezier(.2,1.35,.4,1); }
@@ -474,102 +498,95 @@
             <div id="g_err" class="gate-err"></div>
         </form>
     </div>
-    <button id="gateOut" class="gate-out hidden" onclick="gateSignOut()">تسجيل خروج</button>
     <div id="modBar" role="status"></div>
     <div id="modKicked" role="alertdialog"><div><b style="font-size:20px">انسدت صلاحيتك باللوحة</b><br>المدير سكّر الأقسام اللي جانت عندك.<br><button class="gate-btn" style="max-width:220px;margin-top:14px" onclick="gateSignOut()">تمام</button></div></div>
 
     <!-- the news watcher stopped: shown at the top of every section (see loadNewsBotAdmin) -->
     <div id="nbAlarm" role="alert" style="display:none;background:#DC2626;color:#fff;padding:10px 14px;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;font-weight:700;font-size:14px;text-align:center"><span id="nbAlarmTxt"></span><button type="button" id="nbAlarmGo" style="background:#fff;color:#991B1B;border:0;border-radius:10px;padding:6px 14px;font-weight:800;font-family:inherit;font-size:13px;cursor:pointer">افتح القسم</button></div>
 
-    <header class="topbar">
-        <div class="topbar-inner">
-            <div class="brand">
-                <div class="brand-icon"><i data-lucide="wrench"></i></div>
-                <div>
-                    <h1>لوحة تحكم المنصة</h1>
-                    <p>نشر الأخبار والملازم والإشعارات وإدارة صور الموقع</p>
-                </div>
-            </div>
+    <div class="app">
+        <!-- the 8 groups; painted from the tabs below (see "Navigation") -->
+        <aside class="side" id="panel" aria-label="الأقسام">
+            <div class="brand"><i data-lucide="graduation-cap"></i><h1>لوحة أكادمي</h1></div>
+            <div id="sideList" style="display:grid;gap:4px"></div>
+            <div class="side-foot"><span id="versionBadge">الإصدار 3.0</span><button id="gateOut" class="gate-out hidden" onclick="gateSignOut()">تسجيل خروج</button></div>
+        </aside>
+        <div class="mainc">
+        <header class="topbar"><div class="topbar-inner">
+            <div class="find"><i data-lucide="search"></i><input type="search" id="navSearch" placeholder="ابحث عن طالب أو أي إعداد" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="findRes" aria-label="ابحث عن طالب أو قسم أو أي إعداد"><div id="findRes" class="find-res hidden" role="listbox"></div></div>
             <div class="badges">
                 <span class="alert-wrap"><button type="button" id="alertBtn" class="alert-btn" onclick="admAlerts(event)" aria-label="الإشعارات"><i data-lucide="bell"></i><b id="alertCnt" class="hidden"></b></button><div id="alertMenu" class="alert-menu hidden"></div></span>
                 <span class="zoom-ctl" title="حجم الواجهة"><button type="button" onclick="admZoom(-0.05)" aria-label="تصغير">−</button><b id="zoomVal">100%</b><button type="button" onclick="admZoom(0.05)" aria-label="تكبير">+</button><button type="button" onclick="admZoom(0)" aria-label="تلقائي" style="width:auto;padding:0 8px;font-size:11px">تلقائي</button></span>
-                <span id="versionBadge" class="badge" style="background:#2563EB;color:#fff;">الإصدار 2.2</span>
-                <span id="modeBadge" class="badge" style="background:#334155;color:#CBD5E1;">جاري التحقق...</span>
+                <span id="modeBadge" class="badge">جاري الاتصال</span>
+            </div>
+        </div></header>
+        <div class="pg">
+        <h2 class="pg-t" id="pgT">الرئيسية</h2>
+        <p class="pg-d" id="pgD"></p>
+        <div class="subnav" id="subnav">
+            <div class="tabset" role="tablist" data-g="home" data-ic="house" data-n="الرئيسية" data-d="">
+                <button type="button" role="tab" class="tab active" data-tab="home" data-p="all"><span class="tab-ic"><i data-lucide="layout-grid"></i></span><span>الرئيسية</span></button>
+                <button type="button" role="tab" class="tab" data-tab="notices" data-p="boss"><span class="tab-ic"><i data-lucide="siren"></i></span><span>مركز التنبيهات</span><b class="tab-badge hidden" id="ntBadge"></b></button>
+            </div>
+            <div class="tabset" role="tablist" data-g="stu" data-ic="users" data-n="الطلاب" data-d="كل شي يخص الطالب: ملفه ونقاطه وبلاغاته وحظره">
+                <button type="button" role="tab" class="tab" data-tab="student" data-p="boss"><span class="tab-ic"><i data-lucide="user-search"></i></span><span>ملف الطالب</span></button>
+                <button type="button" role="tab" class="tab" data-tab="users" data-p="boss"><span class="tab-ic"><i data-lucide="chart-column"></i></span><span>الإحصائيات</span></button>
+                <button type="button" role="tab" class="tab" data-tab="reports" data-p="r2"><span class="tab-ic"><i data-lucide="flag"></i></span><span>البلاغات</span><b class="tab-badge hidden" id="rpBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="ban" data-p="r2"><span class="tab-ic"><i data-lucide="ban"></i></span><span>الحظر</span></button>
+                <button type="button" role="tab" class="tab" data-tab="cheat" data-p="r1"><span class="tab-ic"><i data-lucide="scan-eye"></i></span><span>مراقبة الغش</span><b class="tab-badge hidden" id="chBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="tamper" data-p="r1"><span class="tab-ic"><i data-lucide="shield-alert"></i></span><span>تنبيهات التلاعب</span><b class="tab-badge hidden" id="tmBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="verify" data-p="boss"><span class="tab-ic"><i data-lucide="badge-check"></i></span><span>توثيق الحسابات</span></button>
+            </div>
+            <div class="tabset" role="tablist" data-g="shop" data-ic="shopping-bag" data-n="المتجر والاشتراكات" data-s="المتجر" data-d="كل شي بيه بيع أو اشتراك أو أكواد بمكان واحد">
+                <button type="button" role="tab" class="tab" data-tab="orders" data-p="r6"><span class="tab-ic"><i data-lucide="package-check"></i></span><span>الطلبات</span><b class="tab-badge hidden" id="ordBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="store" data-p="boss"><span class="tab-ic"><i data-lucide="store"></i></span><span>المنتجات</span></button>
+                <button type="button" role="tab" class="tab" data-tab="premium" data-p="boss"><span class="tab-ic"><i data-lucide="crown"></i></span><span>Premium</span></button>
+                <button type="button" role="tab" class="tab" data-tab="topup" data-p="boss"><span class="tab-ic"><i data-lucide="credit-card"></i></span><span>الأكواد والماس</span></button>
+                <button type="button" role="tab" class="tab" data-tab="store-give" data-p="boss"><span class="tab-ic"><i data-lucide="hand-heart"></i></span><span>المبادرات والتبرعات</span></button>
+                <button type="button" role="tab" class="tab" data-tab="store-set" data-p="boss"><span class="tab-ic"><i data-lucide="settings"></i></span><span>إعدادات المتجر</span></button>
+            </div>
+            <div class="tabset" role="tablist" data-g="rw" data-ic="gift" data-n="الجوائز والتحديات" data-s="الجوائز" data-d="كل شي يربحه الطالب">
+                <button type="button" role="tab" class="tab" data-tab="rw" data-p="boss"><span class="tab-ic"><i data-lucide="award"></i></span><span>الجوائز</span><b class="tab-badge hidden" id="rwBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="rw-daily" data-p="boss"><span class="tab-ic"><i data-lucide="gift"></i></span><span>العجلة والهدية اليومية</span></button>
+                <button type="button" role="tab" class="tab" data-tab="chal" data-p="boss"><span class="tab-ic"><i data-lucide="trophy"></i></span><span>التحديات</span><b class="tab-badge hidden" id="chalBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="auction" data-p="boss"><span class="tab-ic"><i data-lucide="gavel"></i></span><span>مزاد النقاط</span></button>
+                <button type="button" role="tab" class="tab" data-tab="prizes" data-p="boss"><span class="tab-ic"><i data-lucide="trophy"></i></span><span>جوائز الأسبوع</span></button>
+            </div>
+            <div class="tabset" role="tablist" data-g="com" data-ic="messages-square" data-n="المجتمع" data-d="كلام الطلاب ومشاركاتهم وساحاتهم">
+                <button type="button" role="tab" class="tab" data-tab="vent" data-p="r3"><span class="tab-ic"><i data-lucide="feather"></i></span><span>الفضفضة</span><b class="tab-badge hidden" id="vtBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="ideas" data-p="r3"><span class="tab-ic"><i data-lucide="lightbulb"></i></span><span>شكاوي وأفكار</span><b class="tab-badge hidden" id="idBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="dreams" data-p="r3"><span class="tab-ic"><i data-lucide="sparkles"></i></span><span>الأحلام</span><b class="tab-badge hidden" id="drBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="polls" data-p="r3"><span class="tab-ic"><i data-lucide="vote"></i></span><span>الاستطلاعات</span></button>
+                <button type="button" role="tab" class="tab" data-tab="forest" data-p="r7"><span class="tab-ic"><i data-lucide="trees"></i></span><span>غابة العراق</span></button>
+                <button type="button" role="tab" class="tab" data-tab="war" data-p="r7"><span class="tab-ic"><i data-lucide="swords"></i></span><span>حرب المحافظات</span></button>
+            </div>
+            <div class="tabset" role="tablist" data-g="edu" data-ic="book-open" data-n="المحتوى الدراسي" data-s="المحتوى" data-d="الملازم والامتحانات والقبول وأماكن الدراسة">
+                <button type="button" role="tab" class="tab" data-tab="res" data-p="r5"><span class="tab-ic"><i data-lucide="book-open"></i></span><span>الملازم</span></button>
+                <button type="button" role="tab" class="tab" data-tab="exams" data-p="r5"><span class="tab-ic"><i data-lucide="calendar-days"></i></span><span>جدول الامتحانات</span></button>
+                <button type="button" role="tab" class="tab" data-tab="tests" data-p="r5"><span class="tab-ic"><i data-lucide="file-check-2"></i></span><span>الاختبارات</span></button>
+                <button type="button" role="tab" class="tab" data-tab="uni" data-p="r5"><span class="tab-ic"><i data-lucide="school"></i></span><span>حاسبة القبول</span></button>
+                <button type="button" role="tab" class="tab" data-tab="spots" data-p="r5"><span class="tab-ic"><i data-lucide="library-big"></i></span><span>أماكن الدراسة</span><b class="tab-badge hidden" id="spBadge"></b></button>
+            </div>
+            <div class="tabset" role="tablist" data-g="news" data-ic="megaphone" data-n="الأخبار والإشعارات" data-s="الأخبار" data-d="كل شي توصله للطلاب">
+                <button type="button" role="tab" class="tab" data-tab="news" data-p="r4"><span class="tab-ic"><i data-lucide="newspaper"></i></span><span>نشر خبر</span></button>
+                <button type="button" role="tab" class="tab" data-tab="newsbot" data-p="r4"><span class="tab-ic"><i data-lucide="radio-tower"></i></span><span>أخبار تلكرام</span><b class="tab-badge hidden" id="nbBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="ticker" data-p="r4"><span class="tab-ic"><i data-lucide="megaphone"></i></span><span>الشريط الإخباري</span></button>
+                <button type="button" role="tab" class="tab" data-tab="holidays" data-p="r4"><span class="tab-ic"><i data-lucide="party-popper"></i></span><span>العطل</span></button>
+                <button type="button" role="tab" class="tab" data-tab="notif" data-p="r7"><span class="tab-ic"><i data-lucide="bell"></i></span><span>إرسال إشعار</span></button>
+                <button type="button" role="tab" class="tab" data-tab="motiv" data-p="r7"><span class="tab-ic"><i data-lucide="flame"></i></span><span>رسائل التحفيز</span></button>
+                <button type="button" role="tab" class="tab" data-tab="voice" data-p="r7"><span class="tab-ic"><i data-lucide="mic"></i></span><span>بصمة صوتية</span></button>
+                <button type="button" role="tab" class="tab" data-tab="reels" data-p="boss"><span class="tab-ic"><i data-lucide="clapperboard"></i></span><span>فيديو للطلاب</span></button>
+            </div>
+            <div class="tabset" role="tablist" data-g="set" data-ic="settings" data-n="إعدادات التطبيق" data-s="الإعدادات" data-d="أشياء تضبطها مرة وحدة وتعوفها">
+                <button type="button" role="tab" class="tab" data-tab="site-gen" data-p="boss"><span class="tab-ic"><i data-lucide="sliders-horizontal"></i></span><span>عام</span></button>
+                <button type="button" role="tab" class="tab" data-tab="site-ui" data-p="boss"><span class="tab-ic"><i data-lucide="layout-dashboard"></i></span><span>واجهة التطبيق</span></button>
+                <button type="button" role="tab" class="tab" data-tab="imgs" data-p="r4"><span class="tab-ic"><i data-lucide="image"></i></span><span>اللوكو والصور</span></button>
+                <button type="button" role="tab" class="tab" data-tab="mods" data-p="boss"><span class="tab-ic"><i data-lucide="shield-check"></i></span><span>المشرفون</span></button>
+                <button type="button" role="tab" class="tab" data-tab="site" data-p="boss"><span class="tab-ic"><i data-lucide="sliders-horizontal"></i></span><span>قنوات المدرسين</span><b class="tab-badge hidden" id="siteBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="site-svc" data-p="boss"><span class="tab-ic"><i data-lucide="plug"></i></span><span>الخدمات والمفاتيح</span></button>
+                <button type="button" role="tab" class="tab" data-tab="errors" data-p="r1"><span class="tab-ic"><i data-lucide="bug"></i></span><span>الأخطاء</span><b class="tab-badge hidden" id="errBadge"></b></button>
             </div>
         </div>
-    </header>
-
-    <div class="shell">
-        <!-- Side / top navigation -->
-        <nav class="sidenav" id="panel">
-            <div class="nav-search"><input type="search" id="navSearch" placeholder="ابحث عن قسم..." autocomplete="off" aria-label="بحث بالأقسام"></div>
-            <div class="nav-group" data-g="start">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">ابدي من هنا</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab active" data-tab="home"><span class="tab-ic"><i data-lucide="layout-grid"></i></span><span>الرئيسية</span></button>
-                <button class="tab" data-tab="notices"><span class="tab-ic"><i data-lucide="siren"></i></span><span>مركز التنبيهات</span><b class="tab-badge hidden" id="ntBadge"></b></button>
-                <button class="tab" data-tab="users"><span class="tab-ic"><i data-lucide="chart-column"></i></span><span>الإحصائيات والمستخدمون</span></button>
-            </div>
-            <div class="nav-group" data-g="r1" data-d="يراقب الغش والتلاعب بالمؤقتات">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">1 · الغش والتلاعب</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab" data-tab="cheat"><span class="tab-ic"><i data-lucide="scan-eye"></i></span><span>مراقبة الغش</span><b class="tab-badge hidden" id="chBadge"></b></button>
-                <button class="tab" data-tab="tamper"><span class="tab-ic"><i data-lucide="shield-alert"></i></span><span>تنبيهات التلاعب</span><b class="tab-badge hidden" id="tmBadge"></b></button>
-                <button class="tab" data-tab="errors"><span class="tab-ic"><i data-lucide="bug"></i></span><span>الأخطاء</span><b class="tab-badge hidden" id="errBadge"></b></button>
-            </div>
-            <div class="nav-group" data-g="r2" data-d="يراجع البلاغات ويحظر ويفك الحظر">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">2 · البلاغات والحظر</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab" data-tab="reports"><span class="tab-ic"><i data-lucide="flag"></i></span><span>البلاغات</span><b class="tab-badge hidden" id="rpBadge"></b></button>
-                <button class="tab" data-tab="ban"><span class="tab-ic"><i data-lucide="ban"></i></span><span>حظر طالب</span></button>
-            </div>
-            <div class="nav-group" data-g="r3" data-d="الفضفضة والأحلام والشكاوي والاستطلاعات">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">3 · المجتمع والدعم النفسي</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab" data-tab="vent"><span class="tab-ic"><i data-lucide="feather"></i></span><span>فضفضة</span><b class="tab-badge hidden" id="vtBadge"></b></button>
-                <button class="tab" data-tab="dreams"><span class="tab-ic"><i data-lucide="sparkles"></i></span><span>الأحلام</span><b class="tab-badge hidden" id="drBadge"></b></button>
-                <button class="tab" data-tab="ideas"><span class="tab-ic"><i data-lucide="lightbulb"></i></span><span>شكاوي وأفكار</span><b class="tab-badge hidden" id="idBadge"></b></button>
-                <button class="tab" data-tab="polls"><span class="tab-ic"><i data-lucide="vote"></i></span><span>الاستطلاعات</span></button>
-            </div>
-            <div class="nav-group" data-g="r4" data-d="الأخبار والشريط والعطل وصور الموقع">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">4 · الأخبار والإعلانات</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab" data-tab="news"><span class="tab-ic"><i data-lucide="newspaper"></i></span><span>نشر خبر</span></button>
-                <button class="tab" data-tab="newsbot"><span class="tab-ic"><i data-lucide="radio-tower"></i></span><span>أخبار تلكرام</span><b class="tab-badge hidden" id="nbBadge"></b></button>
-                <button class="tab" data-tab="ticker"><span class="tab-ic"><i data-lucide="megaphone"></i></span><span>الشريط الإخباري</span></button>
-                <button class="tab" data-tab="holidays"><span class="tab-ic"><i data-lucide="party-popper"></i></span><span>العطل الرسمية</span></button>
-                <button class="tab" data-tab="imgs"><span class="tab-ic"><i data-lucide="image"></i></span><span>صور الموقع</span></button>
-            </div>
-            <div class="nav-group" data-g="r5" data-d="الملازم والامتحانات والاختبارات والقبول">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">5 · المحتوى الدراسي</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab" data-tab="res"><span class="tab-ic"><i data-lucide="book-open"></i></span><span>ملازم PDF</span></button>
-                <button class="tab" data-tab="exams"><span class="tab-ic"><i data-lucide="calendar-days"></i></span><span>جدول الامتحانات</span></button>
-                <button class="tab" data-tab="tests"><span class="tab-ic"><i data-lucide="file-check-2"></i></span><span>الاختبارات</span></button>
-                <button class="tab" data-tab="uni"><span class="tab-ic"><i data-lucide="school"></i></span><span>حاسبة القبول</span></button>
-                <button class="tab" data-tab="spots"><span class="tab-ic"><i data-lucide="library-big"></i></span><span>أماكن الدراسة</span><b class="tab-badge hidden" id="spBadge"></b></button>
-            </div>
-            <div class="nav-group" data-g="r6" data-d="يتابع طلبات الطلاب لحد ما تتسلّم">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">6 · طلبات المتجر</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab" data-tab="orders"><span class="tab-ic"><i data-lucide="package-check"></i></span><span>طلبات المتجر</span><b class="tab-badge hidden" id="ordBadge"></b></button>
-            </div>
-            <div class="nav-group" data-g="r7" data-d="الإشعارات والتحفيز والبصمة والألعاب">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">7 · التواصل والتحفيز</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab" data-tab="notif"><span class="tab-ic"><i data-lucide="bell"></i></span><span>إرسال إشعار</span></button>
-                <button class="tab" data-tab="motiv"><span class="tab-ic"><i data-lucide="flame"></i></span><span>تحفيز</span></button>
-                <button class="tab" data-tab="voice"><span class="tab-ic"><i data-lucide="mic"></i></span><span>بصمة صوتية</span></button>
-                <button class="tab" data-tab="forest"><span class="tab-ic"><i data-lucide="trees"></i></span><span>غابة العراق</span></button>
-                <button class="tab" data-tab="war"><span class="tab-ic"><i data-lucide="swords"></i></span><span>حرب المحافظات</span></button>
-            </div>
-            <div class="nav-group" data-g="boss" data-d="ملف الطالب، النقاط، الجوائز، المتجر، الاشتراكات، الأكواد، المشرفون وإعدادات الموقع">
-                <div class="nav-group-label" role="button" tabindex="0" aria-expanded="true"><span class="ng-t">👑 المدير فقط</span><b class="ng-n hidden"></b><span class="ng-chev" aria-hidden="true"></span></div>
-                <button class="tab" data-tab="student"><span class="tab-ic"><i data-lucide="user-search"></i></span><span>ملف الطالب</span></button>
-                <button class="tab" data-tab="rw"><span class="tab-ic"><i data-lucide="award"></i></span><span>الجوائز</span><b class="tab-badge hidden" id="rwBadge"></b></button>
-                <button class="tab" data-tab="chal"><span class="tab-ic"><i data-lucide="trophy"></i></span><span>التحديات</span><b class="tab-badge hidden" id="chalBadge"></b></button>
-                <button class="tab" data-tab="auction"><span class="tab-ic"><i data-lucide="gavel"></i></span><span>مزاد النقاط</span></button>
-                <button class="tab" data-tab="prizes"><span class="tab-ic"><i data-lucide="trophy"></i></span><span>جوائز الأسبوع</span></button>
-                <button class="tab" data-tab="store"><span class="tab-ic"><i data-lucide="store"></i></span><span>متجر</span></button>
-                <button class="tab" data-tab="premium"><span class="tab-ic"><i data-lucide="crown"></i></span><span>اشتراك Premium</span></button>
-                <button class="tab" data-tab="topup"><span class="tab-ic"><i data-lucide="credit-card"></i></span><span>أكواد تعبئة</span></button>
-                <button class="tab" data-tab="mods"><span class="tab-ic"><i data-lucide="shield-check"></i></span><span>المشرفون</span></button>
-                <button class="tab" data-tab="site"><span class="tab-ic"><i data-lucide="sliders-horizontal"></i></span><span>التحكم بالموقع</span><b class="tab-badge hidden" id="siteBadge"></b></button>
-            </div>
-        </nav>
-
         <main class="content">
 
             <!-- Site control -->
@@ -604,7 +621,96 @@
             <div id="sec-site" class="hidden">
                 <div class="live-note"><b></b><span>كل تغيير هنا يظهر فوراً عند جميع الطلاب بدون تحديث الصفحة.</span></div>
 
-                <div class="card">
+                <div class="card fold" data-fold="عدّل" data-st="[data-cfg='maintenance.enabled']" data-bad="1" data-v="site-gen">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="wrench"></i></div>
+                        <div>
+                            <h3>وضع الصيانة</h3>
+                            <p>يغطي المنصة بالكامل برسالة صيانة لكل الطلاب. لوحة التحكم تبقى تعمل عادي</p>
+                        </div>
+                    </div>
+                    <div class="sw-row">
+                        <div class="sw-text"><strong>تشغيل وضع الصيانة</strong><span>الطلاب ما يقدرون يستخدمون المنصة لحين إطفائه</span></div>
+                        <label class="switch danger"><input type="checkbox" data-cfg="maintenance.enabled" aria-label="تشغيل وضع الصيانة"><span class="track"></span></label>
+                    </div>
+                    <div class="field mt-3">
+                        <label for="cfg_mt_title">عنوان الرسالة</label>
+                        <input type="text" id="cfg_mt_title" placeholder="المنصة تحت الصيانة" maxlength="50">
+                    </div>
+                    <div class="field">
+                        <label for="cfg_mt_msg">نص الرسالة</label>
+                        <textarea id="cfg_mt_msg" rows="2" placeholder="نعمل على تحسين المنصة، ونرجع لكم قريباً."></textarea>
+                    </div>
+                    <div class="field">
+                        <label for="cfg_mt_until">وقت الرجوع المتوقع (اختياري)</label>
+                        <input type="datetime-local" id="cfg_mt_until" dir="ltr">
+                        <small style="opacity:.7">إذا حطيته، يطلع للطلاب عدّاد تنازلي. اتركه فاضي إذا ما تعرف</small>
+                    </div>
+                    <div class="flex gap-2" style="flex-wrap:wrap;margin-top:8px"><button class="btn" id="cfg_save_mt">حفظ رسالة الصيانة</button><button class="btn-sm" type="button" id="cfg_mt_prev">شوف شكلها (معاينة)</button></div>
+                </div>
+
+                <div class="card fold" data-fold="عدّل" id="googleCard" data-v="site-gen">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="mail-check"></i></div>
+                        <div>
+                            <h3>الدخول بحساب Google</h3>
+                            <p>الطالب يسجّل دخول أو ينشئ حسابه بحساب Gmail الحقيقي، فلا أحد يكدر يسوي حساب ببريد وهمي</p>
+                        </div>
+                    </div>
+                    <div class="sw-row">
+                        <div class="sw-text"><strong>السماح بالتسجيل بالبريد وكلمة المرور</strong><span>طفّيه حتى ما ينفتح حساب جديد إلا بحساب Google (الحسابات القديمة تبقى تشتغل)</span></div>
+                        <label class="switch"><input type="checkbox" data-cfg="features.emailSignup" aria-label="التسجيل بالبريد وكلمة المرور"><span class="track"></span></label>
+                    </div>
+                    <div class="sw-row">
+                        <div class="sw-text"><strong>شدّد على الحسابات القديمة أيضاً</strong><span>الحسابات الجديدة دائماً: رقم الهاتف إجباري والبريد لازم يتأكد برابط. هذا يطبّق نفس الشي على الحسابات القديمة: اللي بريده غير مؤكد ما يكدر يستخدم الحساب لحد ما يأكده (البريد الوهمي يتوقف)، واللي ما عنده رقم يضيفه</span></div>
+                        <label class="switch"><input type="checkbox" data-cfg="auth.strictOld" aria-label="شدّد على الحسابات القديمة"><span class="track"></span></label>
+                    </div>
+                    <div class="field mt-3">
+                        <label for="cfg_google_cid">Web client ID (للتطبيق على الموبايل فقط)</label>
+                        <input id="cfg_google_cid" dir="ltr" placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com">
+                    </div>
+                    <button class="btn mt-2" id="cfg_save_google">حفظ</button>
+                </div>
+
+                <div class="card fold" data-fold="عدّل" data-v="site-gen">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="download"></i></div>
+                        <div>
+                            <h3>آخر إصدار للتطبيق</h3>
+                            <p>إذا التطبيق اللي بتلفون الطالب أقدم من هذا الرقم، يطلعله «اكو تحديث جديد» ويا زر يوديه للرابط.</p>
+                        </div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label for="av_v">رقم الإصدار (مثل 1.0.73)</label><input type="text" id="av_v" dir="ltr" maxlength="12" placeholder="1.0.73"></div>
+                        <div class="field"><label for="av_url">رابط التحديث (المتجر أو ملف APK)</label><input type="url" id="av_url" dir="ltr" maxlength="300" placeholder="https://play.google.com/store/apps/details?id=iq.academy.akadmy"></div>
+                    </div>
+                    <button class="btn" id="av_save">حفظ</button>
+                </div>
+
+                <div class="card fold" data-fold="عدّل" data-v="site-gen">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="pencil"></i></div>
+                        <div>
+                            <h3>اسم المنصة والوصف</h3>
+                            <p>يظهران في أعلى التطبيق بجانب الشعار. اتركهما فارغين للرجوع للنص الافتراضي</p>
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="cfg_name">اسم المنصة</label>
+                        <input type="text" id="cfg_name" placeholder="أكـادمي السادس" maxlength="40">
+                    </div>
+                    <div class="field">
+                        <label for="cfg_tagline">الوصف تحت الاسم</label>
+                        <input type="text" id="cfg_tagline" placeholder="أخبار وزارة التربية أولاً بأول" maxlength="60">
+                    </div>
+                    <div class="field">
+                        <label for="cfg_contact">إيميل التواصل (يطلع بصفحة سياسة الخصوصية)</label>
+                        <input type="email" id="cfg_contact" placeholder="مثال: support@example.com" maxlength="80" dir="ltr">
+                    </div>
+                    <button class="btn mt-2" id="cfg_save_brand">حفظ الاسم والوصف</button>
+                </div>
+
+                <div class="card fold" data-fold="عدّل" data-v="site-gen">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="hourglass"></i></div>
                         <div>
@@ -620,103 +726,19 @@
                     <button class="btn" id="cd_save">حفظ</button>
                 </div>
 
-                <div class="card">
+                <div class="card fold" data-fold="افتح" id="slimCard" data-v="site-gen">
                     <div class="card-head">
-                        <div class="ic"><i data-lucide="download"></i></div>
+                        <div class="ic"><i data-lucide="gauge"></i></div>
                         <div>
-                            <h3>آخر إصدار للتطبيق</h3>
-                            <p>إذا التطبيق اللي بتلفون الطالب أقدم من هذا الرقم، يطلعله «اكو تحديث جديد» ويا زر يوديه للرابط.</p>
+                            <h3>تخفيف حمل التطبيق (صور المتصدرين)</h3>
+                            <p>صور الطلاب القديمة كبيرة وتنزل مع قائمة المتقدمون لكل مستخدم، وهذا يستهلك إنترنت وسرعة. هذا الزر يصغّرها مرة وحدة (الصورة الأصلية عند الطالب تبقى كما هي)</p>
                         </div>
                     </div>
-                    <div class="field-grid field-grid-2">
-                        <div class="field"><label for="av_v">رقم الإصدار (مثل 1.0.73)</label><input type="text" id="av_v" dir="ltr" maxlength="12" placeholder="1.0.73"></div>
-                        <div class="field"><label for="av_url">رابط التحديث (المتجر أو ملف APK)</label><input type="url" id="av_url" dir="ltr" maxlength="300" placeholder="https://play.google.com/store/apps/details?id=iq.academy.akadmy"></div>
-                    </div>
-                    <button class="btn" id="av_save">حفظ</button>
+                    <div class="field mt-2"><span id="slim_info" style="font-size:13px;opacity:.8">لم يتم الفحص بعد</span></div>
+                    <button class="btn mt-2" id="slim_go">افحص وصغّر الصور الكبيرة</button>
                 </div>
 
-                <div class="card" id="reelCard">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="clapperboard"></i></div>
-                        <div>
-                            <h3>فيديو للطلاب (مثل الريلز)</h3>
-                            <p>أي فيديو ترفعه يطلع للطلاب بكل الشاشة ويا صوت، يشتغل لحد ما يخلص ويروح. إذا الفيديو عرضي، الأطراف تتعبى بنسخة ضبابية منه. التطبيق يحمّله بالخلفية وما يطلّعه إلا لما يكمل، فما يقطّع. يحتاج تطبيق 1.0.81 أو أحدث.</p>
-                        </div>
-                    </div>
-                    <div class="field"><label for="rl_file">الفيديو (طولي أو عرضي، لحد 3 دقايق)</label><input type="file" id="rl_file" accept="video/*"></div>
-                    <div id="rl_info" style="font-size:13px;opacity:.8;margin:-4px 0 10px"></div>
-                    <div class="field"><label>وين يطلع؟ (تكدر تختار أكثر من مكان)</label><div id="rl_places" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>
-                    <div class="field"><label for="rl_sec">أو قسم محدد</label>
-                        <div style="display:flex;gap:8px"><select id="rl_sec" style="flex:1"></select><button class="btn-sm" id="rl_sec_add" type="button">ضيف</button></div>
-                        <div id="rl_secs" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
-                    </div>
-                    <div class="field-grid field-grid-2">
-                        <div class="field"><label for="rl_n">كم مرة يطلع لكل طالب</label><input type="number" id="rl_n" min="1" max="1000" value="1" dir="ltr"></div>
-                        <div class="field"><label for="rl_per">بالكلي لو باليوم</label><select id="rl_per"><option value="all">بالكلي</option><option value="day">باليوم</option></select></div>
-                        <div class="field"><label for="rl_when">متى يطلع</label><select id="rl_when"><option value="0">أول ما يفتح الصفحة</option><option value="3">بعد 3 ثواني</option><option value="-1">بوقت عشوائي</option></select></div>
-                        <div class="field"><label for="rl_skip">التخطي</label><select id="rl_skip"><option value="0">من أول ثانية</option><option value="5" selected>بعد 5 ثواني</option><option value="-1">ممنوع لحد ما يخلص</option></select></div>
-                        <div class="field"><label for="rl_from">من (اختياري)</label><input type="datetime-local" id="rl_from"></div>
-                        <div class="field"><label for="rl_to">إلى (اختياري)</label><input type="datetime-local" id="rl_to"></div>
-                    </div>
-                    <div class="field"><label for="rl_title">اسم الفيديو (بس إلك باللوحة)</label><input type="text" id="rl_title" maxlength="60" placeholder="مثلاً: نصايح الامتحانات"></div>
-                    <div class="field"><label for="rl_txt">نص تحت الفيديو (اختياري)</label><input type="text" id="rl_txt" maxlength="140"></div>
-                    <div class="field-grid field-grid-2">
-                        <div class="field"><label for="rl_btn">زر تحت الفيديو (اختياري)</label><input type="text" id="rl_btn" maxlength="30" placeholder="شوف التفاصيل"></div>
-                        <div class="field"><label for="rl_go">الزر يفتح</label><select id="rl_go"></select></div>
-                    </div>
-                    <div class="sw-row"><div class="sw-text"><strong>بصوت (الطالب يكدر يطفيه)</strong></div><label class="switch"><input type="checkbox" id="rl_snd" checked aria-label="بصوت"><span class="track"></span></label></div>
-                    <div class="sw-row"><div class="sw-text"><strong>بس للي سجّلوا دخول</strong></div><label class="switch"><input type="checkbox" id="rl_login" aria-label="بس للي سجلوا دخول"><span class="track"></span></label></div>
-                    <div id="rl_prog" style="display:none;margin:10px 0"><div style="height:8px;border-radius:4px;background:#e4f3ea;overflow:hidden"><i id="rl_bar" style="display:block;height:100%;width:0;background:#1C5B3A;transition:width .3s"></i></div><div id="rl_msg" style="font-size:13px;margin-top:6px"></div></div>
-                    <div id="rl_room" style="font-size:12px;opacity:.75;margin:6px 0"></div>
-                    <div style="display:flex;gap:10px;flex-wrap:wrap">
-                        <button class="btn" id="rl_preview" type="button" style="background:#e4f3ea;color:#154A2F">معاينة على شاشة موبايل</button>
-                        <button class="btn" id="rl_pub" type="button">نشر للطلاب</button>
-                    </div>
-                    <h3 style="font-size:15px;margin:18px 0 8px">الفيديوهات المنشورة</h3>
-                    <div id="rl_list" style="display:flex;flex-direction:column;gap:8px"><div style="opacity:.6;font-size:13px">ماكو فيديو بعد</div></div>
-                </div>
-
-                <div class="card">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="sparkles"></i></div>
-                        <div>
-                            <h3>المعلم الذكي</h3>
-                            <p>رابط سيرفر المعلم (Cloudflare Worker) اللي ينشر تلقائياً من GitHub. إذا تتركه فارغ، زر المعلم يبين للطلاب إنه بعده ما مفعّل.</p>
-                        </div>
-                    </div>
-                    <div class="field"><input type="url" id="tt_url" placeholder="https://isp-tutor.xxxx.workers.dev" dir="ltr" autocomplete="off"></div>
-                    <button class="btn" id="tt_save">حفظ</button>
-                </div>
-
-                <div class="card">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="phone-call"></i></div>
-                        <div>
-                            <h3>المكالمة الصوتية (ست نور)</h3>
-                            <p>الطالب يحجي بصوته ويا شخصية 3D تجاوبه بالعراقي (Gemini Live). السيرفر يحسب الدقايق لكل طالب باليوم، والمفتاح يبقى بالسيرفر بس.</p>
-                        </div>
-                    </div>
-                    <div class="sw-row"><div class="sw-text"><strong>شغّالة للطلاب</strong></div><label class="switch"><input type="checkbox" id="vc_on" aria-label="المكالمة الصوتية شغالة"><span class="track"></span></label></div>
-                    <div class="field"><label for="vc_min">دقايق كل طالب باليوم</label><input type="number" id="vc_min" min="0" max="240" step="1" dir="ltr"></div>
-                    <div class="field"><label for="vc_voice">الصوت</label>
-                        <select id="vc_voice"><option value="Aoede">Aoede (بنت، هادي)</option><option value="Kore">Kore (بنت، واضح)</option><option value="Leda">Leda (بنت، شبابي)</option><option value="Zephyr">Zephyr (بنت، فرحان)</option><option value="Puck">Puck (ولد)</option><option value="Charon">Charon (ولد، عميق)</option><option value="Fenrir">Fenrir (ولد)</option><option value="Orus">Orus (ولد)</option></select></div>
-                    <div class="field"><label for="vc_model">الموديل (اختياري، فارغ = السيرفر يختار الأحسن)</label><input type="text" id="vc_model" placeholder="gemini-...-live" dir="ltr" autocomplete="off"></div>
-                    <button class="btn" id="vc_save">حفظ</button>
-                </div>
-
-                <div class="card">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="search"></i></div>
-                        <div>
-                            <h3>بحث يوتيوب بغرف المشاهدة</h3>
-                            <p>البحث يستخدم مفتاح Firebase تلقائياً بعد ما تفعّل YouTube Data API v3 بمشروعك. إذا تريد مفتاح منفصل حطه هنا، وإذا تتركه فارغ يرجع لمفتاح Firebase.</p>
-                        </div>
-                    </div>
-                    <div class="field"><input type="text" id="ytk_key" placeholder="مفتاح YouTube (اختياري)" dir="ltr" autocomplete="off"></div>
-                    <button class="btn" id="ytk_save">حفظ</button>
-                </div>
-
-                <div class="card">
+                <div class="card fold" data-fold="عدّل" data-v="site-ui">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="house"></i></div>
                         <div>
@@ -754,7 +776,7 @@
                     </div>
                 </div>
 
-                <div class="card">
+                <div class="card fold" data-fold="عدّل" data-v="site-ui">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="moon-star"></i></div>
                         <div>
@@ -824,7 +846,7 @@
                     </div>
                 </div>
 
-                <div class="card">
+                <div class="card fold" data-fold="عدّل" data-v="site-ui">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="compass"></i></div>
                         <div>
@@ -858,46 +880,7 @@
                     </div>
                 </div>
 
-                <div class="card">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="pencil"></i></div>
-                        <div>
-                            <h3>اسم المنصة والوصف</h3>
-                            <p>يظهران في أعلى التطبيق بجانب الشعار. اتركهما فارغين للرجوع للنص الافتراضي</p>
-                        </div>
-                    </div>
-                    <div class="field">
-                        <label for="cfg_name">اسم المنصة</label>
-                        <input type="text" id="cfg_name" placeholder="أكـادمي السادس" maxlength="40">
-                    </div>
-                    <div class="field">
-                        <label for="cfg_tagline">الوصف تحت الاسم</label>
-                        <input type="text" id="cfg_tagline" placeholder="أخبار وزارة التربية أولاً بأول" maxlength="60">
-                    </div>
-                    <div class="field">
-                        <label for="cfg_contact">إيميل التواصل (يطلع بصفحة سياسة الخصوصية)</label>
-                        <input type="email" id="cfg_contact" placeholder="مثال: support@example.com" maxlength="80" dir="ltr">
-                    </div>
-                    <button class="btn mt-2" id="cfg_save_brand">حفظ الاسم والوصف</button>
-                </div>
-
-                <div class="card">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="plane"></i></div>
-                        <div>
-                            <h3>مفتاح خرائط Google (رحلة الطالب الجوية)</h3>
-                            <p>اذا تركته فاضي تشتغل الرحلة على خريطة OpenStreetMap المجانية. واذا حطيت مفتاح تشتغل على خرائط Google مع بحث الأماكن.</p>
-                        </div>
-                    </div>
-                    <div class="field">
-                        <label for="cfg_mapskey">مفتاح Google Maps (يبدأ بـ AIza)</label>
-                        <input type="text" id="cfg_mapskey" placeholder="AIza..." maxlength="80" dir="ltr" autocomplete="off" spellcheck="false">
-                    </div>
-                    <p style="opacity:.75;font-size:12.5px;line-height:1.9;margin:0 0 10px;">هذا مفتاح متصفح (يشوفه كل واحد يفتح التطبيق)، فحمايته تكون بالقيود، مو بإخفائه. من Google Cloud Console: Credentials ثم المفتاح ثم Application restrictions: <b>Websites</b> وضيف <span dir="ltr">https://efcegxsax-glitch.github.io/*</span> و <span dir="ltr">https://localhost/*</span> (للأندرويد). وبـ API restrictions اختار: <span dir="ltr">Maps JavaScript API</span> و <span dir="ltr">Places API (New)</span> (و <span dir="ltr">Routes API</span> اذا تريد وقت السيارة). لازم يكون الدفع (Billing) مفعّل بمشروع Google.</p>
-                    <div class="flex gap-2" style="flex-wrap:wrap"><button class="btn" id="cfg_save_maps">حفظ المفتاح</button><button class="btn-sm" id="cfg_clear_maps" type="button">حذف المفتاح</button></div>
-                </div>
-
-                <div class="card">
+                <div class="card fold" data-fold="عدّل" data-st="[data-cfg='announcement.enabled']" data-v="site-ui">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="megaphone"></i></div>
                         <div>
@@ -924,44 +907,59 @@
                     <button class="btn mt-2" id="cfg_save_ann">حفظ الإعلان</button>
                 </div>
 
-                <div class="card" id="googleCard">
+                <div class="card fold" data-fold="عدّل" data-st="#promo_on" id="promoCard" data-v="site-ui">
                     <div class="card-head">
-                        <div class="ic"><i data-lucide="mail-check"></i></div>
+                        <div class="ic"><i data-lucide="sparkles"></i></div>
                         <div>
-                            <h3>الدخول بحساب Google</h3>
-                            <p>الطالب يسجّل دخول أو ينشئ حسابه بحساب Gmail الحقيقي، فلا أحد يكدر يسوي حساب ببريد وهمي</p>
+                            <h3>نافذة ترويج منبثقة</h3>
+                            <p>نافذة جميلة تطلع للطالب أول ما يفتح التطبيق: ترويج لحسابك على انستا، إعلان، أو أي رابط. تقدر تضيف صورة وزر</p>
                         </div>
                     </div>
                     <div class="sw-row">
-                        <div class="sw-text"><strong>السماح بالتسجيل بالبريد وكلمة المرور</strong><span>طفّيه حتى ما ينفتح حساب جديد إلا بحساب Google (الحسابات القديمة تبقى تشتغل)</span></div>
-                        <label class="switch"><input type="checkbox" data-cfg="features.emailSignup" aria-label="التسجيل بالبريد وكلمة المرور"><span class="track"></span></label>
+                        <div class="sw-text"><strong>إظهار النافذة للطلاب</strong></div>
+                        <label class="switch"><input type="checkbox" id="promo_on" aria-label="نافذة الترويج"><span class="track"></span></label>
                     </div>
-                    <div class="sw-row">
-                        <div class="sw-text"><strong>شدّد على الحسابات القديمة أيضاً</strong><span>الحسابات الجديدة دائماً: رقم الهاتف إجباري والبريد لازم يتأكد برابط. هذا يطبّق نفس الشي على الحسابات القديمة: اللي بريده غير مؤكد ما يكدر يستخدم الحساب لحد ما يأكده (البريد الوهمي يتوقف)، واللي ما عنده رقم يضيفه</span></div>
-                        <label class="switch"><input type="checkbox" data-cfg="auth.strictOld" aria-label="شدّد على الحسابات القديمة"><span class="track"></span></label>
+                    <div class="field mt-3"><label for="promo_title">العنوان</label><input id="promo_title" maxlength="60" placeholder="مثال: تابعنا على انستغرام"></div>
+                    <div class="field"><label for="promo_text">النص</label><textarea id="promo_text" rows="3" maxlength="240" placeholder="مثال: ملخصات ومعلومات يومية للسادس، تابع الحساب وفعّل الجرس"></textarea></div>
+                    <div class="field">
+                        <label>الصورة (اختياري)</label>
+                        <div class="flex gap-2" style="align-items:center;flex-wrap:wrap">
+                            <input type="file" id="promo_file" accept="image/*" style="max-width:220px">
+                            <button class="btn" type="button" id="promo_img_clear" style="background:#64748b">حذف الصورة</button>
+                        </div>
+                        <input id="promo_img" dir="ltr" placeholder="أو الصق رابط صورة https://..." style="margin-top:8px">
+                        <img id="promo_prev" alt="" style="display:none;margin-top:8px;max-width:100%;max-height:150px;border-radius:12px">
                     </div>
-                    <div class="field mt-3">
-                        <label for="cfg_google_cid">Web client ID (للتطبيق على الموبايل فقط)</label>
-                        <input id="cfg_google_cid" dir="ltr" placeholder="1234567890-xxxxxxxx.apps.googleusercontent.com">
+                    <div class="field"><label for="promo_btn">كتابة الزر</label><input id="promo_btn" maxlength="24" placeholder="مثال: تابع الآن"></div>
+                    <div class="field"><label for="promo_url">رابط الزر</label><input id="promo_url" dir="ltr" placeholder="https://instagram.com/اسم_الحساب"></div>
+                    <div class="field">
+                        <label for="promo_freq">كل شكد تطلع؟</label>
+                        <select id="promo_freq">
+                            <option value="once">مرة وحدة لكل طالب (حتى تغيّر النافذة)</option>
+                            <option value="day">مرة باليوم</option>
+                            <option value="always">كل ما يفتح التطبيق</option>
+                        </select>
                     </div>
-                    <button class="btn mt-2" id="cfg_save_google">حفظ</button>
+                    <div class="flex gap-2" style="flex-wrap:wrap">
+                        <button class="btn mt-2" id="promo_save">حفظ ونشر</button>
+                        <button class="btn mt-2" id="promo_test" style="background:#64748b">جرّبها على جهازي</button>
+                    </div>
                 </div>
 
-                <div class="card" id="slimCard">
+                <div class="card" id="reqCard">
                     <div class="card-head">
-                        <div class="ic"><i data-lucide="gauge"></i></div>
+                        <div class="ic"><i data-lucide="inbox"></i></div>
                         <div>
-                            <h3>تخفيف حمل التطبيق (صور المتصدرين)</h3>
-                            <p>صور الطلاب القديمة كبيرة وتنزل مع قائمة المتقدمون لكل مستخدم، وهذا يستهلك إنترنت وسرعة. هذا الزر يصغّرها مرة وحدة (الصورة الأصلية عند الطالب تبقى كما هي)</p>
+                            <h3>طلبات إضافة قنوات من الطلاب</h3>
+                            <p>الطالب يرسل رابط قناة تلكرام أو يوتيوب. اضغط "افتحها بالأداة" لتنجلب معلوماتها وتضيفها، وبعدين اضغط "تمت الإضافة" حتى يشوف الطالب إنها انقبلت، أو "رفض".</p>
                         </div>
                     </div>
-                    <div class="field mt-2"><span id="slim_info" style="font-size:13px;opacity:.8">لم يتم الفحص بعد</span></div>
-                    <button class="btn mt-2" id="slim_go">افحص وصغّر الصور الكبيرة</button>
+                    <div id="rq_list"></div>
                 </div>
 
                 <div class="card" id="tubeCard">
                     <div class="card-head">
-                        <div class="ic"><i data-lucide="youtube"></i></div>
+                        <div class="ic"><i data-lucide="tv"></i></div>
                         <div>
                             <h3>تيوب المدرسين (قنوات اليوتيوب)</h3>
                             <p>أضف قنوات الأساتذة، وتطلع للطلاب بصفحة "تيوب المدرسين" مع نقاط المشاهدة. تبحث بالاسم أو تلصق رابط القناة أو @handle</p>
@@ -1008,82 +1006,101 @@
                     <div class="field mt-3"><label>القنوات المضافة</label><div id="tg_list"></div></div>
                 </div>
 
-                <div class="card" id="reqCard">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="inbox"></i></div>
-                        <div>
-                            <h3>طلبات إضافة قنوات من الطلاب</h3>
-                            <p>الطالب يرسل رابط قناة تلكرام أو يوتيوب. اضغط "افتحها بالأداة" لتنجلب معلوماتها وتضيفها، وبعدين اضغط "تمت الإضافة" حتى يشوف الطالب إنها انقبلت، أو "رفض".</p>
-                        </div>
-                    </div>
-                    <div id="rq_list"></div>
-                </div>
-
-                <div class="card" id="promoCard">
+                <div class="card fold" data-fold="عدّل" data-v="site-svc">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="sparkles"></i></div>
                         <div>
-                            <h3>نافذة ترويج منبثقة</h3>
-                            <p>نافذة جميلة تطلع للطالب أول ما يفتح التطبيق: ترويج لحسابك على انستا، إعلان، أو أي رابط. تقدر تضيف صورة وزر</p>
+                            <h3>المعلم الذكي</h3>
+                            <p>رابط سيرفر المعلم (Cloudflare Worker) اللي ينشر تلقائياً من GitHub. إذا تتركه فارغ، زر المعلم يبين للطلاب إنه بعده ما مفعّل.</p>
                         </div>
                     </div>
-                    <div class="sw-row">
-                        <div class="sw-text"><strong>إظهار النافذة للطلاب</strong></div>
-                        <label class="switch"><input type="checkbox" id="promo_on" aria-label="نافذة الترويج"><span class="track"></span></label>
-                    </div>
-                    <div class="field mt-3"><label for="promo_title">العنوان</label><input id="promo_title" maxlength="60" placeholder="مثال: تابعنا على انستغرام"></div>
-                    <div class="field"><label for="promo_text">النص</label><textarea id="promo_text" rows="3" maxlength="240" placeholder="مثال: ملخصات ومعلومات يومية للسادس، تابع الحساب وفعّل الجرس"></textarea></div>
-                    <div class="field">
-                        <label>الصورة (اختياري)</label>
-                        <div class="flex gap-2" style="align-items:center;flex-wrap:wrap">
-                            <input type="file" id="promo_file" accept="image/*" style="max-width:220px">
-                            <button class="btn" type="button" id="promo_img_clear" style="background:#64748b">حذف الصورة</button>
-                        </div>
-                        <input id="promo_img" dir="ltr" placeholder="أو الصق رابط صورة https://..." style="margin-top:8px">
-                        <img id="promo_prev" alt="" style="display:none;margin-top:8px;max-width:100%;max-height:150px;border-radius:12px">
-                    </div>
-                    <div class="field"><label for="promo_btn">كتابة الزر</label><input id="promo_btn" maxlength="24" placeholder="مثال: تابع الآن"></div>
-                    <div class="field"><label for="promo_url">رابط الزر</label><input id="promo_url" dir="ltr" placeholder="https://instagram.com/اسم_الحساب"></div>
-                    <div class="field">
-                        <label for="promo_freq">كل شكد تطلع؟</label>
-                        <select id="promo_freq">
-                            <option value="once">مرة وحدة لكل طالب (حتى تغيّر النافذة)</option>
-                            <option value="day">مرة باليوم</option>
-                            <option value="always">كل ما يفتح التطبيق</option>
-                        </select>
-                    </div>
-                    <div class="flex gap-2" style="flex-wrap:wrap">
-                        <button class="btn mt-2" id="promo_save">حفظ ونشر</button>
-                        <button class="btn mt-2" id="promo_test" style="background:#64748b">جرّبها على جهازي</button>
-                    </div>
+                    <div class="field"><input type="url" id="tt_url" placeholder="https://isp-tutor.xxxx.workers.dev" dir="ltr" autocomplete="off"></div>
+                    <button class="btn" id="tt_save">حفظ</button>
                 </div>
 
-                <div class="card">
+                <div class="card fold" data-fold="عدّل" data-st="#vc_on" data-v="site-svc">
                     <div class="card-head">
-                        <div class="ic"><i data-lucide="wrench"></i></div>
+                        <div class="ic"><i data-lucide="phone-call"></i></div>
                         <div>
-                            <h3>وضع الصيانة</h3>
-                            <p>يغطي المنصة بالكامل برسالة صيانة لكل الطلاب. لوحة التحكم تبقى تعمل عادي</p>
+                            <h3>المكالمة الصوتية (ست نور)</h3>
+                            <p>الطالب يحجي بصوته ويا شخصية 3D تجاوبه بالعراقي (Gemini Live). السيرفر يحسب الدقايق لكل طالب باليوم، والمفتاح يبقى بالسيرفر بس.</p>
                         </div>
                     </div>
-                    <div class="sw-row">
-                        <div class="sw-text"><strong>تشغيل وضع الصيانة</strong><span>الطلاب ما يقدرون يستخدمون المنصة لحين إطفائه</span></div>
-                        <label class="switch danger"><input type="checkbox" data-cfg="maintenance.enabled" aria-label="تشغيل وضع الصيانة"><span class="track"></span></label>
+                    <div class="sw-row"><div class="sw-text"><strong>شغّالة للطلاب</strong></div><label class="switch"><input type="checkbox" id="vc_on" aria-label="المكالمة الصوتية شغالة"><span class="track"></span></label></div>
+                    <div class="field"><label for="vc_min">دقايق كل طالب باليوم</label><input type="number" id="vc_min" min="0" max="240" step="1" dir="ltr"></div>
+                    <div class="field"><label for="vc_voice">الصوت</label>
+                        <select id="vc_voice"><option value="Aoede">Aoede (بنت، هادي)</option><option value="Kore">Kore (بنت، واضح)</option><option value="Leda">Leda (بنت، شبابي)</option><option value="Zephyr">Zephyr (بنت، فرحان)</option><option value="Puck">Puck (ولد)</option><option value="Charon">Charon (ولد، عميق)</option><option value="Fenrir">Fenrir (ولد)</option><option value="Orus">Orus (ولد)</option></select></div>
+                    <div class="field"><label for="vc_model">الموديل (اختياري، فارغ = السيرفر يختار الأحسن)</label><input type="text" id="vc_model" placeholder="gemini-...-live" dir="ltr" autocomplete="off"></div>
+                    <button class="btn" id="vc_save">حفظ</button>
+                </div>
+
+                <div class="card fold" data-fold="عدّل" data-v="site-svc">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="search"></i></div>
+                        <div>
+                            <h3>بحث يوتيوب بغرف المشاهدة</h3>
+                            <p>البحث يستخدم مفتاح Firebase تلقائياً بعد ما تفعّل YouTube Data API v3 بمشروعك. إذا تريد مفتاح منفصل حطه هنا، وإذا تتركه فارغ يرجع لمفتاح Firebase.</p>
+                        </div>
                     </div>
-                    <div class="field mt-3">
-                        <label for="cfg_mt_title">عنوان الرسالة</label>
-                        <input type="text" id="cfg_mt_title" placeholder="المنصة تحت الصيانة" maxlength="50">
+                    <div class="field"><input type="text" id="ytk_key" placeholder="مفتاح YouTube (اختياري)" dir="ltr" autocomplete="off"></div>
+                    <button class="btn" id="ytk_save">حفظ</button>
+                </div>
+
+                <div class="card fold" data-fold="عدّل" data-v="site-svc">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="plane"></i></div>
+                        <div>
+                            <h3>مفتاح خرائط Google (رحلة الطالب الجوية)</h3>
+                            <p>اذا تركته فاضي تشتغل الرحلة على خريطة OpenStreetMap المجانية. واذا حطيت مفتاح تشتغل على خرائط Google مع بحث الأماكن.</p>
+                        </div>
                     </div>
                     <div class="field">
-                        <label for="cfg_mt_msg">نص الرسالة</label>
-                        <textarea id="cfg_mt_msg" rows="2" placeholder="نعمل على تحسين المنصة، ونرجع لكم قريباً."></textarea>
+                        <label for="cfg_mapskey">مفتاح Google Maps (يبدأ بـ AIza)</label>
+                        <input type="text" id="cfg_mapskey" placeholder="AIza..." maxlength="80" dir="ltr" autocomplete="off" spellcheck="false">
                     </div>
-                    <div class="field">
-                        <label for="cfg_mt_until">وقت الرجوع المتوقع (اختياري)</label>
-                        <input type="datetime-local" id="cfg_mt_until" dir="ltr">
-                        <small style="opacity:.7">إذا حطيته، يطلع للطلاب عدّاد تنازلي. اتركه فاضي إذا ما تعرف</small>
+                    <p style="opacity:.75;font-size:12.5px;line-height:1.9;margin:0 0 10px;">هذا مفتاح متصفح (يشوفه كل واحد يفتح التطبيق)، فحمايته تكون بالقيود، مو بإخفائه. من Google Cloud Console: Credentials ثم المفتاح ثم Application restrictions: <b>Websites</b> وضيف <span dir="ltr">https://efcegxsax-glitch.github.io/*</span> و <span dir="ltr">https://localhost/*</span> (للأندرويد). وبـ API restrictions اختار: <span dir="ltr">Maps JavaScript API</span> و <span dir="ltr">Places API (New)</span> (و <span dir="ltr">Routes API</span> اذا تريد وقت السيارة). لازم يكون الدفع (Billing) مفعّل بمشروع Google.</p>
+                    <div class="flex gap-2" style="flex-wrap:wrap"><button class="btn" id="cfg_save_maps">حفظ المفتاح</button><button class="btn-sm" id="cfg_clear_maps" type="button">حذف المفتاح</button></div>
+                </div>
+
+                <div class="card" id="reelCard" data-v="reels">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="clapperboard"></i></div>
+                        <div>
+                            <h3>فيديو للطلاب (مثل الريلز)</h3>
+                            <p>أي فيديو ترفعه يطلع للطلاب بكل الشاشة ويا صوت، يشتغل لحد ما يخلص ويروح. إذا الفيديو عرضي، الأطراف تتعبى بنسخة ضبابية منه. التطبيق يحمّله بالخلفية وما يطلّعه إلا لما يكمل، فما يقطّع. يحتاج تطبيق 1.0.81 أو أحدث.</p>
+                        </div>
                     </div>
-                    <div class="flex gap-2" style="flex-wrap:wrap;margin-top:8px"><button class="btn" id="cfg_save_mt">حفظ رسالة الصيانة</button><button class="btn-sm" type="button" id="cfg_mt_prev">شوف شكلها (معاينة)</button></div>
+                    <div class="field"><label for="rl_file">الفيديو (طولي أو عرضي، لحد 3 دقايق)</label><input type="file" id="rl_file" accept="video/*"></div>
+                    <div id="rl_info" style="font-size:13px;opacity:.8;margin:-4px 0 10px"></div>
+                    <div class="field"><label>وين يطلع؟ (تكدر تختار أكثر من مكان)</label><div id="rl_places" style="display:flex;flex-wrap:wrap;gap:8px"></div></div>
+                    <div class="field"><label for="rl_sec">أو قسم محدد</label>
+                        <div style="display:flex;gap:8px"><select id="rl_sec" style="flex:1"></select><button class="btn-sm" id="rl_sec_add" type="button">ضيف</button></div>
+                        <div id="rl_secs" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:8px"></div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label for="rl_n">كم مرة يطلع لكل طالب</label><input type="number" id="rl_n" min="1" max="1000" value="1" dir="ltr"></div>
+                        <div class="field"><label for="rl_per">بالكلي لو باليوم</label><select id="rl_per"><option value="all">بالكلي</option><option value="day">باليوم</option></select></div>
+                        <div class="field"><label for="rl_when">متى يطلع</label><select id="rl_when"><option value="0">أول ما يفتح الصفحة</option><option value="3">بعد 3 ثواني</option><option value="-1">بوقت عشوائي</option></select></div>
+                        <div class="field"><label for="rl_skip">التخطي</label><select id="rl_skip"><option value="0">من أول ثانية</option><option value="5" selected>بعد 5 ثواني</option><option value="-1">ممنوع لحد ما يخلص</option></select></div>
+                        <div class="field"><label for="rl_from">من (اختياري)</label><input type="datetime-local" id="rl_from"></div>
+                        <div class="field"><label for="rl_to">إلى (اختياري)</label><input type="datetime-local" id="rl_to"></div>
+                    </div>
+                    <div class="field"><label for="rl_title">اسم الفيديو (بس إلك باللوحة)</label><input type="text" id="rl_title" maxlength="60" placeholder="مثلاً: نصايح الامتحانات"></div>
+                    <div class="field"><label for="rl_txt">نص تحت الفيديو (اختياري)</label><input type="text" id="rl_txt" maxlength="140"></div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label for="rl_btn">زر تحت الفيديو (اختياري)</label><input type="text" id="rl_btn" maxlength="30" placeholder="شوف التفاصيل"></div>
+                        <div class="field"><label for="rl_go">الزر يفتح</label><select id="rl_go"></select></div>
+                    </div>
+                    <div class="sw-row"><div class="sw-text"><strong>بصوت (الطالب يكدر يطفيه)</strong></div><label class="switch"><input type="checkbox" id="rl_snd" checked aria-label="بصوت"><span class="track"></span></label></div>
+                    <div class="sw-row"><div class="sw-text"><strong>بس للي سجّلوا دخول</strong></div><label class="switch"><input type="checkbox" id="rl_login" aria-label="بس للي سجلوا دخول"><span class="track"></span></label></div>
+                    <div id="rl_prog" style="display:none;margin:10px 0"><div style="height:8px;border-radius:4px;background:#e4f3ea;overflow:hidden"><i id="rl_bar" style="display:block;height:100%;width:0;background:#1C5B3A;transition:width .3s"></i></div><div id="rl_msg" style="font-size:13px;margin-top:6px"></div></div>
+                    <div id="rl_room" style="font-size:12px;opacity:.75;margin:6px 0"></div>
+                    <div style="display:flex;gap:10px;flex-wrap:wrap">
+                        <button class="btn" id="rl_preview" type="button" style="background:#e4f3ea;color:#154A2F">معاينة على شاشة موبايل</button>
+                        <button class="btn" id="rl_pub" type="button">نشر للطلاب</button>
+                    </div>
+                    <h3 style="font-size:15px;margin:18px 0 8px">الفيديوهات المنشورة</h3>
+                    <div id="rl_list" style="display:flex;flex-direction:column;gap:8px"><div style="opacity:.6;font-size:13px">ماكو فيديو بعد</div></div>
                 </div>
             </div>
 
@@ -1181,7 +1198,7 @@
             </div>
 
             <div id="sec-users" class="hidden">
-                <div class="card">
+                <div class="card" data-v="verify">
                     <div class="card-head">
                         <div class="ic" style="background:rgba(0,149,246,.15);color:#38BDF8;"><i data-lucide="badge-check"></i></div>
                         <div>
@@ -1316,11 +1333,25 @@
             </div>
 
             <div id="sec-home">
-                <div class="card hm-hello">
-                    <h3>أهلاً بيك 👋</h3>
-                    <p>اللوحة مقسومة على 7 مسؤوليات للمشرفين. كل مشرف يفتح أقسام مسؤوليته بس. ملف الطالب والنقاط والجوائز والمتجر والاشتراكات للمدير بس. الرقم الأحمر يعني اكو شغلات تنتظرك.</p>
+                <div class="hm">
+                    <div><p id="hm_mod" class="pg-d hidden"></p><div id="hm_list" class="hm-list"></div></div>
+                    <div><h3>سوّي بسرعة</h3><div id="hm_quick" class="hm-q">
+                        <button type="button" data-go="student" data-focus="st_q"><i data-lucide="user-search"></i>ملف طالب</button>
+                        <button type="button" data-go="notif"><i data-lucide="bell"></i>إرسال إشعار</button>
+                        <button type="button" data-go="news"><i data-lucide="newspaper"></i>نشر خبر</button>
+                        <button type="button" data-go="res"><i data-lucide="file-text"></i>نشر ملزمة</button>
+                        <button type="button" data-go="premium"><i data-lucide="crown"></i>تفعيل Premium</button>
+                        <button type="button" data-go="topup"><i data-lucide="ticket"></i>كود تعبئة</button>
+                        <button type="button" data-go="holidays"><i data-lucide="party-popper"></i>باچر عطلة؟</button>
+                        <button type="button" data-go="ban"><i data-lucide="ban"></i>حظر طالب</button>
+                    </div></div>
+                    <div class="hm-nums">
+                        <div><b data-from="stat_online">—</b><small>متصلين هسه</small></div>
+                        <div><b data-from="as_today">—</b><small>فتحوا التطبيق اليوم</small></div>
+                        <div><b data-from="stat_total">—</b><small>كل المسجلين</small></div>
+                        <div><b data-from="pmLive">—</b><small>مشترك Premium</small></div>
+                    </div>
                 </div>
-                <div id="hm_grid" class="hm-grid"></div>
             </div>
             <div id="sec-news" class="hidden">
                 <div class="card">
@@ -1958,7 +1989,7 @@
             </div>
 
             <div id="sec-topup" class="hidden">
-                <div class="card">
+                <div class="card fold" data-fold="افتح">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="credit-card"></i></div>
                         <div>
@@ -1980,7 +2011,8 @@
 
                     <button class="btn mt-4" id="tc_generate">توليد الأكواد</button>
                 </div>
-                <div class="card">
+
+                <div class="card fold" data-fold="افتح">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="coins"></i></div>
                         <div>
@@ -2006,7 +2038,29 @@
                     </div>
                     <div id="pointCodeList"></div>
                 </div>
-                <div class="card" id="gemShopCard">
+
+                <div class="card fold" data-fold="افتح">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="gem"></i></div>
+                        <div>
+                            <h3>توليد أكواد ماس</h3>
+                            <p>كود يضيف ماس لحساب الطالب (يبدأ بـ GM-). الطالب يكتبه بمتجر الماس أو بإيداع كود المحفظة. كل كود لمرة وحدة. تبيعه للطالب بره التطبيق (تلكرام أو زين كاش) وتدزله الكود.</p>
+                        </div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field" style="margin-bottom:0;"><label>عدد الماس بالكود *</label><input type="number" id="gm_value" placeholder="مثال: 50" min="1" max="100000" step="1"></div>
+                        <div class="field" style="margin-bottom:0;"><label>عدد الأكواد المطلوب توليدها</label><input type="number" id="gm_count" value="1" min="1" max="50"></div>
+                    </div>
+                    <button class="btn mt-4" id="gm_generate">توليد أكواد الماس</button>
+                    <div class="subtabs mt-3">
+                        <button class="subtab active" data-gmf="all" onclick="setGemCodeFilter('all')">الكل</button>
+                        <button class="subtab" data-gmf="unused" onclick="setGemCodeFilter('unused')">غير مستخدمة</button>
+                        <button class="subtab" data-gmf="used" onclick="setGemCodeFilter('used')">مستخدمة</button>
+                    </div>
+                    <div id="gemCodeList"></div>
+                </div>
+
+                <div class="card fold" data-fold="عدّل" id="gemShopCard">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="gem"></i></div>
                         <div>
@@ -2030,26 +2084,7 @@
                     <button class="btn mt-4" id="gs_save">حفظ الأسعار</button>
                     <p id="gs_ex" class="text-slate-400 text-xs" style="margin-top:8px;"></p>
                 </div>
-                <div class="card">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="gem"></i></div>
-                        <div>
-                            <h3>توليد أكواد ماس</h3>
-                            <p>كود يضيف ماس لحساب الطالب (يبدأ بـ GM-). الطالب يكتبه بمتجر الماس أو بإيداع كود المحفظة. كل كود لمرة وحدة. تبيعه للطالب بره التطبيق (تلكرام أو زين كاش) وتدزله الكود.</p>
-                        </div>
-                    </div>
-                    <div class="field-grid field-grid-2">
-                        <div class="field" style="margin-bottom:0;"><label>عدد الماس بالكود *</label><input type="number" id="gm_value" placeholder="مثال: 50" min="1" max="100000" step="1"></div>
-                        <div class="field" style="margin-bottom:0;"><label>عدد الأكواد المطلوب توليدها</label><input type="number" id="gm_count" value="1" min="1" max="50"></div>
-                    </div>
-                    <button class="btn mt-4" id="gm_generate">توليد أكواد الماس</button>
-                    <div class="subtabs mt-3">
-                        <button class="subtab active" data-gmf="all" onclick="setGemCodeFilter('all')">الكل</button>
-                        <button class="subtab" data-gmf="unused" onclick="setGemCodeFilter('unused')">غير مستخدمة</button>
-                        <button class="subtab" data-gmf="used" onclick="setGemCodeFilter('used')">مستخدمة</button>
-                    </div>
-                    <div id="gemCodeList"></div>
-                </div>
+
                 <div class="card">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="list"></i></div>
@@ -2066,7 +2101,7 @@
 
             <!-- التحديات: study challenges with prizes -->
             <div id="sec-chal" class="hidden">
-                <div class="card" id="chCard">
+                <div class="card fold" data-fold="ضيف" id="chCard">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="trophy"></i></div>
                         <div><h3 id="ch_title">تحدي جديد</h3><p>مثلاً: يدرس 4 أيام متواصلة ويحصل رزمة ورق مجانية. الدراسة تنحسب وحدها من التطبيق (مؤقت المذاكرة، وضع التركيز، الغابة، الحرب، شجرتي). يطلع للطلاب بصفحة "التحديات" وبالواجهة الرئيسية، ومن يكمل يطلب الجائزة وتوصلك هنا</p></div>
@@ -2128,7 +2163,7 @@
             </div>
 
             <div id="sec-rw" class="hidden">
-                <div class="card" id="rwCard">
+                <div class="card fold" data-fold="ضيف" id="rwCard">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="award"></i></div>
                         <div><h3 id="rw_title">جائزة جديدة</h3><p>متجر الجوائز: الطالب يشتري الجائزة بنقاطه العادية (نفس النقاط اللي بحسابه وبالأوائل). السعر ينخصم من نقاطه ويا الطلب بنفس اللحظة، وقاعدة البيانات ترفض أي طلب ما انخصم سعره. إذا رفضت طلب، النقاط ترجعله.</p></div>
@@ -2150,13 +2185,7 @@
                     <button class="btn-sm" id="rw_cancel" style="display:none;width:100%;margin-top:8px;padding:10px;">إلغاء التعديل</button>
                     <button class="btn-sm" id="rw_seed" style="width:100%;margin-top:8px;padding:10px;">أضف الجوائز الأساسية (ورق 500، دفتر 800، أقلام 300، ملزمة 1500)</button>
                 </div>
-                <div class="card">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="gift"></i></div>
-                        <div><h3>الجوائز</h3><p id="rwCount"></p></div>
-                    </div>
-                    <div id="rwItemsList"></div>
-                </div>
+
                 <div class="card">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="package"></i></div>
@@ -2167,7 +2196,16 @@
                     </div>
                     <div id="rwOrdersList"></div>
                 </div>
-                <div class="card" id="whCard">
+
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="gift"></i></div>
+                        <div><h3>الجوائز</h3><p id="rwCount"></p></div>
+                    </div>
+                    <div id="rwItemsList"></div>
+                </div>
+
+                <div class="card fold" data-fold="عدّل" id="whCard" data-v="rw-daily">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="gift"></i></div>
                         <div><h3>عجلة الحظ</h3><p>لفة وحدة باليوم للطالب بعد ما يدرس الدقائق المطلوبة. السيرفر يسحب النتيجة حسب النسب هنا، والنقاط تنضاف لنقاط التطبيق العادية. كارت الرصيد يقف تلقائياً إذا خلص عدد الشهر</p></div>
@@ -2186,7 +2224,8 @@
                     <h4 style="margin:18px 0 8px;">رابحين كارتات الرصيد</h4>
                     <div id="whCards"></div>
                 </div>
-                <div class="card" id="gfCard">
+
+                <div class="card fold" data-fold="عدّل" id="gfCard" data-v="rw-daily">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="gift"></i></div>
                         <div><h3>الهدية اليومية</h3><p>زر هدية فوق برئيسية التطبيق: كل طالب ياخذ هدية وحدة كل 24 ساعة يمسحها بإصبعه. السيرفر هو اللي يختار الهدية حسب الفرص هنا، فمحد يكدر يغش بيها. نقاطها برّه حد النقاط اليومي.</p></div>
@@ -2202,33 +2241,45 @@
                     <h4 style="margin:18px 0 8px;">اليوم</h4>
                     <div id="gf_stat" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
                 </div>
-                <div class="card" id="vtCard">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="vault"></i></div>
-                        <div><h3>خزنة Premium</h3><p>للمشتركين بـ Premium بس، بصفحة المزيد بالتطبيق: كل يوم يدرس بيه الطالب الساعات المطلوبة (من المؤقتات اللي التطبيق يتأكد منها) ياخذ بطاقة، وبالبطاقات يفتح الخزنة. السيرفر هو اللي يختار الجائزة حسب الفرص هنا، والجوائز الحقيقية ما تطلع إذا خلص عددها.</p></div>
-                    </div>
-                    <label class="ds-chk"><input type="checkbox" id="vt_on" checked><span>الخزنة شغالة</span></label>
-                    <div class="field-grid field-grid-2">
-                        <div class="field"><label>ساعات البطاقة باليوم (1 إلى 10)</label><input type="text" id="vt_hrs" inputmode="numeric" dir="ltr" placeholder="10"></div>
-                        <div class="field"><label>بطاقات الفتحة الوحدة</label><input type="text" id="vt_cost" inputmode="numeric" dir="ltr" placeholder="2"></div>
-                        <div class="field"><label>أكثر فتحات بالأسبوع (0 = بلا حد)</label><input type="text" id="vt_wk" inputmode="numeric" dir="ltr" placeholder="3"></div>
-                    </div>
-                    <h4 style="margin:14px 0 8px;">جوائز الخزنة</h4>
-                    <div id="vt_rows"></div>
-                    <button type="button" class="btn-sm" id="vt_add" style="margin-top:6px;">+ ضيف جائزة</button>
-                    <p id="vt_sum" style="font-size:13px;opacity:.85;margin:8px 0;"></p>
-                    <button class="btn mt-2" id="vt_save">حفظ إعدادات الخزنة</button>
-                    <h4 style="margin:18px 0 8px;">هذا الشهر</h4>
-                    <div id="vt_stat" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
-                    <h4 style="margin:18px 0 8px;">طلبات الرابحين <span id="vtReqCount" style="font-size:13px;opacity:.75;"></span></h4>
-                    <div id="vtReqs"></div>
-                </div>
             </div>
 
             <!-- the lucky wheel lives in the same tab as the prizes (see loadWheelAdmin) -->
             <!-- Store / Marketplace -->
             <div id="sec-store" class="hidden">
-                <div class="card" id="iniCard">
+                <div class="card fold" data-fold="ضيف" id="shpCard">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="package-plus"></i></div>
+                        <div><h3 id="shp_title">منتج جديد</h3><p>الصورة تنضغط وحدها بدون ما تخرب، وتطلع واضحة للطلاب</p></div>
+                    </div>
+                    <div class="field">
+                        <label>صورة المنتج *</label>
+                        <button type="button" class="shp-pic" id="shp_pic"><span>اضغط واختار صورة المنتج</span></button>
+                        <input type="file" id="shp_file" accept="image/*" hidden>
+                        <input type="text" id="shp_url" dir="ltr" placeholder="أو الصق رابط صورة يبدي بـ https://" style="margin-top:8px;">
+                    </div>
+                    <div class="field"><label>اسم المنتج *</label><input type="text" id="shp_name" maxlength="80" placeholder="مثلاً: دفتر سلك 200 ورقة"></div>
+                    <div class="field"><label>شرح بسيط</label><textarea id="shp_desc" maxlength="800" rows="3" placeholder="شنو المنتج وشنو يميزه"></textarea></div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label>القسم *</label><select id="shp_cat"></select></div>
+                        <div class="field"><label>السعر بالدينار</label><input type="text" id="shp_pd" inputmode="numeric" dir="ltr" maxlength="12" placeholder="10000"><small id="shp_pts" style="display:block;margin-top:6px;opacity:.75;font-weight:700;">بدون سعر ما ينباع بالسلة</small></div>
+                    </div>
+                    <div class="field"><label>رابط فيديو المنتج على تيك توك (اختياري)</label><input type="text" id="shp_tt" dir="ltr" maxlength="300" placeholder="https://www.tiktok.com/@.../video/..."></div>
+                    <div class="field"><label>رابط الطلب (اختياري)</label><input type="text" id="shp_buy" dir="ltr" maxlength="300" placeholder="واتساب أو انستغرام، مثلاً https://wa.me/9647..."></div>
+                    <label class="ds-chk"><input type="checkbox" id="shp_hide"><span>مخفي (ما يطلع للطلاب)</span></label>
+                    <button class="btn mt-4" id="shp_save">نشر المنتج</button>
+                    <button class="btn-sm" id="shp_cancel" style="display:none;width:100%;margin-top:8px;padding:10px;">إلغاء التعديل</button>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="package"></i></div>
+                        <div><h3>منتجات المتجر</h3><p id="shpCount"></p></div>
+                    </div>
+                    <select id="shp_filter" style="margin-bottom:12px;"></select>
+                    <div id="shpList"></div>
+                </div>
+
+                <div class="card fold" data-fold="ضيف" id="iniCard" data-v="store-give">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="hand-heart"></i></div>
                         <div><h3 id="ini_title">مبادرة جديدة</h3><p>شي مجاني توزعه على الطلاب ويوصلهم مجاناً. يطلع بزر "مبادرات" فوك صفحة المتجر، والطالب يطلبه ويكتب محافظته وقضاءه وأقرب نقطة دالة ورقمه، والطلبات توصلك هنا</p></div>
@@ -2252,26 +2303,8 @@
                     <button class="btn mt-4" id="ini_save">نشر المبادرة</button>
                     <button class="btn-sm" id="ini_cancel" style="display:none;width:100%;margin-top:8px;padding:10px;">إلغاء التعديل</button>
                 </div>
-                <div class="card" id="iniTgCard">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="send"></i></div>
-                        <div><h3>بس المشتركين بقناة التلكرام</h3><p>إذا تشغّله، الطالب ما يكدر يطلب شي مجاني إلا إذا بوت القناة تأكد إنه مشترك بالقناة. البوت لازم يكون ادمن بالقناة.</p></div>
-                    </div>
-                    <div class="field"><label>توكن البوت (من BotFather)</label>
-                        <div style="display:flex;gap:8px;"><input type="password" id="tg_tok" dir="ltr" autocomplete="off" maxlength="80" placeholder="123456789:AA..." style="flex:1;min-width:0;"><button class="btn-sm" id="tg_tok_save" style="padding:10px 16px;">حفظ</button></div>
-                        <small id="tg_tok_st" style="display:block;margin-top:6px;opacity:.8;"></small></div>
-                    <div class="field-grid field-grid-2">
-                        <div class="field"><label>القناة</label><input type="text" id="tg_ch" dir="ltr" maxlength="40" value="akadmy6"></div>
-                        <div class="field"><label>البوت</label><input type="text" id="tg_bot" dir="ltr" maxlength="40" value="Six999t_Bot"></div>
-                    </div>
-                    <button class="btn" id="tg_setup">ربط البوت وفحصه</button>
-                    <p id="tg_status" style="font-size:13px;margin:10px 0 0;line-height:1.8;"></p>
-                    <div class="sw-row" style="margin-top:12px;">
-                        <div class="sw-text"><strong>لازم يكون مشترك بالقناة حتى يطلب</strong></div>
-                        <label class="switch"><input type="checkbox" id="tg_on" aria-label="لازم يكون مشترك بالقناة"><span class="track"></span></label>
-                    </div>
-                </div>
-                <div class="card">
+
+                <div class="card" data-v="store-give">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="users"></i></div>
                         <div><h3>المبادرات وطلباتها</h3><p id="iniCount"></p></div>
@@ -2284,7 +2317,8 @@
                     </div>
                     <div id="iniList"></div>
                 </div>
-                <div class="card" id="donCard">
+
+                <div class="card" id="donCard" data-v="store-give">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="heart-handshake"></i></div>
                         <div><h3>التبرعات <span id="donCount" style="font-size:13px;opacity:.75"></span></h3><p>سطر "تريد تتبرع؟" بصفحة المبادرات: الطالب يتبرع بملازم وكتب، أو يحوّل مبلغ على أرقامك ويخبرك. التبرعات توصلك هنا، وكل تغيير بالحالة يوصل للمتبرع إشعار</p></div>
@@ -2305,7 +2339,28 @@
                     </div>
                     <div id="donList"></div>
                 </div>
-                <div class="card">
+
+                <div class="card" id="iniTgCard" data-v="store-give">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="send"></i></div>
+                        <div><h3>بس المشتركين بقناة التلكرام</h3><p>إذا تشغّله، الطالب ما يكدر يطلب شي مجاني إلا إذا بوت القناة تأكد إنه مشترك بالقناة. البوت لازم يكون ادمن بالقناة.</p></div>
+                    </div>
+                    <div class="field"><label>توكن البوت (من BotFather)</label>
+                        <div style="display:flex;gap:8px;"><input type="password" id="tg_tok" dir="ltr" autocomplete="off" maxlength="80" placeholder="123456789:AA..." style="flex:1;min-width:0;"><button class="btn-sm" id="tg_tok_save" style="padding:10px 16px;">حفظ</button></div>
+                        <small id="tg_tok_st" style="display:block;margin-top:6px;opacity:.8;"></small></div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field"><label>القناة</label><input type="text" id="tg_ch" dir="ltr" maxlength="40" value="akadmy6"></div>
+                        <div class="field"><label>البوت</label><input type="text" id="tg_bot" dir="ltr" maxlength="40" value="Six999t_Bot"></div>
+                    </div>
+                    <button class="btn" id="tg_setup">ربط البوت وفحصه</button>
+                    <p id="tg_status" style="font-size:13px;margin:10px 0 0;line-height:1.8;"></p>
+                    <div class="sw-row" style="margin-top:12px;">
+                        <div class="sw-text"><strong>لازم يكون مشترك بالقناة حتى يطلب</strong></div>
+                        <label class="switch"><input type="checkbox" id="tg_on" aria-label="لازم يكون مشترك بالقناة"><span class="track"></span></label>
+                    </div>
+                </div>
+
+                <div class="card fold" data-fold="عدّل" data-v="store-set">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="layout-grid"></i></div>
                         <div><h3>أقسام المتجر</h3><p>كل قسم يطلع للطلاب بعنوان، ومنتجاته تحته بأعمدة</p></div>
@@ -2316,7 +2371,8 @@
                     </div>
                     <div id="shcList"></div>
                 </div>
-                <div class="card">
+
+                <div class="card fold" data-fold="عدّل" data-v="store-set">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="star"></i></div>
                         <div><h3>قيمة النقاط</h3><p>هذا الرقم يحدد قيمة النقاط بكل التطبيق: بطاقة المحفظة، استبدال النقاط، وأسعار المتجر بالنقاط. الافتراضي 10 (يعني كل 10,000 نقطة = 1,000 دينار). غيّره هنا وكلشي يتغير بنفس اللحظة</p></div>
@@ -2329,38 +2385,8 @@
                     </div>
                     <p id="shr_ex" style="opacity:.7;font-size:13px;margin:0;"></p>
                 </div>
-                <div class="card" id="shpCard">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="package-plus"></i></div>
-                        <div><h3 id="shp_title">منتج جديد</h3><p>الصورة تنضغط وحدها بدون ما تخرب، وتطلع واضحة للطلاب</p></div>
-                    </div>
-                    <div class="field">
-                        <label>صورة المنتج *</label>
-                        <button type="button" class="shp-pic" id="shp_pic"><span>اضغط واختار صورة المنتج</span></button>
-                        <input type="file" id="shp_file" accept="image/*" hidden>
-                        <input type="text" id="shp_url" dir="ltr" placeholder="أو الصق رابط صورة يبدي بـ https://" style="margin-top:8px;">
-                    </div>
-                    <div class="field"><label>اسم المنتج *</label><input type="text" id="shp_name" maxlength="80" placeholder="مثلاً: دفتر سلك 200 ورقة"></div>
-                    <div class="field"><label>شرح بسيط</label><textarea id="shp_desc" maxlength="800" rows="3" placeholder="شنو المنتج وشنو يميزه"></textarea></div>
-                    <div class="field-grid field-grid-2">
-                        <div class="field"><label>القسم *</label><select id="shp_cat"></select></div>
-                        <div class="field"><label>السعر بالدينار</label><input type="text" id="shp_pd" inputmode="numeric" dir="ltr" maxlength="12" placeholder="10000"><small id="shp_pts" style="display:block;margin-top:6px;opacity:.75;font-weight:700;">بدون سعر ما ينباع بالسلة</small></div>
-                    </div>
-                    <div class="field"><label>رابط فيديو المنتج على تيك توك (اختياري)</label><input type="text" id="shp_tt" dir="ltr" maxlength="300" placeholder="https://www.tiktok.com/@.../video/..."></div>
-                    <div class="field"><label>رابط الطلب (اختياري)</label><input type="text" id="shp_buy" dir="ltr" maxlength="300" placeholder="واتساب أو انستغرام، مثلاً https://wa.me/9647..."></div>
-                    <label class="ds-chk"><input type="checkbox" id="shp_hide"><span>مخفي (ما يطلع للطلاب)</span></label>
-                    <button class="btn mt-4" id="shp_save">نشر المنتج</button>
-                    <button class="btn-sm" id="shp_cancel" style="display:none;width:100%;margin-top:8px;padding:10px;">إلغاء التعديل</button>
-                </div>
-                <div class="card">
-                    <div class="card-head">
-                        <div class="ic"><i data-lucide="package"></i></div>
-                        <div><h3>منتجات المتجر</h3><p id="shpCount"></p></div>
-                    </div>
-                    <select id="shp_filter" style="margin-bottom:12px;"></select>
-                    <div id="shpList"></div>
-                </div>
-                <div class="card">
+
+                <div class="card fold" data-fold="افتح" data-v="store-set">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="store"></i></div>
                         <div><h3>طلبات فتح المتاجر (النظام القديم)</h3></div>
@@ -2372,7 +2398,8 @@
                     </div>
                     <div id="storeAppsList"></div>
                 </div>
-                <div class="card">
+
+                <div class="card fold" data-fold="افتح" data-v="store-set">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="package"></i></div>
                         <div><h3>منتجات المتاجر (النظام القديم)</h3></div>
@@ -2405,7 +2432,7 @@
                     </div>
                     <div id="spPend"></div>
                 </div>
-                <div class="card">
+                <div class="card fold" data-fold="ضيف">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="map-pin-plus"></i></div>
                         <div><h3>ضيف مكان بنفسك</h3><p>الصق رابط المكان من Google Maps، أو اكتب الإحداثيات</p></div>
@@ -2801,6 +2828,22 @@
             <div id="sec-premium" class="hidden">
                 <div class="card">
                     <div class="card-head">
+                        <div class="ic"><i data-lucide="user-check"></i></div>
+                        <div>
+                            <h3>المشتركون <span id="pmLive" style="opacity:.7"></span></h3>
+                            <p>امنح اشتراك لطالب برقمه (بدون أيام = دائم) أو ألغِ اشتراك أحد.</p>
+                        </div>
+                    </div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field" style="margin-bottom:0;"><label>رقم الطالب</label><input type="text" id="pm_num" inputmode="numeric" placeholder="رقم الطالب"></div>
+                        <div class="field" style="margin-bottom:0;"><label>عدد الأيام (فاضي = دائم)</label><input type="number" id="pm_gdays" min="1" max="3650" placeholder="30"></div>
+                    </div>
+                    <button class="btn mt-3" id="pm_grant">امنح الاشتراك</button>
+                    <div id="pm_list" style="margin-top:12px;"></div>
+                </div>
+
+                <div class="card">
+                    <div class="card-head">
                         <div class="ic"><i data-lucide="crown"></i></div>
                         <div>
                             <h3>اشتراك Premium: الأسعار والإعدادات</h3>
@@ -2817,20 +2860,27 @@
                     <button class="btn mt-4" id="pm_save">حفظ</button>
                     <p id="pm_ex" class="text-slate-400 text-xs" style="margin-top:8px;"></p>
                 </div>
-                <div class="card">
+
+                <div class="card fold" data-fold="افتح" id="vtCard">
                     <div class="card-head">
-                        <div class="ic"><i data-lucide="user-check"></i></div>
-                        <div>
-                            <h3>المشتركون</h3>
-                            <p>امنح اشتراك لطالب برقمه (بدون أيام = دائم) أو ألغِ اشتراك أحد.</p>
-                        </div>
+                        <div class="ic"><i data-lucide="vault"></i></div>
+                        <div><h3>خزنة Premium</h3><p>للمشتركين بـ Premium بس، بصفحة المزيد بالتطبيق: كل يوم يدرس بيه الطالب الساعات المطلوبة (من المؤقتات اللي التطبيق يتأكد منها) ياخذ بطاقة، وبالبطاقات يفتح الخزنة. السيرفر هو اللي يختار الجائزة حسب الفرص هنا، والجوائز الحقيقية ما تطلع إذا خلص عددها.</p></div>
                     </div>
+                    <label class="ds-chk"><input type="checkbox" id="vt_on" checked><span>الخزنة شغالة</span></label>
                     <div class="field-grid field-grid-2">
-                        <div class="field" style="margin-bottom:0;"><label>رقم الطالب</label><input type="text" id="pm_num" inputmode="numeric" placeholder="رقم الطالب"></div>
-                        <div class="field" style="margin-bottom:0;"><label>عدد الأيام (فاضي = دائم)</label><input type="number" id="pm_gdays" min="1" max="3650" placeholder="30"></div>
+                        <div class="field"><label>ساعات البطاقة باليوم (1 إلى 10)</label><input type="text" id="vt_hrs" inputmode="numeric" dir="ltr" placeholder="10"></div>
+                        <div class="field"><label>بطاقات الفتحة الوحدة</label><input type="text" id="vt_cost" inputmode="numeric" dir="ltr" placeholder="2"></div>
+                        <div class="field"><label>أكثر فتحات بالأسبوع (0 = بلا حد)</label><input type="text" id="vt_wk" inputmode="numeric" dir="ltr" placeholder="3"></div>
                     </div>
-                    <button class="btn mt-3" id="pm_grant">امنح الاشتراك</button>
-                    <div id="pm_list" style="margin-top:12px;"></div>
+                    <h4 style="margin:14px 0 8px;">جوائز الخزنة</h4>
+                    <div id="vt_rows"></div>
+                    <button type="button" class="btn-sm" id="vt_add" style="margin-top:6px;">+ ضيف جائزة</button>
+                    <p id="vt_sum" style="font-size:13px;opacity:.85;margin:8px 0;"></p>
+                    <button class="btn mt-2" id="vt_save">حفظ إعدادات الخزنة</button>
+                    <h4 style="margin:18px 0 8px;">هذا الشهر</h4>
+                    <div id="vt_stat" style="display:flex;gap:8px;flex-wrap:wrap;"></div>
+                    <h4 style="margin:18px 0 8px;">طلبات الرابحين <span id="vtReqCount" style="font-size:13px;opacity:.75;"></span></h4>
+                    <div id="vtReqs"></div>
                 </div>
             </div>
             <div id="sec-reports" class="hidden">
@@ -2901,7 +2951,11 @@
             </div>
 
         </main>
+        </div>
+        </div>
     </div>
+    <div id="moreSheet" class="sheet hidden"><h2>كل الأقسام</h2><div id="moreList" class="sheet-g"></div><button type="button" class="sheet-out" onclick="gateSignOut()">تسجيل خروج</button></div>
+    <nav id="botBar" class="bot" aria-label="الأقسام"></nav>
 
     <div id="toast"></div>
 
@@ -2922,127 +2976,174 @@
             const el = (id) => document.getElementById(id);
             const val = (id) => (el(id)?.value || '').trim();
 
-            // ---------- Tabs ----------
-            document.querySelectorAll('.tab').forEach((tab) => {
-                tab.addEventListener('click', () => {
-                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
-                    tab.classList.add('active');
-                    ['home', 'notices', 'site', 'users', 'student', 'mods', 'news', 'newsbot', 'res', 'notif', 'motiv', 'imgs', 'ticker', 'exams', 'tests', 'prizes', 'holidays', 'polls', 'errors', 'forest', 'war', 'uni', 'voice', 'dreams', 'topup', 'store', 'rw', 'chal', 'orders', 'spots', 'vent', 'ideas', 'auction', 'reports', 'tamper', 'cheat', 'premium', 'ban'].forEach(k => el('sec-' + k).classList.toggle('hidden', k !== tab.dataset.tab));
-                });
+            // ---------- Navigation ----------
+            // Every section of the page is a view with its own .tab button; the tabs live in 8 groups (.tabset[data-g]) and the side bar
+            // only shows the groups. A section can hold several views: its cards then carry data-v="the view" (no data-v: the section's own view).
+            // Who may open what goes by the tab's data-p (r1..r7: a moderator's permission, boss: the admin alone), not by its group.
+            const VIEW_SEC = { verify: 'users', 'store-give': 'store', 'store-set': 'store', 'rw-daily': 'rw', reels: 'site', 'site-gen': 'site', 'site-ui': 'site', 'site-svc': 'site' };
+            const LIST_VIEWS = ['site-gen', 'site-ui', 'site-svc', 'topup', 'store-set', 'rw-daily'];
+            const ico = (n) => '<i data-lucide="' + n + '"></i>';
+            const icons = () => { try { lucide.createIcons(); } catch (e) {} };
+            const tabs = Array.from(document.querySelectorAll('.tab[data-tab]')), sets = Array.from(document.querySelectorAll('.tabset'));
+            const tabOf = (v) => tabs.find((t) => t.dataset.tab === v);
+            const nameOf = (t) => t.querySelector('span:nth-of-type(2)').textContent;
+            const badgeOf = (t) => { const b = t.querySelector('.tab-badge'); return b && !b.classList.contains('hidden') ? parseInt(b.textContent, 10) || 0 : 0; };
+            const allowed = (t) => !t.classList.contains('mod-hide');
+            const viewOf = (c) => c.dataset.v || c.closest('[id^="sec-"]').id.slice(4);
+            const G = sets.map((s) => ({ g: s.dataset.g, name: s.dataset.n, d: s.dataset.d, ic: s.dataset.ic, set: s, tabs: tabs.filter((t) => s.contains(t)) }));
+            const groupOf = (v) => G.find((x) => x.tabs.some((t) => t.dataset.tab === v));
+            let cur = 'home', fromPop = false;
+            const sheet = document.getElementById('moreSheet');
+
+            function show(v) {
+                const sec = VIEW_SEC[v] || v, g = groupOf(v);
+                cur = v;
+                tabs.forEach((t) => { const on = t.dataset.tab === v; t.classList.toggle('active', on); t.setAttribute('aria-selected', on ? 'true' : 'false'); });
+                document.querySelectorAll('.content > [id^="sec-"]').forEach((s) => s.classList.toggle('hidden', s.id !== 'sec-' + sec));
+                const box = document.getElementById('sec-' + sec);
+                box.toggleAttribute('data-list', LIST_VIEWS.includes(v));
+                Array.from(box.children).forEach((c) => { if (c.classList.contains('card')) c.classList.toggle('ns-off', viewOf(c) !== v); });
+                sets.forEach((s) => s.classList.toggle('on', s === g.set));
+                sheet.classList.add('hidden');
+                const t = tabOf(v);
+                if (g.set.scrollWidth > g.set.clientWidth) t.scrollIntoView({ block: 'nearest', inline: 'center' });
+                paint();
+                if (!fromPop && location.hash.slice(1) !== v) { try { history.pushState(null, '', '#' + v); } catch (e) {} window.scrollTo(0, 0); }
+            }
+            tabs.forEach((t) => t.addEventListener('click', () => { if (allowed(t)) show(t.dataset.tab); }));
+            window.addEventListener('popstate', () => { const t = tabOf(location.hash.slice(1) || 'home'); if (!t || !allowed(t) || t.dataset.tab === cur) return; fromPop = true; try { t.click(); } finally { fromPop = false; } });
+            // go to a view and, when a card is given, open it and point at it
+            const go = (v, card) => {
+                tabOf(v).click();
+                if (!card) return;
+                admUnfold(card);
+                card.classList.add('flash'); setTimeout(() => card.classList.remove('flash'), 1600);
+                requestAnimationFrame(() => card.scrollIntoView({ behavior: 'smooth', block: 'center' }));
+            };
+
+            // ---------- Cards that are one line until opened ----------
+            const foldSet = (c, open) => { c.classList.toggle('open', open); const h = c.querySelector('.card-head'); h.setAttribute('aria-expanded', open ? 'true' : 'false'); h.querySelector('.fold-b').textContent = open ? 'سد' : c.dataset.fold; };
+            window.admUnfold = (c) => { c = typeof c === 'string' ? document.getElementById(c) : c; if (c && c.classList.contains('fold')) foldSet(c, true); };
+            document.querySelectorAll('.card.fold').forEach((c) => {
+                const h = c.querySelector('.card-head'), sw = c.dataset.st ? c.querySelector(c.dataset.st) : null;
+                h.setAttribute('role', 'button'); h.tabIndex = 0;
+                h.insertAdjacentHTML('beforeend', (sw ? '<span class="fold-st"></span>' : '') + '<span class="fold-b"></span>');
+                foldSet(c, false);
+                h.addEventListener('click', () => foldSet(c, !c.classList.contains('open')));
+                h.addEventListener('keydown', (e) => { if (e.target === h && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); foldSet(c, !c.classList.contains('open')); } });
+                c._sw = sw;
             });
+            // on / off of the setting inside, on its line (the data arrives later and sets .checked without an event, so it is read again now and then)
+            const states = () => document.querySelectorAll('.card.fold').forEach((c) => {
+                if (!c._sw) return;
+                const s = c.querySelector('.fold-st'), on = c._sw.checked, t = on ? 'شغّال' : 'مطفي';
+                if (s.textContent !== t) s.textContent = t;
+                s.className = 'fold-st' + (on ? (c.dataset.bad ? ' bad' : '') : ' no');
+            });
+            document.addEventListener('change', () => setTimeout(states, 0)); setInterval(states, 1500); states();
 
-            // ---------- Sidebar: collapsible groups (remembered), a number on each group, search ----------
+            // ---------- Side bar, phone bar, page title, home: all painted from the tabs and their red numbers ----------
+            const side = document.getElementById('sideList'), bot = document.getElementById('botBar'), list = document.getElementById('hm_list');
+            const num = (n) => (n ? '<b class="num">' + (n > 99 ? '99+' : n) + '</b>' : '');
+            const WAIT = [ // what waits for a decision, the urgent first: view, look, text, button
+                ['vent', 'r', 'heart-handshake', 'إنذارات الفضفضة', 'كلام يحتاج انتباهك هسه', 'افتح'],
+                ['reports', 'r', 'flag', 'بلاغات', 'بلاغات من الطلاب ما انحلت', 'راجع'],
+                ['newsbot', 'r', 'radio-tower', 'أخبار تلكرام متوقفة', 'مراقب الأخبار ما يشتغل', 'شوف'],
+                ['cheat', 'r', 'scan-eye', 'شك بالغش واعتراضات', 'طلاب درجتهم عالية أو معترضين على عقوبة', 'راجع'],
+                ['tamper', 'r', 'shield-alert', 'تنبيهات تلاعب', 'محاولات لعب بالتطبيق', 'راجع'],
+                ['orders', 'o', 'package-check', 'طلبات متجر جديدة', 'تنتظر توافق وتسلّمها', 'سلّم'],
+                ['rw', 'o', 'gift', 'طلبات جوائز', 'طلاب اشتروا جائزة وينتظرون', 'راجع'],
+                ['chal', 'o', 'trophy', 'فائزين بالتحديات', 'كملوا التحدي وينتظرون جائزتهم', 'راجع'],
+                ['spots', '', 'map-pin', 'أماكن دراسة', 'طلاب ضافوا أماكن، تنتظر موافقتك', 'شوف'],
+                ['site', '', 'tv', 'طلبات إضافة قنوات', 'طلاب يريدون قناة مدرس', 'شوف'],
+                ['ideas', '', 'lightbulb', 'شكاوي وأفكار', 'رسايل جديدة ما انقرت', 'اقرا'],
+                ['errors', '', 'bug', 'أخطاء بالتطبيق', 'أخطاء صارت عند الطلاب', 'شوف'],
+                ['dreams', '', 'sparkles', 'أحلام جديدة', 'انكتبت بعد آخر مرة فتحت القسم', 'شوف'],
+            ];
+            const put = (box, html) => { if (box._h !== html) { box._h = html; box.innerHTML = html; return true; } return false; };
+            function paint() {
+                const vis = G.filter((x) => x.tabs.some(allowed)), g = groupOf(cur);
+                const sum = (x) => x.tabs.filter(allowed).reduce((a, t) => a + badgeOf(t), 0);
+                let ch = put(side, vis.map((x) => '<button type="button" class="side-item' + (x === g ? ' on' : '') + '" data-g="' + x.g + '"' + (x === g ? ' aria-current="page"' : '') + '>' + ico(x.ic) + '<span>' + x.name + '</span>' + num(sum(x)) + '</button>').join(''));
+                const few = vis.length <= 5, main = few ? vis : vis.slice(0, 4), rest = few ? [] : vis.slice(4);
+                const inMore = rest.includes(g);
+                ch = put(bot, main.map((x) => '<button type="button" data-g="' + x.g + '" class="' + (x === g ? 'on' : '') + '">' + num(sum(x)) + ico(x.ic) + '<span>' + (x.set.dataset.s || x.name) + '</span></button>').join('')
+                    + '<button type="button" data-more="1" class="' + (inMore ? 'on' : '') + '">' + num(rest.reduce((a, x) => a + sum(x), 0)) + ico('menu') + '<span>المزيد</span></button>') || ch;
+                ch = put(document.getElementById('moreList'), vis.map((x) => '<button type="button" data-g="' + x.g + '">' + ico(x.ic) + '<span>' + x.name + '</span>' + num(sum(x)) + '</button>').join('')) || ch;
+                const rows = WAIT.map((w) => ({ w, t: tabOf(w[0]) })).filter((r) => allowed(r.t)).map((r) => ({ w: r.w, n: badgeOf(r.t) })).filter((r) => r.n > 0);
+                ch = put(list, rows.length ? rows.map(({ w, n }) => '<button type="button" class="hm-row" data-go="' + w[0] + '"><span class="rowic ' + w[1] + '">' + ico(w[2]) + '</span><span><b>' + w[3] + '</b><small>' + w[4] + '</small></span><strong>' + (n > 99 ? '99+' : n) + '</strong><em>' + w[5] + '</em></button>').join('')
+                    : '<div class="hm-none"><span class="rowic">' + ico('circle-check') + '</span><span><b>ما كو شي ينتظرك</b>أي بلاغ أو طلب جديد يطلع هنا وحده.</span></div>') || ch;
+                const total = rows.reduce((a, r) => a + r.n, 0), T = document.getElementById('pgT'), D = document.getElementById('pgD');
+                const title = cur === 'home' ? 'شنو ينتظرك اليوم' : g.name, desc = cur === 'home' ? (total ? total + ' شغلة تحتاج قرارك، المهم فوق' : 'كلشي مرتب') : g.d;
+                if (T.textContent !== title) T.textContent = title;
+                if (D.textContent !== desc) D.textContent = desc;
+                document.getElementById('subnav').classList.toggle('one', g.tabs.filter(allowed).length < 2);
+                document.querySelectorAll('#hm_quick [data-go]').forEach((b) => b.classList.toggle('ns-off', !allowed(tabOf(b.dataset.go))));
+                if (ch) icons();
+            }
+            const openGroup = (e) => {
+                const b = e.target.closest('button'); if (!b) return;
+                if (b.dataset.more) { sheet.classList.toggle('hidden'); return; }
+                const x = G.find((y) => y.g === b.dataset.g); if (x) x.tabs.find(allowed).click();
+            };
+            side.addEventListener('click', openGroup); bot.addEventListener('click', openGroup); document.getElementById('moreList').addEventListener('click', openGroup);
+            document.getElementById('sec-home').addEventListener('click', (e) => {
+                const b = e.target.closest('[data-go]'); if (!b) return;
+                go(b.dataset.go);
+                const f = b.dataset.focus && document.getElementById(b.dataset.focus); if (f) { admUnfold(f.closest('.card')); f.focus(); }
+            });
+            // the numbers under the list are read from where they are already counted
+            const nums = () => document.querySelectorAll('.hm-nums [data-from]').forEach((b) => { const s = document.getElementById(b.dataset.from), t = ((s && s.textContent) || '').replace(/[()]/g, '').trim() || '—'; if (b.textContent !== t) b.textContent = t; });
+            let pend = 0;
+            const later = () => { if (!pend) pend = setTimeout(() => { pend = 0; paint(); nums(); }, 80); };
+            const mo = new MutationObserver(later);
+            document.querySelectorAll('.tab-badge').forEach((b) => mo.observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] }));
+            document.querySelectorAll('.hm-nums [data-from]').forEach((b) => { const s = document.getElementById(b.dataset.from); if (s) mo.observe(s, { childList: true, characterData: true, subtree: true }); });
+            // after a moderator's permissions are known: leave a view that is not theirs
+            window.admNavRefresh = () => { if (!allowed(tabOf(cur))) tabOf('home').click(); else paint(); };
+
+            // ---------- One search for everything: sections, cards, single switches, and the students (from the module below) ----------
             (() => {
-                const nav = document.getElementById('panel');
-                if (!nav) return;
-                const KEY = 'adm_ng_closed';
-                let closed = [];
-                try { closed = JSON.parse(localStorage.getItem(KEY) || '[]'); if (!Array.isArray(closed)) closed = []; } catch (e) { closed = []; }
-                const groups = Array.from(nav.querySelectorAll('.nav-group'));
-                const save = () => { try { localStorage.setItem(KEY, JSON.stringify(groups.filter((g) => g.classList.contains('closed')).map((g) => g.dataset.g))); } catch (e) {} };
-                groups.forEach((g) => {
-                    const lab = g.querySelector('.nav-group-label');
-                    if (closed.includes(g.dataset.g)) { g.classList.add('closed'); lab.setAttribute('aria-expanded', 'false'); }
-                    const flip = () => { const c = g.classList.toggle('closed'); lab.setAttribute('aria-expanded', c ? 'false' : 'true'); save(); };
-                    lab.addEventListener('click', flip);
-                    lab.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } });
-                });
-                // opening a section from somewhere else (the bell, a link) shows its group
-                nav.querySelectorAll('.tab').forEach((t) => t.addEventListener('click', () => {
-                    const g = t.closest('.nav-group');
-                    if (g && g.classList.contains('closed')) { g.classList.remove('closed'); g.querySelector('.nav-group-label').setAttribute('aria-expanded', 'true'); }
-                }));
-                // the sum of the red numbers of a group's sections, on the group's title
-                const sums = () => groups.forEach((g) => {
-                    let n = 0;
-                    g.querySelectorAll('.tab-badge').forEach((b) => { if (!b.classList.contains('hidden')) n += parseInt(b.textContent, 10) || 0; });
-                    const el = g.querySelector('.ng-n');
-                    const t = n > 99 ? '99+' : String(n);
-                    // only when it changed: writing the same text again would fire the observer again, forever
-                    if (el.textContent !== t) el.textContent = t;
-                    el.classList.toggle('hidden', !n);
-                });
-                sums();
-                let pend = 0;
-                new MutationObserver(() => { if (!pend) pend = setTimeout(() => { pend = 0; sums(); }, 50); }).observe(nav, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
-                // search: Arabic spelling differences do not matter; while there is a word, every group is open
+                const box = document.getElementById('navSearch'), res = document.getElementById('findRes');
                 const norm = (x) => String(x || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().trim();
-                const box = document.getElementById('navSearch');
-                if (box) {
-                    const run = () => {
-                        const q = norm(box.value);
-                        nav.classList.toggle('ns-q', !!q);
-                        nav.querySelectorAll('.tab').forEach((t) => t.classList.toggle('ns-off', !!q && !norm(t.textContent).includes(q)));
-                        groups.forEach((g) => g.querySelector('.nav-group-label').classList.toggle('ns-off', !!q));
-                    };
-                    box.addEventListener('input', run);
-                    box.addEventListener('keydown', (e) => {
-                        if (e.key === 'Enter') { const f = nav.querySelector('.tab:not(.ns-off)'); if (f) { f.click(); box.blur(); } }
-                        if (e.key === 'Escape') { box.value = ''; run(); }
-                    });
-                }
+                const esc = (x) => String(x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
+                const MORE = { premium: 'اشتراك بريميوم مشترك مشتركين تفعيل', topup: 'كود شحن الماس رصيد بطاقه', ban: 'باند منع محظور', student: 'حساب نقاط تعديل بحث طالب', notif: 'اشعار للكل رساله', holidays: 'عطله دوام باجر', orders: 'تسليم طلب', users: 'احصائيات متصلين عدد', mods: 'مشرف صلاحيات', 'rw-daily': 'عجله هديه', 'store-give': 'مبادره تبرع', res: 'ملزمه', site: 'يوتيوب تلكرام استاذ قناه', reels: 'ريلز', 'site-gen': 'صيانه تحديث نسخه', 'site-svc': 'مفتاح api ذكاء' };
+                const idx = [];
+                tabs.forEach((t) => idx.push({ v: t.dataset.tab, t: nameOf(t), k: norm(nameOf(t) + ' ' + (MORE[t.dataset.tab] || '')), ic: t.querySelector('[data-lucide]').dataset.lucide }));
+                document.querySelectorAll('.content > [id^="sec-"] > .card').forEach((c) => {
+                    const h = c.querySelector('.card-head h3'), v = viewOf(c), i = c.querySelector('.card-head [data-lucide]'); if (!h || !tabOf(v)) return;
+                    const ic = i ? i.dataset.lucide : 'square', title = (h.firstChild.textContent || h.textContent).trim() || h.textContent.trim();
+                    idx.push({ v, c, t: title, k: norm(title), ic });
+                    c.querySelectorAll('.sw-text strong').forEach((s) => idx.push({ v, c, t: s.textContent.trim(), k: norm(s.textContent), ic: 'toggle-right' }));
+                });
+                let hits = [], at = 0;
+                const close = () => { res.classList.add('hidden'); box.setAttribute('aria-expanded', 'false'); };
+                const run = () => {
+                    const q = norm(box.value); if (!q) { close(); return; }
+                    const seen = new Set();
+                    hits = idx.filter((x) => allowed(tabOf(x.v)) && !(x.c && x.c.classList.contains('adm-stats') && document.body.classList.contains('modmode')) && x.k.includes(q))
+                        .sort((a, b) => (norm(b.t).startsWith(q) - norm(a.t).startsWith(q)) || (!a.c ? 0 : 1) - (!b.c ? 0 : 1))
+                        .filter((x) => { const k = x.v + '|' + x.t; if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 7);
+                    const st = (window.admFindStudents ? window.admFindStudents(box.value.trim()) : []).map((s) => ({ uid: s.uid, t: s.name, sub: s.sub, ic: 'user' }));
+                    hits = /^[0-9\u0660-\u0669]+$/.test(q) ? st.concat(hits) : hits.concat(st); at = 0;
+                    res.innerHTML = hits.length ? hits.map((x, i) => '<button type="button" role="option" data-i="' + i + '" class="' + (i ? '' : 'hit') + '"><span class="rowic">' + ico(x.ic) + '</span><span><b>' + esc(x.t) + '</b><small>' + esc(x.sub || groupOf(x.v).name + '، ' + nameOf(tabOf(x.v))) + '</small></span></button>').join('') : '<p>ما لكيت شي بهذا الاسم</p>';
+                    res.classList.remove('hidden'); box.setAttribute('aria-expanded', 'true'); icons();
+                };
+                const pick = (x) => { if (!x) return; box.value = ''; close(); box.blur(); if (x.uid) { tabOf('student').click(); window.stOpen(x.uid); } else go(x.v, x.c); };
+                box.addEventListener('input', run); box.addEventListener('focus', run);
+                box.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter') { e.preventDefault(); pick(hits[at]); }
+                    if (e.key === 'Escape') { box.value = ''; close(); }
+                    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); const b = res.querySelectorAll('button'); if (!b.length) return; at = (at + (e.key === 'ArrowDown' ? 1 : -1) + b.length) % b.length; b.forEach((y, i) => y.classList.toggle('hit', i === at)); b[at].scrollIntoView({ block: 'nearest' }); }
+                });
+                res.addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) pick(hits[Number(b.dataset.i)]); });
+                document.addEventListener('click', (e) => { if (!e.target.closest('.find')) close(); });
             })();
 
-
-            // ---------- Start page: one box for each responsibility, built from the sidebar (so it always matches it) ----------
-            (() => {
-                const nav = document.getElementById('panel'), grid = document.getElementById('hm_grid');
-                if (!nav || !grid) return;
-                const draw = () => {
-                    const boxes = Array.from(nav.querySelectorAll('.nav-group')).filter((g) => g.dataset.d && !(document.body.classList.contains('modmode') && g.classList.contains('mod-hide')));
-                    grid.innerHTML = boxes.map((g) => {
-                        const title = g.querySelector('.ng-t').textContent, n = g.querySelector('.ng-n');
-                        const num = /^\d/.test(title) ? title.split('·')[0].trim() : '👑';
-                        const name = title.includes('·') ? title.split('·')[1].trim() : title.replace('👑', '').trim();
-                        const links = Array.from(g.querySelectorAll('.tab')).map((t) => {
-                            const ic = t.querySelector('.tab-ic'), nm = t.querySelectorAll('span')[1], bd = t.querySelector('.tab-badge');
-                            return `<button type="button" class="hm-link" data-go="${t.dataset.tab}">${ic ? ic.innerHTML : ''}<span>${nm ? nm.textContent : ''}</span>${bd && !bd.classList.contains('hidden') ? `<b class="tab-badge">${bd.textContent}</b>` : ''}</button>`;
-                        }).join('');
-                        return `<div class="hm-box${g.dataset.g === 'boss' ? ' boss' : ''}"><div class="hm-head"><span class="hm-num">${num}</span><div><b>${name}</b><small>${g.dataset.d}</small></div>${n && !n.classList.contains('hidden') ? `<span class="hm-n">${n.textContent}</span>` : ''}</div><div class="hm-links">${links}</div></div>`;
-                    }).join('');
-                };
-                grid.addEventListener('click', (e) => {
-                    const b = e.target.closest('[data-go]');
-                    if (b) { nav.querySelector('.tab[data-tab="' + b.dataset.go + '"]')?.click(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
-                });
-                draw();
-                let pend = 0;
-                new MutationObserver(() => { if (!pend) pend = setTimeout(() => { pend = 0; draw(); }, 120); }).observe(nav, { subtree: true, childList: true, characterData: true, attributes: true, attributeFilter: ['class'] });
-            })();
-            // ---------- Site control: its cards in four small tabs (cards are only shown or hidden, nothing moves) ----------
-            (() => {
-                const sec = document.getElementById('sec-site');
-                if (!sec) return;
-                const cards = Array.from(sec.children).filter((c) => c.classList && c.classList.contains('card'));
-                if (cards.length < 6) return;
-                const TABS = [
-                    ['gen', 'عام', ['اسم المنصة', 'الدخول بحساب', 'وضع الصيانة', 'تخفيف حمل']],
-                    ['app', 'التطبيق', ['عدّاد الامتحانات', 'آخر إصدار', 'فيديو للطلاب', 'المكالمة الصوتية']],
-                    ['ui', 'الواجهة', ['أقسام الواجهة', 'صفحات اختيارية', 'شريط التنقل', 'إعلان أعلى', 'نافذة ترويج']],
-                    ['ch', 'المدرسون والقنوات', ['تيوب المدرسين', 'تلكرام المدرسين', 'طلبات إضافة', 'بحث يوتيوب']],
-                    ['svc', 'الخدمات والمفاتيح', ['المعلم الذكي', 'مفتاح خرائط']],
-                ];
-                const titleOf = (c) => { const h = c.querySelector('h2, h3, summary, .card-title, b'); return ((h && h.textContent) || c.textContent || '').trim(); };
-                const tab = new Map();
-                cards.forEach((c) => {
-                    const t = titleOf(c);
-                    const hit = TABS.find((x) => x[2].some((k) => t.includes(k)));
-                    tab.set(c, hit ? hit[0] : 'gen');   // a card added later with another title lands in "عام"
-                });
-                const bar = document.createElement('div');
-                bar.className = 'site-tabs';
-                bar.innerHTML = TABS.map((x) => '<button type="button" class="site-tab" data-st="' + x[0] + '">' + x[1] + '</button>').join('');
-                sec.insertBefore(bar, cards[0]);
-                const KEY = 'adm_site_tab';
-                const show = (id) => {
-                    cards.forEach((c) => c.classList.toggle('ns-off', tab.get(c) !== id));
-                    bar.querySelectorAll('.site-tab').forEach((b) => b.classList.toggle('on', b.dataset.st === id));
-                    try { localStorage.setItem(KEY, id); } catch (e) {}
-                };
-                bar.addEventListener('click', (e) => { const b = e.target.closest('.site-tab'); if (b) show(b.dataset.st); });
-                let first = 'gen'; try { first = localStorage.getItem(KEY) || 'gen'; } catch (e) {}
-                show(TABS.some((x) => x[0] === first) ? first : 'gen');
-            })();
+            // a refresh stays on the same page; wait for the module below, its sections listen to their tab too
+            fromPop = true; show('home'); fromPop = false; nums();
+            const want = location.hash.slice(1);
+            if (want && want !== 'home' && tabOf(want)) window.addEventListener('load', () => { const t = tabOf(want); if (allowed(t)) { fromPop = true; try { t.click(); } finally { fromPop = false; } } });
 
             // ---------- Subjects per stage ----------
             function fillSubjects() {
@@ -3097,8 +3198,8 @@
         // MODE: null for the admin; for a moderator signed in with their own account {uid, name, p: their permissions}.
         // What a moderator may do is decided by the database rules (secNews / secComm / secBan), the page only hides the rest.
         let MODE = null;
-        const SEC_KEYS = [['secCheat', 'r1', '1 · الغش والتلاعب'], ['secBan', 'r2', '2 · البلاغات والحظر'], ['secComm', 'r3', '3 · المجتمع والدعم النفسي'], ['secNews', 'r4', '4 · الأخبار والإعلانات'],
-            ['secStudy', 'r5', '5 · المحتوى الدراسي'], ['secOrders', 'r6', '6 · طلبات المتجر'], ['secComms', 'r7', '7 · التواصل والتحفيز']];
+        const SEC_KEYS = [['secCheat', 'r1', 'الغش والتلاعب'], ['secBan', 'r2', 'البلاغات والحظر'], ['secComm', 'r3', 'المجتمع والدعم النفسي'], ['secNews', 'r4', 'الأخبار والإعلانات'],
+            ['secStudy', 'r5', 'المحتوى الدراسي'], ['secOrders', 'r6', 'طلبات المتجر'], ['secComms', 'r7', 'التواصل والتحفيز']];
         // what stays with the admin even inside a moderator's section
         const adminOnly = (what) => { toast(what + ' للمدير بس', false); };
         // سلة المحذوفات: whatever a moderator removes goes, in the same write, to trash/{id} (p: where, v: what it was, as JSON), for the
@@ -3310,13 +3411,8 @@
             return dataUrl;
         }
 
-        (function setModeBadge() {
-            const badge = document.getElementById('modeBadge');
-            if (!badge) return;
-            badge.textContent = 'الرفع: Base64 — Realtime Database (بدون Storage)';
-            badge.style.background = '#16A34A';
-            badge.style.color = '#fff';
-        })();
+        // connected to the database or not
+        onValue(ref(db, '.info/connected'), (s) => { const b = el('modeBadge'), on = s.val() === true; b.textContent = on ? 'متصل' : 'ماكو اتصال'; b.className = 'badge ' + (on ? 'on' : 'off'); });
 
         // ---------- Publish News ----------
         // ready-made news (one tap fills title, description, section and "urgent"); [ ] marks what you must fill in
@@ -4289,6 +4385,7 @@
             const box = el('pm_list'); if (!box) return;
             const now = Date.now();
             const rows = Object.keys(premData).map((uid) => ({ uid, ...(premData[uid] || {}) })).sort((a, b) => (b.until || 9e15) - (a.until || 9e15));
+            { const n = rows.filter((r) => typeof r.until !== 'number' || r.until > now).length; el('pmLive').textContent = '(' + n + ')'; }
             if (!rows.length) { box.innerHTML = '<p class="list-empty">ماكو مشتركين بعد</p>'; return; }
             box.innerHTML = rows.slice(0, 200).map((r) => {
                 const u = usersData[r.uid] || {}, live = typeof r.until !== 'number' || r.until > now;
@@ -5548,7 +5645,7 @@
           document.querySelectorAll('.tab-badge').forEach((b) => obs.observe(b, { childList: true, characterData: true, subtree: true, attributes: true, attributeFilter: ['class'] }));
           setTimeout(() => { ALERT.ready = true; alertScan(); }, 6000); }
         const setBadge = (id, n) => { const b = el(id); if (!b) return; b.textContent = n; b.classList.toggle('hidden', !n); };
-        // channel requests wait for an answer: the badge sits on "التحكم بالموقع" where the requests card is
+        // channel requests wait for an answer: the badge sits on "قنوات المدرسين" where the requests card is
         function chanReqBadge(rows) { setBadge('siteBadge', rows.filter((r) => r.st === 'new').length); }
         // dreams the students posted since the panel's dreams page was last opened
         let drSeen = Number(localStorage.getItem('adm_seen_dreams') || 0) || 0;
@@ -5971,6 +6068,7 @@
             onValue(ref(db, MODE ? 'pub' : 'users'), (snap) => {
                 const v = snap.exists() ? snap.val() : {};
                 usersData = !MODE ? v : Object.fromEntries(Object.entries(v).map(([k, x]) => [k, { fullName: (x || {}).n || '', studentNumber: (x || {}).s || '', governorate: (x || {}).g || '' }]));
+                if (!MODE) renderPremList();
                 renderUsersStats();
                 renderBanSearch(); renderBanned();
                 fillDirectory();
@@ -6591,8 +6689,8 @@
         }
         // ---------- المشرفون ----------
         // mods/{uid} = {on, p:{pubNews, delNews, delVent}, at, by}. The database rules (not the app) decide what a moderator may do, so a switched-off permission really is off.
-        const MOD_PERMS = [['secCheat', 'اللوحة: قسم 1 · الغش والتلاعب (بدون تصفير الدقايق)'], ['secBan', 'اللوحة: قسم 2 · البلاغات والحظر (20 حظر باليوم كحد أعلى)'], ['secComm', 'اللوحة: قسم 3 · المجتمع والدعم النفسي'], ['secNews', 'اللوحة: قسم 4 · الأخبار والإعلانات'],
-            ['secStudy', 'اللوحة: قسم 5 · المحتوى الدراسي'], ['secOrders', 'اللوحة: قسم 6 · طلبات المتجر (بدون إلغاء طلب بالنقاط)'], ['secComms', 'اللوحة: قسم 7 · التواصل والتحفيز'], ['pubNews', 'نشر الأخبار'], ['pushNews', 'إرسال إشعار للكل مع الخبر'], ['room', 'دخول غرفة المشرفين الصوتية'], ['roomAdmin', 'مدير الغرفة: يقفل الغرفة والمقاعد، يكتم ويسكّت ويطرد'], ['delNews', 'حذف الأخبار'], ['delVent', 'حذف الفضفضة والتعليقات']];
+        const MOD_PERMS = [['secCheat', 'اللوحة: الغش والتلاعب (بدون تصفير الدقايق)'], ['secBan', 'اللوحة: البلاغات والحظر (20 حظر باليوم كحد أعلى)'], ['secComm', 'اللوحة: المجتمع والدعم النفسي'], ['secNews', 'اللوحة: الأخبار والإعلانات'],
+            ['secStudy', 'اللوحة: المحتوى الدراسي'], ['secOrders', 'اللوحة: طلبات المتجر (بدون إلغاء طلب بالنقاط)'], ['secComms', 'اللوحة: التواصل والتحفيز'], ['pubNews', 'نشر الأخبار'], ['pushNews', 'إرسال إشعار للكل مع الخبر'], ['room', 'دخول غرفة المشرفين الصوتية'], ['roomAdmin', 'مدير الغرفة: يقفل الغرفة والمقاعد، يكتم ويسكّت ويطرد'], ['delNews', 'حذف الأخبار'], ['delVent', 'حذف الفضفضة والتعليقات']];
         let modsData = {};
         const modLog = (k, uid, extra) => {
             const u = usersData[uid] || {};
@@ -6713,7 +6811,7 @@
             ids.sort((a, b) => (r[b].acts + r[b].del) - (r[a].acts + r[a].del));
             const ago = (t) => { if (!t) return 'ما اشتغل هالأسبوع'; const m = Math.round((Date.now() - t) / 60000); return m < 60 ? 'قبل ' + Math.max(1, m) + ' دقيقة' : m < 1440 ? 'قبل ' + Math.round(m / 60) + ' ساعة' : 'قبل ' + Math.round(m / 1440) + ' يوم'; };
             box.innerHTML = ids.map((id) => {
-                const m = modsData[id] || {}, x = r[id], secs = SEC_KEYS.filter(([k]) => (m.p || {})[k] === true).map(([, , t]) => t.split(' · ')[0]).join('، ');
+                const m = modsData[id] || {}, x = r[id], secs = SEC_KEYS.filter(([k]) => (m.p || {})[k] === true).map(([, , t]) => t).join('، ');
                 return `<div class="row-item" style="display:block;padding:10px 12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">${escapeHtml((usersData[id] || {}).fullName || x.n || 'مشرف')}</b>
                     <span style="font-size:12px;padding:2px 8px;border-radius:99px;background:${m.on === true ? '#16a34a22;color:#16a34a' : '#dc262622;color:#dc2626'}">${m.on === true ? 'شغّال' : 'مكفوف'}</span></div>
                     <div style="font-size:12.5px;opacity:.8;margin-top:4px">${secs ? 'أقسامه: ' + escapeHtml(secs) + ' . ' : ''}آخر شغل: ${ago(x.last)}</div>
@@ -6806,6 +6904,12 @@
             el('st_card').classList.add('hidden');
             box.innerHTML = found.length ? '<div style="font-size:12.5px;opacity:.75;margin-bottom:6px">' + (found.length > 1 ? 'أكثر من حساب، اختر:' : '') + '</div>' + found.map((id) => { const u = usersData[id] || {}; return `<div class="vf-row"><div class="vf-n"><b>${escapeHtml(u.fullName || 'بدون اسم')}</b><small>${escapeHtml([u.studentNumber ? 'رقم: ' + u.studentNumber : '', u.governorate || '', u.phone || ''].filter(Boolean).join(' • '))}</small></div><button class="vf-on" type="button" onclick="stOpen(${jsArg(id)})">افتح</button></div>`; }).join('') : '<p class="list-empty">ما لكيت طالب بهذا الرقم أو الاسم</p>';
         }
+        // the students for the search on top of the page (the admin alone: it opens the student's file)
+        window.admFindStudents = (text) => {
+            const q = stDigits(text), ql = q.toLowerCase(); if (MODE || q.length < 2) return [];
+            return Object.keys(usersData).filter((id) => { const u = usersData[id] || {}; return String(u.fullName || '').toLowerCase().includes(ql) || (/^[0-9]+$/.test(q) && String(u.studentNumber || '').startsWith(q)); }).slice(0, 6)
+                .map((id) => { const u = usersData[id]; return { uid: id, name: u.fullName || 'بدون اسم', sub: ['رقمه ' + (u.studentNumber || '—'), u.governorate].filter(Boolean).join('، ') }; });
+        };
         // an account whose record has no name: made outside the sign-up pages, or its record was lost and rebuilt bare
         const stBare = (u) => !String((u || {}).fullName || '').trim();
         function stBareList() {
@@ -7356,7 +7460,7 @@
             el('ch_q').value = x.q || ''; el('ch_s').value = Number(x.s) > 0 ? ymd(new Date(Number(x.s))) : ''; el('ch_e').value = Number(x.e) > 0 ? ymd(new Date(Number(x.e))) : '';
             el('ch_d').value = x.d || ''; el('ch_c').value = x.c || ''; el('ch_h').checked = !!x.h; el('ch_k').dispatchEvent(new Event('change'));
             showChPic(shpImgSrc(x.img)); el('ch_title').textContent = 'تعديل التحدي'; el('ch_save').textContent = 'حفظ التعديل'; el('ch_cancel').style.display = '';
-            el('chCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            admUnfold('chCard'); el('chCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
         async function saveChal() {
             const t = el('ch_t').value.trim(), p = el('ch_p').value.trim(), k = el('ch_k').value, n = parsePd(el('ch_n').value), m = parsePd(el('ch_m').value), q = parsePd(el('ch_q').value);
@@ -7518,7 +7622,7 @@
             rwEdit = id; rwImg = null;
             el('rw_n').value = x.n || ''; el('rw_c').value = x.c || ''; el('rw_gap').value = x.gap != null ? x.gap : ''; el('rw_left').value = x.left != null ? x.left : ''; el('rw_d').value = x.d || ''; el('rw_h').checked = !!x.h;
             showRwPic(shpImgSrc(x.img)); el('rw_title').textContent = 'تعديل الجائزة'; el('rw_save').textContent = 'حفظ التعديل'; el('rw_cancel').style.display = '';
-            el('rwCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            admUnfold('rwCard'); el('rwCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
         async function saveRw() {
             const n = el('rw_n').value.trim(), c = parsePd(el('rw_c').value), gapS = el('rw_gap').value.trim(), gap = gapS === '' ? 30 : parsePd(gapS), leftS = el('rw_left').value.trim();
@@ -8020,7 +8124,7 @@
             el('ini_title').textContent = 'تعديل المبادرة';
             el('ini_save').textContent = 'حفظ التعديل';
             el('ini_cancel').style.display = '';
-            el('iniCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            admUnfold('iniCard'); el('iniCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
         async function saveInit() {
             const t = el('ini_t').value.trim(), link = el('ini_link').value.trim(), goal = parsePd(el('ini_goal').value), end = dayEnd(el('ini_end').value);
@@ -8295,7 +8399,7 @@
             el('shp_title').textContent = 'تعديل: ' + (x.n || '');
             el('shp_save').textContent = 'حفظ التعديل';
             el('shp_cancel').style.display = 'block';
-            el('shpCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            admUnfold('shpCard'); el('shpCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
         };
 
         async function saveShopItem() {
@@ -9228,14 +9332,13 @@
         async function enterModMode(user, m) {
             MODE = { uid: user.uid, p: { ...(m.p || {}) }, name: '' };
             try { MODE.name = String((await get(ref(db, 'pub/' + user.uid + '/n'))).val() || user.displayName || user.email || '').slice(0, 60); } catch (e) {}
-            const groups = new Set(['start', ...SEC_KEYS.filter(([k]) => MODE.p[k] === true).map(([, g]) => g)]);
-            document.querySelectorAll('#panel .nav-group').forEach((g) => g.classList.toggle('mod-hide', !groups.has(g.dataset.g)));
-            document.querySelectorAll('#panel .nav-group[data-g="start"] .tab').forEach((t) => t.classList.toggle('mod-hide', t.dataset.tab !== 'home'));
+            const groups = new Set(['all', ...SEC_KEYS.filter(([k]) => MODE.p[k] === true).map(([, g]) => g)]);
+            document.querySelectorAll('.tab[data-tab]').forEach((t) => t.classList.toggle('mod-hide', !groups.has(t.dataset.p)));
             document.body.classList.add('modmode');
+            admNavRefresh();
             el('modBar').textContent = 'داخل كمشرف: ' + (MODE.name || user.email || '') + ' · أقسامك: ' + SEC_KEYS.filter(([k]) => MODE.p[k] === true).map(([, , t]) => t).join('، ') + ' · كل شي تسويه ينسجل باسمك';
-            const hello = document.querySelector('#sec-home .hm-hello');
-            if (hello) hello.innerHTML = '<h3>هلا ' + escapeHtml(MODE.name || '') + ' 👋</h3><p>هاي الأقسام اللي فتحها إلك المدير. قاعدة البيانات ترفض أي شي برّاها، وكل عملية تسويها تنسجل باسمك.</p>';
-            document.querySelectorAll('#panel .tab').forEach((t) => t.addEventListener('click', () => { modTab = t.dataset.tab || modTab; }));
+            el('hm_mod').textContent = 'هاي الأقسام اللي فتحها إلك المدير. قاعدة البيانات ترفض أي شي برّاها، وكل عملية تسويها تنسجل باسمك.'; el('hm_mod').classList.remove('hidden');
+            document.querySelectorAll('.tab[data-tab]').forEach((t) => t.addEventListener('click', () => { modTab = t.dataset.tab || modTab; }));
             gateMsg('');
             el('gate').classList.add('hidden');
             el('gateOut').classList.remove('hidden');
