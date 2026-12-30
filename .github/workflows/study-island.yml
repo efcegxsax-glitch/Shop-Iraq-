@@ -24,6 +24,8 @@ jobs:
       - run: npm i -g --no-audit --no-fund firebase-tools@15
       - run: node --test functions/test/study_island.test.js
       - name: The function on the emulators, with the real rules
+        env:
+          DATABASE_URL: https://demo-isp-default-rtdb.firebaseio.com  # the emulator's functions read the same database as the test
         run: |
           echo '{"database":{"rules":"database.rules.json"},"functions":[{"source":"functions","codebase":"default"}],"emulators":{"auth":{"port":9099},"database":{"port":9000},"functions":{"port":5001},"ui":{"enabled":false}}}' > emu.json
           firebase emulators:exec --config emu.json --only auth,database,functions --project demo-isp "node functions/test/island_e2e.mjs"
