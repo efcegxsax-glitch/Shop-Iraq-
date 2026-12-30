@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="5c9bdbba3c">
+    <meta name="admin-build" content="4825dbbfc2">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -559,6 +559,63 @@
         #un_save { position: sticky; bottom: 16px; } @media (max-width: 899px) { #un_save { bottom: calc(80px + env(safe-area-inset-bottom)); } }
         @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
         .content > div[id^="sec-"] > .card[data-wide] { grid-column: 1 / -1; width: 100%; max-width: none; }
+        /* ---------- design pass: one kind of button, field, row and spacing everywhere ---------- */
+        .content .btn.quiet { background: transparent; color: var(--text); border: 1px solid #475A78; } .content .btn.quiet:hover:not(:disabled) { background: #24324A; border-color: #64748B; }
+        .content .del { min-height: 34px; margin-inline-start: 0; padding: 6px 13px; border: 0; border-radius: 10px; background: #43202A; color: #FDA4AF; font-size: 13px; font-weight: 700; flex-shrink: 0; cursor: pointer; } .content .del:hover:not(:disabled) { background: #DC2626; color: #fff; }
+        .btn-sm { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #22304A; border-color: #3B4C68; } .btn-sm.ib { padding: 6px 9px; }
+        .btn-sm.ok { background: #14532D; border-color: #14532D; color: #BBF7D0; } .btn-sm.red { background: #43202A; border-color: #43202A; }
+        .si { width: 18px; height: 18px; flex: none; display: inline-block; vertical-align: -4px; }
+        .thumb { width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center; flex: none; background: var(--panel); color: #FBBF24; } .thumb .si { width: 22px; height: 22px; }
+        .pill { display: inline-block; padding: 2px 9px; border-radius: 99px; color: #fff; font-size: 12px; font-weight: 700; white-space: nowrap; }
+        .t-red { color: #FCA5A5 !important; } .t-green { color: #4ADE80 !important; } .t-amber { color: #FBBF24 !important; }
+        /* rows: the words get the line, the buttons go under them together when there is no room */
+        .row-item { padding: 12px 14px; border-radius: 12px; font-size: 14px; line-height: 1.6; } .row-item small, .row-item .text-xs { font-size: 12.5px; line-height: 1.65; } .row-item b, .row-item .font-bold { font-size: 14.5px; }
+        .row-item:has(> button ~ button), .row-item:has(> .row-b) { flex-wrap: wrap; } .row-item:has(> button ~ button) > div, .row-item:has(> .row-b) > div:not(.row-b) { flex: 1 1 190px !important; min-width: 0 !important; }
+        .row-b { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 0 1 auto; } .row-b select { width: auto; flex: 0 1 170px; min-height: 34px; padding-top: 5px; padding-bottom: 5px; font-size: 13.5px; }
+        .row-item > .row-b:has(select) { flex: 1 1 100%; }
+        .mrow { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--panel-2); font-size: 14px; line-height: 1.6; }
+        .mrow > div:not(.row-b) { flex: 1 1 190px !important; min-width: 0 !important; overflow-wrap: anywhere; } .mrow [dir=ltr] { text-align: right; } .mrow > img { flex: none; } .mrow > input, .mrow > select { flex: 1 1 120px; width: auto !important; max-width: 200px; min-height: 38px; padding-top: 6px; padding-bottom: 6px; font-size: 14px; }
+        .ord { padding: 14px; font-size: 14px; } .ord-act { flex-wrap: wrap; } .ord-h { flex-wrap: wrap; gap: 4px 10px; } .ord-h small { opacity: 1; color: var(--text2); font-weight: 400; }
+        .pl-row > div:last-child:has(> .del), .err-row > .del { margin-top: 8px; } .is-old { color: var(--text2); } .is-old b { color: #CBD5E1; }
+        .list-empty { margin: 0; padding: 22px 12px; border: 1px dashed var(--border); border-radius: 12px; text-align: center; color: var(--text2); }
+        .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; } .btn-row > button { flex: 0 1 auto; }
+        /* fields */
+        .content label:has(> input:is([type=checkbox], [type=radio])):not(.chk):not(.switch):not(.ds-chk) { display: flex; align-items: center; gap: 9px; min-height: 34px; } .content .ds-chk:has(+ .btn) { display: flex; }
+        .mrow:has(> input) > div:not(.row-b) { flex-basis: 130px !important; } .content .mrow > input { flex: 1 1 100px; max-width: 130px; } .row-item:has(> .cp) { flex-wrap: nowrap; } .row-item:has(> .cp) > div { flex-basis: 0 !important; }
+        .content .field + .field, .content .flex:has(> .field) + .field { margin-top: 14px; } .content .field:has(+ .field), .content .flex > .field { margin-bottom: 0; } .content :is(.field-grid, .flex) > .field { margin-top: 0; }
+        .content .flex:has(> .field) + .flex:has(> .field), .content label:has(> input[type=checkbox]) + .field-grid { margin-top: 14px; }
+        .content .btn[data-ytq] { width: auto; min-width: 0; min-height: 42px; padding: 8px 14px; font-size: 13.5px; }
+        .content :is(input, select, textarea, .fpick) + label:not(.switch):not(.chk):not(.ds-chk), .content .field-grid + label { margin-top: 14px; }
+        .field-grid > .field { margin-bottom: 0; } .content input:is([type=number], [inputmode=numeric], [inputmode=decimal]) { text-align: right; }
+        input:is([type=checkbox], [type=radio]) { appearance: none; -webkit-appearance: none; width: 20px !important; height: 20px !important; border: 2px solid #64748B; border-radius: 6px; background: transparent center / 14px no-repeat; cursor: pointer; } input[type=radio] { border-radius: 50%; }
+        input:is([type=checkbox], [type=radio]):checked { border-color: var(--primary); background-color: var(--primary); } input[type=checkbox]:checked { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.5 7.5 3 3 6-7'/%3E%3C/svg%3E"); } input[type=radio]:checked { box-shadow: inset 0 0 0 3px var(--panel-2); }
+        input:is([type=checkbox], [type=radio]):disabled { opacity: .45; } .switch input, .switch input:checked { width: 100% !important; height: 100% !important; border: 0; background: none; }
+        input[type=range] { appearance: none; -webkit-appearance: none; height: 28px; padding: 0; border: 0; background: transparent; cursor: pointer; direction: ltr; } input[type=range]:focus { box-shadow: none; }
+        input[type=range]::-webkit-slider-runnable-track { height: 6px; border-radius: 9px; background: #475569; } input[type=range]::-moz-range-track { height: 6px; border-radius: 9px; background: #475569; }
+        input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border: 3px solid #fff; border-radius: 50%; background: var(--primary); } input[type=range]::-moz-range-thumb { width: 18px; height: 18px; border: 3px solid #fff; border-radius: 50%; background: var(--primary); }
+        .chk, .ds-chks .ds-chk { min-height: 42px; padding: 8px 13px; border: 1px solid var(--border); border-radius: 10px; background: var(--panel-2); font-size: 13.5px; font-weight: 700; } .chk:has(input:checked), .ds-chks .ds-chk:has(input:checked) { border-color: #3B82F6; background: #172B52; }
+        .content .chk input[type=number] { width: 74px !important; min-height: 0; height: 32px !important; padding: 4px 8px !important; border-radius: 8px !important; }
+        .content :is(.field, .ds-chk, label) + .btn, .content .chk-row + .btn { margin-top: 16px; }
+        /* heads */
+        .card-head h3 { font-size: 16.5px; line-height: 1.5; } .card-head p { font-size: 13.5px; } .card-head:not(:has(p)) { align-items: center; } .card-head .ic svg { color: #60A5FA; }
+        .card > :last-child, .card > div > .row-item:last-child, .card > div > .mrow:last-child, .card > div > .ord:last-child { margin-bottom: 0; } .card > .sw-row:last-child { border-bottom: 0; }
+        .seg { display: flex; gap: 4px; padding: 4px; margin-bottom: 14px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); } .seg .subtab { flex: 1; padding: 7px 8px; border: 0; border-radius: 9px; background: transparent; white-space: normal; } .seg .subtab.active { background: #2F405C; color: #fff; }
+        .as-bar { font-size: 13px; } .as-bar b { white-space: nowrap; }
+        .tabset.more-l { -webkit-mask-image: linear-gradient(to right, transparent, #000 44px); mask-image: linear-gradient(to right, transparent, #000 44px); } .tabset.more-r { -webkit-mask-image: linear-gradient(to left, transparent, #000 44px); mask-image: linear-gradient(to left, transparent, #000 44px); } .tabset.more-l.more-r { -webkit-mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); mask-image: linear-gradient(to right, transparent, #000 44px, #000 calc(100% - 44px), transparent); }
+        @media (max-width: 899px) {
+            .content .del, .btn-sm, .row-b select, .mrow > input, .mrow > select { min-height: 42px; } .row-b select { font-size: 16px; } .mrow > input, .mrow > select { font-size: 16px; }
+            .mrow > div:not(.row-b), .mrow:has(> input) > div:not(.row-b) { flex-basis: calc(100% - 60px) !important; } .content .mrow > input { max-width: none; flex-basis: 90px; } .mrow:not(:has(> img, > span)) > div:not(.row-b) { flex-basis: 100% !important; }
+            .row-item:has(> .row-b) > .row-b, .mrow > .row-b { flex: 1 1 100%; } .row-item > .row-b > .btn-sm { flex: 1 1 auto; }
+        }
+        /* desktop: two columns that close up under each other, one width for every section */
+        @media (min-width: 1100px) {
+            .pg { max-width: 1240px; }
+            .content > div[id^="sec-"]:not(.hidden) { grid-auto-flow: row; grid-auto-rows: 1px; gap: 0 18px; }
+            .content > div[id^="sec-"] > .card:has(textarea, .user-row, .row-item, .ord, .err-row, .pl-row, .shp-pic):not(:has(table, .stat-grid, canvas, .un-a-grid)):not([data-wide]), .content > div[id^="sec-"] > .fold { grid-column: auto; }
+            .content > div[id^="sec-"] > .card.solo { grid-column: 1 / -1 !important; max-width: 880px; } .content > div[id^="sec-"] > .card.solo:has(table, .un-a-grid) { max-width: none; }
+            .content > div[data-list]:not(.hidden) { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; }
+            .content .btn.quiet { min-width: 0; padding: 10px 20px; }
+        }
     </style>
 </head>
 <body>
@@ -1013,7 +1070,7 @@
                         <label>الصورة (اختياري)</label>
                         <div class="flex gap-2" style="align-items:center;flex-wrap:wrap">
                             <input type="file" id="promo_file" accept="image/*" style="max-width:220px">
-                            <button class="btn" type="button" id="promo_img_clear" style="background:#64748b">حذف الصورة</button>
+                            <button class="btn quiet" type="button" id="promo_img_clear">حذف الصورة</button>
                         </div>
                         <input id="promo_img" dir="ltr" placeholder="أو الصق رابط صورة https://..." style="margin-top:8px">
                         <img id="promo_prev" alt="" style="display:none;margin-top:8px;max-width:100%;max-height:150px;border-radius:12px">
@@ -1030,7 +1087,7 @@
                     </div>
                     <div class="flex gap-2" style="flex-wrap:wrap">
                         <button class="btn mt-2" id="promo_save">حفظ ونشر</button>
-                        <button class="btn mt-2" id="promo_test" style="background:#64748b">جرّبها على جهازي</button>
+                        <button class="btn mt-2 quiet" id="promo_test">جرّبها على جهازي</button>
                     </div>
                 </div>
 
@@ -1062,14 +1119,14 @@
                         <input id="yt_q" placeholder="اسم الأستاذ، أو @handle، أو رابط القناة">
                         <div class="flex gap-2" style="flex-wrap:wrap;margin-top:8px">
                             <button class="btn" type="button" id="yt_find">ابحث</button>
-                            <button class="btn" type="button" style="background:#64748b" data-ytq="فاضل هاشم">فاضل هاشم</button>
-                            <button class="btn" type="button" style="background:#64748b" data-ytq="حسين محمد">حسين محمد</button>
-                            <button class="btn" type="button" style="background:#64748b" data-ytq="سجاد عكيلي">سجاد عكيلي</button>
+                            <button class="btn quiet" type="button" data-ytq="فاضل هاشم">فاضل هاشم</button>
+                            <button class="btn quiet" type="button" data-ytq="حسين محمد">حسين محمد</button>
+                            <button class="btn quiet" type="button" data-ytq="سجاد عكيلي">سجاد عكيلي</button>
                         </div>
                     </div>
                     <div id="yt_res" class="mt-2"></div>
                     <div class="field mt-3"><label>القنوات المضافة</label><div id="yt_list"></div>
-                        <button class="btn mt-2" type="button" id="yt_fixpics" style="background:#64748b">إصلاح صور الأساتذة</button> <span id="yt_fixmsg" style="font-size:12px;opacity:.8"></span></div>
+                        <button class="btn mt-2 quiet" type="button" id="yt_fixpics">إصلاح صور الأساتذة</button> <span id="yt_fixmsg" style="font-size:12px;opacity:.8"></span></div>
                     <datalist id="yt_subj"><option value="الفيزياء"><option value="الكيمياء"><option value="الأحياء"><option value="الرياضيات"><option value="اللغة العربية"><option value="اللغة الإنجليزية"><option value="التربية الإسلامية"></datalist>
                 </div>
 
@@ -1184,11 +1241,11 @@
                     <div id="rl_prog" style="display:none;margin:10px 0"><div style="height:8px;border-radius:4px;background:#e4f3ea;overflow:hidden"><i id="rl_bar" style="display:block;height:100%;width:0;background:#1C5B3A;transition:width .3s"></i></div><div id="rl_msg" style="font-size:13px;margin-top:6px"></div></div>
                     <div id="rl_room" style="font-size:12px;opacity:.75;margin:6px 0"></div>
                     <div style="display:flex;gap:10px;flex-wrap:wrap">
-                        <button class="btn" id="rl_preview" type="button" style="background:#e4f3ea;color:#154A2F">معاينة على شاشة موبايل</button>
+                        <button class="btn quiet" id="rl_preview" type="button">معاينة على شاشة موبايل</button>
                         <button class="btn" id="rl_pub" type="button">نشر للطلاب</button>
                     </div>
                     <h3 style="font-size:15px;margin:18px 0 8px">الفيديوهات المنشورة</h3>
-                    <div id="rl_list" style="display:flex;flex-direction:column;gap:8px"><div style="opacity:.6;font-size:13px">ماكو فيديو بعد</div></div>
+                    <div id="rl_list" style="display:flex;flex-direction:column;gap:8px"><p class="list-empty">ماكو فيديو بعد</p></div>
                 </div>
             </div>
 
@@ -1340,7 +1397,7 @@
                     </div>
                     <div class="stat-grid">
                         <div class="stat-tile"><div class="stat-value" id="as_devices">—</div><div class="stat-label">أجهزة فتحت التطبيق</div></div>
-                        <div class="stat-tile"><div class="stat-value" id="as_today" style="color:#16A34A;">—</div><div class="stat-label">فتحوه اليوم</div></div>
+                        <div class="stat-tile"><div class="stat-value" id="as_today" style="color:#4ADE80;">—</div><div class="stat-label">فتحوه اليوم</div></div>
                         <div class="stat-tile"><div class="stat-value" id="as_installed" style="color:var(--primary);">—</div><div class="stat-label">ثبّتوه كتطبيق</div></div>
                         <div class="stat-tile"><div class="stat-value" id="as_push" style="color:#D97706;">—</div><div class="stat-label">مفعّلين الإشعارات</div></div>
                     </div>
@@ -1380,16 +1437,16 @@
                             <div class="stat-label">إجمالي المستخدمين</div>
                         </div>
                         <div class="stat-tile">
-                            <div class="stat-value" id="stat_online" style="color: #16A34A;"><span class="stat-dot" style="background:#16A34A;"></span>—</div>
+                            <div class="stat-value" id="stat_online" style="color:#4ADE80;"><span class="stat-dot" style="background:#16A34A;"></span>—</div>
                             <div class="stat-label">متصلون الآن</div>
                         </div>
                         <div class="stat-tile">
                             <div class="stat-value" id="stat_today" style="color: var(--primary);">—</div>
-                            <div class="stat-label">نشطون خلال ٢٤ ساعة</div>
+                            <div class="stat-label">نشطون خلال 24 ساعة</div>
                         </div>
                         <div class="stat-tile">
                             <div class="stat-value" id="stat_week" style="color: var(--text);">—</div>
-                            <div class="stat-label">نشطون خلال ٧ أيام</div>
+                            <div class="stat-label">نشطون خلال 7 أيام</div>
                         </div>
                     </div>
                 </div>
@@ -1444,7 +1501,7 @@
                         <button class="btn mt-2" type="button" id="nb_wsave">حفظ الكلمات</button>
                     </div>
                     <div class="flex gap-2" style="flex-wrap:wrap;margin-top:12px;align-items:center">
-                        <button class="btn" type="button" id="nb_run">جلب الآن</button><span id="nb_runmsg" style="font-size:12.5px;opacity:.85"></span>
+                        <button class="btn quiet" type="button" id="nb_run">جلب الآن</button><span id="nb_runmsg" style="font-size:12.5px;opacity:.85"></span>
                     </div>
                     <div class="field mt-3"><label>بانتظار موافقتك (<span id="nb_qn">0</span>)</label><div id="nb_queue"></div></div>
                     <div class="field mt-3"><label>المتجاهلة (<span id="nb_in">0</span>) . تكدر تنشر أي وحدة منها</label><div id="nb_ign"></div></div>
@@ -1635,7 +1692,7 @@
                         <div class="ic"><i data-lucide="list"></i></div>
                         <div><h3>الملازم المنشورة</h3></div>
                     </div>
-                    <button type="button" class="btn-sm go" style="margin-bottom:10px" id="resMigrateBtn" onclick="migrateResources()">تخفيف الملازم القديمة (نقل الملفات لمكان منفصل)</button>
+                    <button type="button" class="btn-sm" style="margin-bottom:10px" id="resMigrateBtn" onclick="migrateResources()">تخفيف الملازم القديمة (نقل الملفات لمكان منفصل)</button>
                     <div id="resList"></div>
                 </div>
             </div>
@@ -1776,7 +1833,7 @@
                             <p>شكل الشريط وسرعته عند الطلاب</p>
                         </div>
                     </div>
-                    <div class="tk-preview" aria-label="معاينة"><span class="pv-pill"><i></i><span id="pv_label">عاجل</span></span><span class="pv-text" id="pv_text">لا توجد أخبار مفعّلة</span></div>
+                    <div class="tk-preview" aria-label="معاينة"><span class="pv-pill"><i></i><span id="pv_label">عاجل</span></span><span class="pv-text" id="pv_text">ماكو أخبار مفعّلة</span></div>
                     <div class="sw-row">
                         <div class="sw-text"><strong>إظهار الشريط</strong></div>
                         <label class="switch"><input type="checkbox" data-cfg="sections.ticker" aria-label="إظهار الشريط"><span class="track"></span></label>
@@ -1913,7 +1970,7 @@
                     </div>
                     <label class="ds-chk" style="margin-top:10px;"><input type="checkbox" id="pz_news" checked><span>انشر خبر للجميع بأسماء الفائزين</span></label>
                     <div class="flex gap-2" style="flex-wrap:wrap">
-                        <button class="btn mt-3" id="pz_preview" style="background:#64748b">اعرض المتصدرين</button>
+                        <button class="btn mt-3 quiet" id="pz_preview">اعرض المتصدرين</button>
                         <button class="btn mt-3" id="pz_close">ختم الأسبوع وإعلان الفائزين</button>
                     </div>
                     <div id="pz_out" class="mt-3"></div>
@@ -2066,7 +2123,7 @@
                     <div class="field"><label for="mv_body">النص <span style="opacity:.6" id="mv_bc">0/300</span></label><textarea id="mv_body" maxlength="300" rows="3" placeholder="مثال: يلا أبطال ارتاحوا وتغدّوا، وبعدين نكوم ندرس"></textarea></div>
                     <div class="flex gap-2" style="flex-wrap:wrap">
                         <button class="btn" type="button" id="mv_now">إرسال هسه لكل الطلاب</button>
-                        <button class="btn" type="button" id="mv_save" style="background:#64748b">حفظ كقالب (بالقسم المعروض)</button>
+                        <button class="btn quiet" type="button" id="mv_save">حفظ كقالب (بالقسم المعروض)</button>
                     </div>
                 </div>
                 <div class="card">
@@ -2615,7 +2672,7 @@
                         <div class="ic" style="background:rgba(245,158,11,.14);color:#F59E0B;"><i data-lucide="life-buoy"></i></div>
                         <div><h3>شكاوي وأفكار</h3><p>الشكاوي والمشاكل اللي يبلّغ عنها الطلاب (مع بياناتهم)، وأفكارهم. غيّر الحالة واكتب رد يشوفه الطالب.</p></div>
                     </div>
-                    <div class="subtabs" id="cmSecA"></div>
+                    <div class="seg" id="cmSecA"></div>
                     <div id="cmBoxA">
                         <div class="subtabs" id="cmTabsA"></div>
                         <div id="cmListA"></div>
@@ -2768,7 +2825,7 @@
                         <div><h3>البصمة المنشورة هسه</h3><p id="vnNowTitle"></p></div>
                     </div>
                     <div id="vnRulesWarn" class="vn-warn" style="display:none">الطلاب بعدهم ما يشوفونها: قاعدة البيانات ترفض قراءتها لأن قواعد الحماية الجديدة ما منشورة. افتح صفحة rules.html وانسخ القواعد وانشرها بـ Firebase، وبعدها تطلع البصمة عند الكل فوراً.</div>
-                    <button type="button" class="btn" id="vnLoad" style="background:var(--panel-2);color:inherit;border:1px solid var(--border);margin-bottom:10px">اسمع البصمة المنشورة</button>
+                    <button type="button" class="btn quiet" id="vnLoad" style="margin-bottom:10px">اسمع البصمة المنشورة</button>
                     <audio id="vnNowAudio" controls style="width:100%;margin-bottom:10px;display:none"></audio>
                     <div class="fb-now vn-stats"><div><b id="vnPlays">0</b><span>شغّلوها</span></div><div><b id="vnDone">0</b><span>سمعوها للآخر</span></div></div>
                     <details class="vn-who"><summary>منو سمعها (من المسجلين)</summary><div id="vnWho"></div></details>
@@ -2816,7 +2873,7 @@
                     <div class="un-a-grid" id="un_priv"></div>
                     <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px;">
                         <button class="btn" id="un_save">حفظ</button>
-                        <button class="btn" id="un_reset" style="background:transparent;border:1px solid rgba(127,127,127,.4);color:inherit;">رجّع الأرقام الافتراضية</button>
+                        <button class="btn quiet" id="un_reset">رجّع الأرقام الافتراضية</button>
                     </div>
                     <p class="fb-note">الأرقام الافتراضية تقديرية. عدّلها حسب معدلات القبول الحقيقية لآخر سنة، والتغيير يوصل للطلاب فوراً.</p>
                 </div>
@@ -3012,8 +3069,8 @@
                         </div>
                     </div>
                     <div class="field" style="display:flex;gap:8px;flex-wrap:wrap;">
-                        <button class="btn-sm" id="rpFOpen" onclick="rpFilter('open')">المفتوحة</button>
-                        <button class="btn-sm" id="rpFAll" onclick="rpFilter('all')">الكل</button>
+                        <button class="subtab" id="rpFOpen" onclick="rpFilter('open')">المفتوحة</button>
+                        <button class="subtab" id="rpFAll" onclick="rpFilter('all')">الكل</button>
                     </div>
                     <div id="rpList"></div>
                 </div>
@@ -3192,7 +3249,7 @@
                 ch = put(document.getElementById('moreList'), vis.map((x) => '<button type="button" data-g="' + x.g + '">' + ico(x.ic) + '<span>' + x.name + '</span>' + num(sum(x)) + '</button>').join('')) || ch;
                 const rows = WAIT.map((w) => ({ w, t: tabOf(w[0]) })).filter((r) => allowed(r.t)).map((r) => ({ w: r.w, n: badgeOf(r.t) })).filter((r) => r.n > 0);
                 ch = put(list, rows.length ? rows.map(({ w, n }) => '<button type="button" class="hm-row" data-go="' + w[0] + '"><span class="rowic ' + w[1] + '">' + ico(w[2]) + '</span><span><b>' + w[3] + '</b><small>' + w[4] + '</small></span><strong>' + (n > 99 ? '99+' : n) + '</strong><em>' + w[5] + '</em></button>').join('')
-                    : '<div class="hm-none"><span class="rowic">' + ico('circle-check') + '</span><span><b>ما كو شي ينتظرك</b>أي بلاغ أو طلب جديد يطلع هنا وحده.</span></div>') || ch;
+                    : '<div class="hm-none"><span class="rowic">' + ico('circle-check') + '</span><span><b>ماكو شي ينتظرك</b>أي بلاغ أو طلب جديد يطلع هنا وحده.</span></div>') || ch;
                 const total = rows.reduce((a, r) => a + r.n, 0), T = document.getElementById('pgT'), D = document.getElementById('pgD');
                 const title = cur === 'home' ? 'شنو ينتظرك اليوم' : g.name, desc = cur === 'home' ? (total ? total + ' شغلة تحتاج قرارك، المهم فوق' : 'كلشي مرتب') : g.d;
                 if (T.textContent !== title) T.textContent = title;
@@ -3283,6 +3340,18 @@
             document.addEventListener('click', () => setTimeout(() => { clip(); const s = document.getElementById('sec-' + (VIEW_SEC[cur] || cur)); if (s) tidy(s); }, 30));
             window.addEventListener('adm-ready', () => { const s = document.getElementById('sec-' + (VIEW_SEC[cur] || cur)); if (s) tidy(s); clip(); });
             tidy(document.querySelector('.content')); picks(); icons();
+            // ---------- desktop columns: every card starts right under the one above it; phones: the section tabs fade where more of them hide ----------
+            const wideQ = matchMedia('(min-width: 1100px)');
+            const span = (c) => { if (!wideQ.matches) { c.style.gridRowEnd = ''; return; } const h = c.offsetHeight; if (h) c.style.gridRowEnd = 'span ' + Math.ceil(h + 18); };
+            const spanRO = new ResizeObserver((es) => es.forEach((e) => span(e.target)));
+            const secs = Array.from(document.querySelectorAll('.content > [id^="sec-"]'));
+            const solo = () => secs.forEach((s) => { if (s.classList.contains('hidden')) return; const on = Array.from(s.children).filter((c) => c.classList.contains('card') && c.offsetHeight); on.forEach((c) => c.classList.toggle('solo', on.length === 1)); });
+            secs.forEach((s) => { Array.from(s.children).forEach((c) => spanRO.observe(c)); new MutationObserver((ms) => ms.forEach((m) => m.addedNodes.forEach((c) => { if (c.nodeType === 1) spanRO.observe(c); }))).observe(s, { childList: true }); });
+            wideQ.addEventListener('change', () => secs.forEach((s) => Array.from(s.children).forEach(span)));
+            const fade = () => sets.forEach((s) => { const x = Math.abs(s.scrollLeft), m = s.scrollWidth - s.clientWidth; s.classList.toggle('more-l', m > 4 && x < m - 4); s.classList.toggle('more-r', m > 4 && x > 4); });
+            sets.forEach((s) => s.addEventListener('scroll', fade, { passive: true })); addEventListener('resize', () => { fade(); solo(); });
+            const relay = () => { solo(); fade(); };
+            document.addEventListener('click', () => setTimeout(relay, 0)); window.addEventListener('adm-ready', relay); window.addEventListener('popstate', () => setTimeout(relay, 0)); relay();
 
             // a refresh stays on the same page; wait for the module below, its sections listen to their tab too
             fromPop = true; show('home'); fromPop = false; nums();
@@ -3379,7 +3448,7 @@
         const PW_CODE = { topup: ['كود تعبئة', 'value', 'دينار'], point: ['كود نقاط', 'points', 'نقطة'], gem: ['كود ماس', 'gems', 'ماسة'] };
         const PW_CFG = { branding: 'اسم المنصة ووصفها', maps: 'مفتاح الخرائط', announcement: 'الإعلان', maintenance: 'وضع الصيانة', ticker: 'إعدادات الشريط', google: 'الدخول بحساب Google', examCountdown: 'عدّاد الامتحانات', app: 'آخر إصدار للتطبيق', tutorUrl: 'عنوان سيرفر المعلم', voice: 'المكالمة الصوتية', ytKey: 'مفتاح يوتيوب', reels: 'فيديوهات الشاشة الكاملة', promo: 'الإعلان المنبثق', modAutoOff: 'الإيقاف التلقائي للمشرف', modBanCap: 'حد الحظر للمشرف', logo: 'اللوكو' };
         const pwName = (uid, v) => String((v && v.name) || (usersData[uid] || {}).fullName || 'طالب').slice(0, 60);
-        const pwDay = (t) => new Date(t).toLocaleDateString('en-GB');
+        const pwDay = (t) => new Date(t).toLocaleDateString('ar-IQ-u-nu-latn', { dateStyle: 'short' });
         const PW = [
             [/^premium\/([^/]+)$/, 'money', (m, v) => (v ? 'منح Premium لـ ' + pwName(m[1], v) + (v.until ? ' لحد ' + pwDay(v.until) : ' (دائم)') : 'ألغى Premium عن ' + pwName(m[1], (premData || {})[m[1]]))],
             [/^(topup|point|gem)Codes\/([^/]+)$/, 'money', (m, v) => { const c = PW_CODE[m[1]]; return v ? 'ولّد ' + c[0] + ' بقيمة ' + (Number(v[c[1]]) || 0).toLocaleString('en-US') + ' ' + c[2] : 'حذف ' + c[0] + ' ينتهي بـ ' + m[2].slice(-4); }],
@@ -3501,7 +3570,7 @@
             const ms = b.until - Date.now();
             if (ms <= 0) return 'انتهى';
             const h = Math.ceil(ms / 3600e3);
-            return 'ينتهي بعد ' + (h < 24 ? h + ' ساعة' : Math.ceil(h / 24) + ' يوم') + ' (' + new Date(b.until).toLocaleString('ar-IQ', { dateStyle: 'short', timeStyle: 'short' }) + ')';
+            return 'ينتهي بعد ' + (h < 24 ? h + ' ساعة' : Math.ceil(h / 24) + ' يوم') + ' (' + new Date(b.until).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) + ')';
         };
         // one write for the account and every phone it used
         async function banWrite(uid, reason, name, until) {
@@ -3848,7 +3917,7 @@
                         ...(govs.length ? { govs } : {}), ...(at ? { publishAt: at } : {})
                     });
                 }
-                let msg = at ? 'انجدول الخبر ويبين ' + new Date(at).toLocaleString('ar-IQ') : 'تم نشر الخبر بنجاح';
+                let msg = at ? 'انجدول الخبر ويبين ' + new Date(at).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : 'تم نشر الخبر بنجاح';
                 if (sendNotif) {
                     const pr = MODE ? await modPushNews(id) : await pushPhones((urgent ? 'عاجل: ' : val('n_category') === 'weather' ? 'الأنواء الجوية: ' : '') + title, val('n_excerpt'), govs, urgent ? 'urgent' : val('n_category') === 'weather' ? 'weather' : 'announcement', { ...(at ? { sendAt: at } : {}), go: 'news', id });
                     if (at && pr.ok && pr.ids && pr.ids.length) await set(ref(db, 'pushSchedule/' + Date.now()), { title, body: val('n_excerpt'), cat: urgent ? 'urgent' : val('n_category'), at, ids: pr.ids, newsId: id, createdAt: serverTimestamp() }).catch(() => {});
@@ -4012,7 +4081,7 @@
             el('no_inapp_row').classList.toggle('hidden', val('no_when') === 'now');
             el('no_send').textContent = val('no_when') === 'now' ? 'إرسال الإشعار للجميع' : 'جدولة الإشعار';
         });
-        const fmtWhen = (t) => new Date(t).toLocaleString('ar-IQ', { dateStyle: 'full', timeStyle: 'short' });
+        const fmtWhen = (t) => new Date(t).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'full', timeStyle: 'short' });
         window.sendNotification = async () => {
             const title = val('no_title');
             if (!title) { toast('أدخل عنوان الإشعار', false); return; }
@@ -4052,7 +4121,7 @@
         function attachSched() {
             onValue(ref(db, 'pushSchedule'), (snap) => {
                 const rows = snap.exists() ? entriesWithKey(snap.val()).filter((x) => Number(x.at) > Date.now()).sort((a, b) => a.at - b.at) : [];
-                el('schedList').innerHTML = rows.length ? rows.map((x) => `<div class="row-item"><div class="flex-1 min-w-0"><div class="font-bold truncate">${escapeHtml(x.title)}</div><div class="text-slate-400 text-xs">${escapeHtml(fmtWhen(x.at))}</div></div><button class="del" onclick="cancelSched(${jsArg(x._key)})">إلغاء</button></div>`).join('') : '<p class="list-empty">ما أكو إشعارات مجدولة</p>';
+                el('schedList').innerHTML = rows.length ? rows.map((x) => `<div class="row-item"><div class="flex-1 min-w-0"><div class="font-bold truncate">${escapeHtml(x.title)}</div><div class="text-slate-400 text-xs">${escapeHtml(fmtWhen(x.at))}</div></div><button class="del" onclick="cancelSched(${jsArg(x._key)})">إلغاء</button></div>`).join('') : '<p class="list-empty">ماكو إشعارات مجدولة</p>';
                 window.__sched = Object.fromEntries(rows.map((x) => [x._key, x]));
             });
         }
@@ -4181,14 +4250,14 @@
             let list = topupCodesData;
             if (topupFilter === 'unused') list = list.filter(c => !c.used);
             else if (topupFilter === 'used') list = list.filter(c => c.used);
-            if (list.length === 0) { box.innerHTML = '<p class="list-empty">لا توجد أكواد</p>'; return; }
+            if (list.length === 0) { box.innerHTML = '<p class="list-empty">ماكو أكواد</p>'; return; }
             box.innerHTML = list.map(c => `
                 <div class="row-item">
                     <div class="flex-1 min-w-0">
                         <div class="font-bold truncate" style="direction:ltr; text-align:right;">${escapeHtml(c.code)}</div>
                         <div class="text-slate-400 text-xs">${Number(c.value).toLocaleString('en-US')} د.ع ${c.used ? '• مستخدم' : '• غير مستخدم'}</div>
                     </div>
-                    ${c.used ? '' : `<button class="del" style="background:#334155;" onclick="copyTopupCode(${jsArg(c.code)})">نسخ</button>`}
+                    ${c.used ? '' : `<button class="btn-sm cp" onclick="copyTopupCode(${jsArg(c.code)})">نسخ</button>`}
                     <button class="del" onclick="deleteItem('topupCodes', ${jsArg(c._key)})">حذف</button>
                 </div>`).join('');
         }
@@ -4232,9 +4301,9 @@
                         <div class="font-bold truncate" style="direction:ltr; text-align:right;">${escapeHtml(c._key)}</div>
                         <div class="text-slate-400 text-xs">${Number(c.points).toLocaleString('en-US')} نقطة ${c.used ? '• مستخدم' : '• غير مستخدم'}</div>
                     </div>
-                    ${c.used ? '' : `<button class="del" style="background:#334155;" onclick="copyTopupCode(${jsArg(c._key)})">نسخ</button>`}
+                    ${c.used ? '' : `<button class="btn-sm cp" onclick="copyTopupCode(${jsArg(c._key)})">نسخ</button>`}
                     <button class="del" onclick="deleteItem('pointCodes', ${jsArg(c._key)})">حذف</button>
-                </div>`).join('') : '<p class="list-empty">لا توجد أكواد نقاط</p>';
+                </div>`).join('') : '<p class="list-empty">ماكو أكواد نقاط</p>';
         }
         // (attached after the panel signs in: see attachLateLists, a listener started before sign-in is refused by the rules and never retried)
         function attachPointCodes() {
@@ -4292,9 +4361,9 @@
                         <div class="font-bold truncate" style="direction:ltr; text-align:right;">${escapeHtml(c._key)}</div>
                         <div class="text-slate-400 text-xs">${Number(c.gems).toLocaleString('en-US')} ماس ${c.used ? '• مستخدم' : '• غير مستخدم'}</div>
                     </div>
-                    ${c.used ? '' : `<button class="del" style="background:#334155;" onclick="copyTopupCode(${jsArg(c._key)})">نسخ</button>`}
+                    ${c.used ? '' : `<button class="btn-sm cp" onclick="copyTopupCode(${jsArg(c._key)})">نسخ</button>`}
                     <button class="del" onclick="deleteItem('gemCodes', ${jsArg(c._key)})">حذف</button>
-                </div>`).join('') : '<p class="list-empty">لا توجد أكواد ماس</p>';
+                </div>`).join('') : '<p class="list-empty">ماكو أكواد ماس</p>';
         }
         function attachGemCodes() {
             onValue(ref(db, 'gemCodes'), (snap) => {
@@ -4374,7 +4443,7 @@
             if (recentBox) {
                 const recentList = [...presenceEntries].sort((a, b) => (b.lastSeen || 0) - (a.lastSeen || 0)).slice(0, 30);
                 if (recentList.length === 0) {
-                    recentBox.innerHTML = '<p class="list-empty">لا يوجد نشاط مسجّل بعد</p>';
+                    recentBox.innerHTML = '<p class="list-empty">ماكو نشاط مسجّل بعد</p>';
                 } else {
                     recentBox.innerHTML = recentList.map((p) => `
                         <div class="user-row">
@@ -4403,7 +4472,7 @@
             const box = el('storeAppsList');
             if (!box) return;
             const list = storeAppsData.filter(s => s.status === storeAppsFilter);
-            if (list.length === 0) { box.innerHTML = '<p class="list-empty">لا توجد طلبات</p>'; return; }
+            if (list.length === 0) { box.innerHTML = '<p class="list-empty">ماكو طلبات</p>'; return; }
             box.innerHTML = list.map(s => `
                 <div class="row-item" style="align-items:flex-start;">
                     <img src="${escapeHtml(s.logo || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(s.name || 'S') + '&background=2563EB&color=fff'))}" alt="">
@@ -4411,11 +4480,11 @@
                         <div class="font-bold truncate">${escapeHtml(s.name || '')}</div>
                         <div class="text-slate-400 text-xs">${escapeHtml(s.ownerName || '')} • ${escapeHtml(CATEGORY_LABELS[s.category] || s.category || '')}</div>
                         ${s.description ? `<div class="text-slate-400 text-xs mt-1">${escapeHtml(s.description)}</div>` : ''}
-                        ${s.status === 'rejected' && s.rejectionReason ? `<div class="text-xs mt-1" style="color:#DC2626;">السبب: ${escapeHtml(s.rejectionReason)}</div>` : ''}
+                        ${s.status === 'rejected' && s.rejectionReason ? `<div class="text-xs mt-1" style="color:#FCA5A5;">السبب: ${escapeHtml(s.rejectionReason)}</div>` : ''}
                     </div>
                     ${s.status === 'pending' ? `
-                        <div class="flex flex-col gap-1">
-                            <button class="del" style="background:#16A34A;" onclick="approveStore(${jsArg(s._key)})">قبول</button>
+                        <div class="row-b">
+                            <button class="btn-sm go" onclick="approveStore(${jsArg(s._key)})">قبول</button>
                             <button class="del" onclick="rejectStore(${jsArg(s._key)})">رفض</button>
                         </div>
                     ` : `<button class="del" onclick="deleteItem('stores', ${jsArg(s._key)})">حذف</button>`}
@@ -4447,7 +4516,7 @@
             const box = el('storeProductsAdminList');
             if (!box) return;
             const list = storeProductsData.filter(p => p.status === storeProductsFilter);
-            if (list.length === 0) { box.innerHTML = '<p class="list-empty">لا توجد منتجات</p>'; return; }
+            if (list.length === 0) { box.innerHTML = '<p class="list-empty">ماكو منتجات</p>'; return; }
             box.innerHTML = list.map(p => `
                 <div class="row-item" style="align-items:flex-start;">
                     <img src="${escapeHtml(p.imageUrl || '')}" alt="">
@@ -4456,8 +4525,8 @@
                         <div class="text-slate-400 text-xs">${escapeHtml(p.storeName || '')} • ${escapeHtml(CATEGORY_LABELS[p.category] || p.category || '')} • ${Number(p.pricePoints || 0).toLocaleString('en-US')} نقطة</div>
                     </div>
                     ${p.status === 'pending' ? `
-                        <div class="flex flex-col gap-1">
-                            <button class="del" style="background:#16A34A;" onclick="approveProduct(${jsArg(p._key)})">قبول</button>
+                        <div class="row-b">
+                            <button class="btn-sm go" onclick="approveProduct(${jsArg(p._key)})">قبول</button>
                             <button class="del" onclick="rejectProduct(${jsArg(p._key)})">رفض</button>
                         </div>
                     ` : `<button class="del" onclick="deleteItem('storeProducts', ${jsArg(p._key)})">حذف</button>`}
@@ -4565,7 +4634,7 @@
                 const ou = o.val(), who = ou ? userLine(ou)[0] : '';
                 el('devOut').innerHTML = `<div class="row-item" style="flex-wrap:wrap;gap:8px;"><div style="flex:1;min-width:0;">
                     <b dir="ltr" style="display:block;">${escapeHtml(id)}</b>
-                    <small style="opacity:.75;">${bn.exists() ? '⛔ محظور · ' : ''}${m.exists() ? 'مفكوك: يقبل أكثر من حساب' : ou ? 'مربوط بـ: ' + escapeHtml(who || ou) : 'مو مربوط بأي حساب'}</small></div>
+                    <small style="opacity:.75;">${bn.exists() ? 'محظور · ' : ''}${m.exists() ? 'مفكوك: يقبل أكثر من حساب' : ou ? 'مربوط بـ: ' + escapeHtml(who || ou) : 'مو مربوط بأي حساب'}</small></div>
                     ${m.exists() ? `<button class="btn-sm" onclick="lockOneDevice(${jsArg(id)})">رجّع الربط</button>` : `<button class="btn-sm" onclick="freeOneDevice(${jsArg(id)})">فك الربط (أكثر من حساب)</button>`}</div>`;
             } catch (e) { toast('ما كدرت أقرا الجهاز', false); }
         }
@@ -4638,7 +4707,7 @@
             if (!rows.length) { box.innerHTML = '<p class="list-empty">ماكو مشتركين بعد</p>'; return; }
             box.innerHTML = rows.slice(0, 200).map((r) => {
                 const u = usersData[r.uid] || {}, live = typeof r.until !== 'number' || r.until > now;
-                return `<div class="row-item" style="gap:8px;${live ? '' : 'opacity:.55;'}"><span style="flex:1;min-width:0;"><b>${escapeHtml(u.fullName || r.name || 'طالب')}</b> <small class="text-slate-400">#${escapeHtml(String(u.studentNumber || ''))} · ${typeof r.until !== 'number' ? 'دائم' : (live ? 'لحد ' : 'انتهى ') + new Date(r.until).toLocaleDateString('en-GB')}</small></span><button class="del" onclick="pmRevoke(${jsArg(r.uid)})">إلغاء</button></div>`;
+                return `<div class="row-item${live ? '' : ' is-old'}" style="gap:8px"><span style="flex:1;min-width:0;"><b>${escapeHtml(u.fullName || r.name || 'طالب')}</b> <small class="text-slate-400">#${escapeHtml(String(u.studentNumber || ''))} · ${typeof r.until !== 'number' ? 'دائم' : (live ? 'لحد ' : 'انتهى ') + new Date(r.until).toLocaleDateString('ar-IQ-u-nu-latn', { dateStyle: 'short' })}</small></span><button class="del" onclick="pmRevoke(${jsArg(r.uid)})">إلغاء</button></div>`;
             }).join('');
         }
         window.pmRevoke = async (uid) => {
@@ -4676,7 +4745,7 @@
             box.innerHTML = ids.slice(0, 100).map((id) => {
                 const r = tamperData[id] || {}, u = usersData[r.u] || {};
                 return `<div class="row-item" style="flex-direction:column;align-items:stretch;gap:8px;">
-                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span class="pl-tag2" style="background:#DC2626">تلاعب</span><b>${escapeHtml(u.fullName || 'طالب غير معروف')}</b><span class="text-slate-400 text-xs">#${escapeHtml(String(u.studentNumber || ''))} · ${r.at ? new Date(r.at).toLocaleString('en-GB') : ''}</span></div>
+                    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;"><span class="pl-tag2" style="background:#DC2626">تلاعب</span><b>${escapeHtml(u.fullName || 'طالب غير معروف')}</b><span class="text-slate-400 text-xs">#${escapeHtml(String(u.studentNumber || ''))} · ${r.at ? new Date(r.at).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : ''}</span></div>
                     <div style="font-size:13px;">${escapeHtml(TM_KINDS[r.k] || r.k || '')}</div>
                     ${r.d ? `<div style="background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px;font-size:12px;direction:ltr;text-align:left;word-break:break-all;">${escapeHtml(r.d)}</div>` : ''}
                     <div style="display:flex;gap:8px;flex-wrap:wrap;">
@@ -4773,9 +4842,9 @@
         const CH_KINDS = FAIR_KINDS;
         // an app from before this update doesn't say which timer it is, and can't be stopped from here
         const chKind = (v) => CH_KINDS[v.k] || (v.t === 'glow' ? CH_KINDS.glow : v.t === 'st' ? 'مؤقت دراسة' : 'غابة أو حرب أو شجرة أو تركيز');
-        const chTime = (t) => new Date(t).toLocaleTimeString('ar-IQ', { hour: 'numeric', minute: '2-digit' });
+        const chTime = (t) => new Date(t).toLocaleTimeString('ar-IQ-u-nu-latn', { hour: 'numeric', minute: '2-digit' });
         const chBtns = (uid) => `<button class="btn-sm" type="button" onclick="tmOpenFile(${jsArg(uid)})">افتح ملفه</button>
-            <button class="btn-sm" type="button" style="color:#DC2626" onclick="cheatMark(${jsArg(uid)}, ${isCheat(uid) ? 'false' : 'true'})">${isCheat(uid) ? 'شيل غشاش' : 'غشاش'}</button>`;
+            <button class="btn-sm red" onclick="cheatMark(${jsArg(uid)}, ${isCheat(uid) ? 'false' : 'true'})">${isCheat(uid) ? 'شيل غشاش' : 'غشاش'}</button>`;
         const chTag = '<span class="pl-tag2" style="background:#DC2626">غشاش</span>';
         const chHead = (uid) => { const u = usersData[uid] || {}; return `<b>${escapeHtml(u.fullName || 'طالب')}</b> ${isCheat(uid) ? chTag : ''}<span style="font-size:12px;opacity:.7">#${escapeHtml(String(u.studentNumber || '?'))}</span>`; };
         const chRow = (uid, body, btns) => `<div class="row-item" style="flex-direction:column;align-items:stretch;gap:8px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">${chHead(uid)}</div>${body}<div style="display:flex;gap:8px;flex-wrap:wrap">${btns}</div></div>`;
@@ -4826,7 +4895,7 @@
         function chSteps(uid) {
             if (bannedUsersData[uid]) return '<span style="font-size:12.5px;opacity:.75">محظور</span>';
             const next = Math.min(4, Math.max(((warnData[uid] || {}).n || 0) + 1, isCheat(uid) ? 4 : 1));
-            return [1, 2, 3, 4].filter((n) => (n !== 3 || !isCheat(uid)) && (n !== 2 || !MODE) && (n !== 4 || !MODE || MODE.p.secBan === true)).map((n) => `<button class="btn-sm" type="button" data-step="${n}" ${n === next ? 'style="background:#DC2626;color:#fff;border-color:#DC2626"' : ''} onclick="chPenal(${jsArg(uid)}, ${n})">${['', 'إنذار', 'صفّر يومه', 'غشاش', 'باند'][n]}</button>`).join('');
+            return [1, 2, 3, 4].filter((n) => (n !== 3 || !isCheat(uid)) && (n !== 2 || !MODE) && (n !== 4 || !MODE || MODE.p.secBan === true)).map((n) => `<button class="btn-sm${n === next ? ' red' : ''}" type="button" data-step="${n}" onclick="chPenal(${jsArg(uid)}, ${n})">${['', 'إنذار', 'صفّر يومه', 'غشاش', 'باند'][n]}</button>`).join('');
         }
         const chNote = (uid) => String((Object.values((scoreData[uid] || {}).why || {})[0]) || '').slice(0, 160);
         async function chTell(uid, w, title, extra, log) {
@@ -4890,7 +4959,7 @@
             el('chAppeals').innerHTML = ap.length ? ap.slice(0, 50).map((k) => {
                 const a = appealData[k], K = { stop: 'على إنهاء مؤقته', warn: 'على إنذار', zero: 'على تصفير دقايقه', cheat: 'على شارة غشاش', ban: 'على الباند' }[a.k] || '';
                 return chRow(a.uid, `<div style="font-size:12.5px;opacity:.75">${K}، ${chAgo(a.at)}</div><div style="font-size:14px;line-height:1.8;white-space:pre-wrap;overflow-wrap:anywhere">${escapeHtml(a.t || '')}</div>${chLast(a.uid)}${(scoreData[a.uid] || {}).s ? `<div style="font-size:13px">درجة الشك ${chPill(scoreData[a.uid].s)}</div>${chWhy(scoreData[a.uid].why)}` : ''}`,
-                    `<button class="btn-sm" type="button" style="background:#16A34A;color:#fff;border-color:#16A34A" onclick="chAnswer(${jsArg(k)}, true)">اقبل</button><button class="btn-sm" type="button" style="color:#DC2626" onclick="chAnswer(${jsArg(k)}, false)">ارفض</button><button class="btn-sm" type="button" onclick="tmOpenFile(${jsArg(a.uid)})">افتح ملفه</button>`);
+                    `<button class="btn-sm go" type="button" onclick="chAnswer(${jsArg(k)}, true)">اقبل</button><button class="btn-sm red" onclick="chAnswer(${jsArg(k)}, false)">ارفض</button><button class="btn-sm" type="button" onclick="tmOpenFile(${jsArg(a.uid)})">افتح ملفه</button>`);
             }).join('') : '<p class="list-empty">ماكو اعتراضات جديدة</p>';
             el('chTo').innerHTML = to.length ? to.map((u) => `<div class="row-item"><div class="flex-1 min-w-0">${chHead(u)}</div><button class="btn-sm" type="button" onclick="chToDel(${jsArg(u)})">شيله</button></div>`).join('') : '<p class="list-empty">محد محدد، فالإشعارات ما توصل لأحد. ضيف رقم حسابك.</p>';
         }
@@ -4971,7 +5040,7 @@
             const all = Object.values(reportsData).filter((r) => r && r.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
             const open = all.filter((r) => r.status !== 'done');
             el('rpBadge').textContent = open.length; el('rpBadge').classList.toggle('hidden', !open.length);
-            el('rpFOpen').style.opacity = rpMode === 'open' ? '1' : '.55'; el('rpFAll').style.opacity = rpMode === 'all' ? '1' : '.55';
+            el('rpFOpen').classList.toggle('active', rpMode === 'open'); el('rpFAll').classList.toggle('active', rpMode === 'all');
             const list = rpMode === 'open' ? open : all;
             if (!list.length) { box.innerHTML = '<p class="list-empty">' + (rpMode === 'open' ? 'ماكو بلاغات مفتوحة' : 'ماكو بلاغات') + '</p>'; return; }
             const nm = (uid) => { const u = usersData[uid]; return u ? (u.fullName || 'طالب') : (uid ? 'غير معروف' : ''); };
@@ -4980,7 +5049,7 @@
                 return `<div class="row-item" style="flex-direction:column;align-items:stretch;gap:8px;${done ? 'opacity:.6;' : ''}">
                     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
                         <span class="pl-tag2" style="background:${done ? '#64748B' : '#DC2626'}">${done ? 'تمت' : 'مفتوح'}</span>
-                        <b>${escapeHtml(RP_TYPES[type] || type)}</b><span class="text-slate-400 text-xs">· ${escapeHtml(r.reason || '')} · ${r.createdAt ? new Date(r.createdAt).toLocaleString('en-GB') : ''}</span>
+                        <b>${escapeHtml(RP_TYPES[type] || type)}</b><span class="text-slate-400 text-xs">${escapeHtml(r.reason || '')} · ${r.createdAt ? new Date(r.createdAt).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : ''}</span>
                     </div>
                     ${r.snippet ? `<div style="background:rgba(255,255,255,.05);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.7;">${escapeHtml(r.snippet)}</div>` : ''}
                     ${r.note ? `<div class="text-xs" style="color:#FBBF24;">ملاحظة المبلّغ: ${escapeHtml(r.note)}</div>` : ''}
@@ -5019,11 +5088,11 @@
                 return `<div class="row-item">
                     <div class="flex-1 min-w-0">
                         <div class="font-bold truncate">${escapeHtml(name)}</div>
-                        <div class="text-slate-400 text-xs">${escapeHtml(rest.join(' · '))}${rest.length ? ' · ' : ''}${escapeHtml(b.reason || 'بدون سبب محدد')}${b.at ? ' · ' + new Date(b.at).toLocaleDateString('ar-IQ') : ''} · <span style="color:${b.until && b.until <= Date.now() ? '#34D399' : '#F87171'}">${escapeHtml(banLeft(b))}</span></div>
+                        <div class="text-slate-400 text-xs">${escapeHtml(rest.join(' · '))}${rest.length ? ' · ' : ''}${escapeHtml(b.reason || 'بدون سبب محدد')}${b.at ? ' · ' + new Date(b.at).toLocaleDateString('ar-IQ-u-nu-latn', { dateStyle: 'short' }) : ''} · <span style="color:${b.until && b.until <= Date.now() ? '#34D399' : '#F87171'}">${escapeHtml(banLeft(b))}</span></div>
                     </div>
                     <button class="btn-sm" onclick="unbanUser(${jsArg(uid)})">رفع الحظر</button>
                 </div>`;
-            }).join('') : '<p class="list-empty">لا يوجد طلاب محظورون</p>';
+            }).join('') : '<p class="list-empty">ماكو طلاب محظورين</p>';
         }
         window.unbanStudent = (number) => {
             remove(ref(db, 'bannedStudents/' + number)).then(() => toast('انحذف')).catch(() => toast('فشل', false));
@@ -5371,17 +5440,17 @@
             function drawList() {
                 const box = el('rl_list');
                 const ids = Object.keys(reels).sort((a, b) => (reels[b].t || 0) - (reels[a].t || 0));
-                if (!ids.length) { box.innerHTML = '<div style="opacity:.6;font-size:13px">ماكو فيديو بعد</div>'; return; }
+                if (!ids.length) { box.innerHTML = '<p class="list-empty">ماكو فيديو بعد</p>'; return; }
                 box.innerHTML = ids.map((id) => {
                     const r = reels[id] || {};
                     const where = (Array.isArray(r.at) ? r.at : Object.values(r.at || {})).map(placeName).join('، ');
-                    return `<div style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;background:#f7faf8">
+                    return `<div style="display:flex;align-items:center;gap:10px;padding:8px;border-radius:12px;border:1px solid var(--border);background:var(--panel-2)">
                         <div style="width:44px;height:60px;border-radius:8px;background:#0f1f16 ${r.p ? `url('${escapeHtml(r.p)}') center/cover` : ''};flex:none"></div>
                         <div style="flex:1;min-width:0"><b style="font-size:14px">${escapeHtml(r.name || id)}</b>
-                        <small style="display:block;opacity:.7">${escapeHtml(where)} · ${r.n || 1} ${r.per === 'day' ? 'باليوم' : 'بالكلي'} · ${clock(r.d || 0)}${r.to ? ' · لحد ' + new Date(r.to).toLocaleDateString('en-GB') : ''}</small>
-                        <small id="rl_c_${escapeHtml(id)}" style="display:block;color:${r.on ? '#16683f' : '#a0662a'}">${r.on ? '● شغّال' : '⏸ متوقف'}</small></div>
+                        <small style="display:block;opacity:.7">${escapeHtml(where)} · ${r.n || 1} ${r.per === 'day' ? 'باليوم' : 'بالكلي'} · ${clock(r.d || 0)}${r.to ? ' · لحد ' + new Date(r.to).toLocaleDateString('ar-IQ-u-nu-latn', { dateStyle: 'short' }) : ''}</small>
+                        <small id="rl_c_${escapeHtml(id)}" style="display:block;color:${r.on ? '#4ADE80' : '#FBBF24'}">${r.on ? 'شغّال' : 'متوقف'}</small></div>
                         <button class="btn-sm" type="button" data-rl-tog="${escapeHtml(id)}">${r.on ? 'إيقاف' : 'تشغيل'}</button>
-                        <button class="btn-sm" type="button" data-rl-del="${escapeHtml(id)}">حذف</button></div>`;
+                        <button class="btn-sm red" type="button" data-rl-del="${escapeHtml(id)}">حذف</button></div>`;
                 }).join('');
                 box.querySelectorAll('[data-rl-tog]').forEach((b) => b.addEventListener('click', () => {
                     const id = b.dataset.rlTog;
@@ -5405,7 +5474,7 @@
                     get(ref(db, 'reelViews/' + id)).then((s) => {
                         const v = s.val() || {}, all = Object.keys(v).length, done = Object.values(v).filter((x) => x && x.d).length;
                         const c = el('rl_c_' + id);
-                        if (c) c.textContent = (reels[id].on ? '● شغّال' : '⏸ متوقف') + ' · شافه ' + all.toLocaleString('en') + (all ? ' · كمّله ' + Math.round(done * 100 / all) + '%' : '');
+                        if (c) c.textContent = (reels[id].on ? 'شغّال' : 'متوقف') + ' · شافه ' + all.toLocaleString('en') + (all ? ' · كمّله ' + Math.round(done * 100 / all) + '%' : '');
                     }).catch(() => {});
                 }
             }
@@ -5488,15 +5557,14 @@
                     } catch (e) { /* a broken picture: skipped */ }
                     info.textContent = 'تم تصغير ' + done + ' من ' + big.length + '...';
                 }
-                info.textContent = big.length ? ('انتهى: صُغّرت ' + done + ' صورة، وفُرّ حوالي ' + Math.round((before - after) / 1024) + ' كيلوبايت عن كل فتح لقائمة المتقدمون') : 'ما كو صور كبيرة، كل شي خفيف';
-                toast(big.length ? 'تم تصغير الصور' : 'ما كو صور كبيرة');
+                info.textContent = big.length ? ('انتهى: صُغّرت ' + done + ' صورة، وفُرّ حوالي ' + Math.round((before - after) / 1024) + ' كيلوبايت عن كل فتح لقائمة المتقدمون') : 'ماكو صور كبيرة، كل شي خفيف';
+                toast(big.length ? 'تم تصغير الصور' : 'ماكو صور كبيرة');
             } catch (e) { info.textContent = 'تعذر الفحص: ' + (e && e.message || ''); }
             btn.disabled = false;
         });
 
         // ---------- teachers' YouTube channels (ytChannels) ----------
-        const YT_STYLE = 'display:flex;align-items:center;gap:10px;padding:8px;border:1px solid var(--border);border-radius:12px;margin-bottom:8px';
-        const ytImg = (u) => (/^(https:\/\/[^\s"'<>]+|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+)$/.test(String(u || '')) ? `<img src="${escapeHtml(u)}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover">` : '<span style="width:40px;height:40px;border-radius:50%;background:#e2e8f0;display:inline-block"></span>');
+        const ytImg = (u) => (/^(https:\/\/[^\s"'<>]+|data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+)$/.test(String(u || '')) ? `<img src="${escapeHtml(u)}" alt="" style="width:40px;height:40px;border-radius:50%;object-fit:cover">` : '<span style="width:40px;height:40px;border-radius:50%;background:#2F405C;display:inline-block;flex:none"></span>');
         // a channel's picture, shrunk to 96 px and kept as a small JPEG inside the record (about 4 KB), so it never depends on YouTube's servers at the students' end
         async function ytAvatar(url) {
             try {
@@ -5526,7 +5594,7 @@
             try {
                 const found = await ytCall(q);
                 if (!found.length) { box.textContent = 'ما لكيت قناة. جرّب لصق رابط القناة أو @handle'; return; }
-                box.innerHTML = found.map((c, i) => `<div style="${YT_STYLE}">${ytImg(c.a)}<div style="flex:1;min-width:0"><b>${escapeHtml(c.n)}</b><div style="font-size:12px;opacity:.7">${escapeHtml(c.s || '')}</div></div><input list="yt_subj" id="yt_s${i}" placeholder="المادة" style="width:110px"><button class="btn" type="button" data-yadd="${i}">أضف</button></div>`).join('');
+                box.innerHTML = found.map((c, i) => `<div class="mrow">${ytImg(c.a)}<div style="flex:1;min-width:0"><b>${escapeHtml(c.n)}</b><div style="font-size:12px;opacity:.7">${escapeHtml(c.s || '')}</div></div><input list="yt_subj" id="yt_s${i}" placeholder="المادة" style="width:110px"><button class="btn-sm go" type="button" data-yadd="${i}">أضف</button></div>`).join('');
                 box._found = found;
                 box.querySelectorAll('[data-yadd]').forEach((b) => b.addEventListener('click', async () => {
                     const c = found[Number(b.dataset.yadd)], s = (el('yt_s' + b.dataset.yadd).value || '').trim().slice(0, 30);
@@ -5555,7 +5623,7 @@
         lazy('site', () => onValue(ref(db, 'ytChannels'), (snap) => {
             const v = snap.exists() ? snap.val() : {}; ytCur = v;
             const rows = Object.keys(v).map((k) => ({ k, ...v[k] })).sort((a, b) => (Number(a.o) || 0) - (Number(b.o) || 0));
-            el('yt_list').innerHTML = rows.length ? rows.map((c, i) => `<div style="${YT_STYLE}">${ytImg(c.a)}<div style="flex:1;min-width:0"><b>${escapeHtml(c.n)}</b></div><input list="yt_subj" value="${escapeHtml(c.s || '')}" data-ys="${escapeHtml(c.k)}" placeholder="المادة" style="width:110px"><button class="btn" type="button" style="background:#64748b" data-yup="${escapeHtml(c.k)}" ${i ? '' : 'disabled'}>↑</button><button class="btn" type="button" style="background:#64748b" data-ydn="${escapeHtml(c.k)}" ${i < rows.length - 1 ? '' : 'disabled'}>↓</button><button class="btn" type="button" style="background:#e5484d" data-ydel="${escapeHtml(c.k)}">حذف</button></div>`).join('') : '<span style="opacity:.7">ما انضافت قنوات بعد</span>';
+            el('yt_list').innerHTML = rows.length ? rows.map((c, i) => `<div class="mrow">${ytImg(c.a)}<div style="flex:1;min-width:0"><b>${escapeHtml(c.n)}</b></div><input list="yt_subj" value="${escapeHtml(c.s || '')}" data-ys="${escapeHtml(c.k)}" placeholder="المادة" style="width:110px"><button class="btn-sm ib" type="button" data-yup="${escapeHtml(c.k)}" ${i ? '' : 'disabled'} aria-label="فوق"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button><button class="btn-sm ib" type="button" data-ydn="${escapeHtml(c.k)}" ${i < rows.length - 1 ? '' : 'disabled'} aria-label="جوه"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button class="btn-sm red" type="button" data-ydel="${escapeHtml(c.k)}">حذف</button></div>`).join('') : '<p class="list-empty">ما انضافت قنوات بعد</p>';
             const L = el('yt_list');
             L.querySelectorAll('[data-ys]').forEach((i) => i.addEventListener('change', () => set(ref(db, 'ytChannels/' + i.dataset.ys + '/s'), i.value.trim().slice(0, 30)).then(() => toast('انحفظت المادة')).catch(() => toast('تعذر الحفظ', false))));
             L.querySelectorAll('[data-ydel]').forEach((b) => b.addEventListener('click', async () => { if (await ask({ icon: 'trash-2', tone: 'warn', title: 'حذف القناة؟', text: 'تختفي من صفحة تيوب المدرسين عند كل الطلاب.' })) remove(ref(db, 'ytChannels/' + b.dataset.ydel)).then(() => toast('انحذفت')).catch(() => toast('تعذر الحذف', false)); }));
@@ -5568,7 +5636,7 @@
         // ---------- teachers' Telegram channels (tgChannels) and the students' requests (chanReq) ----------
         let tgCur = {}, tgFound = null;
         const tgNameOf = (x) => { let s = String(x || '').trim().replace(/^@/, ''); s = s.replace(/^(https?:\/\/)?(www\.)?(t\.me|telegram\.me|telegram\.dog)\//i, '').replace(/^s\//i, ''); if (/^(\+|joinchat)/i.test(s)) return ''; s = s.split(/[\/?#]/)[0]; return /^[A-Za-z][A-Za-z0-9_]{3,31}$/.test(s) ? s : ''; };
-        const tgImg = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? `<img src="${escapeHtml(u)}" alt="" referrerpolicy="no-referrer" style="width:40px;height:40px;border-radius:50%;object-fit:cover">` : '<span style="width:40px;height:40px;border-radius:50%;background:#e2e8f0;display:inline-block"></span>');
+        const tgImg = (u) => (/^https:\/\/[^\s"'<>]+$/.test(String(u || '')) ? `<img src="${escapeHtml(u)}" alt="" referrerpolicy="no-referrer" style="width:40px;height:40px;border-radius:50%;object-fit:cover">` : '<span style="width:40px;height:40px;border-radius:50%;background:#2F405C;display:inline-block;flex:none"></span>');
         el('tg_find').addEventListener('click', async () => {
             const q = val('tg_q'), u = tgNameOf(q); const box = el('tg_res');
             if (!u) { box.textContent = 'الرابط غير صحيح. لازم رابط قناة عامة مثل t.me/اسم_القناة (روابط الدعوة الخاصة ما تشتغل)'; return; }
@@ -5578,7 +5646,7 @@
                 tgFound = c;
                 if (!c.n) { box.textContent = 'ما لكيت هذه القناة'; return; }
                 const warn = c.preview ? '' : '<div style="color:#b45309;font-size:12px;margin-top:4px">انتبه: هذه القناة ما تعرض صفحة عامة (المنشورات ما راح تطلع للطلاب). لازم تكون القناة عامة.</div>';
-                box.innerHTML = `<div style="${YT_STYLE}">${tgImg(c.a)}<div style="flex:1;min-width:0"><b>${escapeHtml(c.n)}</b><div style="font-size:12px;opacity:.7" dir="ltr">@${escapeHtml(c.u)} . ${c.subs ? c.subs + ' مشترك . ' : ''}${c.count} منشور ظاهر</div>${warn}</div><input list="yt_subj" id="tg_s" placeholder="المادة" style="width:110px"><button class="btn" type="button" id="tg_add">أضف</button></div>`;
+                box.innerHTML = `<div class="mrow">${tgImg(c.a)}<div style="flex:1;min-width:0"><b>${escapeHtml(c.n)}</b><div style="font-size:12px;opacity:.7" dir="ltr">@${escapeHtml(c.u)} . ${c.subs ? c.subs + ' مشترك . ' : ''}${c.count} منشور ظاهر</div>${warn}</div><input list="yt_subj" id="tg_s" placeholder="المادة" style="width:110px"><button class="btn-sm go" type="button" id="tg_add">أضف</button></div>`;
                 el('tg_add').addEventListener('click', async () => {
                     const s = (el('tg_s').value || '').trim().slice(0, 30), key = c.u.toLowerCase();
                     if (tgCur[key]) { toast('هذه القناة مضافة من قبل', false); return; }
@@ -5591,7 +5659,7 @@
             const v = snap.exists() ? snap.val() : {}; tgCur = v;
             const rows = Object.keys(v).map((k) => ({ k, ...v[k] })).sort((a, b) => (Number(a.o) || 0) - (Number(b.o) || 0));
             const L = el('tg_list');
-            L.innerHTML = rows.length ? rows.map((c, i) => `<div style="${YT_STYLE}">${tgImg(c.a)}<div style="flex:1;min-width:0"><b>${escapeHtml(c.n)}</b><div style="font-size:12px;opacity:.7" dir="ltr">@${escapeHtml(c.u)}</div></div><input list="yt_subj" value="${escapeHtml(c.s || '')}" data-ts="${escapeHtml(c.k)}" placeholder="المادة" style="width:110px"><button class="btn" type="button" data-tup="${escapeHtml(c.k)}" ${i === 0 ? 'disabled' : ''} aria-label="فوق">↑</button><button class="btn" type="button" data-tdn="${escapeHtml(c.k)}" ${i === rows.length - 1 ? 'disabled' : ''} aria-label="تحت">↓</button><button class="btn" type="button" style="background:#dc2626" data-tdel="${escapeHtml(c.k)}">حذف</button></div>`).join('') : '<div style="opacity:.7;font-size:13px">ما انضافت أي قناة بعد</div>';
+            L.innerHTML = rows.length ? rows.map((c, i) => `<div class="mrow">${tgImg(c.a)}<div style="flex:1;min-width:0"><b>${escapeHtml(c.n)}</b><div style="font-size:12px;opacity:.7" dir="ltr">@${escapeHtml(c.u)}</div></div><input list="yt_subj" value="${escapeHtml(c.s || '')}" data-ts="${escapeHtml(c.k)}" placeholder="المادة" style="width:110px"><button class="btn-sm ib" type="button" data-tup="${escapeHtml(c.k)}" ${i === 0 ? 'disabled' : ''} aria-label="فوق"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button><button class="btn-sm ib" type="button" data-tdn="${escapeHtml(c.k)}" ${i === rows.length - 1 ? 'disabled' : ''} aria-label="تحت"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><button class="btn-sm red" type="button" data-tdel="${escapeHtml(c.k)}">حذف</button></div>`).join('') : '<p class="list-empty">ما انضافت أي قناة بعد</p>';
             L.querySelectorAll('[data-ts]').forEach((i) => i.addEventListener('change', () => set(ref(db, 'tgChannels/' + i.dataset.ts + '/s'), i.value.trim().slice(0, 30)).then(() => toast('انحفظت المادة')).catch(() => toast('تعذر الحفظ', false))));
             L.querySelectorAll('[data-tdel]').forEach((b) => b.addEventListener('click', async () => { if (await ask({ icon: 'trash-2', tone: 'warn', title: 'حذف القناة؟', text: 'تختفي من صفحة تلكرام المدرسين عند كل الطلاب.' })) remove(ref(db, 'tgChannels/' + b.dataset.tdel)).then(() => toast('انحذفت')).catch(() => toast('تعذر الحذف', false)); }));
             const swap = (k, d) => { const i = rows.findIndex((r) => r.k === k), j = i + d; if (i < 0 || j < 0 || j >= rows.length) return; const a = rows[i], b = rows[j]; const oa = Number(a.o) || i, ob = Number(b.o) || j; update(ref(db), { ['tgChannels/' + a.k + '/o']: ob === oa ? ob + d : ob, ['tgChannels/' + b.k + '/o']: oa }).catch(() => toast('تعذر الترتيب', false)); };
@@ -5605,7 +5673,7 @@
             rows.sort((a, b) => (a.st === 'new' ? 0 : 1) - (b.st === 'new' ? 0 : 1) || (b.at || 0) - (a.at || 0));
             chanReqBadge(rows); ntFromReq(rows);
             const L = el('rq_list');
-            L.innerHTML = rows.length ? rows.slice(0, 100).map((r) => `<div style="${YT_STYLE};flex-wrap:wrap"><span style="font-size: 12px;padding:2px 8px;border-radius:99px;background:${r.k === 'tg' ? '#0284c7' : '#dc2626'};color:#fff">${r.k === 'tg' ? 'تلكرام' : 'يوتيوب'}</span><div style="flex:1;min-width:160px"><div dir="ltr" style="font-size:13px;word-break:break-all">${escapeHtml(r.l)}</div><div style="font-size: 12px;opacity:.7">${escapeHtml(r.n || '')} ${r.s ? '. رقم ' + escapeHtml(r.s) : ''} . ${new Date(r.at || 0).toLocaleDateString('ar-IQ')} . ${r.st === 'new' ? 'جديد' : r.st === 'ok' ? 'مقبول' : 'مرفوض'}</div></div>${r.st === 'new' ? `<button class="btn" type="button" data-rqopen="${escapeHtml(r.uid + '/' + r.id)}">افتحها بالأداة</button><button class="btn" type="button" style="background:#16a34a" data-rqok="${escapeHtml(r.uid + '/' + r.id)}">تمت الإضافة</button><button class="btn" type="button" style="background:#b45309" data-rqno="${escapeHtml(r.uid + '/' + r.id)}">رفض</button>` : ''}<button class="btn" type="button" style="background:#64748b" data-rqdel="${escapeHtml(r.uid + '/' + r.id)}">حذف</button></div>`).join('') : '<div style="opacity:.7;font-size:13px">ما كو طلبات</div>';
+            L.innerHTML = rows.length ? rows.slice(0, 100).map((r) => `<div class="mrow"><span style="font-size: 12px;padding:2px 8px;border-radius:99px;background:${r.k === 'tg' ? '#0369A1' : '#B91C1C'};color:#fff">${r.k === 'tg' ? 'تلكرام' : 'يوتيوب'}</span><div style="flex:1;min-width:160px"><div dir="ltr" style="font-size:13px;word-break:break-all">${escapeHtml(r.l)}</div><div style="font-size: 12px;opacity:.7">${escapeHtml(r.n || '')} ${r.s ? '. رقم ' + escapeHtml(r.s) : ''} . ${new Date(r.at || 0).toLocaleDateString('ar-IQ-u-nu-latn', { dateStyle: 'short' })} . ${r.st === 'new' ? 'جديد' : r.st === 'ok' ? 'مقبول' : 'مرفوض'}</div></div>${r.st === 'new' ? `<button class="btn-sm go" type="button" data-rqopen="${escapeHtml(r.uid + '/' + r.id)}">افتحها بالأداة</button><button class="btn-sm go" type="button" data-rqok="${escapeHtml(r.uid + '/' + r.id)}">تمت الإضافة</button><button class="btn-sm red" type="button" data-rqno="${escapeHtml(r.uid + '/' + r.id)}">رفض</button>` : ''}<button class="btn-sm red" type="button" data-rqdel="${escapeHtml(r.uid + '/' + r.id)}">حذف</button></div>`).join('') : '<p class="list-empty">ماكو طلبات</p>';
             const find = (k) => rows.find((r) => r.uid + '/' + r.id === k);
             L.querySelectorAll('[data-rqopen]').forEach((b) => b.addEventListener('click', () => {
                 const r = find(b.dataset.rqopen); if (!r) return;
@@ -5702,7 +5770,7 @@
                     const c = await workerPost({ mode: 'tginfo', q: u });
                     if (!c.n) { box.textContent = 'ما لكيت هذه القناة'; return; }
                     const warn = c.preview ? '' : '<div style="color:#b45309;font-size:12px;margin-top:4px">انتبه: هذه القناة ما تعرض صفحة عامة، فما راح تنجلب أخبارها.</div>';
-                    box.innerHTML = `<div style="${YT_STYLE};flex-wrap:wrap">${tgImg(c.a)}<div style="flex:1;min-width:140px"><b>${escapeHtml(c.n)}</b><div style="font-size:12px;opacity:.7" dir="ltr">@${escapeHtml(c.u)} . ${c.subs ? c.subs + ' مشترك . ' : ''}${c.count} منشور ظاهر</div>${warn}</div><button class="btn" type="button" id="nb_add">أضف</button></div>`;
+                    box.innerHTML = `<div class="mrow">${tgImg(c.a)}<div style="flex:1;min-width:140px"><b>${escapeHtml(c.n)}</b><div style="font-size:12px;opacity:.7" dir="ltr">@${escapeHtml(c.u)} . ${c.subs ? c.subs + ' مشترك . ' : ''}${c.count} منشور ظاهر</div>${warn}</div><button class="btn-sm go" type="button" id="nb_add">أضف</button></div>`;
                     el('nb_add').addEventListener('click', async () => {
                         const key = c.u.toLowerCase();
                         if (chans[key]) { toast('هذه القناة مضافة من قبل', false); return; }
@@ -5717,10 +5785,10 @@
             const drawChans = () => {
                 const rows = Object.keys(chans).map((k) => ({ k, ...chans[k] })).sort((a, b) => (a.since || 0) - (b.since || 0));
                 const L = el('nb_list');
-                L.innerHTML = rows.length ? rows.map((c) => `<div style="${YT_STYLE};flex-wrap:wrap">${tgImg(c.a)}<div style="flex:1;min-width:140px"><b>${escapeHtml(c.n)}</b><div style="font-size:12px;opacity:.7" dir="ltr">@${escapeHtml(c.u)}</div>${(() => { const x = chst[c.k]; return x ? `<div style="font-size: 12px;opacity:.75;margin-top:2px">آخر قراءة: ${since(x.at)} . ${x.n} منشور ظاهر . أحدث منشور: ${since(x.last)}</div>` : '<div style="font-size: 12px;opacity:.6;margin-top:2px">ما انقرت بعد</div>'; })()}</div>
+                L.innerHTML = rows.length ? rows.map((c) => `<div class="mrow">${tgImg(c.a)}<div style="flex:1;min-width:140px"><b>${escapeHtml(c.n)}</b><div style="font-size:12px;opacity:.7" dir="ltr">@${escapeHtml(c.u)}</div>${(() => { const x = chst[c.k]; return x ? `<div style="font-size: 12px;opacity:.75;margin-top:2px">آخر قراءة: ${since(x.at)} . ${x.n} منشور ظاهر . أحدث منشور: ${since(x.last)}</div>` : '<div style="font-size:12px;opacity:.7;margin-top:2px">ما انقرت بعد</div>'; })()}</div>
                     <select data-nbmode="${escapeHtml(c.k)}" aria-label="وضع النشر" style="width:150px"><option value="auto" ${c.mode === 'auto' ? 'selected' : ''}>تنزل مباشرة</option><option value="review" ${c.mode !== 'auto' ? 'selected' : ''}>تنتظر موافقتي</option></select>
                     <label class="switch"><input type="checkbox" data-nbon="${escapeHtml(c.k)}" ${c.on !== false ? 'checked' : ''} aria-label="تشغيل القناة"><span class="track"></span></label>
-                    <button class="btn" type="button" style="background:#dc2626" data-nbdel="${escapeHtml(c.k)}">حذف</button></div>`).join('') : '<div style="opacity:.7;font-size:13px">ما انضافت قنوات بعد</div>';
+                    <button class="btn-sm red" type="button" data-nbdel="${escapeHtml(c.k)}">حذف</button></div>`).join('') : '<p class="list-empty">ما انضافت قنوات بعد</p>';
                 L.querySelectorAll('[data-nbmode]').forEach((i) => i.addEventListener('change', () => nbSet('chans/' + i.dataset.nbmode + '/mode', i.value, i.value === 'auto' ? 'أخبار هذه القناة تنزل مباشرة' : 'أخبار هذه القناة تنتظر موافقتك')));
                 L.querySelectorAll('[data-nbon]').forEach((i) => i.addEventListener('change', () => nbSet('chans/' + i.dataset.nbon + '/on', i.checked, i.checked ? 'شغّلت القناة' : 'أطفيت القناة')));
                 L.querySelectorAll('[data-nbdel]').forEach((b) => b.addEventListener('click', async () => { if (await ask({ icon: 'trash-2', tone: 'warn', title: 'حذف القناة؟', text: 'يوقف جلب أخبارها. الأخبار اللي نزلت منها تبقى.' })) remove(ref(db, 'newsBot/chans/' + b.dataset.nbdel)).then(() => toast('انحذفت')).catch(() => toast('تعذر الحذف', false)); }));
@@ -5729,17 +5797,17 @@
             onValue(ref(db, 'newsBot/chans'), (s) => { chans = s.val() || {}; drawChans(); });
             onValue(ref(db, 'newsBot/chstat'), (s) => { chst = s.val() || {}; drawChans(); });
             // what waits for the admin, and what the bot held back
-            const card = (r, key, btns) => `<div style="${YT_STYLE};align-items:flex-start;flex-wrap:wrap">${/^https:/.test(r.img || '') ? `<img src="${escapeHtml(r.img)}" alt="" referrerpolicy="no-referrer" style="width:64px;height:64px;border-radius:10px;object-fit:cover">` : ''}<div style="flex:1;min-width:180px">${r.urg ? '<span style="font-size: 12px;padding:1px 8px;border-radius:99px;background:#DC2626;color:#fff">عاجل</span> ' : ''}<b>${escapeHtml(r.t || '')}</b><div style="font-size:12.5px;opacity:.85;white-space:pre-wrap;margin-top:2px">${escapeHtml(String(r.d || '').slice(0, 160))}</div><div style="font-size: 12px;opacity:.65;margin-top:3px">@${escapeHtml(r.c || '')} . ${escapeHtml(NB_WHY[r.why] || r.why || '')}${r.why === 'ad' && r.w ? ' (' + escapeHtml(r.w) + ')' : ''}${r.why === 'dup' && r.of ? ' . يشبه: ' + escapeHtml(String(r.of).slice(0, 60)) : ''}</div></div>${btns}</div>`;
+            const card = (r, key, btns) => `<div class="mrow">${/^https:/.test(r.img || '') ? `<img src="${escapeHtml(r.img)}" alt="" referrerpolicy="no-referrer" style="width:64px;height:64px;border-radius:10px;object-fit:cover">` : ''}<div style="flex:1;min-width:180px">${r.urg ? '<span style="font-size: 12px;padding:1px 8px;border-radius:99px;background:#DC2626;color:#fff">عاجل</span> ' : ''}<b>${escapeHtml(r.t || '')}</b><div style="font-size:12.5px;opacity:.85;white-space:pre-wrap;margin-top:2px">${escapeHtml(String(r.d || '').slice(0, 160))}</div><div style="font-size: 12px;opacity:.65;margin-top:3px">@${escapeHtml(r.c || '')} . ${escapeHtml(NB_WHY[r.why] || r.why || '')}${r.why === 'ad' && r.w ? ' (' + escapeHtml(r.w) + ')' : ''}${r.why === 'dup' && r.of ? ' . يشبه: ' + escapeHtml(String(r.of).slice(0, 60)) : ''}</div></div>${btns}</div>`;
             const act = async (b, a, key) => { b.disabled = true; try { await workerPost({ mode: 'newsact', act: a, key }); toast(a === 'approve' || a === 'restore' ? 'اننشر الخبر' : 'تم'); } catch (e) { toast('تعذر: ' + (e.message || e), false); b.disabled = false; } };
             onValue(ref(db, 'newsBot/queue'), (s) => {
                 const v = s.val() || {}, rows = Object.keys(v).map((k) => ({ k, ...v[k] })).sort((a, b) => (b.at || 0) - (a.at || 0)); el('nb_qn').textContent = rows.length;
-                const L = el('nb_queue'); L.innerHTML = rows.length ? rows.map((r) => card(r, r.k, `<button class="btn" type="button" style="background:#16a34a" data-nbok="${escapeHtml(r.k)}">انشر</button><button class="btn" type="button" style="background:#b45309" data-nbno="${escapeHtml(r.k)}">ارفض</button>`)).join('') : '<div style="opacity:.7;font-size:13px">ما كو شي بالانتظار</div>';
+                const L = el('nb_queue'); L.innerHTML = rows.length ? rows.map((r) => card(r, r.k, `<button class="btn-sm go" type="button" data-nbok="${escapeHtml(r.k)}">انشر</button><button class="btn-sm red" type="button" data-nbno="${escapeHtml(r.k)}">ارفض</button>`)).join('') : '<p class="list-empty">ماكو شي بالانتظار</p>';
                 L.querySelectorAll('[data-nbok]').forEach((b) => b.addEventListener('click', () => act(b, 'approve', b.dataset.nbok)));
                 L.querySelectorAll('[data-nbno]').forEach((b) => b.addEventListener('click', () => act(b, 'reject', b.dataset.nbno)));
             });
             onValue(ref(db, 'newsBot/ignored'), (s) => {
                 const v = s.val() || {}, rows = Object.keys(v).map((k) => ({ k, ...v[k] })).sort((a, b) => (b.at || 0) - (a.at || 0)).slice(0, 60); el('nb_in').textContent = Object.keys(v).length;
-                const L = el('nb_ign'); L.innerHTML = rows.length ? rows.map((r) => card(r, r.k, `<button class="btn" type="button" data-nbre="${escapeHtml(r.k)}">انشرها</button><button class="btn" type="button" style="background:#64748b" data-nbcl="${escapeHtml(r.k)}">احذف</button>`)).join('') : '<div style="opacity:.7;font-size:13px">ما انحجب شي</div>';
+                const L = el('nb_ign'); L.innerHTML = rows.length ? rows.map((r) => card(r, r.k, `<button class="btn-sm go" type="button" data-nbre="${escapeHtml(r.k)}">انشرها</button><button class="btn-sm red" type="button" data-nbcl="${escapeHtml(r.k)}">احذف</button>`)).join('') : '<p class="list-empty">ما انحجب شي</p>';
                 L.querySelectorAll('[data-nbre]').forEach((b) => b.addEventListener('click', () => act(b, 'restore', b.dataset.nbre)));
                 L.querySelectorAll('[data-nbcl]').forEach((b) => b.addEventListener('click', () => act(b, 'clear', b.dataset.nbcl)));
             });
@@ -5827,7 +5895,7 @@
         function ntPaint() {
             const n = ntUnread(); setBadge('ntBadge', n);
             const box = el('nt_list'); if (!box) return;
-            box.innerHTML = NT.feed.length ? NT.feed.slice(0, 100).map((x, i) => { const k = NT_KIND[x.kind] || NT_KIND.new; return `<div class="row-item" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px"><span style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:${k[1]}22;color:${k[1]};flex:none"><i data-lucide="${k[0]}"></i></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">${x.unread ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-inline-end:6px"></span>' : ''}${escapeHtml(x.title)}</div>${x.text ? `<div style="font-size:12.5px;opacity:.8;margin-top:2px;word-break:break-word">${escapeHtml(x.text)}</div>` : ''}<div style="font-size: 12px;opacity:.55;margin-top:3px">${escapeHtml(timeAgoAr(x.at))}</div></div>${x.tab ? `<button class="btn-sm" type="button" data-ntgo="${escapeHtml(x.tab)}">افتح</button>` : ''}</div>`; }).join('') : '<p class="list-empty">ما كو إشعارات بعد</p>';
+            box.innerHTML = NT.feed.length ? NT.feed.slice(0, 100).map((x, i) => { const k = NT_KIND[x.kind] || NT_KIND.new; return `<div class="row-item" style="display:flex;gap:10px;align-items:flex-start;padding:10px 12px"><span style="width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:${k[1]}22;color:${k[1]};flex:none"><i data-lucide="${k[0]}"></i></span><div style="flex:1;min-width:0"><div style="font-weight:700;font-size:14px">${x.unread ? '<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:#ef4444;margin-inline-end:6px"></span>' : ''}${escapeHtml(x.title)}</div>${x.text ? `<div style="font-size:12.5px;opacity:.8;margin-top:2px;word-break:break-word">${escapeHtml(x.text)}</div>` : ''}<div style="font-size: 12px;opacity:.55;margin-top:3px">${escapeHtml(timeAgoAr(x.at))}</div></div>${x.tab ? `<button class="btn-sm" type="button" data-ntgo="${escapeHtml(x.tab)}">افتح</button>` : ''}</div>`; }).join('') : '<p class="list-empty">ماكو إشعارات بعد</p>';
             box.querySelectorAll('[data-ntgo]').forEach((b) => b.addEventListener('click', () => document.querySelector('.tab[data-tab="' + b.dataset.ntgo + '"]')?.click()));
             try { lucide.createIcons(); } catch (e) {}
         }
@@ -5888,7 +5956,7 @@
         }
         function alertMenuPaint(rows) {
             const m = el('alertMenu'); if (!m) return;
-            m.innerHTML = rows.length ? rows.map((r) => `<button type="button" data-goto="${escapeHtml(r.tab)}">${escapeHtml(r.label)}<em>${r.n}</em></button>`).join('') : '<p>ما كو شي جديد</p>';
+            m.innerHTML = rows.length ? rows.map((r) => `<button type="button" data-goto="${escapeHtml(r.tab)}">${escapeHtml(r.label)}<em>${r.n}</em></button>`).join('') : '<p>ماكو شي جديد</p>';
             m.querySelectorAll('[data-goto]').forEach((b) => b.addEventListener('click', () => { m.classList.add('hidden'); document.querySelector('.tab[data-tab="' + b.dataset.goto + '"]')?.click(); }));
         }
         window.admAlerts = function (e) { e && e.stopPropagation(); const m = el('alertMenu'); if (!m) return; alertMenuPaint(ALERT.rows || []); m.classList.toggle('hidden'); };
@@ -5961,7 +6029,7 @@
             const title = val('mv_title').slice(0, 80), body = val('mv_body').slice(0, 300);
             if (!title) { toast('اكتب العنوان أول', false); return; }
             if (!(await ask({ icon: 'send', tone: 'warn', title: 'إرسال لكل الطلاب هسه؟', text: 'تصل كإشعار على تلفوناتهم فوراً.' }))) return;
-            try { const r = await workerPost({ mode: 'adminpush', title, body, cat: 'motiv' }); toast(r.sent ? 'انرسل (' + (r.recipients || 0) + ' جهاز)' : 'ما كو أجهزة مستلمة', !!r.sent); }
+            try { const r = await workerPost({ mode: 'adminpush', title, body, cat: 'motiv' }); toast(r.sent ? 'انرسل (' + (r.recipients || 0) + ' جهاز)' : 'ماكو أجهزة مستلمة', !!r.sent); }
             catch (e) { toast('تعذر الإرسال: ' + (e.message || e), false); }
         });
         function mvSummary(p) {
@@ -5985,7 +6053,7 @@
         function mvRenderPlans() {
             const rows = Object.keys(mvPlans).map((k) => ({ k, ...mvPlans[k] })).sort((a, b) => String(a.time).localeCompare(String(b.time)));
             const L = el('mv_plans');
-            L.innerHTML = rows.length ? rows.map((p) => { const end = mvEnded(p); return `<div class="row-item" style="flex-wrap:wrap${p.on === false || end ? ';opacity:.6' : ''}"><div style="flex:1;min-width:200px"><b>${escapeHtml(p.t)}</b><div style="font-size:12px;opacity:.75">${escapeHtml(p.b || '')}</div><div style="font-size:12px;color:#60A5FA;margin-top:2px">${escapeHtml(mvSummary(p))}${end ? ' . انتهت' : p.on === false ? ' . موقوفة' : ''}</div></div><button class="btn-sm" type="button" data-mvp="${escapeHtml(p.k)}">${p.on === false ? 'تشغيل' : 'إيقاف'}</button><button class="btn-sm" type="button" data-mvedit="${escapeHtml(p.k)}">تعديل</button><button class="del" type="button" data-mvd="${escapeHtml(p.k)}">حذف</button></div>`; }).join('') : '<div class="list-empty">ما كو رسائل مجدولة</div>';
+            L.innerHTML = rows.length ? rows.map((p) => { const end = mvEnded(p); return `<div class="row-item" style="flex-wrap:wrap${p.on === false || end ? ';opacity:.6' : ''}"><div style="flex:1;min-width:200px"><b>${escapeHtml(p.t)}</b><div style="font-size:12px;opacity:.75">${escapeHtml(p.b || '')}</div><div style="font-size:12px;color:#60A5FA;margin-top:2px">${escapeHtml(mvSummary(p))}${end ? ' . انتهت' : p.on === false ? ' . موقوفة' : ''}</div></div><button class="btn-sm" type="button" data-mvp="${escapeHtml(p.k)}">${p.on === false ? 'تشغيل' : 'إيقاف'}</button><button class="btn-sm" type="button" data-mvedit="${escapeHtml(p.k)}">تعديل</button><button class="del" type="button" data-mvd="${escapeHtml(p.k)}">حذف</button></div>`; }).join('') : '<div class="list-empty">ماكو رسائل مجدولة</div>';
             L.querySelectorAll('[data-mvp]').forEach((b) => b.addEventListener('click', () => update(ref(db, 'motivPlans/' + b.dataset.mvp), { on: mvPlans[b.dataset.mvp].on === false }).then(() => toast('انحفظ')).catch(() => toast('تعذر الحفظ', false))));
             L.querySelectorAll('[data-mvd]').forEach((b) => b.addEventListener('click', async () => { if (await ask({ icon: 'trash-2', tone: 'warn', title: 'حذف من الجدول؟', text: 'ما تنرسل بعد.' })) remove(ref(db, 'motivPlans/' + b.dataset.mvd)).then(() => toast('انحذفت')).catch(() => toast('تعذر الحذف', false)); }));
             // edit = put it back in the boxes and remove the old entry when the new one is added
@@ -6068,7 +6136,7 @@
             el('ex_prev').innerHTML = `<div style="border:1px solid var(--border,#334155);border-radius:12px;padding:12px">
                 <b>${escapeHtml(g.t)}</b> <span style="opacity:.7">(${g.tot} درجة، ${g.dur} دقيقة)</span>
                 ${g.secs.map((x) => `<div style="margin-top:8px"><b>${escapeHtml(x.n)}</b> ${escapeHtml(x.head)} <span style="opacity:.7">(${x.marks})</span>${x.parts.map((p) => `<div style="margin-inline-start:14px;font-size:13px">${escapeHtml(p.l)}) ${escapeHtml(p.q)} <span style="opacity:.6">(${p.m})</span></div>`).join('')}</div>`).join('')}
-                <div class="flex gap-2 mt-2" style="flex-wrap:wrap"><button class="btn" type="button" id="ex_pub">انشر للطلاب</button><button class="btn" type="button" id="ex_again" style="background:#64748b">سوّي نسخة ثانية من نفس الملزمة</button></div></div>`;
+                <div class="flex gap-2 mt-2" style="flex-wrap:wrap"><button class="btn" type="button" id="ex_pub">انشر للطلاب</button><button class="btn quiet" type="button" id="ex_again">سوّي نسخة ثانية من نفس الملزمة</button></div></div>`;
             el('ex_pub').addEventListener('click', exPublish);
             el('ex_again').addEventListener('click', () => exMake(false));
         }
@@ -6124,7 +6192,7 @@
             const v = snap.exists() ? snap.val() : {};
             const rows = Object.values(v).sort((a, b) => (b.at || 0) - (a.at || 0));
             const L = el('ex_list');
-            L.innerHTML = rows.length ? rows.map((x) => `<div style="${YT_STYLE}"><div style="flex:1;min-width:0"><b>${escapeHtml(x.t || '')}</b><div style="font-size:12px;opacity:.7">${x.k === 'past' ? 'وزاري سابق · ' + (Math.round((x.size || 0) / 1048576 * 10) / 10) + ' MB' : 'من ملزمة · ' + escapeHtml(x.ch || '')}</div></div>${x.k === 'gen' && x.src ? `<button class="btn" type="button" style="background:#64748b" data-exagain="${escapeHtml(x.id)}">نسخة جديدة</button>` : ''}<button class="btn" type="button" style="background:#e5484d" data-exdel="${escapeHtml(x.id)}">حذف</button></div>`).join('') : '<span style="opacity:.7">ما منشور شي بعد</span>';
+            L.innerHTML = rows.length ? rows.map((x) => `<div class="mrow"><div style="flex:1;min-width:0"><b>${escapeHtml(x.t || '')}</b><div style="font-size:12px;opacity:.7">${x.k === 'past' ? 'وزاري سابق · ' + (Math.round((x.size || 0) / 1048576 * 10) / 10) + ' MB' : 'من ملزمة · ' + escapeHtml(x.ch || '')}</div></div>${x.k === 'gen' && x.src ? `<button class="btn-sm" type="button" data-exagain="${escapeHtml(x.id)}">نسخة جديدة</button>` : ''}<button class="btn-sm red" type="button" data-exdel="${escapeHtml(x.id)}">حذف</button></div>`).join('') : '<p class="list-empty">ما منشور شي بعد</p>';
             L.querySelectorAll('[data-exdel]').forEach((b) => b.addEventListener('click', async () => {
                 if (!(await ask({ icon: 'trash-2', tone: 'warn', title: 'حذف الامتحان؟', text: 'يختفي من عند كل الطلاب.' }))) return;
                 const id = b.dataset.exdel;
@@ -6166,11 +6234,11 @@
             const label = (document.activeElement === el('cfg_tk_label') ? val('cfg_tk_label') : (cfgGet('ticker.label') || '')).trim() || 'عاجل';
             el('pv_label').textContent = label;
             const first = tkSorted().find(tkLive);
-            el('pv_text').textContent = first ? first.text : 'لا توجد أخبار مفعّلة';
+            el('pv_text').textContent = first ? first.text : 'ماكو أخبار مفعّلة';
         }
 
         function fmtDate(ts) {
-            try { return new Date(ts).toLocaleString('ar-IQ', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; }
+            try { return new Date(ts).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }); } catch (e) { return ''; }
         }
 
         function renderTickerAdmin() {
@@ -6190,14 +6258,14 @@
                         <div class="text-slate-400 text-xs">${meta}</div>
                     </div>
                     <div class="tk-row-actions">
-                        <button class="btn-sm" onclick="moveTicker(${jsArg(t._key)}, -1)" ${i === 0 ? 'disabled' : ''} aria-label="تقديم">▲</button>
-                        <button class="btn-sm" onclick="moveTicker(${jsArg(t._key)}, 1)" ${i === list.length - 1 ? 'disabled' : ''} aria-label="تأخير">▼</button>
+                        <button class="btn-sm" onclick="moveTicker(${jsArg(t._key)}, -1)" ${i === 0 ? 'disabled' : ''} aria-label="تقديم"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m18 15-6-6-6 6"/></svg></button>
+                        <button class="btn-sm" onclick="moveTicker(${jsArg(t._key)}, 1)" ${i === list.length - 1 ? 'disabled' : ''} aria-label="تأخير"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
                         <button class="btn-sm" onclick="editTicker(${jsArg(t._key)})">تعديل</button>
                         <button class="del" style="margin:0" onclick="deleteItem('ticker', ${jsArg(t._key)})">حذف</button>
                     </div>
                     ${editing ? `<div class="tk-row-edit">
                         <input type="text" id="tk_edit_${escapeHtml(t._key)}" value="${escapeHtml(t.text || '')}">
-                        <button class="btn-sm" style="background:var(--primary);border-color:var(--primary)" onclick="saveTicker(${jsArg(t._key)})">حفظ</button>
+                        <button class="btn-sm go" onclick="saveTicker(${jsArg(t._key)})">حفظ</button>
                         <button class="btn-sm" onclick="editTicker(null)">إلغاء</button>
                     </div>` : ''}
                 </div>`;
@@ -6257,7 +6325,7 @@
         const nViews = (n) => Number(newsViewsA[String(n._key)]) || 0;
         function renderNewsAdmin() {
             const box = el('newsList'); if (!box) return;
-            if (!newsAdm.length) { box.innerHTML = '<p class="list-empty">لا توجد أخبار منشورة</p>'; return; }
+            if (!newsAdm.length) { box.innerHTML = '<p class="list-empty">ماكو أخبار منشورة</p>'; return; }
             const now = Date.now();
             box.innerHTML = newsAdm.map((n) => {
                 const wait = Number(n.publishAt) > now;
@@ -6267,7 +6335,7 @@
                         <div class="flex-1 min-w-0">
                             <div class="font-bold truncate">${escapeHtml(n.title || '')}</div>
                             <div class="text-slate-400 text-xs">${escapeHtml(NEWS_CAT_AR[n.category] || n.category || '')}${n.isUrgent ? ' · عاجل' : ''}${n.isPinned ? ' · مثبت' : ''}${Array.isArray(n.govs) && n.govs.length ? ' · ' + escapeHtml(n.govs.length > 3 ? n.govs.length + ' محافظات' : n.govs.join('، ')) : ''}${n.link ? ' · فيه رابط' : ''} · ${escapeHtml(n.date || '')} · ${nViews(n)} مشاهدة</div>
-                            ${wait ? `<div style="color:#F59E0B;font-size:12px;font-weight:700;">مجدول: يبين ${escapeHtml(new Date(Number(n.publishAt)).toLocaleString('ar-IQ'))}</div>` : ''}
+                            ${wait ? `<div style="color:#F59E0B;font-size:12px;font-weight:700;">مجدول: يبين ${escapeHtml(new Date(Number(n.publishAt)).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }))}</div>` : ''}
                         </div>
                         <div style="display:flex;gap:6px;flex-wrap:wrap;width:100%;">
                             <button class="btn-sm" onclick="newsEdit(${jsArg(n._key)})">تعديل</button>
@@ -6282,7 +6350,7 @@
         function renderNewsStats() {
             const box = el('newsStats'); if (!box || MODE) return; // the admin's alone
             const pub = newsAdm.filter((n) => !(Number(n.publishAt) > Date.now()));
-            if (!pub.length) { box.innerHTML = '<p class="list-empty">ما كو أخبار بعد</p>'; return; }
+            if (!pub.length) { box.innerHTML = '<p class="list-empty">ماكو أخبار بعد</p>'; return; }
             const total = pub.reduce((a, n) => a + nViews(n), 0), top = pub.slice().sort((a, b) => nViews(b) - nViews(a)).slice(0, 5), mx = Math.max(1, nViews(top[0]));
             const cats = {}; pub.forEach((n) => { const c = n.category || 'other'; (cats[c] = cats[c] || { v: 0, n: 0 }); cats[c].v += nViews(n); cats[c].n++; });
             const ck = Object.keys(cats).sort((a, b) => cats[b].v / cats[b].n - cats[a].v / cats[a].n), cm = Math.max(1, ...ck.map((k) => cats[k].v / cats[k].n));
@@ -6379,7 +6447,7 @@
             lazy('news', () => onValue(ref(db, 'newsViews'), (snap) => { newsViewsA = snap.exists() ? snap.val() : {}; renderNewsAdmin(); renderNewsStats(); }, () => {}));
             lazy('res', () => onValue(ref(db, 'resources'), (snap) => {
                 const box = el('resList');
-                if (!snap.exists()) { box.innerHTML = '<p class="list-empty">لا توجد ملازم منشورة</p>'; return; }
+                if (!snap.exists()) { box.innerHTML = '<p class="list-empty">ماكو ملازم منشورة</p>'; return; }
                 const vals = entriesWithKey(snap.val()).sort((a, b) => (b.id || 0) - (a.id || 0));
                 box.innerHTML = vals.map(r => `
                     <div class="row-item">
@@ -6402,7 +6470,7 @@
             });
             lazy('imgs', () => onValue(ref(db, 'carousel'), (snap) => {
                 const box = el('carouselList');
-                if (!snap.exists()) { box.innerHTML = '<p class="list-empty">لا توجد صور في السلايدر</p>'; return; }
+                if (!snap.exists()) { box.innerHTML = '<p class="list-empty">ماكو صور في السلايدر</p>'; return; }
                 const vals = entriesWithKey(snap.val()).sort((a, b) => (b.id || 0) - (a.id || 0));
                 box.innerHTML = vals.map(c => `
                     <div class="row-item">
@@ -6416,7 +6484,7 @@
             lazy('exams', () => onValue(ref(db, 'examSchedule'), (snap) => {
                 const box = el('examsList');
                 if (!box) return;
-                if (!snap.exists()) { box.innerHTML = '<p class="list-empty">لا توجد مواعيد امتحانات</p>'; return; }
+                if (!snap.exists()) { box.innerHTML = '<p class="list-empty">ماكو مواعيد امتحانات</p>'; return; }
                 const vals = entriesWithKey(snap.val()).sort((a, b) => new Date(a.date) - new Date(b.date));
                 box.innerHTML = vals.map(x => `
                     <div class="row-item">
@@ -6430,7 +6498,7 @@
             lazy('holidays', () => onValue(ref(db, 'holidays'), (snap) => {
                 const box = el('holidaysList');
                 if (!box) return;
-                if (!snap.exists()) { box.innerHTML = '<p class="list-empty">لا توجد عطل مضافة</p>'; return; }
+                if (!snap.exists()) { box.innerHTML = '<p class="list-empty">ماكو عطل مضافة</p>'; return; }
                 const vals = entriesWithKey(snap.val()).sort((a, b) => new Date(a.startDate) - new Date(b.startDate));
                 box.innerHTML = vals.map(h => `
                     <div class="row-item">
@@ -6560,7 +6628,7 @@
         const hm = (m) => (m >= 60 ? Math.floor(m / 60) + ' ساعة ' : '') + (m % 60 ? (m % 60) + ' دقيقة' : '');
         el('pz_preview').addEventListener('click', async () => {
             const wk = val('pz_week'); el('pz_out').textContent = 'دا يحسب...';
-            try { const top = (await pzTop(wk)).slice(0, 10); el('pz_out').innerHTML = top.length ? top.map((x, i) => `<div class="row-item"><b>${i + 1}</b><div class="flex-1 min-w-0 truncate">${escapeHtml(x.n)}</div><span class="text-slate-400 text-xs">${hm(x.min)}</span></div>`).join('') : '<p class="list-empty">ما أكو دراسة مسجلة بهذا الأسبوع</p>'; } catch (e) { el('pz_out').textContent = 'تعذر الحساب: ' + (e.message || e); }
+            try { const top = (await pzTop(wk)).slice(0, 10); el('pz_out').innerHTML = top.length ? top.map((x, i) => `<div class="row-item"><b>${i + 1}</b><div class="flex-1 min-w-0 truncate">${escapeHtml(x.n)}</div><span class="text-slate-400 text-xs">${hm(x.min)}</span></div>`).join('') : '<p class="list-empty">ماكو دراسة مسجلة بهذا الأسبوع</p>'; } catch (e) { el('pz_out').textContent = 'تعذر الحساب: ' + (e.message || e); }
         });
         // Before the prizes: the ten first are looked at. The ones with the badge, a ban or a score of 50 or more start left out; the
         // admin may change that. -> the uids left out, or null when stopped.
@@ -6576,7 +6644,7 @@
                         if (!x.out) place++;
                         const note = [bannedUsersData[x.uid] ? 'محظور' : '', isCheat(x.uid) ? 'عليه شارة غشاش' : '', x.r ? '' : 'ما انقرت جلساته، افتح ملفه'].filter(Boolean).join('، ');
                         return `<div class="row-item" data-pz="${escapeHtml(x.uid)}" style="flex-direction:column;align-items:stretch;gap:6px;${x.out ? 'opacity:.7' : ''}"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b>${x.out ? 'مستبعد' : place <= 3 ? 'المركز ' + ['الأول', 'الثاني', 'الثالث'][place - 1] : place}</b><span class="flex-1 min-w-0 truncate">${escapeHtml(x.n)}</span><span class="text-slate-400 text-xs">${hm(x.min)}</span>${x.r ? chPill(x.r.s) : ''}</div>${note ? `<div style="font-size:12.5px;color:#D97706">${note}</div>` : ''}${x.r && x.r.why.length ? chWhy(x.r.why) : ''}<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn-sm" type="button" data-pzx="${i}">${x.out ? 'رجّعه' : 'استبعده'}</button></div></div>`;
-                    }).join('') + '<div class="flex gap-2 mt-3" style="flex-wrap:wrap"><button class="btn" type="button" id="pz_go" style="width:auto">راجعتهم، كمّل</button><button class="btn" type="button" id="pz_no" style="width:auto;background:#64748b">إلغاء</button></div>';
+                    }).join('') + '<div class="flex gap-2 mt-3" style="flex-wrap:wrap"><button class="btn" type="button" id="pz_go" style="width:auto">راجعتهم، كمّل</button><button class="btn quiet" type="button" id="pz_no" style="width:auto">إلغاء</button></div>';
                     el('pz_out').querySelectorAll('[data-pzx]').forEach((b) => b.addEventListener('click', () => { const x = rows[Number(b.dataset.pzx)]; x.out = !x.out; draw(); }));
                     el('pz_go').addEventListener('click', () => done(new Set(rows.filter((x) => x.out).map((x) => x.uid))));
                     el('pz_no').addEventListener('click', () => { el('pz_out').innerHTML = ''; done(null); });
@@ -6594,7 +6662,7 @@
                 const top = (await pzTop(wk)).filter((x) => x.min >= need), out = top.length ? await pzReview(top.slice(0, 10)) : new Set();
                 if (!out) { btn.disabled = false; return; }
                 const winners = top.slice(0, 10).filter((x) => !out.has(x.uid)).slice(0, 3).map((x, i) => ({ uid: x.uid, n: x.n, min: x.min, rank: i + 1, pts: prizes[i] }));
-                if (!winners.length) { toast(top.length ? 'كلهم مستبعدين، ماكو فائز' : 'ما أكو أحد وصل للحد الأدنى (' + need + ' دقيقة)', false); btn.disabled = false; return; }
+                if (!winners.length) { toast(top.length ? 'كلهم مستبعدين، ماكو فائز' : 'ماكو أحد وصل للحد الأدنى (' + need + ' دقيقة)', false); btn.disabled = false; return; }
                 if (!(await ask({ icon: 'trophy', title: 'تعلن الفائزين؟', text: winners.map((w) => w.rank + '. ' + w.n + ' (' + hm(w.min) + ') = ' + w.pts + ' نقطة').join('\n'), ok: 'اعلن' }))) { btn.disabled = false; return; }
                 const upd = { ['weeklyPrizes/' + wk]: { wk, at: Date.now(), need, winners } };
                 winners.forEach((w) => { upd['prizeClaims/' + w.uid + '/' + wk] = { pts: w.pts, rank: w.rank, c: false, at: Date.now() }; });
@@ -6670,7 +6738,7 @@
                         pushed = pr.ok && !!pr.id;
                         const place = allIraq ? 'العراق' : govs.join('، ');
                         if (!pr.ok) why = { t: 'bad', text: 'ما انرسل الإشعار: ' + pr.why };
-                        else if (!pr.id) why = { t: 'bad', text: 'ما انرسل الإشعار لأن ما كو جهاز مسجّل ومفعّل الإشعارات بـ ' + place + '. الطلاب لازم يحدّثون التطبيق ويفتحونه مرة وحدة وتكون الإشعارات مفعلة، وما طافين "الدوام والعطل". جرّب بمحافظة موبايلك لتتأكد.' };
+                        else if (!pr.id) why = { t: 'bad', text: 'ما انرسل الإشعار لأن ماكو جهاز مسجّل ومفعّل الإشعارات بـ ' + place + '. الطلاب لازم يحدّثون التطبيق ويفتحونه مرة وحدة وتكون الإشعارات مفعلة، وما طافين "الدوام والعطل". جرّب بمحافظة موبايلك لتتأكد.' };
                         else why = { t: pr.of > pr.sent ? 'warn' : 'ok', text: pr.of > pr.sent ? 'الإشعار وصل لبعض المحافظات بس (' + pr.sent + ' من ' + pr.of + '). الباقي ما عنده أجهزة مطابقة.' : 'انرسل الإشعار' + (pr.n ? ' لـ ' + pr.n + ' جهاز' : '') + '.' };
                         if (!pr.ok) toast('انتشر الإعلان بس ما طلع كإشعار للهاتف: ' + pr.why, false);
                         else if (!pr.id) toast('انتشر الإعلان بس ما لكى أي جهاز مطابق للإشعار. الطلاب لازم يحدّثون التطبيق ويفتحونه مرة وحدة وتكون الإشعارات مفعلة', false);
@@ -6729,7 +6797,7 @@
             const days = [];
             for (let i = 13; i >= 0; i--) { const d = new Date(today - i * 86400000); days.push({ d, v: Number((dailyData[dayKey(d)] || {}).opens) || 0 }); }
             const max = Math.max(1, ...days.map((x) => x.v));
-            const W = 560, H = 170, bw = W / days.length;
+            const W = innerWidth < 700 ? 340 : 560, H = 170, bw = W / days.length;
             const chart = el('asChart');
             if (chart) {
                 const peak = days.reduce((a, b, i) => (b.v > days[a].v ? i : a), 0);
@@ -6742,7 +6810,7 @@
                         return `<g><title>${x.d.getDate()}/${x.d.getMonth() + 1}: ${x.v} جهاز</title>
                             <rect x="${xx.toFixed(1)}" y="${H - h}" width="${w.toFixed(1)}" height="${Math.max(h, x.v ? 3 : 0)}" rx="4" fill="${i === days.length - 1 ? '#16A34A' : 'var(--primary)'}"/>
                             ${label && x.v ? `<text x="${(xx + w / 2).toFixed(1)}" y="${H - h - 6}" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor">${x.v}</text>` : ''}
-                            <text x="${(xx + w / 2).toFixed(1)}" y="${H + 17}" text-anchor="middle" font-size="10.5" fill="#94A3B8">${i === days.length - 1 ? 'اليوم' : x.d.getDate()}</text></g>`;
+                            <text x="${(xx + w / 2).toFixed(1)}" y="${H + 17}" text-anchor="middle" font-size="12" fill="#94A3B8">${i === days.length - 1 ? 'اليوم' : x.d.getDate()}</text></g>`;
                     }).join('')}
                 </svg>`;
             }
@@ -6820,7 +6888,7 @@
                 const max = Math.max(1, ...p.opts.map((_, i) => Number(counts[i]) || 0));
                 return `<div class="pl-row">
                     <h4>${escapeHtml(p.q)}</h4>
-                    <div class="pl-meta"><span class="pl-tag2" style="background:${open ? '#16A34A' : '#64748B'}">${open ? 'مفتوح' : 'منتهي'}</span> · ${total} صوت${p.endsAt ? ' · ينتهي ' + new Date(p.endsAt).toLocaleDateString('en-GB') : ''}</div>
+                    <div class="pl-meta"><span class="pl-tag2" style="background:${open ? '#16A34A' : '#64748B'}">${open ? 'مفتوح' : 'منتهي'}</span> · ${total} صوت${p.endsAt ? ' · ينتهي ' + new Date(p.endsAt).toLocaleDateString('ar-IQ-u-nu-latn', { dateStyle: 'short' }) : ''}</div>
                     <div class="as-bars">${p.opts.map((o, i) => { const c = Number(counts[i]) || 0; const pct = total ? Math.round((c / total) * 100) : 0;
                         return `<div class="as-bar" style="grid-template-columns: 110px 1fr 70px;"><span>${escapeHtml(o)}</span><span class="as-track"><i style="width:${(c / max) * 100}%"></i></span><b>${pct}%<small>${c} صوت</small></b></div>`; }).join('')}</div>
                     <div style="display:flex;gap:8px;margin-top:10px;">
@@ -6928,7 +6996,7 @@
         function vfRow(uid) {
             const u = usersData[uid] || {}, v = verifiedData[uid], name = u.fullName || (v && v.name) || 'مستخدم';
             const av = u.avatar || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&background=0095F6&color=fff');
-            const sub = [u.studentNumber ? 'رقم: ' + u.studentNumber : '', u.governorate || '', v && typeof v.until === 'number' ? (v.until > Date.now() ? 'مشترى، ينتهي ' + new Date(v.until).toLocaleDateString('ar-IQ') : 'مشترى وانتهى') : (v ? 'من الإدارة (دائم)' : '')].filter(Boolean).join(' • ');
+            const sub = [u.studentNumber ? 'رقم: ' + u.studentNumber : '', u.governorate || '', v && typeof v.until === 'number' ? (v.until > Date.now() ? 'مشترى، ينتهي ' + new Date(v.until).toLocaleDateString('ar-IQ-u-nu-latn', { dateStyle: 'short' }) : 'مشترى وانتهى') : (v ? 'من الإدارة (دائم)' : '')].filter(Boolean).join(' • ');
             return `<div class="vf-row"><img src="${escapeHtml(av)}" alt=""><div class="vf-n"><b>${escapeHtml(name)}${v ? VB : ''}</b><small>${escapeHtml(sub)}</small></div>
                 ${v ? `<button class="vf-off" onclick="setVerified(${jsArg(uid)}, false)">إلغاء التوثيق</button>` : `<button class="vf-on" onclick="setVerified(${jsArg(uid)}, true)">توثيق</button>`}</div>`;
         }
@@ -6974,11 +7042,11 @@
             lazy('mods', loadModsAdmin);
         }
         let auditRows = [];
-        const auditRowHtml = (r) => `<div class="row-item" style="display:block;padding:10px 12px"><div style="font-size:12px;opacity:.7">${escapeHtml(new Date(r.at || 0).toLocaleString('ar-IQ'))} . ${escapeHtml(stWho(r))}</div><div style="font-size:13.5px;margin-top:2px">${escapeHtml(stLogText(r))}</div></div>`;
+        const auditRowHtml = (r) => `<div class="row-item" style="display:block;padding:10px 12px"><div style="font-size:12px;opacity:.7">${escapeHtml(new Date(r.at || 0).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }))} . ${escapeHtml(stWho(r))}</div><div style="font-size:13.5px;margin-top:2px">${escapeHtml(stLogText(r))}</div></div>`;
         function drawAuditLogs() {
             drawLog();
             const md = auditRows.filter((r) => (r.by && r.by.t === 'mod') || /^(mod|room|seat)/.test(r.k || '')).slice(0, 60);
-            if (el('md_log')) el('md_log').innerHTML = md.length ? md.map(auditRowHtml).join('') : '<p class="list-empty">ما كو عمليات مشرفين بعد</p>';
+            if (el('md_log')) el('md_log').innerHTML = md.length ? md.map(auditRowHtml).join('') : '<p class="list-empty">ماكو عمليات مشرفين بعد</p>';
         }
         // ---------- المشرفون ----------
         // mods/{uid} = {on, p:{pubNews, delNews, delVent}, at, by}. The database rules (not the app) decide what a moderator may do, so a switched-off permission really is off.
@@ -7009,7 +7077,7 @@
             const box = el('md_room_in'); if (!box) return;
             const now = Date.now(), ids = Object.keys(roomMem).filter((u) => now - (roomMem[u].at || 0) < 90000);
             const seatOf = (u) => Object.keys(roomSeat).find((k) => roomSeat[k] && roomSeat[k].u === u);
-            box.innerHTML = ids.length ? '<div style="font-size:12.5px;opacity:.75;margin-bottom:6px">داخل الغرفة هسه (' + ids.length + '):</div>' + ids.map((u) => { const k = seatOf(u); return `<div class="row-item"><div style="flex:1"><b>${escapeHtml(roomMem[u].n || '')}</b><div style="font-size:12px;opacity:.7">${k !== undefined ? 'على المايك (مقعد ' + (Number(k) + 1) + ')' + (roomSeat[k].m ? ' مكتوم' : '') : 'يسمع'}</div></div><button class="btn-sm" type="button" style="color:#dc2626" onclick="roomKickAsk(${jsArg(u)})">اطرده</button></div>`; }).join('') : '<p class="list-empty">ما كو أحد داخل الغرفة هسه</p>';
+            box.innerHTML = ids.length ? '<div style="font-size:12.5px;opacity:.75;margin-bottom:6px">داخل الغرفة هسه (' + ids.length + '):</div>' + ids.map((u) => { const k = seatOf(u); return `<div class="row-item"><div style="flex:1"><b>${escapeHtml(roomMem[u].n || '')}</b><div style="font-size:12px;opacity:.7">${k !== undefined ? 'على المايك (مقعد ' + (Number(k) + 1) + ')' + (roomSeat[k].m ? ' مكتوم' : '') : 'يسمع'}</div></div><button class="btn-sm" type="button" style="color:#FCA5A5" onclick="roomKickAsk(${jsArg(u)})">اطرده</button></div>`; }).join('') : '<p class="list-empty">ماكو أحد داخل الغرفة هسه</p>';
         }
         function loadRoomAdmin() {
             const sw = el('md_room_on'); if (!sw) return;
@@ -7074,7 +7142,7 @@
             el('bin_n').textContent = ids.length ? '(' + ids.length + ')' : '';
             box.innerHTML = ids.length ? ids.map((id) => {
                 const t = binData[id] || {}, title = binTitle(t);
-                return `<div class="row-item" style="display:block;padding:10px 12px"><div style="font-size:12px;opacity:.7">${escapeHtml(new Date(t.at || 0).toLocaleString('ar-IQ'))} . حذفه: ${escapeHtml(t.n || (usersData[t.by] || {}).fullName || 'مشرف')}</div>
+                return `<div class="row-item" style="display:block;padding:10px 12px"><div style="font-size:12px;opacity:.7">${escapeHtml(new Date(t.at || 0).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }))} . حذفه: ${escapeHtml(t.n || (usersData[t.by] || {}).fullName || 'مشرف')}</div>
                     <div style="font-size:13.5px;margin-top:3px"><b>${escapeHtml(binWhat(t.p || ''))}</b>${title ? ': ' + escapeHtml(title) : ''} <small style="opacity:.6" dir="ltr">${escapeHtml(t.p || '')}</small></div>
                     <div class="flex gap-2" style="margin-top:6px;flex-wrap:wrap">${t.v ? `<button class="btn-sm" type="button" onclick="binBack(${jsArg(id)})">رجّعه</button>` : '<small style="opacity:.7">كبير هواي، ما انحفظ. بس انسجل إنه انحذف</small>'}<button class="btn-sm" type="button" onclick="binDrop(${jsArg(id)})">امسحه من السلة</button></div></div>`;
             }).join('') : '<p class="list-empty">السلة فارغة</p>';
@@ -7090,7 +7158,7 @@
         window.binDrop = async (id) => { if (!(await ask({ icon: 'trash-2', title: 'تمسحه نهائياً؟', text: 'ما يرجع بعد.', ok: 'امسحه' }))) return; try { await set(ref(db, 'trash/' + id), null); } catch (e) { toast('تعذر', false); } };
         function drawModReport() {
             const box = el('md_rep'); if (!box) return;
-            const ids = Object.keys(modsData); if (!ids.length) { box.innerHTML = '<p class="list-empty">ما كو مشرفين</p>'; return; }
+            const ids = Object.keys(modsData); if (!ids.length) { box.innerHTML = '<p class="list-empty">ماكو مشرفين</p>'; return; }
             const wk = Date.now() - 7 * 86400000, r = {};
             for (const id of ids) r[id] = { last: 0, acts: 0, bans: 0, del: 0, off: 0, n: '' };
             for (const l of Object.values(repLog)) {
@@ -7107,9 +7175,9 @@
             box.innerHTML = ids.map((id) => {
                 const m = modsData[id] || {}, x = r[id], secs = SEC_KEYS.filter(([k]) => (m.p || {})[k] === true).map(([, , t]) => t).join('، ');
                 return `<div class="row-item" style="display:block;padding:10px 12px"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><b style="flex:1">${escapeHtml((usersData[id] || {}).fullName || x.n || 'مشرف')}</b>
-                    <span style="font-size:12px;padding:2px 8px;border-radius:99px;background:${m.on === true ? '#16a34a22;color:#16a34a' : '#dc262622;color:#dc2626'}">${m.on === true ? 'شغّال' : 'مكفوف'}</span></div>
+                    <span style="font-size:12px;padding:2px 8px;border-radius:99px;background:${m.on === true ? '#16a34a22;color:#4ADE80' : '#dc262622;color:#FCA5A5'}">${m.on === true ? 'شغّال' : 'مكفوف'}</span></div>
                     <div style="font-size:12.5px;opacity:.8;margin-top:4px">${secs ? 'أقسامه: ' + escapeHtml(secs) + ' . ' : ''}آخر شغل: ${ago(x.last)}</div>
-                    <div style="font-size:13px;margin-top:4px">${x.acts} عملية . ${x.del} حذف . ${x.bans} حظر${x.off ? ` . <b style="color:#dc2626">انكفّ تلقائياً ${x.off} مرة</b>` : ''}</div></div>`;
+                    <div style="font-size:13px;margin-top:4px">${x.acts} عملية . ${x.del} حذف . ${x.bans} حظر${x.off ? ` . <b style="color:#FCA5A5">انكفّ تلقائياً ${x.off} مرة</b>` : ''}</div></div>`;
             }).join('');
         }
         function modSearch() {
@@ -7117,7 +7185,7 @@
             const ql = q.toLowerCase();
             let found = /^[0-9]{1,12}$/.test(q) ? Object.keys(usersData).filter((id) => String((usersData[id] || {}).studentNumber || '') === q) : [];
             if (!found.length) found = Object.keys(usersData).filter((id) => { const u = usersData[id] || {}; return String(u.fullName || '').toLowerCase().includes(ql) || String(u.studentNumber || '').includes(q); }).slice(0, 10);
-            box.innerHTML = found.length ? found.map((id) => { const u = usersData[id] || {}, isM = !!modsData[id]; return `<div class="vf-row"><div class="vf-n"><b>${escapeHtml(u.fullName || 'بدون اسم')}</b><small>${escapeHtml([u.studentNumber ? 'رقم: ' + u.studentNumber : '', u.governorate || ''].filter(Boolean).join(' • '))}</small></div>${isM ? '<span style="font-size:12px;font-weight:700;color:#16a34a">مشرف أصلاً</span>' : `<button class="vf-on" type="button" onclick="modAdd(${jsArg(id)})">ارفعه مشرف</button>`}</div>`; }).join('') : '<p class="list-empty">ما لكيت طالب بهذا الرقم أو الاسم</p>';
+            box.innerHTML = found.length ? found.map((id) => { const u = usersData[id] || {}, isM = !!modsData[id]; return `<div class="vf-row"><div class="vf-n"><b>${escapeHtml(u.fullName || 'بدون اسم')}</b><small>${escapeHtml([u.studentNumber ? 'رقم: ' + u.studentNumber : '', u.governorate || ''].filter(Boolean).join(' • '))}</small></div>${isM ? '<span style="font-size:12px;font-weight:700;color:#4ADE80">مشرف أصلاً</span>' : `<button class="vf-on" type="button" onclick="modAdd(${jsArg(id)})">ارفعه مشرف</button>`}</div>`; }).join('') : '<p class="list-empty">ما لكيت طالب بهذا الرقم أو الاسم</p>';
         }
         window.modAdd = async (uid) => {
             const u = usersData[uid]; if (!u || modsData[uid]) return;
@@ -7143,12 +7211,12 @@
             el('md_n').textContent = ids.length ? '(' + ids.length + ')' : '';
             box.innerHTML = ids.length ? ids.map((id) => {
                 const m = modsData[id] || {}, u = usersData[id] || {}, on = m.on === true, p = m.p || {};
-                return `<div class="row-item" style="display:block;padding:12px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div style="flex:1;min-width:150px"><b style="font-size:15px">${escapeHtml(u.fullName || 'حساب محذوف')}</b><div style="font-size:12px;opacity:.7">${escapeHtml([u.studentNumber ? 'رقم: ' + u.studentNumber : '', u.governorate || '', 'انرفع ' + new Date(m.at || 0).toLocaleDateString('ar-IQ')].filter(Boolean).join(' • '))}</div></div>
-                    <label class="switch" title="تشغيل / كفّ المشرف"><input type="checkbox" ${on ? 'checked' : ''} onchange="modOn(${jsArg(id)}, this.checked)" aria-label="تشغيل المشرف"><span class="track"></span></label><span style="font-size:12px;font-weight:700;color:${on ? '#16a34a' : '#dc2626'}">${on ? 'شغّال' : 'مكفوف'}</span></div>
+                return `<div class="row-item" style="display:block;padding:12px"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><div style="flex:1;min-width:150px"><b style="font-size:15px">${escapeHtml(u.fullName || 'حساب محذوف')}</b><div style="font-size:12px;opacity:.7">${escapeHtml([u.studentNumber ? 'رقم: ' + u.studentNumber : '', u.governorate || '', 'انرفع ' + new Date(m.at || 0).toLocaleDateString('ar-IQ-u-nu-latn', { dateStyle: 'short' })].filter(Boolean).join(' • '))}</div></div>
+                    <label class="switch" title="تشغيل / كفّ المشرف"><input type="checkbox" ${on ? 'checked' : ''} onchange="modOn(${jsArg(id)}, this.checked)" aria-label="تشغيل المشرف"><span class="track"></span></label><span style="font-size:12px;font-weight:700;color:${on ? '#4ADE80' : '#FCA5A5'}">${on ? 'شغّال' : 'مكفوف'}</span></div>
                     <div style="margin-top:8px;${on ? '' : 'opacity:.5'}">${MOD_PERMS.map(([k, t]) => `<div class="sw-row"><div class="sw-text"><strong>${t}</strong></div><label class="switch"><input type="checkbox" ${p[k] === true ? 'checked' : ''} onchange="modPerm(${jsArg(id)}, '${k}', this.checked)" aria-label="${t}"><span class="track"></span></label></div>`).join('')}</div>
                     <div class="sw-row" style="margin-top:8px"><div class="sw-text"><strong>إطار العنقاء حول صورته</strong><small style="display:block;opacity:.7">الإطار بالأجنحة بحسابه وبالأوائل</small></div><label class="switch"><input type="checkbox" ${m.fx === false ? '' : 'checked'} onchange="modFx(${jsArg(id)}, this.checked)" aria-label="إطار العنقاء"><span class="track"></span></label></div>
-                    <div style="margin-top:8px"><button class="btn-sm" type="button" onclick="modDel(${jsArg(id)})" style="color:#dc2626">شيل الإشراف</button></div></div>`;
-            }).join('') : '<p class="list-empty">ما كو مشرفين. ارفع أول واحد من فوق.</p>';
+                    <div style="margin-top:8px"><button class="btn-sm red" type="button" onclick="modDel(${jsArg(id)})">شيل الإشراف</button></div></div>`;
+            }).join('') : '<p class="list-empty">ماكو مشرفين. ارفع أول واحد من فوق.</p>';
         }
         const stWho = (r) => (r.by && r.by.t === 'mod' ? 'مشرف: ' + (r.by.n || r.by.u || '') : r.by && r.by.t === 'auto' ? 'النظام' : 'المدير');
         function stLogText(r) {
@@ -7213,16 +7281,16 @@
             await needUsers();
             const box = el('st_res'), ids = Object.keys(usersData).filter((id) => stBare(usersData[id]));
             el('st_card').classList.add('hidden');
-            if (!ids.length) { box.innerHTML = '<p style="opacity:.7;font-size:13px">ماكو حسابات بدون اسم.</p>'; return; }
+            if (!ids.length) { box.innerHTML = '<p class="list-empty">ماكو حسابات بدون اسم.</p>'; return; }
             ids.sort((a, b) => String((usersData[b] || {}).lastLoginDate || '').localeCompare(String((usersData[a] || {}).lastLoginDate || '')));
             box.innerHTML = '<div style="font-size:12.5px;opacity:.8;margin-bottom:6px">' + ids.length + ' حساب بدون اسم. افتح أي واحد وشوف معلومات تسجيل دخوله:</div>' + ids.slice(0, 100).map((id) => { const u = usersData[id] || {};
-                return `<div class="vf-row"><div class="vf-n"><b dir="ltr" style="font-size:12px">${escapeHtml(id)}</b><small>نقاط ${Number(u.points) || 0} · آخر دخول ${escapeHtml(u.lastLoginDate || '—')}${bannedUsersData && bannedUsersData[id] ? ' · <b style="color:#DC2626">محظور</b>' : ''}</small></div><button class="btn-sm" type="button" onclick="stOpen(${jsArg(id)})">افتح</button></div>`; }).join('');
+                return `<div class="vf-row"><div class="vf-n"><b dir="ltr" style="font-size:12px">${escapeHtml(id)}</b><small>نقاط ${Number(u.points) || 0} · آخر دخول ${escapeHtml(u.lastLoginDate || '—')}${bannedUsersData && bannedUsersData[id] ? ' · <b style="color:#FCA5A5">محظور</b>' : ''}</small></div><button class="btn-sm" type="button" onclick="stOpen(${jsArg(id)})">افتح</button></div>`; }).join('');
         }
         const SI_WAY = { password: 'إيميل وكلمة سر', 'google.com': 'Google', 'apple.com': 'Apple', 'facebook.com': 'Facebook', phone: 'رقم هاتف' };
         window.stWho = async (uid) => {
             let r;
             try { r = await workerPost({ mode: 'adminwho', uid }); } catch (e) { toast('تعذر: ' + (e.message || e), false); return; }
-            const a = r.acc || {}, d = (t) => (t ? new Date(t).toLocaleString('ar-IQ') : '—');
+            const a = r.acc || {}, d = (t) => (t ? new Date(t).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : '—');
             const L = ['الآيدي: ' + uid, 'الإيميل: ' + (a.email || 'ما عنده') + (a.email ? (a.emailVerified ? ' (مؤكد)' : ' (مو مؤكد)') : ''),
                 'يدخل بـ: ' + ((a.providers || []).map((p) => SI_WAY[p] || p).join('، ') || 'ما معروف')];
             (a.ways || []).forEach((w) => { if (w.e && w.e !== a.email || w.n) L.push('   ' + (SI_WAY[w.p] || w.p) + ': ' + [w.n, w.e].filter(Boolean).join(' · ')); });
@@ -7316,7 +7384,7 @@
             const n = (x) => (Number(x) || 0).toLocaleString('en-US'), J = jsArg(uid), F = (ks) => ST_FIELDS.filter((f) => ks.includes(f[0])).map(input).join('');
             const pm = (typeof premData !== 'undefined' && premData[uid]) || null, pmOn = !!pm && (typeof pm.until !== 'number' || pm.until > Date.now()), pmTimed = pmOn && typeof pm.until === 'number';
             const pmLeft = pmTimed ? Math.ceil((pm.until - Date.now()) / 86400000) : 0;
-            const pmNow = !pmOn ? 'ما مشترك' : pmTimed ? (pmLeft === 1 ? 'يخلص خلال يوم' : 'يخلص بعد ' + pmLeft + ' يوم') + ' (' + new Date(pm.until).toLocaleDateString('en-GB') + ')' : 'دائم';
+            const pmNow = !pmOn ? 'ما مشترك' : pmTimed ? (pmLeft === 1 ? 'يخلص خلال يوم' : 'يخلص بعد ' + pmLeft + ' يوم') + ' (' + new Date(pm.until).toLocaleDateString('ar-IQ-u-nu-latn', { dateStyle: 'short' }) + ')' : 'دائم';
             const amt = (f, note) => `${note ? `<p class="st-note">${note}</p>` : ''}<div class="st-amt"><div class="field"><label for="sta_${f}">كم؟</label><input id="sta_${f}" inputmode="${f === 'balance' ? 'decimal' : 'numeric'}" dir="ltr" placeholder="0" autocomplete="off"></div><button class="btn" type="button" onclick="stAmount('${f}', 1)">زيد</button><button class="btn minus" type="button" onclick="stAmount('${f}', -1)">نقّص</button></div>
                 <div class="st-amt st-or">${F([f]).replace(/(<label[^>]*>)[^<]*/, '$1أو اكتب الرقم النهائي')}<button class="btn quiet" type="button" data-stsave>احفظ الرقم</button></div>`;
             const act = (ic, t, on, c = '') => `<button type="button" class="${c}" onclick="${on}"><i data-lucide="${ic}"></i>${t}</button>`;
@@ -7338,7 +7406,7 @@
                 ${stRow('info', 'user-cog', 'معلومات الطالب', escapeHtml(u.phone ? 'هاتفه ' + u.phone : 'الاسم والهاتف والمحافظة والمرحلة'), 'عدّل', `<div class="st-grid">${F(['fullName', 'phone', 'governorate', 'grade', 'studentNumber', 'school', 'loginStreak', 'studySessions', 'forestTrees'])}<div class="field"><label>الإيميل (للقراءة بس)</label><input value="${escapeHtml(u.email || '')}" readonly dir="ltr" style="opacity:.7"></div></div>
                     <div class="st-btns" style="margin-top:13px"><button class="btn" type="button" id="st_save">حفظ التعديلات</button><button class="btn quiet" type="button" id="st_reset">رجّع القيم</button></div>`)}
                 ${stRow('login', 'key-round', 'تسجيل الدخول', 'آخر دخول ' + escapeHtml(u.lastLoginDate || 'ما معروف'), 'افتح', `<p class="st-note">من «معلومات الدخول» تشوف إيميله وشلون يدخل، وتكدر توقف دخوله أو ترجعه.</p><div class="st-btns"><button class="btn" type="button" onclick="stWho(${J})">معلومات الدخول</button><button class="btn quiet" type="button" onclick="stResetPass(${J})">دز رابط تغيير كلمة السر</button><button class="btn quiet" type="button" onclick="stRecover(${J})">استرجاع الحساب</button></div>`)}
-                ${stRow('dev', 'smartphone', 'أجهزته وإشعاراته', devs ? (devs === 1 ? 'جهاز واحد مربوط' : devs + ' أجهزة مربوطة') : 'ما كو جهاز مربوط', 'افتح', `<div class="st-btns"><button class="btn" type="button" id="st_diag">افحص إشعاراته</button><button class="btn quiet" type="button" onclick="freeDevices(${J})">فك ربط أجهزته</button></div>`)}
+                ${stRow('dev', 'smartphone', 'أجهزته وإشعاراته', devs ? (devs === 1 ? 'جهاز واحد مربوط' : devs + ' أجهزة مربوطة') : 'ماكو جهاز مربوط', 'افتح', `<div class="st-btns"><button class="btn" type="button" id="st_diag">افحص إشعاراته</button><button class="btn quiet" type="button" onclick="freeDevices(${J})">فك ربط أجهزته</button></div>`)}
                 ${stRow('adv', 'braces', 'كل تفاصيل الحساب', 'للأشياء النادرة: أي حقل بالحساب', 'افتح', `<div style="display:flex;gap:8px;align-items:center;margin-bottom:13px;flex-wrap:wrap;font-size:13px"><span style="opacity:.7">الآيدي:</span><code dir="ltr" style="word-break:break-all">${escapeHtml(uid)}</code><button class="btn-sm" type="button" onclick="vtCopy(${J})">نسخ</button></div>
                     <p class="st-note">اكتب اسم الحقل (من التفاصيل تحت) وقيمته. «احذف الحقل» يشيله.</p>
                     <div class="st-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
@@ -7402,7 +7470,7 @@
                     + (days.length ? `<div style="font-size:12.5px;opacity:.75;margin:8px 2px 4px">آخر أيام درس بيها (اضغط يوم حتى تختاره):</div><div style="display:flex;flex-wrap:wrap;gap:6px">${days.map((k) => `<button class="btn-sm" type="button" data-sthd="${k}">${k.slice(5)} · ${hm(sthDay(act[k]))}</button>`).join('')}</div>` : '<div style="font-size:12.5px;opacity:.75;margin:8px 2px">ما عنده دراسة مسجّلة</div>');
                 el('sth_sum').textContent = 'هذا الأسبوع ' + z(sthN(wm[pzKey(t)])) + '، اليوم ' + z(sthDay(act[ymd(t)]));
                 box.querySelectorAll('[data-sthd]').forEach((b) => b.addEventListener('click', () => { el('sth_day').value = b.dataset.sthd; }));
-            } catch (e) { box = el('sth_now'); if (box) { box.innerHTML = '<small style="color:#DC2626">ما كدرت أقرا ساعاته</small>'; el('sth_sum').textContent = 'ما كدرت أقراها'; } }
+            } catch (e) { box = el('sth_now'); if (box) { box.innerHTML = '<small style="color:#FCA5A5">ما كدرت أقرا ساعاته</small>'; el('sth_sum').textContent = 'ما كدرت أقراها'; } }
         }
         let sthBusy = false;
         async function sthSave(uid, sign) {
@@ -7809,7 +7877,7 @@
             if (el('ch_h').checked) x.h = true;
             if (old && old.o != null) x.o = old.o;
             el('ch_save').disabled = true;
-            try { await set(ref(db, 'chal/' + id), x); toast(chEdit ? 'انحفظ التعديل' : 'انتشر التحدي 🔥'); resetChForm(); } catch (e) { toast('فشل الحفظ، تأكد إن القواعد منشورة', false); }
+            try { await set(ref(db, 'chal/' + id), x); toast(chEdit ? 'انحفظ التعديل' : 'انتشر التحدي'); resetChForm(); } catch (e) { toast('فشل الحفظ، تأكد إن القواعد منشورة', false); }
             el('ch_save').disabled = false;
         }
         window.delChal = async (id) => {
@@ -7832,17 +7900,17 @@
                 const goal = x.k === 'hours' ? x.n + ' ساعة' : x.n + ' يوم' + (x.m ? ' (' + x.m + ' د/يوم)' : '');
                 return `<div style="border-bottom:1px solid var(--border);padding:8px 0;">
                     <div class="row-item" style="${x.h ? 'opacity:.55;' : ''}border:0;">
-                        ${shpImgSrc(x.img) ? `<img src="${escapeHtml(shpImgSrc(x.img))}" style="width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;">` : '<span style="width:48px;height:48px;border-radius:10px;display:grid;place-items:center;background:var(--panel);flex:none;">🏆</span>'}
+                        ${shpImgSrc(x.img) ? `<img src="${escapeHtml(shpImgSrc(x.img))}" style="width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;">` : '<span class="thumb"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2-1.2.6-2 2.1-2 3.8M14 14.7V17c0 .6.5 1 1 1.2 1.2.6 2 2.1 2 3.8M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span>'}
                         <div style="flex:1;min-width:0;">
                             <b style="display:block;">${escapeHtml(x.t)}${x.h ? ' · مخفي' : ''}${over ? ' · خلص' : ''}</b>
                             <small style="opacity:.75;">${CH_K[x.k] || ''}: ${escapeHtml(goal)} · الجائزة: ${escapeHtml(x.p)}</small><br>
                             <small style="opacity:.75;">${Object.keys(j).length} مشارك · ${won} طلب جائزة${x.q ? ' من ' + x.q : ''}${nNew ? ` · <b style="color:#F59E0B">${nNew} جديد</b>` : ''}${x.e ? ' · ينتهي ' + ymd(new Date(Number(x.e))) : ''}</small>
                         </div>
-                        <div style="display:flex;flex-direction:column;gap:4px;">
+                        <div class="row-b">
                             <button class="btn-sm" onclick="chToggle('${x.id}')">${chOpen === x.id ? 'سد' : 'الطلبات'}</button>
                             <button class="btn-sm" onclick="editChal('${x.id}')">تعديل</button>
                             <button class="btn-sm" onclick="hideChal('${x.id}')">${x.h ? 'إظهار' : 'إخفاء'}</button>
-                            <button class="btn-sm" style="color:#DC2626" onclick="delChal('${x.id}')">حذف</button>
+                            <button class="btn-sm red" onclick="delChal('${x.id}')">حذف</button>
                         </div>
                     </div>
                     ${chOpen === x.id ? (people.length ? people.map((p) => {
@@ -7851,19 +7919,19 @@
                             <div style="flex:1;min-width:180px;">
                                 <b>${escapeHtml(p.n)}</b> <span style="font-size: 12px;padding:2px 8px;border-radius:99px;color:#fff;background:${st[1]}">${st[0]}</span><br>
                                 <small dir="ltr" style="font-weight:700;">${escapeHtml(iniPh(p.phone))}</small> · <small>${escapeHtml(p.gov)} · ${escapeHtml(p.dist)} · ${escapeHtml(p.near)}</small><br>
-                                <small style="opacity:.7;">${p.at ? new Date(Number(p.at)).toLocaleString('ar-IQ') : ''}${p.v ? ' · التقدم وقت الطلب: ' + (x.k === 'hours' ? Math.round(p.v / 60) + ' ساعة' : p.v + ' يوم') : ''}</small>
+                                <small style="opacity:.7;">${p.at ? new Date(Number(p.at)).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : ''}${p.v ? ' · التقدم وقت الطلب: ' + (x.k === 'hours' ? Math.round(p.v / 60) + ' ساعة' : p.v + ' يوم') : ''}</small>
                                 ${p.msg ? `<br><small style="opacity:.8;">ملاحظتك: ${escapeHtml(p.msg)}</small>` : ''}
                                 <div id="chLog_${x.id}_${p.u}" style="margin-top:6px;"></div>
                             </div>
-                            <div style="display:flex;flex-direction:column;gap:4px;min-width:130px;">
+                            <div class="row-b">
                                 <button class="btn-sm" onclick="chLog('${x.id}','${p.u}')">نقاطه وسجل دراسته</button>
-                                <select onchange="setChClaim('${x.id}','${p.u}',this.value)" style="padding:6px;border-radius:8px;">${Object.keys(CH_ST).map((k) => `<option value="${k}" ${k === p.st ? 'selected' : ''}>${CH_ST[k][0]}</option>`).join('')}</select>
+                                <select onchange="setChClaim('${x.id}','${p.u}',this.value)" class="st-sel">${Object.keys(CH_ST).map((k) => `<option value="${k}" ${k === p.st ? 'selected' : ''}>${CH_ST[k][0]}</option>`).join('')}</select>
                                 <button class="btn-sm" onclick="noteChClaim('${x.id}','${p.u}')">ملاحظة للطالب</button>
                             </div>
                         </div>`;
-                    }).join('') : '<p style="opacity:.7;font-size:13px;padding:6px 12px;">ماكو طلبات جوائز بعد</p>') : ''}
+                    }).join('') : '<p class="list-empty">ماكو طلبات جوائز بعد</p>') : ''}
                 </div>`;
-            }).join('') : '<p style="opacity:.7;">ماكو تحديات بعد. سوّ أول تحدي من فوك.</p>';
+            }).join('') : '<p class="list-empty">ماكو تحديات بعد. سوّ أول تحدي من فوك.</p>';
             lucide.createIcons();
         }
         // the student's study minutes per day since the challenge started (and since they joined)
@@ -7879,8 +7947,8 @@
                 for (let d = new Date(from); d <= to && rows.length < 120; d.setDate(d.getDate() + 1)) { const k = ymd(d), mm = Math.round(Math.max(Number(act[k] && act[k].minutes) || 0, Number(act[k] && act[k].cm) || 0)); rows.push([k, mm]); }
                 const need = x.k === 'hours' ? 0 : Number(x.m) || 60, tot = rows.reduce((a, r) => a + r[1], 0);
                 box.innerHTML = `<div style="display:flex;flex-wrap:wrap;gap:4px;">${rows.map(([k, mm]) => `<span title="${k}" style="font-size: 12px;padding:3px 6px;border-radius:6px;background:${need && mm >= need ? '#16A34A' : mm ? '#F59E0B' : 'var(--panel)'};color:${mm ? '#fff' : 'inherit'}">${k.slice(5)}: ${mm} د</span>`).join('')}</div>
-                    <small style="opacity:.8;">المجموع ${Math.round(tot / 60 * 10) / 10} ساعة${need ? ' · الأخضر = يوم انحسب (' + need + ' دقيقة أو أكثر)' : ''}. ${rows.some((r) => r[1] > 600) ? '<b style="color:#DC2626">انتبه: يوم بيه أكثر من 10 ساعات</b>' : ''}</small>`;
-            } catch (e) { box.innerHTML = '<small style="color:#DC2626">ما كدرت أقرا السجل</small>'; }
+                    <small style="opacity:.8;">المجموع ${Math.round(tot / 60 * 10) / 10} ساعة${need ? ' · الأخضر = يوم انحسب (' + need + ' دقيقة أو أكثر)' : ''}. ${rows.some((r) => r[1] > 600) ? '<b style="color:#FCA5A5">انتبه: يوم بيه أكثر من 10 ساعات</b>' : ''}</small>`;
+            } catch (e) { box.innerHTML = '<small style="color:#FCA5A5">ما كدرت أقرا السجل</small>'; }
         };
         window.setChClaim = async (cid, uid, st) => {
             const x = chals.find((y) => y.id === cid), p = (chClaims[cid] || {})[uid];
@@ -7907,7 +7975,7 @@
         function renderChWins() {
             const box = el('chWins'); if (!box) return;
             const list = Object.keys(chWinsV).map((k) => ({ k, ...chWinsV[k] })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
-            box.innerHTML = list.length ? list.slice(0, 60).map((w) => `<div class="row-item"><span style="flex:1;">🏆 <b>${escapeHtml(w.n)}</b>${w.g ? ' من ' + escapeHtml(w.g) : ''} · ${escapeHtml(w.t)} · ${escapeHtml(w.p)}</span><button class="btn-sm" style="color:#DC2626" onclick="delChWin('${w.k}')">حذف</button></div>`).join('') : '<p style="opacity:.7;font-size:13px;">الشريط فارغ</p>';
+            box.innerHTML = list.length ? list.slice(0, 60).map((w) => `<div class="row-item"><span style="flex:1;"><span class="t-amber"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.7V17c0 .6-.5 1-1 1.2-1.2.6-2 2.1-2 3.8M14 14.7V17c0 .6.5 1 1 1.2 1.2.6 2 2.1 2 3.8M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></span> <b>${escapeHtml(w.n)}</b>${w.g ? ' من ' + escapeHtml(w.g) : ''} · ${escapeHtml(w.t)} · ${escapeHtml(w.p)}</span><button class="btn-sm red" onclick="delChWin('${w.k}')">حذف</button></div>`).join('') : '<p style="opacity:.7;font-size:13px;">الشريط فارغ</p>';
         }
         window.delChWin = async (k) => { try { await set(ref(db, 'chalWins/' + k), null); } catch (e) { toast('فشل', false); } };
 
@@ -7984,15 +8052,15 @@
             box.innerHTML = list.length ? list.map((x) => {
                 const n = all.filter((o) => o.it === x.id && o.st !== 'rejected').length;
                 return `<div class="row-item" style="${x.h ? 'opacity:.55;' : ''}">
-                    ${shpImgSrc(x.img) ? `<img src="${escapeHtml(shpImgSrc(x.img))}" style="width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;">` : '<span style="width:48px;height:48px;border-radius:10px;display:grid;place-items:center;background:var(--panel);flex:none;">🎁</span>'}
+                    ${shpImgSrc(x.img) ? `<img src="${escapeHtml(shpImgSrc(x.img))}" style="width:48px;height:48px;border-radius:10px;object-fit:cover;flex:none;">` : '<span class="thumb"><svg class="si" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/></svg></span>'}
                     <div style="flex:1;min-width:0;"><b style="display:block;">${escapeHtml(x.n)}${x.h ? ' · مخفية' : ''}</b>
                         <small style="opacity:.75;">${Number(x.c).toLocaleString('en-US')} نقطة (≈ ${Math.round(x.c / 60 * 10) / 10} ساعة) · كل ${x.gap} يوم${x.left != null ? ' · باقي ' + x.left : ''} · ${n} طلب</small></div>
-                    <div style="display:flex;flex-direction:column;gap:4px;">
+                    <div class="row-b">
                         <button class="btn-sm" onclick="editRw('${x.id}')">تعديل</button>
                         <button class="btn-sm" onclick="hideRw('${x.id}')">${x.h ? 'إظهار' : 'إخفاء'}</button>
-                        <button class="btn-sm" style="color:#DC2626" onclick="delRw('${x.id}')">حذف</button>
+                        <button class="btn-sm red" onclick="delRw('${x.id}')">حذف</button>
                     </div></div>`;
-            }).join('') : '<p style="opacity:.7;">ماكو جوائز بعد. اضغط "أضف الجوائز الأساسية" أو سوّ جائزة من فوك.</p>';
+            }).join('') : '<p class="list-empty">ماكو جوائز بعد. اضغط "أضف الجوائز الأساسية" أو سوّ جائزة من فوك.</p>';
         }
         function renderRwOrders() {
             const box = el('rwOrdersList'); if (!box) return;
@@ -8004,18 +8072,18 @@
                 return `<div class="row-item" style="flex-wrap:wrap;align-items:flex-start;">
                     <div style="flex:1;min-width:180px;">
                         <b>${escapeHtml(o.n)}</b> <span style="font-size: 12px;padding:2px 8px;border-radius:99px;color:#fff;background:${st[1]}">${st[0]}</span><br>
-                        <small>🎁 ${escapeHtml(it ? it.n : o.it)} · ${Number(o.c).toLocaleString('en-US')} نقطة</small><br>
+                        <small>${escapeHtml(it ? it.n : o.it)} · ${Number(o.c).toLocaleString('en-US')} نقطة</small><br>
                         <small dir="ltr" style="font-weight:700;">${escapeHtml(iniPh(o.phone))}</small> · <small>${escapeHtml(o.gov)} · ${escapeHtml(o.dist)} · ${escapeHtml(o.near)}</small><br>
-                        <small style="opacity:.7;">${o.at ? new Date(Number(o.at)).toLocaleString('ar-IQ') : ''}</small>
+                        <small style="opacity:.7;">${o.at ? new Date(Number(o.at)).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : ''}</small>
                         ${o.msg ? `<br><small style="opacity:.8;">ملاحظتك: ${escapeHtml(o.msg)}</small>` : ''}
                         <div id="rwLog_${o.u}_${o.id}" style="margin-top:6px;"></div>
                     </div>
-                    <div style="display:flex;flex-direction:column;gap:4px;min-width:130px;">
+                    <div class="row-b">
                         <button class="btn-sm" onclick="rwLog('${o.u}','${o.id}')">نقاطه وسجل دراسته</button>
-                        <select onchange="setRwOrder('${o.u}','${o.id}',this.value)" style="padding:6px;border-radius:8px;">${Object.keys(RW_ST).map((k) => `<option value="${k}" ${k === o.st ? 'selected' : ''}>${RW_ST[k][0]}</option>`).join('')}</select>
+                        <select onchange="setRwOrder('${o.u}','${o.id}',this.value)" class="st-sel">${Object.keys(RW_ST).map((k) => `<option value="${k}" ${k === o.st ? 'selected' : ''}>${RW_ST[k][0]}</option>`).join('')}</select>
                         <button class="btn-sm" onclick="noteRwOrder('${o.u}','${o.id}')">ملاحظة للطالب</button>
                     </div></div>`;
-            }).join('') : '<p style="opacity:.7;font-size:13px;">ماكو طلبات هنا</p>';
+            }).join('') : '<p class="list-empty">ماكو طلبات هنا</p>';
         }
         // the student's balance and study minutes of the last 30 days, to judge a request before sending a prize
         window.rwLog = async (uid, id) => {
@@ -8028,8 +8096,8 @@
                 const tot = rows.reduce((a, r) => a + r[1], 0), mine = Object.values(rwOrdersV[uid] || {}).filter((o) => o && o.st !== 'rejected').length;
                 box.innerHTML = `<small><b>نقاطه هسه:</b> ${pts.toLocaleString('en-US')} · ${mine} طلب</small>
                     <div style="display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;">${rows.map(([k, mm]) => `<span title="${k}" style="font-size: 12px;padding:3px 6px;border-radius:6px;background:${mm >= 60 ? '#16A34A' : mm ? '#F59E0B' : 'var(--panel)'};color:${mm ? '#fff' : 'inherit'}">${k.slice(5)}: ${mm} د</span>`).join('')}</div>
-                    <small style="opacity:.8;">آخر 30 يوم: ${Math.round(tot / 60 * 10) / 10} ساعة. ${rows.some((r) => r[1] > 600) ? '<b style="color:#DC2626">انتبه: يوم بيه أكثر من 10 ساعات</b>' : ''}</small>`;
-            } catch (e) { box.innerHTML = '<small style="color:#DC2626">ما كدرت أقرا السجل</small>'; }
+                    <small style="opacity:.8;">آخر 30 يوم: ${Math.round(tot / 60 * 10) / 10} ساعة. ${rows.some((r) => r[1] > 600) ? '<b style="color:#FCA5A5">انتبه: يوم بيه أكثر من 10 ساعات</b>' : ''}</small>`;
+            } catch (e) { box.innerHTML = '<small style="color:#FCA5A5">ما كدرت أقرا السجل</small>'; }
         };
         window.setRwOrder = async (uid, id, st) => {
             const o = (rwOrdersV[uid] || {})[id];
@@ -8161,7 +8229,7 @@
                 const d = document.createElement('div'); d.className = 'vt-row'; d.dataset.id = id;
                 d.style.cssText = 'border:1px solid var(--border,#334155);border-radius:12px;padding:10px;margin-bottom:8px;';
                 d.innerHTML = `<div style="display:flex;gap:10px;align-items:flex-start;flex-wrap:wrap;">
-                    <button type="button" class="vt-pic" title="صورة الجائزة" style="width:72px;height:72px;border-radius:12px;border:1px dashed var(--border,#94a3b8);background:#fff center/contain no-repeat;flex:none;font-size: 12px;">صورة</button>
+                    <button type="button" class="vt-pic" title="صورة الجائزة" style="width:72px;height:72px;border-radius:12px;border:1px dashed var(--border,#94a3b8);background:var(--panel-2) center/contain no-repeat;flex:none;font-size: 12px;">صورة</button>
                     <input type="file" class="vt-file" accept="image/*" hidden>
                     <div class="field-grid field-grid-2" style="flex:1;min-width:240px;margin:0;">
                         <div class="field" style="margin:0"><label>اسم الجائزة</label><input type="text" class="vt-n" maxlength="40"></div>
@@ -8230,14 +8298,14 @@
             const list = Object.keys(all).map((id) => ({ id, ...all[id] })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 150);
             const fresh = list.filter((x) => x.st === 'new').length;
             el('vtReqCount').textContent = list.length ? '· ' + list.length + (fresh ? ' (' + fresh + ' جديد)' : '') : '';
-            if (!list.length) { box.innerHTML = '<p style="opacity:.7;font-size:13px;">ماكو طلبات بعد</p>'; return; }
+            if (!list.length) { box.innerHTML = '<p class="list-empty">ماكو طلبات بعد</p>'; return; }
             const prizes = ((await get(ref(db, 'vault/cfg/p')).catch(() => null))?.val()) || {};
             box.innerHTML = list.map((x) => { const st = VX_ST[x.st] || VX_ST.new, pz = prizes[x.p] || {};
                 return `<div class="row-item" style="flex-wrap:wrap;align-items:flex-start;gap:8px"><div style="flex:1;min-width:200px">
                     <b>${escapeHtml(pz.n || x.p || '')}</b> <span style="font-size: 12px;padding:2px 8px;border-radius:99px;color:#fff;background:${st[1]}">${st[0]}</span><br>
-                    <small><b>${escapeHtml(x.nm || '')}</b> · <span dir="ltr">${escapeHtml(x.ph || '')}</span>${x.k === 'card' ? ' · ' + escapeHtml(VX_NET[x.net] || x.net || '') : ''}${x.gov ? ' · ' + escapeHtml(x.gov) : ''} · ${x.at ? new Date(Number(x.at)).toLocaleString('ar-IQ') : ''}</small>
+                    <small><b>${escapeHtml(x.nm || '')}</b> · <span dir="ltr">${escapeHtml(x.ph || '')}</span>${x.k === 'card' ? ' · ' + escapeHtml(VX_NET[x.net] || x.net || '') : ''}${x.gov ? ' · ' + escapeHtml(x.gov) : ''} · ${x.at ? new Date(Number(x.at)).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : ''}</small>
                     ${x.addr ? `<br><small style="opacity:.85">${escapeHtml(x.addr)}</small>` : ''}</div>
-                    <select onchange="vtSetSt('${x.id}','${escapeHtml(String(x.u || ''))}',this.value)" style="padding:6px;border-radius:8px;min-width:120px">${Object.keys(VX_ST).map((k) => `<option value="${k}" ${k === x.st ? 'selected' : ''}>${VX_ST[k][0]}</option>`).join('')}</select></div>`; }).join('');
+                    <select onchange="vtSetSt('${x.id}','${escapeHtml(String(x.u || ''))}',this.value)" class="st-sel">${Object.keys(VX_ST).map((k) => `<option value="${k}" ${k === x.st ? 'selected' : ''}>${VX_ST[k][0]}</option>`).join('')}</select></div>`; }).join('');
         }
         window.vtSetSt = async (id, u, st) => {
             if (!/^[a-z0-9]{6,20}$/.test(id) || !/^[A-Za-z0-9]{1,128}$/.test(u) || !VX_ST[st]) return;
@@ -8251,7 +8319,7 @@
         async function renderWheelCards() {
             const box = el('whCards'); if (!box) return;
             const list = Object.keys(whCardsV).map((k) => ({ k, ...whCardsV[k] })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0)).slice(0, 60);
-            if (!list.length) { box.innerHTML = '<p style="opacity:.7;font-size:13px;">ماكو رابحين بعد</p>'; return; }
+            if (!list.length) { box.innerHTML = '<p class="list-empty">ماكو رابحين بعد</p>'; return; }
             const recs = await Promise.all(list.map((c) => get(ref(db, 'wheelSpin/' + c.u + '/' + c.day)).then((s) => s.val() || {}, () => ({}))));
             const names = await Promise.all(list.map((c) => get(ref(db, 'users/' + c.u + '/fullName')).then((s) => s.val() || 'طالب', () => 'طالب')));
             box.innerHTML = list.map((c, i) => { const r = recs[i], sent = r.st === 'sent';
@@ -8294,19 +8362,19 @@
             const list = all.filter((x) => donF === 'all' || (donF === 'new' ? x.st === 'new' : x.k === donF));
             box.innerHTML = list.length ? list.slice(0, 200).map((x) => {
                 const ST = DON_ST[x.k] || DON_ST.book, st = ST[x.st] || ST.new;
-                const what = x.k === 'money' ? `<b>💵 ${fmtN(x.amt || 0)} د.ع</b> · ${escapeHtml(x.pay || '')}` : `<b>📚 ${escapeHtml(DON_W[x.what] || 'ملازم')}</b> · ${escapeHtml(x.stage || '')} · ${escapeHtml(DON_C[x.cond] || '')} · ${x.how === 'drop' ? 'يسلّمها بنفسه' : 'نروح ناخذها منه'}`;
+                const what = x.k === 'money' ? `<b>${fmtN(x.amt || 0)} د.ع</b> · ${escapeHtml(x.pay || '')}` : `<b>${escapeHtml(DON_W[x.what] || 'ملازم')}</b> · ${escapeHtml(x.stage || '')} · ${escapeHtml(DON_C[x.cond] || '')} · ${x.how === 'drop' ? 'يسلّمها بنفسه' : 'نروح ناخذها منه'}`;
                 return `<div class="row-item" style="flex-wrap:wrap;align-items:flex-start;gap:8px">
                     <div style="flex:1;min-width:200px">
                         ${what} <span style="font-size: 12px;padding:2px 8px;border-radius:99px;color:#fff;background:${st[1]}">${st[0]}</span><br>
                         ${x.d ? `<span>${escapeHtml(x.d)}</span><br>` : ''}
-                        <small><b>${escapeHtml(x.n)}</b> · <span dir="ltr">${escapeHtml(iniPh(x.phone))}</span>${x.gov ? ' · ' + escapeHtml(x.gov) : ''} · ${x.at ? new Date(Number(x.at)).toLocaleString('ar-IQ') : ''}</small>
+                        <small><b>${escapeHtml(x.n)}</b> · <span dir="ltr">${escapeHtml(iniPh(x.phone))}</span>${x.gov ? ' · ' + escapeHtml(x.gov) : ''} · ${x.at ? new Date(Number(x.at)).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : ''}</small>
                         ${x.msg ? `<br><small style="opacity:.8">ملاحظتك: ${escapeHtml(x.msg)}</small>` : ''}
                         ${x.img && /^data:image\//.test(x.img) ? `<br><a href="#" onclick="donImg('${x.u}','${x.id}');return false;"><img src="${escapeHtml(x.img)}" alt="" style="margin-top:6px;max-width:140px;max-height:110px;border-radius:8px;border:1px solid var(--border)"></a>` : ''}
                     </div>
-                    <div style="display:flex;flex-direction:column;gap:4px;min-width:130px">
-                        <select onchange="setDon('${x.u}','${x.id}',this.value)" style="padding:6px;border-radius:8px">${Object.keys(ST).map((k) => `<option value="${k}" ${k === x.st ? 'selected' : ''}>${ST[k][0]}</option>`).join('')}</select>
+                    <div class="row-b">
+                        <select onchange="setDon('${x.u}','${x.id}',this.value)" class="st-sel">${Object.keys(ST).map((k) => `<option value="${k}" ${k === x.st ? 'selected' : ''}>${ST[k][0]}</option>`).join('')}</select>
                         <button class="btn-sm" onclick="noteDon('${x.u}','${x.id}')">ملاحظة للمتبرع</button>
-                        <button class="btn-sm" style="color:#DC2626" onclick="delDon('${x.u}','${x.id}')">حذف</button>
+                        <button class="btn-sm red" onclick="delDon('${x.u}','${x.id}')">حذف</button>
                     </div></div>`;
             }).join('') : '<p class="list-empty">ماكو تبرعات هنا بعد</p>';
         }
@@ -8526,17 +8594,17 @@
                             ${p.msg ? `<div style="margin-top:4px;font-weight:700;color:${st[1]};">ملاحظتك له: ${escapeHtml(p.msg)}</div>` : ''}
                             <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:6px;">
                                 <a href="tel:${escapeHtml(p.phone || '')}" dir="ltr" style="font-weight:900;color:#38BDF8;text-decoration:none;letter-spacing:.5px;">${escapeHtml(iniPh(p.phone))}</a>
-                                <a href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener" style="font-weight:800;color:#16A34A;">واتساب</a>
-                                <small style="opacity:.6;" dir="ltr">${p.at ? new Date(Number(p.at)).toLocaleString('en-GB') : ''}</small>
+                                <a href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener" style="font-weight:800;color:#4ADE80;">واتساب</a>
+                                <small style="opacity:.6;" dir="ltr">${p.at ? new Date(Number(p.at)).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' }) : ''}</small>
                             </div>
                             <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;">${Object.keys(INI_ST).filter((k) => k !== p.st).map((k) => `<button class="btn-sm" style="border-inline-start:3px solid ${INI_ST[k][1]};" onclick="setIniReq(${jsArg(x.id)}, ${jsArg(p.u)}, '${k}')">${INI_ST[k][0]}</button>`).join('')}
                                 <button class="btn-sm" onclick="setIniNote(${jsArg(x.id)}, ${jsArg(p.u)})">${p.msg ? 'عدّل الملاحظة' : 'ملاحظة للطالب'}</button>
                                 ${tgCfg.on || tgMembers[p.u] ? `<button class="btn-sm" onclick="iniTgRecheck(${jsArg(p.u)}, this)">تحقق من اشتراكه</button>` : ''}
                                 <button class="del" style="margin-inline-start:0;padding:4px 10px;" onclick="removeIniPerson(${jsArg(x.id)}, ${jsArg(p.u)})">حذف</button></div>
                         </div>`;
-                    }).join('') : '<p style="opacity:.6;margin:0;">محد طلب بعد.</p>'}</div>` : ''}
+                    }).join('') : '<p class="list-empty">محد طلب بعد.</p>'}</div>` : ''}
                 </div>`;
-            }).join('') : '<p style="opacity:.6;font-size:13px;">ماكو مبادرات بعد. اكتب أول مبادرة بالكارت اللي فوك.</p>';
+            }).join('') : '<p class="list-empty">ماكو مبادرات بعد. اكتب أول مبادرة بالكارت اللي فوك.</p>';
         }
         // is this student still in the Telegram channel? asked again before sending the giveaway
         async function iniWk(body) {
@@ -8646,7 +8714,7 @@
                     <button class="btn-sm" ${i < shopCats.length - 1 ? '' : 'disabled'} onclick="moveShopCat(${i}, 1)" aria-label="لجوه">&#9660;</button>
                     <button class="btn-sm" onclick="renameShopCat(${jsArg(c.id)})">تسمية</button>
                     <button class="del" style="margin-inline-start:0;" onclick="deleteShopCat(${jsArg(c.id)})">حذف</button></div>`;
-            }).join('') : '<p style="opacity:.6;font-size:13px;">ماكو أقسام بعد. ضيف أول قسم حتى تكدر تنشر منتجات.</p>';
+            }).join('') : '<p class="list-empty">ماكو أقسام بعد. ضيف أول قسم حتى تكدر تنشر منتجات.</p>';
         }
 
         function renderShopSelects() {
@@ -8773,7 +8841,7 @@
                     <button class="btn-sm" onclick="editShopItem(${jsArg(x.id)})">تعديل</button>
                     <button class="btn-sm" onclick="toggleShopItem(${jsArg(x.id)})">${x.h ? 'إظهار' : 'إخفاء'}</button>
                     <button class="del" style="margin-inline-start:0;" onclick="deleteShopItem(${jsArg(x.id)})">حذف</button></div>`;
-            }).join('') : '<p style="opacity:.6;font-size:13px;">ماكو منتجات بعد.</p>';
+            }).join('') : '<p class="list-empty">ماكو منتجات بعد.</p>';
         }
         window.toggleShopItem = async (id) => {
             const x = shopItems.find((y) => y.id === id);
@@ -8815,7 +8883,7 @@
                 const st = ORD_ST[o.st] || ORD_ST.new;
                 const next = { new: ['prep', 'ابدأ التجهيز'], prep: ['sent', 'انرسل'], sent: ['done', 'وصل'] }[o.st];
                 return `<div class="ord" style="border-inline-start-color:${st[1]};">
-                    <div class="ord-h"><b>#${escapeHtml(o.id.slice(-6).toUpperCase())}</b><span style="color:${st[1]};">${st[0]}</span><small>${new Date(Number(o.at) || 0).toLocaleString('ar-IQ')}</small></div>
+                    <div class="ord-h"><b>#${escapeHtml(o.id.slice(-6).toUpperCase())}</b><span style="color:${st[1]};">${st[0]}</span><small>${new Date(Number(o.at) || 0).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' })}</small></div>
                     <div class="ord-who"><b>${escapeHtml(o.name)}</b>
                         <a href="tel:${escapeHtml(ph)}" dir="ltr">${escapeHtml(ph)}</a>
                         <a href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">واتساب</a></div>
@@ -8829,7 +8897,7 @@
                         ${o.st !== 'cancel' && o.st !== 'done' ? `<button class="btn-sm" onclick="cancelOrd(${jsArg(o.id)})">إلغاء</button>` : ''}
                         ${o.st === 'cancel' || o.st === 'done' ? `<button class="del" onclick="deleteOrd(${jsArg(o.id)})">حذف</button>` : ''}
                     </div></div>`;
-            }).join('') : '<p style="opacity:.6;font-size:13px;">ماكو طلبات هنا.</p>';
+            }).join('') : '<p class="list-empty">ماكو طلبات هنا.</p>';
         }
         window.setOrdSt = async (id, st) => {
             try { await set(ref(db, 'shopOrders/' + id + '/st'), st); toast('صار: ' + ORD_ST[st][0]); } catch (e) { toast('فشل الحفظ', false); }
@@ -8892,11 +8960,11 @@
                     : `<button class="btn-sm" onclick="featSpot(${jsArg(x.id)})">${x.feat ? 'شيل التمييز' : 'مميز'}</button><button class="del" onclick="deleteSpot(${jsArg(x.id)})">حذف</button>`}</div></div>`;
         }
         function renderSpotsAdmin() {
-            el('spPend').innerHTML = spPending.length ? spPending.map((x) => spRow(x, true)).join('') : '<p style="opacity:.6;font-size:13px;">ماكو أماكن جديدة.</p>';
+            el('spPend').innerHTML = spPending.length ? spPending.map((x) => spRow(x, true)).join('') : '<p class="list-empty">ماكو أماكن جديدة.</p>';
             el('spBadge').textContent = spPending.length; el('spBadge').classList.toggle('hidden', !spPending.length);
             const f = el('sp_filter').value, list = spPublished.filter((x) => !f || x.g === f);
             el('spCountA').textContent = spPublished.length ? spPublished.length + ' مكان' : '';
-            el('spList').innerHTML = list.length ? list.map((x) => spRow(x, false)).join('') : '<p style="opacity:.6;font-size:13px;">ماكو أماكن منشورة.</p>';
+            el('spList').innerHTML = list.length ? list.map((x) => spRow(x, false)).join('') : '<p class="list-empty">ماكو أماكن منشورة.</p>';
         }
         function loadSpotsAdmin() {
             el('spa_g').innerHTML = SP_GOVS.map((g) => `<option>${g}</option>`).join('');
@@ -8981,7 +9049,7 @@
             el('vtAlerts').innerHTML = n ? vtAlerts.map((a) => {
                 const k = VT_K[a.kind] || VT_K.bad, who = vtNames[a.u] === undefined ? (vtWho(a.u), '...') : vtNames[a.u];
                 return `<div class="ord" style="border-inline-start-color:${k[1]};">
-                    <div class="ord-h"><span style="color:${k[1]};">${k[0]}</span><small>${a.where === 'reply' ? 'برد' : 'بفضفضة'} · ${new Date(Number(a.at) || 0).toLocaleString('ar-IQ')}</small></div>
+                    <div class="ord-h"><span style="color:${k[1]};">${k[0]}</span><small>${a.where === 'reply' ? 'برد' : 'بفضفضة'} · ${new Date(Number(a.at) || 0).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' })}</small></div>
                     <div style="padding:10px;border-radius:10px;background:rgba(127,127,127,.1);line-height:1.8;white-space:pre-wrap;">${escapeHtml(a.tx)}</div>
                     ${a.w ? `<div style="margin-top:6px;opacity:.8;">الكلمات: <b>${escapeHtml(a.w)}</b></div>` : ''}
                     <div style="margin-top:6px;">الطالب: <b>${escapeHtml(who)}</b>${vtBans[a.u] ? ' <span style="color:#F87171;font-weight:800;">(ممنوع)</span>' : ''}</div>
@@ -8989,16 +9057,16 @@
                         <button class="btn-sm" onclick="vtAlertWho(${jsArg(a.id)}, ${jsArg(a.u)})">منو كتبها؟</button>
                         <button class="btn-sm" onclick="vtAlertDone(${jsArg(a.id)})">تمت المراجعة</button></div>
                     <div id="vta_${escapeHtml(a.id)}" style="margin-top:6px;">${vtShownA[a.id] ? vtWriterCard(a.u) : ''}</div></div>`;
-            }).join('') : '<p style="opacity:.6;font-size:13px;">ماكو إنذارات. الحمد لله.</p>';
+            }).join('') : '<p class="list-empty">ماكو إنذارات. الحمد لله.</p>';
             const reported = vtPosts.filter((p) => (vtCounts[p.id] || {}).rep).sort((a, b) => (vtCounts[b.id].rep || 0) - (vtCounts[a.id].rep || 0));
-            el('vtReported').innerHTML = reported.length ? reported.map((p) => vtPostRow(p, true)).join('') : '<p style="opacity:.6;font-size:13px;">ماكو تبليغات.</p>';
+            el('vtReported').innerHTML = reported.length ? reported.map((p) => vtPostRow(p, true)).join('') : '<p class="list-empty">ماكو تبليغات.</p>';
             el('vtCountA').textContent = vtPosts.length ? vtPosts.length + ' فضفضة' : '';
-            el('vtPosts').innerHTML = vtPosts.length ? vtPosts.slice(0, 60).map((p) => vtPostRow(p, false)).join('') : '<p style="opacity:.6;font-size:13px;">ماكو فضفضات.</p>';
+            el('vtPosts').innerHTML = vtPosts.length ? vtPosts.slice(0, 60).map((p) => vtPostRow(p, false)).join('') : '<p class="list-empty">ماكو فضفضات.</p>';
         }
         function vtPostRow(p, reported) {
             const c = vtCounts[p.id] || {};
             return `<div class="ord" style="border-inline-start-color:${reported ? '#F87171' : '#A78BFA'};">
-                <div class="ord-h"><span>${VT_M[p.m] || ''}</span><small>${new Date(Number(p.at) || 0).toLocaleString('ar-IQ')}</small></div>
+                <div class="ord-h"><span>${VT_M[p.m] || ''}</span><small>${new Date(Number(p.at) || 0).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' })}</small></div>
                 <div style="line-height:1.8;white-space:pre-wrap;">${escapeHtml(p.tx)}</div>
                 <div style="margin-top:6px;opacity:.75;font-size:12px;">حضن ${c.hug || 0} · قوة ${c.power || 0} · دعاء ${c.pray || 0} · ردود ${c.rc || 0}${c.rep ? ' · <b style="color:#F87171;">تبليغات ' + c.rep + '</b>' : ''}</div>
                 <div id="vtw_${escapeHtml(p.id)}" style="margin-top:6px;">${vtShown[p.id] !== undefined ? vtWriterCard(vtShown[p.id]) : ''}</div>
@@ -9029,7 +9097,7 @@
                 <div style="font-weight:800;margin-bottom:4px;">الكاتب: ${escapeHtml(u.fullName || 'بدون اسم')}${vtBans[uid] ? ' <span style="color:#F87171;">(ممنوع)</span>' : ''}</div>
                 ${row('رقم الطالب', u.studentNumber)}${row('الهاتف', u.phone, true)}${row('الإيميل', u.email, true)}${row('المحافظة', u.governorate)}${row('المرحلة', u.grade)}${row('آخر دخول', u.lastLoginDate)}
                 <div style="display:flex;gap:8px;align-items:center;padding:3px 0;flex-wrap:wrap;"><span style="opacity:.7;min-width:92px;">الآيدي</span><code dir="ltr" style="word-break:break-all;">${escapeHtml(uid)}</code><button class="btn-sm" onclick="vtCopy(${jsArg(uid)})">نسخ</button></div>
-                <div class="ord-act"><button class="btn-sm" style="background:#0F766E;color:#fff;" onclick="vtOpenFile(${jsArg(uid)})">افتح ملفه الكامل</button>${ban}</div></div>`;
+                <div class="ord-act"><button class="btn-sm" onclick="vtOpenFile(${jsArg(uid)})">افتح ملفه الكامل</button>${ban}</div></div>`;
         }
         window.vtCopy = (t) => { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast('انتسخ الآيدي')).catch(() => toast('انسخه يدوياً: ' + t, false)); };
         window.vtOpenFile = (uid) => {
@@ -9089,7 +9157,7 @@
                 const u = usersData[x.uid] || {}, key = x.uid + '__' + x.id, ph = String(x.ph || '').replace(/[^\d+]/g, '');
                 const wa = ph ? 'https://wa.me/' + ph.replace(/^\+/, '').replace(/^0/, '964') : '';
                 return `<div class="ord" style="border-inline-start-color:#EF4444;">
-                <div class="ord-h"><b>${escapeHtml(CM_K[x.k] || '')}</b><span style="opacity:.7;">${new Date(Number(x.at) || 0).toLocaleString('ar-IQ')}</span></div>
+                <div class="ord-h"><b>${escapeHtml(CM_K[x.k] || '')}</b><span style="opacity:.7;">${new Date(Number(x.at) || 0).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' })}</span></div>
                 <div style="line-height:1.9;white-space:pre-wrap;margin:6px 0;direction:rtl;">${escapeHtml(x.t)}</div>
                 ${typeof x.img === 'string' && x.img.indexOf('data:image/jpeg') === 0 ? `<img src="${x.img}" alt="" style="max-width:100%;max-height:200px;border-radius:10px;cursor:zoom-in;" onclick="zoomImgA(this.src)">` : ''}
                 <div style="margin-top:8px;padding:9px 11px;border-radius:12px;background:rgba(100,116,139,.12);font-size:12.5px;line-height:1.9;">
@@ -9101,7 +9169,7 @@
                 <div class="field" style="margin:10px 0 0;"><select id="cmst_${escapeHtml(key)}">${Object.keys(CM_ST).map((k) => `<option value="${k}" ${x.st === k ? 'selected' : ''}>${CM_ST[k]}</option>`).join('')}</select></div>
                 <div class="field" style="margin:8px 0 0;"><textarea id="cmr_${escapeHtml(key)}" rows="2" maxlength="500" placeholder="رد يشوفه الطالب (اختياري)">${escapeHtml(x.r || '')}</textarea></div>
                 <div class="ord-act"><button class="btn-sm go" onclick="saveCmA(${jsArg(x.uid)}, ${jsArg(x.id)})">حفظ</button><button class="del" onclick="delCmA(${jsArg(x.uid)}, ${jsArg(x.id)})">حذف</button></div></div>`;
-            }).join('') : '<p style="opacity:.6;font-size:13px;">ماكو بلاغات هنا.</p>';
+            }).join('') : '<p class="list-empty">ماكو بلاغات هنا.</p>';
             Object.keys(kept).forEach((k) => { const n = el(k); if (n) { n.value = kept[k]; n.dataset.dirty = '1'; } });
             document.querySelectorAll('#cmListA [id^="cmr_"], #cmListA [id^="cmst_"]').forEach((n) => { n.addEventListener('input', () => { n.dataset.dirty = '1'; }); n.addEventListener('change', () => { n.dataset.dirty = '1'; }); });
         }
@@ -9132,14 +9200,14 @@
             const kept = {};
             document.querySelectorAll('#idListA [id^="idr_"], #idListA [id^="idst_"]').forEach((n) => { if (n.dataset.dirty) kept[n.id] = n.value; });
             el('idListA').innerHTML = list.length ? list.map((x) => `<div class="ord" style="border-inline-start-color:#F59E0B;">
-                <div class="ord-h"><b style="direction:rtl;">${escapeHtml(x.t)}</b><span style="color:#F59E0B;">${x.v || 0} صوت</span><small>${escapeHtml(ID_C[x.c] || '')} · ${new Date(Number(x.at) || 0).toLocaleDateString('ar-IQ')}</small></div>
+                <div class="ord-h"><b style="direction:rtl;">${escapeHtml(x.t)}</b><span style="color:#F59E0B;">${x.v || 0} صوت</span><small>${escapeHtml(ID_C[x.c] || '')} · ${new Date(Number(x.at) || 0).toLocaleDateString('ar-IQ-u-nu-latn', { dateStyle: 'short' })}</small></div>
                 ${x.d ? `<div style="line-height:1.8;white-space:pre-wrap;opacity:.9;">${escapeHtml(x.d)}</div>` : ''}
                 <div style="margin-top:6px;opacity:.75;font-size:12px;">صاحبها: ${escapeHtml(x.n || '')}${x.paid ? ' · أخذ 100 نقطة' : ''}</div>
                 <div class="field" style="margin:10px 0 0;"><select id="idst_${escapeHtml(x.id)}">${Object.keys(ID_ST).map((k) => `<option value="${k}" ${x.st === k ? 'selected' : ''}>${ID_ST[k]}</option>`).join('')}</select></div>
                 <div class="field" style="margin:8px 0 0;"><textarea id="idr_${escapeHtml(x.id)}" rows="2" maxlength="300" placeholder="رد يشوفه الطلاب (اختياري)">${escapeHtml(x.r || '')}</textarea></div>
                 <div class="ord-act"><button class="btn-sm go" onclick="saveIdeaA(${jsArg(x.id)})">حفظ</button>
                     ${x.st !== 'done' ? `<button class="btn-sm" onclick="doneIdeaA(${jsArg(x.id)})">انضافت (+100 نقطة)</button>` : ''}
-                    <button class="del" onclick="delIdeaA(${jsArg(x.id)})">حذف</button></div></div>`).join('') : '<p style="opacity:.6;font-size:13px;">ماكو أفكار هنا.</p>';
+                    <button class="del" onclick="delIdeaA(${jsArg(x.id)})">حذف</button></div></div>`).join('') : '<p class="list-empty">ماكو أفكار هنا.</p>';
             Object.keys(kept).forEach((k) => { const n = el(k); if (n) { n.value = kept[k]; n.dataset.dirty = '1'; } });
             document.querySelectorAll('#idListA [id^="idr_"], #idListA [id^="idst_"]').forEach((n) => { n.addEventListener('input', () => { n.dataset.dirty = '1'; }); n.addEventListener('change', () => { n.dataset.dirty = '1'; }); });
         }
@@ -9341,7 +9409,7 @@
                 fetch(firebaseConfig.databaseURL.replace(/\/$/, '') + '/voiceNote.json?shallow=true', { cache: 'no-store' })
                     .then((r) => { el('vnRulesWarn').style.display = r.status === 401 || r.status === 403 ? '' : 'none'; })
                     .catch(() => {});
-                el('vnNowTitle').textContent = (vnCur.title || 'بدون عنوان') + ' . ' + vnFmt(vnCur.dur) + ' . ' + new Date(vnCur.at).toLocaleString('en-GB');
+                el('vnNowTitle').textContent = (vnCur.title || 'بدون عنوان') + ' . ' + vnFmt(vnCur.dur) + ' . ' + new Date(vnCur.at).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' });
                 vnStatsUnsub = onValue(ref(db, 'voiceNoteStats/' + vnCur.id), (s) => { const v = s.val() || {}; el('vnPlays').textContent = v.plays || 0; el('vnDone').textContent = v.done || 0; });
                 vnWhoUnsub = onValue(ref(db, 'voiceListeners/' + vnCur.id), (s) => {
                     const v = s.val() || {}, list = Object.values(v).sort((a, b) => (b.at || 0) - (a.at || 0));
@@ -9416,7 +9484,7 @@
             if (!list.length) { box.innerHTML = '<p class="list-empty">' + (all.length ? 'ماكو نتائج' : 'ماكو أحلام بعد') + '</p>'; return; }
             box.innerHTML = `<p class="pl-meta" style="margin-bottom:10px;">${all.length} حلم</p>` + list.slice(0, 200).map((d) => `<div class="pl-row">
                     <h4>${escapeHtml(d.t)}</h4>
-                    <div class="pl-meta">${escapeHtml(DREAM_CAT_NAMES[d.c] || 'حلم')} · ${escapeHtml((d.n || 'طالب') + (d.g ? ' من ' + d.g : ''))} · ${Number(d.amen) || 0} آمين${d.at ? ' · ' + new Date(d.at).toLocaleDateString('en-GB') : ''}</div>
+                    <div class="pl-meta">${escapeHtml(DREAM_CAT_NAMES[d.c] || 'حلم')} · ${escapeHtml((d.n || 'طالب') + (d.g ? ' من ' + d.g : ''))} · ${Number(d.amen) || 0} آمين${d.at ? ' · ' + new Date(d.at).toLocaleDateString('ar-IQ-u-nu-latn', { dateStyle: 'short' }) : ''}</div>
                     <div style="display:flex;gap:8px;margin-top:10px;"><button class="del" onclick="deleteDreamAdmin(${jsArg(d.id)})">حذف</button></div>
                 </div>`).join('');
         }
@@ -9472,7 +9540,7 @@
                 <div class="row-item">
                     <div class="flex-1 min-w-0">
                         <div class="font-bold truncate">${escapeHtml(auCur.title || '')}</div>
-                        <div class="text-slate-400 text-xs">${ended ? 'انتهى' : 'ينتهي'}: ${new Date(Number(auCur.endsAt)).toLocaleString('en-GB')} · ${log.length} مزايدة</div>
+                        <div class="text-slate-400 text-xs">${ended ? 'انتهى' : 'ينتهي'}: ${new Date(Number(auCur.endsAt)).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' })} · ${log.length} مزايدة</div>
                     </div>
                 </div>
                 <div class="row-item">
@@ -9642,7 +9710,7 @@
             const rows = auditRows.filter((r) => (!lgF || lgKind(r) === lgF) && (!q || (stLogText(r) + ' ' + stWho(r) + ' ' + (r.num || '')).toLowerCase().includes(q)));
             let day = '';
             box.innerHTML = rows.map((r) => { const d = new Date(r.at || 0), dd = d.toLocaleDateString('ar-IQ-u-nu-latn', { weekday: 'long', day: 'numeric', month: 'long' }), h = dd !== day ? `<h4 class="lg-day">${escapeHtml(dd)}</h4>` : ''; day = dd;
-                return h + `<div class="lg-row"><span class="rowic"><i data-lucide="${LG_IC[lgKind(r)]}"></i></span><div><b>${escapeHtml(stLogText(r))}</b><small>${escapeHtml(stWho(r))} · ${escapeHtml(d.toLocaleTimeString('ar-IQ-u-nu-latn', { hour: 'numeric', minute: '2-digit' }))}</small></div></div>`; }).join('') || '<p class="list-empty">ما كو شي هنا</p>';
+                return h + `<div class="lg-row"><span class="rowic"><i data-lucide="${LG_IC[lgKind(r)]}"></i></span><div><b>${escapeHtml(stLogText(r))}</b><small>${escapeHtml(stWho(r))} · ${escapeHtml(d.toLocaleTimeString('ar-IQ-u-nu-latn', { hour: 'numeric', minute: '2-digit' }))}</small></div></div>`; }).join('') || '<p class="list-empty">ماكو شي هنا</p>';
             el('lg_more').classList.toggle('hidden', auditRows.length < lgN);
             try { lucide.createIcons(); } catch (e) {}
         }
