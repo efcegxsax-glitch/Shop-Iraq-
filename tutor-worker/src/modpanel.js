@@ -23,11 +23,11 @@ export function modAllowed(mode, m, body) {
     return keys.some(has);
 }
 
-// ---------- what a moderator sees of the orders and the complaints ----------
+// ---------- what a moderator sees of the orders, the complaints and the vent alerts ----------
 // The database refuses them both to a moderator (tools/rules.py): they hold the student's phone and address. The Worker reads them and gives
 // only the fields below, never the phone, the address, the note on the order or the complaint's picture (a screenshot can show an account);
-// a phone or an email typed inside the text is covered too.
-export const MOD_LISTS = { orders: 'secOrders', complaints: 'secComm' };
+// a phone or an email typed inside the text is covered too. A vent alert comes without its writer: venting is anonymous for moderators.
+export const MOD_LISTS = { orders: 'secOrders', complaints: 'secComm', alerts: 'secComm' };
 const LATIN = (t) => t.replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) - 0x6F0));
 export function cover(text) {
     const t = String(text == null ? '' : text);
@@ -46,10 +46,11 @@ export function modOrder(id, o) {
 export function modComplaint(uid, id, x) {
     return { id, uid, ...pickKeys(x || {}, ['k', 't', 'st', 'r', 'n', 's', 'ver', 'dev', 'view', 'at']), ...(x && x.ph ? { hasPh: 1 } : {}), ...(x && x.img ? { hasImg: 1 } : {}) };
 }
+export const modAlert = (id, a) => ({ id, ...pickKeys(a || {}, ['kind', 'tx', 'w', 'where', 'at']) });
 export const modListAllowed = (what, m) => !!m && m.on === true && !!m.p && Object.hasOwn(MOD_LISTS, what) && m.p[MOD_LISTS[what]] === true;
 // db: makeDb -> { list }, the newest 300
 export async function modList(db, what) {
-    const v = (await db.get(what === 'orders' ? 'shopOrders' : 'complaints')) || {};
-    const all = what === 'orders' ? Object.entries(v).map(([id, o]) => [id, o]) : Object.entries(v).flatMap(([u, l]) => Object.entries(l || {}).map(([id, x]) => [id, x, u]));
-    return { list: all.filter((r) => r[1] && typeof r[1] === 'object').sort((a, b) => (Number(b[1].at) || 0) - (Number(a[1].at) || 0)).slice(0, 300).map(([id, x, u]) => (what === 'orders' ? modOrder(id, x) : modComplaint(u, id, x))) };
+    const v = (await db.get({ orders: 'shopOrders', complaints: 'complaints', alerts: 'ventAlerts' }[what])) || {};
+    const all = what !== 'complaints' ? Object.entries(v) : Object.entries(v).flatMap(([u, l]) => Object.entries(l || {}).map(([id, x]) => [id, x, u]));
+    return { list: all.filter((r) => r[1] && typeof r[1] === 'object').sort((a, b) => (Number(b[1].at) || 0) - (Number(a[1].at) || 0)).slice(0, 300).map(([id, x, u]) => (what === 'orders' ? modOrder(id, x) : what === 'alerts' ? modAlert(id, x) : modComplaint(u, id, x))) };
 }

@@ -1848,11 +1848,13 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await no('news mod deletes a vent post', set(ref(db('sn'), 'vent/vp1'), null));
     await no('news mod reads the reports', get(ref(db('sn'), 'reports')));
     // 3 · community
-    await ok('community mod reads the alerts', get(ref(db('sc'), 'ventAlerts')));
-    await ok('community mod sees who wrote a post', get(ref(db('sc'), 'ventOwners/vp1')));
+    await seed('ventReports/vp1/st2', true); await seed('ventReplyOwners/vp1/r1', 'st2'); await seed('ventReactOwners/vp1/st2', 'hug'); await seed('ventBan/st9', true);
+    for (const n of ['ventAlerts', 'ventAlerts/al1', 'ventAlerts/al1/u', 'ventOwners', 'ventOwners/vp1', 'ventReplyOwners', 'ventReplyOwners/vp1/r1', 'ventReactOwners/vp1', 'ventReports', 'ventReports/vp1', 'ventBan', 'ventLast', 'ventLastR']) await no('community mod learns who wrote: ' + n, get(ref(db('sc'), n)));
+    await ok('the admin still sees who wrote a post', get(ref(db('adm'), 'ventOwners/vp1')));
     await ok('community mod clears an alert', set(ref(db('sc'), 'ventAlerts/al1'), null));
-    await ok('community mod stops a student writing', set(ref(db('sc'), 'ventBan/st1'), true));
-    await ok('community mod lets them write again', set(ref(db('sc'), 'ventBan/st1'), null));
+    await no('community mod stops a student writing (the admin\'s now)', set(ref(db('sc'), 'ventBan/st1'), true));
+    await ok('the admin stops a student writing', set(ref(db('adm'), 'ventBan/st1'), true));
+    await ok('the admin lets them write again', set(ref(db('adm'), 'ventBan/st1'), null));
     await no('community mod stops another mod writing', set(ref(db('sc'), 'ventBan/sb'), true));
     await no('community mod stops an admin writing', set(ref(db('sc'), 'ventBan/boss2'), true));
     await ok('community mod answers an idea', update(ref(db('sc'), 'ideas/id1'), { st: 'review', r: 'نشوفها' }));
@@ -1869,7 +1871,10 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await no('community mod deletes a news card', (async () => { await seed('notifications/n77', { id: 1 }); await set(ref(db('sc'), 'notifications/n77'), null); })());
     await seed('vent/vp3', { tx: 'نص طويل', m: 'x', at: now }); await seed('ventOwners/vp3', 'st1'); await seed('ventCount/vp3', { l: 2, rep: 3 }); await seed('ventReports/vp3/st2', true); await seed('ventReplyOwners/vp3/r1', 'st2'); await seed('ventReactOwners/vp3/st2', true);
     await ok('community mod clears the reports of a post', update(ref(db('sc')), { 'ventCount/vp3/rep': null, 'ventReports/vp3': null }));
-    await ok('community mod deletes a post with all its records', update(ref(db('sc')), { 'vent/vp3': null, 'ventOwners/vp3': null, 'ventReplies/vp3': null, 'ventReplyOwners/vp3': null, 'ventCount/vp3': null, 'ventReports/vp3': null, 'ventReactOwners/vp3': null }));
+    await no('community mod rubs out who wrote a post he deletes', update(ref(db('sc')), { 'vent/vp3': null, 'ventOwners/vp3': null }));
+    await no('community mod rubs out who replied', update(ref(db('sc')), { 'vent/vp3': null, 'ventReplyOwners/vp3': null }));
+    await ok('community mod deletes a post with its replies and counts', update(ref(db('sc')), { 'vent/vp3': null, 'ventReplies/vp3': null, 'ventCount/vp3': null }));
+    await ok('the admin still knows who wrote the deleted post', get(ref(db('adm'), 'ventOwners/vp3')).then((x) => { if (x.val() !== 'st1') throw new Error('gone'); }));
     await seed('vent/vp4', { tx: 'نص طويل', m: 'x', at: now }); await seed('ventOwners/vp4', 'st1'); await seed('ventCount/vp4', { l: 2 });
     await no('community mod removes who wrote a post that stays', set(ref(db('sc'), 'ventOwners/vp4'), null));
     await no('community mod wipes the counts of a post that stays', set(ref(db('sc'), 'ventCount/vp4'), null));
@@ -1937,7 +1942,7 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await seed('mods/full', { on: true, p, at: now }); await seed('users/full', { fullName: 'مشرف', points: 5, gems: 5 });
     await seed('users/vic', { fullName: 'طالب', email: 'v@x.iq', phone: '07701234567', points: 100, gems: 10, balance: 5 });
     await seed('shopOrders/ov', { u: 'vic', name: 'x', phone: '07700000000', gov: 'بغداد', addr: 'x', items: { a: 1 }, totalD: 5000, totalP: 0, pay: 'cash', st: 'new', at: now });
-    for (const n of ['/', 'users', 'users/vic', 'users/vic/email', 'users/vic/phone', 'users/vic/points', 'phoneIndex', 'phoneIndex/7701234567', 'shopOrders', 'shopOrders/ov', 'complaints', 'rwOrders', 'chalClaim', 'shopInitReq', 'donations', 'wheelSpin', 'topupCodes', 'gemCodes', 'pointCodes', 'premCodes',
+    for (const n of ['/', 'users', 'users/vic', 'users/vic/email', 'users/vic/phone', 'users/vic/points', 'phoneIndex', 'phoneIndex/7701234567', 'shopOrders', 'shopOrders/ov', 'complaints', 'ventOwners', 'ventAlerts', 'ventReports', 'ventBan', 'ventReplyOwners', 'rwOrders', 'chalClaim', 'shopInitReq', 'donations', 'wheelSpin', 'topupCodes', 'gemCodes', 'pointCodes', 'premCodes',
         'gemLog', 'userMoney', 'walletTransactions', 'auditLog', 'trash', 'pushLog', 'qbankNew', 'panelCfg', 'chats', 'npref']) await no('full mod reads ' + n, get(ref(db('full'), n)));
     for (const [n, v] of [['users/vic/points', 9999], ['users/vic/gems', 9999], ['users/vic/balance', 9999], ['users/vic/phone', '07709999999'], ['users/vic/email', 'a@b.c'], ['users/vic', null], ['users/full/gems', 1e6], ['users/full/points', 1e6], ['leaderboard/vic/points', 9999],
         ['userActivity/vic/2026-12-30/points', 500], ['premium/full', { until: now + 9e9, at: now }], ['premium/vic', { until: now + 9e9, at: now }], ['topupCodes/X1', { value: 5000 }], ['gemCodes/X1', { gems: 500 }], ['pointCodes/X1', { points: 500 }], ['shop/items/z', { n: 'x' }],

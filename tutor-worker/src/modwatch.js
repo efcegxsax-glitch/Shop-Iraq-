@@ -10,7 +10,13 @@ export async function modWatch(db, { now, push }) {
     // the recycle bin keeps 7 days: older lines go, a few at a time
     const old = await db.get('trash', `&orderBy="at"&endAt=${now - BIN_KEEP}&limitToFirst=40`).catch(() => null);
     const drop = Object.keys(old || {}).filter((k) => !(Number((old[k] || {}).at) >= now - BIN_KEEP));
-    if (drop.length) await db.update(Object.fromEntries(drop.map((k) => ['trash/' + k, null])));
+    if (drop.length) {
+        const gone = Object.fromEntries(drop.map((k) => ['trash/' + k, null]));
+        // a vent post a moderator deleted keeps who wrote it (for the admin, and for putting it back) until its line leaves the bin
+        const posts = [...new Set(drop.map((k) => /^vent\/([^/]+)$/.exec((old[k] || {}).p || '')).filter(Boolean).map((m) => m[1]))];
+        await Promise.all(posts.map(async (id) => { if ((await db.get('vent/' + id).catch(() => 'x')) === null) for (const n of ['ventOwners', 'ventReplyOwners', 'ventReactOwners', 'ventReports']) gone[n + '/' + id] = null; }));
+        await db.update(gone);
+    }
     const set = await db.get('siteConfig/modAutoOff').catch(() => null);
     const limit = typeof set === 'number' ? set : MOD_LIMIT;
     if (!(limit > 0)) return { off: [], limit, dropped: drop.length };

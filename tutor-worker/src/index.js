@@ -1292,7 +1292,7 @@ export default {
             } catch { return json(503, { error: 'auth' }, headers); }
         }
 
-        // a moderator's list of the orders or the complaints, without phones and addresses (the database refuses them the originals)
+        // a moderator's list of the orders, the complaints or the vent alerts, without phones, addresses and the vent's writer (the database refuses them the originals)
         if (body.mode === 'modlist') {
             const what = str(body.what, 20), t = /^Bearer (.+)$/.exec(req.headers.get('Authorization') || '');
             if (!modListAllowed(what, await dbGet(env, 'mods/' + uid, t ? t[1] : ''))) return json(403, { error: 'admin' }, headers);
