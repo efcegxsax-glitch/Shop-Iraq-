@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="4d25b8b4d3">
+    <meta name="admin-build" content="d8aa3df1c4">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -101,6 +101,8 @@
         .tab .tab-ic { display: none; }
         .tab:focus-visible, .side-item:focus-visible, .bot button:focus-visible, .sheet button:focus-visible, .hm button:focus-visible, .fold > .card-head:focus-visible { outline: 2px solid #60A5FA; outline-offset: -2px; }
         body.modmode .mod-hide { display: none !important; }
+        .mod-hid { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0; font-size: 12.5px; opacity: .75; }
+        .mod-hid svg { width: 14px; height: 14px; }
 
         /* phone: a bar at the bottom, the rest behind "المزيد" */
         .bot { position: fixed; right: 0; left: 0; bottom: 0; z-index: 40; display: flex; padding: 7px 4px calc(8px + env(safe-area-inset-bottom)); background: #141E31; border-top: 1px solid var(--border); }
@@ -1270,7 +1272,7 @@
                 <div class="card">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="shield-plus"></i></div>
-                        <div><h3>رفع مشرف</h3><p>اكتب رقم الطالب وارفعه مشرف. يظهر له درع أخضر + كلمة "مشرف" عند اسمه، ويشتغل بالصلاحيات اللي تفتحها له بس. إذا فتحتله قسم من أقسام «اللوحة» (من 1 إلى 7)، يدخل هاي اللوحة بحسابه نفسه من تبويب «مشرف» ويشوف قسمه بس، وكل شي يسويه ينسجل باسمه. «كفّ المشرف» يقطعه بنفس اللحظة.</p></div>
+                        <div><h3>رفع مشرف</h3><p>اكتب رقم الطالب وارفعه مشرف. يظهر له درع أخضر + كلمة "مشرف" عند اسمه، ويشتغل بالصلاحيات اللي تفتحها له بس. إذا فتحتله قسم من أقسام «اللوحة» (من 1 إلى 7)، يدخل هاي اللوحة بحسابه نفسه من تبويب «مشرف» ويشوف قسمه بس، وكل شي يسويه ينسجل باسمه. الهواتف والإيميلات والعناوين والأكواد والنقاط والواردات ما توصله أبداً. «كفّ المشرف» يقطعه بنفس اللحظة.</p></div>
                     </div>
                     <div class="field">
                         <label for="md_q">رقم الطالب</label>
@@ -7204,8 +7206,8 @@
         }
         // ---------- المشرفون ----------
         // mods/{uid} = {on, p:{pubNews, delNews, delVent}, at, by}. The database rules (not the app) decide what a moderator may do, so a switched-off permission really is off.
-        const MOD_PERMS = [['secCheat', 'اللوحة: الغش والتلاعب (بدون تصفير الدقايق)'], ['secBan', 'اللوحة: البلاغات والحظر (20 حظر باليوم كحد أعلى)'], ['secComm', 'اللوحة: المجتمع والدعم النفسي'], ['secNews', 'اللوحة: الأخبار والإعلانات'],
-            ['secStudy', 'اللوحة: المحتوى الدراسي'], ['secOrders', 'اللوحة: طلبات المتجر (بدون إلغاء طلب بالنقاط)'], ['secComms', 'اللوحة: التواصل والتحفيز'], ['pubNews', 'نشر الأخبار'], ['pushNews', 'إرسال إشعار للكل مع الخبر'], ['room', 'دخول غرفة المشرفين الصوتية'], ['roomAdmin', 'مدير الغرفة: يقفل الغرفة والمقاعد، يكتم ويسكّت ويطرد'], ['delNews', 'حذف الأخبار'], ['delVent', 'حذف الفضفضة والتعليقات']];
+        const MOD_PERMS = [['secCheat', 'اللوحة: الغش والتلاعب (بدون تصفير الدقايق)'], ['secBan', 'اللوحة: البلاغات والحظر (20 حظر باليوم كحد أعلى)'], ['secComm', 'اللوحة: المجتمع والدعم النفسي (الشكاوي بدون هاتف الطالب)'], ['secNews', 'اللوحة: الأخبار والإعلانات'],
+            ['secStudy', 'اللوحة: المحتوى الدراسي'], ['secOrders', 'اللوحة: طلبات المتجر (بدون هاتف وعنوان، وبدون إلغاء طلب بالنقاط)'], ['secComms', 'اللوحة: التواصل والتحفيز'], ['pubNews', 'نشر الأخبار'], ['pushNews', 'إرسال إشعار للكل مع الخبر'], ['room', 'دخول غرفة المشرفين الصوتية'], ['roomAdmin', 'مدير الغرفة: يقفل الغرفة والمقاعد، يكتم ويسكّت ويطرد'], ['delNews', 'حذف الأخبار'], ['delVent', 'حذف الفضفضة والتعليقات']];
         let modsData = {};
         const modLog = (k, uid, extra) => {
             const u = usersData[uid] || {};
@@ -9011,13 +9013,34 @@
         // ---------- store orders (shopOrders): new -> prep -> sent -> done, or cancel ----------
         const ORD_ST = { new: ['جديدة', '#F59E0B'], prep: ['يتجهز', '#0EA5E9'], sent: ['بالطريق', '#8B5CF6'], done: ['وصلت', '#16A34A'], cancel: ['ملغية', '#DC2626'] };
         let shopOrders = [], ordFilter = 'new';
+        // A moderator can't read the orders or the complaints from the database: they hold phones and addresses. The Worker gives the same lists
+        // without them (mode modlist), asked again every 2 minutes, when the section is opened and after each change.
+        const modLists = {};
+        function modListen(what, view, draw) {
+            const box = () => el(what === 'orders' ? 'ordList' : 'cmListA'); let at = 0, busy = false;
+            const go = modLists[what] = async (force) => {
+                if (busy || (!force && Date.now() - at < 5000)) return; busy = true;
+                try { const j = await workerPost({ mode: 'modlist', what }); if (!Array.isArray(j.list)) throw new Error('list'); at = Date.now(); draw(j.list); }
+                catch (e) { console.warn(what, e); if (!at) box().innerHTML = '<p class="list-empty">ما كدرنا نجيب القائمة. <button class="btn-sm" type="button" data-again>جرّب مرة ثانية</button></p>'; }
+                busy = false;
+            };
+            box().addEventListener('click', (e) => { if (e.target.closest('[data-again]')) go(true); });
+            document.querySelector('.tab[data-tab="' + view + '"]').addEventListener('click', () => go());
+            setInterval(() => { if (!document.hidden && !document.querySelector('.ax-bg')) go(); }, 120000);
+            go();
+        }
+        const ordTake = (list) => {
+            shopOrders = list.sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
+            const n = shopOrders.filter((o) => o.st === 'new').length;
+            el('ordBadge').textContent = n; el('ordBadge').classList.toggle('hidden', !n);
+            renderShopOrders();
+        };
+        const MOD_HID = (t) => `<span class="mod-hid"><i data-lucide="lock"></i>${t}</span>`;
         function loadShopOrders() {
+            if (MODE) { modListen('orders', 'orders', ordTake); return; }
             onValue(ref(db, 'shopOrders'), (snap) => {
                 const v = snap.val() || {};
-                shopOrders = Object.keys(v).map((k) => ({ ...v[k], id: k })).sort((a, b) => (Number(b.at) || 0) - (Number(a.at) || 0));
-                const n = shopOrders.filter((o) => o.st === 'new').length;
-                el('ordBadge').textContent = n; el('ordBadge').classList.toggle('hidden', !n);
-                renderShopOrders();
+                ordTake(Object.keys(v).map((k) => ({ ...v[k], id: k })));
             }, (e) => console.warn('orders', e));
         }
         window.setOrdFilter = (f) => { ordFilter = f; renderShopOrders(); };
@@ -9039,9 +9062,10 @@
                 return `<div class="ord" style="border-inline-start-color:${st[1]};">
                     <div class="ord-h"><b>#${escapeHtml(o.id.slice(-6).toUpperCase())}</b><span style="color:${st[1]};">${st[0]}</span><small>${new Date(Number(o.at) || 0).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' })}</small></div>
                     <div class="ord-who"><b>${escapeHtml(o.name)}</b>
-                        <a href="tel:${escapeHtml(ph)}" dir="ltr">${escapeHtml(ph)}</a>
-                        <a href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">واتساب</a></div>
-                    <div class="ord-addr"><b>${escapeHtml(o.gov)}</b> · ${escapeHtml(o.addr)}</div>
+                        ${MODE ? '</div>' : `<a href="tel:${escapeHtml(ph)}" dir="ltr">${escapeHtml(ph)}</a>
+                        <a href="https://wa.me/${escapeHtml(wa)}" target="_blank" rel="noopener">واتساب</a></div>`}
+                    <div class="ord-addr"><b>${escapeHtml(o.gov)}</b>${MODE ? '' : ' · ' + escapeHtml(o.addr)}</div>
+                    ${MODE ? MOD_HID('الهاتف والعنوان عند المدير') : ''}
                     ${o.note ? `<div class="ord-note">ملاحظة: ${escapeHtml(o.note)}</div>` : ''}
                     <div class="ord-items">${items.map((i) => `<div><span>${escapeHtml(i.n)} ×${Number(i.q) || 1}</span><span>${fmtN((Number(i.pd) || 0) * (Number(i.q) || 1))} د.ع</span></div>`).join('')}</div>
                     <div class="ord-total">${o.pay === 'points' ? `<b>دفع بالنقاط: ${fmtN(o.totalP)} نقطة</b>${o.refunded ? ' · <span style="color:#4ADE80;">انرجعت النقاط</span>' : ''}` : `<b>نقداً عند الاستلام: ${fmtN(o.totalD)} د.ع</b>`}</div>
@@ -9052,9 +9076,10 @@
                         ${o.st === 'cancel' || o.st === 'done' ? `<button class="del" onclick="deleteOrd(${jsArg(o.id)})">حذف</button>` : ''}
                     </div></div>`;
             }).join('') : '<p class="list-empty">ماكو طلبات هنا.</p>';
+            if (MODE && window.lucide) window.lucide.createIcons();
         }
         window.setOrdSt = async (id, st) => {
-            try { await set(ref(db, 'shopOrders/' + id + '/st'), st); toast('صار: ' + ORD_ST[st][0]); } catch (e) { toast('فشل الحفظ', false); }
+            try { await set(ref(db, 'shopOrders/' + id + '/st'), st); toast('صار: ' + ORD_ST[st][0]); if (MODE) modLists.orders(true); } catch (e) { toast('فشل الحفظ', false); }
         };
         window.cancelOrd = async (id) => {
             const o = shopOrders.find((x) => x.id === id);
@@ -9069,7 +9094,7 @@
                     await runTransaction(ref(db, 'users/' + o.u + '/points'), (cur) => { np = (Number(cur) || 0) + Number(o.totalP); return np; });
                     await update(ref(db), { ['shopOrders/' + id + '/st']: 'cancel', ['shopOrders/' + id + '/refunded']: true, ['leaderboard/' + o.u + '/points']: np });
                 } else await set(ref(db, 'shopOrders/' + id + '/st'), 'cancel');
-                toast(refund ? 'انلغى ورجعت النقاط' : 'انلغى الطلب');
+                toast(refund ? 'انلغى ورجعت النقاط' : 'انلغى الطلب'); if (MODE) modLists.orders(true);
             } catch (e) { console.warn(e); toast('فشل الإلغاء', false); }
         };
         window.deleteOrd = async (id) => {
@@ -9668,6 +9693,7 @@
         const CM_K = { bug: 'خطأ بالتطبيق', problem: 'مشكلة', complaint: 'شكوى' };
         let cmA = [], cmFilterA = 'new', cmSecA = 'cm';
         function loadComplaintsAdmin() {
+            if (MODE) { modListen('complaints', 'ideas', (list) => { cmA = list; renderComplaintsAdmin(); }); return; }
             onValue(ref(db, 'complaints'), (snap) => {
                 const v = snap.val() || {}; cmA = [];
                 Object.keys(v).forEach((uid) => Object.keys(v[uid] || {}).forEach((id) => cmA.push({ ...v[uid][id], id, uid })));
@@ -9700,21 +9726,26 @@
                 <div style="margin-top:8px;padding:9px 11px;border-radius:12px;background:rgba(100,116,139,.12);font-size:12.5px;line-height:1.9;">
                     ${row('الطالب', escapeHtml(u.fullName || x.n || ''))}${row('رقم الطالب', escapeHtml(u.studentNumber || x.s || ''))}${row('هاتف حسابه', escapeHtml(u.phone || ''))}
                     ${ph ? `<div><span style="opacity:.6;">هاتف للتواصل:</span> <b dir="ltr">${escapeHtml(ph)}</b> <a href="tel:${escapeHtml(ph)}" style="margin-inline-start:8px;color:#60a5fa;">اتصال</a> <a href="${escapeHtml(wa)}" target="_blank" rel="noopener" style="margin-inline-start:8px;color:#4ade80;">واتساب</a></div>` : ''}
+                    ${x.hasPh || x.hasImg ? MOD_HID([x.hasPh && 'هاتف الطالب', x.hasImg && 'الصورة'].filter(Boolean).join(' و') + ' عند المدير') : ''}
                     ${row('الإيميل', escapeHtml(u.email || ''))}${row('المحافظة', escapeHtml(u.governorate || ''))}${row('المرحلة', escapeHtml((isGradeStage(u.grade) ? gradeName(u.grade) : '') || u.grade || ''))}${row('نقاطه', u.points != null ? escapeHtml(String(u.points)) : '')}
                     ${row('الجهاز', escapeHtml(x.dev || ''))}${row('نسخة التطبيق', escapeHtml(x.ver || ''))}${row('كان بصفحة', escapeHtml(x.view || ''))}${row('المعرّف', '<span dir="ltr">' + escapeHtml(x.uid) + '</span>')}
                 </div>
                 <div class="field" style="margin:10px 0 0;"><select id="cmst_${escapeHtml(key)}">${Object.keys(CM_ST).map((k) => `<option value="${k}" ${x.st === k ? 'selected' : ''}>${CM_ST[k]}</option>`).join('')}</select></div>
                 <div class="field" style="margin:8px 0 0;"><textarea id="cmr_${escapeHtml(key)}" rows="2" maxlength="500" placeholder="رد يشوفه الطالب (اختياري)">${escapeHtml(x.r || '')}</textarea></div>
-                <div class="ord-act"><button class="btn-sm go" onclick="saveCmA(${jsArg(x.uid)}, ${jsArg(x.id)})">حفظ</button><button class="del" onclick="delCmA(${jsArg(x.uid)}, ${jsArg(x.id)})">حذف</button></div></div>`;
+                <div class="ord-act"><button class="btn-sm go" onclick="saveCmA(${jsArg(x.uid)}, ${jsArg(x.id)})">حفظ</button>${MODE ? '' : `<button class="del" onclick="delCmA(${jsArg(x.uid)}, ${jsArg(x.id)})">حذف</button>`}</div></div>`;
             }).join('') : '<p class="list-empty">ماكو بلاغات هنا.</p>';
+            if (MODE && window.lucide) window.lucide.createIcons();
             Object.keys(kept).forEach((k) => { const n = el(k); if (n) { n.value = kept[k]; n.dataset.dirty = '1'; } });
             document.querySelectorAll('#cmListA [id^="cmr_"], #cmListA [id^="cmst_"]').forEach((n) => { n.addEventListener('input', () => { n.dataset.dirty = '1'; }); n.addEventListener('change', () => { n.dataset.dirty = '1'; }); });
         }
         window.saveCmA = async (uid, id) => {
             const key = uid + '__' + id, st = el('cmst_' + key).value, r = el('cmr_' + key).value.trim().slice(0, 500);
+            // the reply is emptied without the recycle bin: a moderator can't read the complaint to keep a copy of it
+            if (MODE) { try { await _update(ref(db, 'complaints/' + uid + '/' + id), { st, r: r || null }); toast('انحفظ'); [el('cmst_' + key), el('cmr_' + key)].forEach((n) => { if (n) delete n.dataset.dirty; }); modLists.complaints(true); } catch (e) { toast('فشل الحفظ', false); } return; }
             try { await update(ref(db, 'complaints/' + uid + '/' + id), { st, r: r || null }); toast('انحفظ'); } catch (e) { toast('فشل الحفظ', false); }
         };
         window.delCmA = async (uid, id) => {
+            if (MODE) { adminOnly('حذف الشكوى'); return; }
             if (!(await ask({ icon: 'trash-2', title: 'تحذف هذا البلاغ؟', ok: 'احذف' }))) return;
             try { await set(ref(db, 'complaints/' + uid + '/' + id), null); toast('انحذف'); } catch (e) { toast('فشل الحذف', false); }
         };

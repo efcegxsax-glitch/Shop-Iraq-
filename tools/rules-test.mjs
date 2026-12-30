@@ -1858,7 +1858,11 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('community mod answers an idea', update(ref(db('sc'), 'ideas/id1'), { st: 'review', r: 'نشوفها' }));
     await no('community mod pays an idea (points are the admin\'s)', update(ref(db('sc'), 'ideas/id1'), { paid: true }));
     await no('community mod changes the votes', update(ref(db('sc'), 'ideas/id1'), { v: 999 }));
-    await ok('community mod reads the complaints', get(ref(db('sc'), 'complaints')));
+    await no('community mod reads the complaints (they hold phones: the Worker gives them without)', get(ref(db('sc'), 'complaints')));
+    await no('community mod reads one complaint', get(ref(db('sc'), 'complaints/st1/c1')));
+    await no('community mod deletes a complaint', set(ref(db('sc'), 'complaints/st1/c1'), null));
+    await no('community mod rewrites a complaint', update(ref(db('sc'), 'complaints/st1/c1'), { t: 'كلام ثاني غير كلام الطالب' }));
+    await no('community mod answers one that is not there', set(ref(db('sc'), 'complaints/st1/zz9/st'), 'fixed'));
     await ok('community mod answers a complaint', update(ref(db('sc'), 'complaints/st1/c1'), { st: 'fixed', r: 'انحلت' }));
     await ok('community mod starts a poll', set(ref(db('sc'), 'polls/p9'), { id: 'p9', q: 'سؤال', opts: ['a', 'b'] }));
     await ok('community mod tells everyone about it', set(ref(db('sc'), 'notifications/p9'), { id: 'p9', title: 'استطلاع' }));
@@ -1927,6 +1931,19 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await no('a removed mod is refused', set(ref(db('sc'), 'vent/vp2'), null));
 }
 
+// ----- a moderator with every permission there is: no phone, no email, no code, no point, no money -----
+{
+    const p = Object.fromEntries(['secCheat', 'secBan', 'secComm', 'secNews', 'secStudy', 'secOrders', 'secComms', 'pubNews', 'pushNews', 'room', 'roomAdmin', 'delNews', 'delVent'].map((k) => [k, true]));
+    await seed('mods/full', { on: true, p, at: now }); await seed('users/full', { fullName: 'مشرف', points: 5, gems: 5 });
+    await seed('users/vic', { fullName: 'طالب', email: 'v@x.iq', phone: '07701234567', points: 100, gems: 10, balance: 5 });
+    await seed('shopOrders/ov', { u: 'vic', name: 'x', phone: '07700000000', gov: 'بغداد', addr: 'x', items: { a: 1 }, totalD: 5000, totalP: 0, pay: 'cash', st: 'new', at: now });
+    for (const n of ['/', 'users', 'users/vic', 'users/vic/email', 'users/vic/phone', 'users/vic/points', 'phoneIndex', 'phoneIndex/7701234567', 'shopOrders', 'shopOrders/ov', 'complaints', 'rwOrders', 'chalClaim', 'shopInitReq', 'donations', 'wheelSpin', 'topupCodes', 'gemCodes', 'pointCodes', 'premCodes',
+        'gemLog', 'userMoney', 'walletTransactions', 'auditLog', 'trash', 'pushLog', 'qbankNew', 'panelCfg', 'chats', 'npref']) await no('full mod reads ' + n, get(ref(db('full'), n)));
+    for (const [n, v] of [['users/vic/points', 9999], ['users/vic/gems', 9999], ['users/vic/balance', 9999], ['users/vic/phone', '07709999999'], ['users/vic/email', 'a@b.c'], ['users/vic', null], ['users/full/gems', 1e6], ['users/full/points', 1e6], ['leaderboard/vic/points', 9999],
+        ['userActivity/vic/2026-12-30/points', 500], ['premium/full', { until: now + 9e9, at: now }], ['premium/vic', { until: now + 9e9, at: now }], ['topupCodes/X1', { value: 5000 }], ['gemCodes/X1', { gems: 500 }], ['pointCodes/X1', { points: 500 }], ['shop/items/z', { n: 'x' }],
+        ['siteConfig/tutorUrl', 'https://evil.example'], ['siteConfig/modAutoOff', 0], ['mods/full/p/x', true], ['admins/full', true], ['qbank/phys/z', { q: 'سؤال جديد؟', o: ['1', '2', '3', '4'] }]]) await no('full mod writes ' + n, set(ref(db('full'), n), v));
+}
+
 // ----- the other four panel sections: secCheat (1), secStudy (5), secOrders (6), secComms (7) -----
 {
     await seed('mods/q1', { on: true, p: { secCheat: true }, at: now });
@@ -1985,7 +2002,9 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('study mod tells everyone about a handout', set(ref(db('q5'), 'notifications/r1'), { id: 'r1', title: 'ملزمة' }));
     await no('study mod deletes a notification', (async () => { await seed('notifications/nq', { id: 1 }); await set(ref(db('q5'), 'notifications/nq'), null); })());
     // 6 · orders
-    await ok('orders mod reads the orders', get(ref(db('q6'), 'shopOrders')));
+    await no('orders mod reads the orders (they hold phones and addresses: the Worker gives them without)', get(ref(db('q6'), 'shopOrders')));
+    await no('orders mod reads one order', get(ref(db('q6'), 'shopOrders/o1')));
+    await no('orders mod reads a phone', get(ref(db('q6'), 'shopOrders/o1/phone')));
     await ok('orders mod moves an order on', set(ref(db('q6'), 'shopOrders/o1/st'), 'prep'));
     await ok('orders mod cancels a cash order', set(ref(db('q6'), 'shopOrders/o1/st'), 'cancel'));
     await no('orders mod cancels a points order (the refund is the admin\'s)', set(ref(db('q6'), 'shopOrders/o2/st'), 'cancel'));
