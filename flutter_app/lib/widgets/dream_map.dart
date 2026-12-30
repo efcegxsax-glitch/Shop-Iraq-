@@ -2,7 +2,7 @@ import 'dart:math' as m;
 import 'dart:ui' as ui;
 
 import 'package:material_ui/material_ui.dart';
-import '../data/dream_journey.dart';
+
 
 const _sun=Color(0xffffd77a), _honey=Color(0xfff5a741), _white=Color(0xfffff5cf);
 const _teal=Color(0xff103e39);
@@ -19,7 +19,7 @@ class RiverRoute {
   }
   Path leg(int n) {
     final a=node(n),b=node(n+1);
-    final dx=(n.isEven?-1:1)*size.width*(n==0?.04:.077);
+    final dx=(n.isEven?-1:1)*size.width*(n==0? 0.04:.077);
     final h=(a.dy-b.dy)*.79;
     return Path()..moveTo(a.dx,a.dy)..cubicTo(a.dx+dx,a.dy-h,b.dx-dx,b.dy+h,b.dx,b.dy);
   }
@@ -60,11 +60,11 @@ class RiverPainter extends CustomPainter {
       final p=river?Offset(w*(i.isEven?x*.24:1-x*.24)+4*m.sin(spin+i),h*(.89-((y+t)%1)*.55)):
            Offset(x*w,y*route.finish*.56);
       final a=.5+.48*m.sin(spin*(i%3+1)+i);
-      final col=Color.lerp(_sun,_white,x)!.withValues(alpha:a*(river?.92:.72));
+      final col=Color.lerp(_sun,_white,x)!.withValues(alpha:a*(river? 0.92:.72));
       if(i%4==0) {
         _star(c,p,(river?4:3)*a+1,col);
         _aura(c,p,7,col.withValues(alpha:a*.28));
-      } else {c.drawCircle(p,.45+a*.67,colPaint(col));}
+      } else {c.drawCircle(p,.45+a*.67,_fill(col));}
     }
     for(int i=0;i<50;i++){
       final k=rng.nextDouble();
@@ -89,7 +89,7 @@ class RiverPainter extends CustomPainter {
     final reveal=Curves.easeInOut.transform(entry.value)*5;
     final done=earned+(launch?progress:0.0);
     Offset plane=route.node(earned);
-    double tilt=earned.isEven?.78:-.78;
+    double tilt=earned.isEven? 0.78:-.78;
     if(earned==5) tilt=0;
     for(int i=0;i<5;i++){
       final visible=(reveal-i).clamp(0.0,1.0);
@@ -193,7 +193,7 @@ class RiverPainter extends CustomPainter {
       _plane(c,plane+drift,tilt+.085*m.sin(spin*3),(.78+.22*entry.value)*(1+.44*k),k);
     }
   }
-  Paint colPaint(Color col)=>_fill(col);
+
   @override
   bool shouldRepaint(covariant RiverPainter old)=>old.earned!=earned||old.route!=route||old.showRoute!=showRoute||old.quiet!=quiet;
 }
@@ -246,7 +246,7 @@ class DreamMedal extends StatelessWidget {
   Widget build(BuildContext context)=>SizedBox.square(dimension:size,
     child:CustomPaint(painter:_MedalPainter(locked?const Color(0xff808e8b):colors[index],locked),
       child:Align(alignment:const Alignment(0,-.20),child:Icon(locked?Icons.lock_rounded:icons[index],
-        size:size*(locked?.28:.36),color:locked?const Color(0xffe5e7e2):_sun,
+        size:size*(locked? 0.28:.36),color:locked?const Color(0xffe5e7e2):_sun,
         shadows:[Shadow(offset:Offset(0,size*.018),blurRadius:size*.015,color:Colors.black38)]))));
 }
 
@@ -311,7 +311,7 @@ class DreamFireworks extends CustomPainter {
     c.save();c.translate(center.dx,center.dy);c.rotate(t*.76);
     for(int i=0;i<22;i++) {
       c.rotate(_tau/22);
-      final d=w*(i.isEven?.78:.54);
+      final d=w*(i.isEven? 0.78:.54);
       c.drawPath(Path()..moveTo(0,0)..lineTo(-.042*d,-d)..lineTo(.042*d,-d)..close(),Paint()
         ..shader=ui.Gradient.linear(Offset.zero,Offset(0,-d),[const Color(0x79ffd986),const Color(0x00ffdd70)]));
     }

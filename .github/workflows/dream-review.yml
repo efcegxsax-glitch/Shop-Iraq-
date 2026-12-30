@@ -27,6 +27,9 @@ jobs:
       - name: Test journey
         if: success() || failure()
         run: flutter test --no-pub -r expanded test/dream_journey_test.dart
+      - name: Render journey
+        if: success() || failure()
+        run: flutter test --no-pub -r expanded --update-goldens test/dream_film.dart --timeout 18m
       - uses: actions/upload-artifact@v4
         if: success() || failure()
         with:

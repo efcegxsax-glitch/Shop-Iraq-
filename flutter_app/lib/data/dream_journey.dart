@@ -24,7 +24,7 @@ class DreamGoal {
     if(parts==null || parts.length!=3) return null;
     final course = uniColleges.where((c)=>c.id==parts[0]).firstOrNull;
     final target = int.tryParse(parts[2]);
-    if(course==null || target==null || target<50 || target>100) return null;
+    if(course==null || target==null || target<50 || target>100) {return null;}
     final campus = campusesFor(course).where((u)=>u.id==parts[1]).firstOrNull;
     if(campus==null) return null;
     return DreamGoal(course,campus,target);

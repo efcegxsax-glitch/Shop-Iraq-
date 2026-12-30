@@ -101,7 +101,7 @@ class _JourneyState extends State<DreamJourneyPage> with TickerProviderStateMixi
     setState(()=>refreshing=true);
     var updated=j.cached;
     try {updated=await j.refresh();} catch(_){}
-    if(mounted&&seq==_request)setState((){stats=updated;refreshing=false;});
+    if(mounted&&seq==_request){setState((){stats=updated;refreshing=false;});}
   }
   Future<void> _choose()async{
     final g=goal,j=journal;
@@ -445,7 +445,7 @@ class _Destination extends StatelessWidget {
       const SizedBox(height:9),
       _choice('pick-campus',Icons.account_balance_rounded,'الجامعة',goal.campus.name,()async{
         final id=await _pick(context,'اختار الجامعة',{for(final u in DreamGoal.campusesFor(goal.course))u.id:u.name},goal.campus.id);
-        if(context.mounted&&id!=null)onChange(DreamGoal(goal.course,uniUnis.firstWhere((u)=>u.id==id),goal.target));
+        if(context.mounted&&id!=null){onChange(DreamGoal(goal.course,uniUnis.firstWhere((u)=>u.id==id),goal.target));}
       }),
       const SizedBox(height:15),
       Row(children:[
