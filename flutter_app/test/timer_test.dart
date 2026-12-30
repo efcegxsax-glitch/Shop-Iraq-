@@ -104,4 +104,33 @@ void main() {
       await t.pumpWidget(const SizedBox());
     });
   }
+
+  testWidgets('a round over 90 minutes says what counts', (t) async {
+    SharedPreferences.setMockInitialValues({
+      'isp:tm:flutter:v1': jsonEncode({
+        'mode': 'focus',
+        'preset': 'cus',
+        'cfg': {'f': 120, 's': 5, 'l': 15, 'r': 4},
+        'runs': {},
+      }),
+    });
+    t.view.physicalSize = const Size(960, 3600);
+    t.view.devicePixelRatio = 3;
+    addTearDown(t.view.reset);
+    await t.pumpWidget(
+      const MaterialApp(
+        home: Directionality(
+          textDirection: TextDirection.rtl,
+          child: TimerPage(),
+        ),
+      ),
+    );
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('أول 90 دقيقة من كل جولة'), findsOneWidget);
+    await t.tap(find.text('ساعة توقيت'));
+    await t.pump(const Duration(milliseconds: 300));
+    expect(find.textContaining('أول 90 دقيقة منها'), findsOneWidget);
+    expect(t.takeException(), isNull);
+    await t.pumpWidget(const SizedBox());
+  });
 }

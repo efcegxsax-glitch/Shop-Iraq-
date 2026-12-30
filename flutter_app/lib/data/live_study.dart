@@ -58,7 +58,10 @@ class LiveStudy {
 
   /// A timer that isn't on focusLive by itself is running on this phone.
   static Future<bool> studying() async {
-    if (OneTimer.kinds().any((k) => k != 'timer')) return true;
+    // (بغداد تنوّر marks its own entry, city_presence.dart)
+    if (OneTimer.kinds().any((k) => k != 'timer' && k != 'lights')) {
+      return true;
+    }
     try {
       final f = jsonDecode(
         (await SharedPreferences.getInstance()).getString(focusKey) ?? 'null',

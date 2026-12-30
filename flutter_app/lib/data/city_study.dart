@@ -5,10 +5,14 @@ import 'dart:math';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
+import 'points.dart';
 import 'study_goal.dart';
 import 'study_log.dart';
 
 const cityKey = 'lights';
+
+/// Minutes studied for one point, as the other timers pay.
+const cityPointEvery = 20;
 const cityTitle = 'بغداد تنوّر بدراستك';
 const cityImage = 'assets/images/lights_city.webp';
 const cityPrizes = [
@@ -86,6 +90,9 @@ class CityRun {
   bool get done => index >= steps.length;
   CityStep get step => steps[index];
   bool get playing => anchor != null;
+
+  /// Running now, and not a break.
+  bool get studying => !done && playing && !step.rest;
   int elapsed(int now) => done
       ? 0
       : min(
@@ -128,7 +135,8 @@ class CityRun {
       start: max(start, e - 86400000),
       end: e,
       minutes: count,
-      points: 0,
+      points:
+          completed ~/ cityPointEvery - (completed - count) ~/ cityPointEvery,
       sub: subject,
     );
   }
@@ -160,7 +168,8 @@ class CityRun {
   }
 }
 
-/// Per-account, per-device cosmetic collection. No wallet writes.
+/// Per-account, per-device cosmetic collection, and where a finished step's
+/// minutes go to the ranking ([pay]).
 /// The run and its outbox are committed in the same preference value.
 /// Sync uses stable log IDs, so a retry never creates another session.
 class CityBook {
@@ -263,7 +272,47 @@ class CityBook {
       recent.add(line);
       if (owner != null) pending.add(line.id);
     }
+    // the step is closed on the phone first, so it can't be paid twice
     await save();
+    if (line != null && owner != null && current) unawaited(pay(line));
+  }
+
+  /// A finished step in the account: its minutes in the ranking and the day,
+  /// and its points. (Its جلساتي line goes by [sync], under its own id.)
+  static Future<void> Function(StudyLine line) pay = _toAccount;
+  static const toAccount = _toAccount;
+  static Future<void> _toAccount(StudyLine l) async {
+    if (!Auth.instance.signedIn) return;
+    try {
+      await Points.instance.logActivity(
+        points: l.points,
+        minutes: l.minutes,
+        studySessions: 1,
+      );
+      if (l.points > 0) await Points.instance.add(l.points);
+    } catch (_) {}
+  }
+
+  /// The run saved under [raw] (this account's [key]) studies now, with its
+  /// page closed.
+  static bool runs(Object? raw, int now) {
+    try {
+      if (raw is! Map || raw['run'] is! Map) return false;
+      final r = CityRun.decode(raw['run'] as Map);
+      return r.studying && r.left(now) > 0;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /// Ends a session left running with its page closed: the minutes studied
+  /// stay counted.
+  static Future<void> endSaved(int now) async {
+    final b = await load(at: now);
+    if (b.run == null || b.run!.done) return;
+    await b.finish(now, end: true);
+    await b.sync();
+    await b.save();
   }
 
   /// Only external confirmed sessions and outstanding local sessions are

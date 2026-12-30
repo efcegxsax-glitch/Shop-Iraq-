@@ -27,15 +27,22 @@ class _CityTimerState extends State<CityTimerPage>
   int? live;
   bool sound = false, active = true, reading = false, closing = false;
   int _epoch = 0;
-  int get now => DateTime.now().millisecondsSinceEpoch;
-  bool get studying =>
-      run != null && !run!.done && run!.playing && !run!.step.rest;
+
+  /// The server's clock, as every timer (points.dart).
+  int get now => Points.instance.now();
+  bool get studying => run?.studying ?? false;
   bool get finished => run?.done ?? false;
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     Auth.instance.addListener(_user);
+    OneTimer.watch(
+      this,
+      cityKey,
+      () => studying && run!.left(now) > 0,
+      () => _finish(end: true),
+    );
     _load();
   }
 
@@ -51,6 +58,7 @@ class _CityTimerState extends State<CityTimerPage>
   @override
   void dispose() {
     _stop();
+    OneTimer.forget(this);
     WidgetsBinding.instance.removeObserver(this);
     Auth.instance.removeListener(_user);
     super.dispose();
@@ -124,7 +132,8 @@ class _CityTimerState extends State<CityTimerPage>
               CityRun(picked, const [
                 CityStep('جلسة تركيز', 25),
               ]);
-    if (replace) r.start(now);
+    // not beside another timer: the plan waits for a tap
+    if (replace && OneTimer.ok(cityKey)) r.start(now);
     sound = b.soundOn;
     b.run = r;
     if (replace) await b.save();
@@ -207,6 +216,7 @@ class _CityTimerState extends State<CityTimerPage>
     if (r.playing) {
       r.pause(now);
     } else {
+      if (!r.step.rest && !OneTimer.ok(cityKey)) return;
       r.start(now);
     }
     setState(() {});

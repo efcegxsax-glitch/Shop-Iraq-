@@ -7,6 +7,7 @@ import 'package:youtube_player_iframe/youtube_player_iframe.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
+import '../data/one_timer.dart';
 import '../data/points.dart';
 import '../data/study_clock.dart';
 import '../widgets/common.dart';
@@ -34,6 +35,26 @@ int ytCooldownLeft(Object? until, int now) {
 /// Minutes of playing video for one point, as the other timers pay.
 const ytPointEvery = 20;
 
+/// The watched minutes for the ranking, sent every [every] and the rest when
+/// the session ends. [free]: no study timer runs beside the video (a timer
+/// counts the same time itself, and a minute counts once).
+class YtMinutes {
+  static const every = 5;
+  int _ms = 0, _sent = 0;
+  int get sent => _sent;
+  void add(int ms, {required bool free}) {
+    if (free) _ms += ms;
+  }
+
+  /// The minutes to send now (0: none yet).
+  int take({bool end = false}) {
+    final m = _ms ~/ 60000 - _sent;
+    if (m <= 0 || (!end && m < every)) return 0;
+    _sent += m;
+    return m;
+  }
+}
+
 /// يوتيوب دراسة: watch a lesson from YouTube. No "are you still here?"
 /// questions: the minutes count only while the video really plays, and every
 /// [ytPointEvery] of them earn a point (doubled with premium, like the other
@@ -51,6 +72,7 @@ class _YtStudyPageState extends State<YtStudyPage>
   Map user = {};
   bool active = false, playing = false;
   int sessionPts = 0, _watchMs = 0, _lastMs = 0;
+  YtMinutes _mins = YtMinutes();
   Timer? _tick;
   StreamSubscription<YoutubePlayerValue>? _state;
 
@@ -105,6 +127,7 @@ class _YtStudyPageState extends State<YtStudyPage>
       playing = false;
       sessionPts = 0;
       _watchMs = 0;
+      _mins = YtMinutes();
     });
     _state?.cancel();
     _state = ctl!.stream.listen((v) {
@@ -143,16 +166,32 @@ class _YtStudyPageState extends State<YtStudyPage>
     const every = ytPointEvery * 60000;
     final before = _watchMs ~/ every, shown = toNext;
     _watchMs += d;
+    _mins.add(d, free: OneTimer.other('youtube') == null);
+    _log(_mins.take());
     // the page is drawn again only when the minute shown changes
     if (mounted && toNext != shown) setState(() {});
     if (_watchMs ~/ every > before) await _earn();
+  }
+
+  /// The time goes to the ranking, the day and جلساتي.
+  void _log(int minutes, {bool end = false}) {
+    if (minutes <= 0 && !end) return;
+    unawaited(
+      Points.instance
+          .logActivity(
+            kind: 'youtube',
+            minutes: minutes,
+            studySessions: end ? 1 : 0,
+          )
+          .catchError((_) {}),
+    );
   }
 
   Future<void> _earn() async {
     final p = Points.instance;
     final r = await p.add(1);
     if (r == null || !mounted) return;
-    unawaited(p.logActivity(points: 1).catchError((_) {}));
+    unawaited(p.logActivity(kind: 'youtube', points: 1).catchError((_) {}));
     setState(() => sessionPts += p.lastGain);
   }
 
@@ -169,6 +208,8 @@ class _YtStudyPageState extends State<YtStudyPage>
     ctl = null;
     final a = Auth.instance;
     if (wasActive && a.signedIn) {
+      final rest = _mins.take(end: true);
+      if (_mins.sent > 0) _log(rest, end: true);
       unawaited(a.putAs('studyRoom/${a.uid}', null).catchError((_) => false));
     }
     if (paint && mounted) setState(() {});

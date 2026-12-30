@@ -10,6 +10,7 @@ import '../widgets/common.dart' show appMessengerKey, appNavigatorKey;
 import '../widgets/appeal_sheet.dart';
 import 'auth.dart';
 import 'baghdad_clock.dart';
+import 'city_study.dart' show CityBook, cityKey;
 import 'flight_hold.dart';
 import 'flight_store.dart';
 import 'glow.dart';
@@ -137,6 +138,11 @@ class OneTimer {
         'compass',
       if (t is Map && timerRuns(t['runs'], now)) 'timer',
       if (fly) 'flight',
+      if (CityBook.runs(
+        _json('isp_city_v1_${Auth.instance.uid ?? "guest"}'),
+        now,
+      ))
+        cityKey,
     ];
   }
 
@@ -263,6 +269,8 @@ class OneTimer {
           final f = await s.loadSaved();
           if (f != null) await s.end(f, 'cancel');
           unawaited(BlockAlarm.clear('flight'));
+        case cityKey:
+          await CityBook.endSaved(Points.instance.now());
         case 'timer':
           final o = _json('isp:tm:flutter:v1');
           if (o is Map && o['runs'] is Map) {

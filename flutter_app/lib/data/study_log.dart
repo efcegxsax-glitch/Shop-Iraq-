@@ -42,6 +42,7 @@ const studyKinds = <String, (String, AkArt)>{
   'govwar': ('حرب المحافظات', AkArt.teams),
   'gather': ('تجمع دراسي', AkArt.gathering),
   'rooms': ('غرفتنا', AkArt.rooms),
+  'youtube': ('يوتيوب دراسة', AkArt.video),
 };
 
 class StudyLine {
@@ -148,17 +149,19 @@ class StudyLog {
     await (await SharedPreferences.getInstance()).setString(_kSub, sub);
   });
 
-  /// Minutes and points of [kind], counted now; [end] closes the session.
+  /// Minutes and points of [kind], counted now (or up to [at], when they
+  /// ended with the app closed); [end] closes the session.
   Future<void> track(
     String kind, {
     int minutes = 0,
     int points = 0,
     bool end = false,
+    int? at,
   }) => _run(() async {
     final me = uid();
     if (me == null || !studyKinds.containsKey(kind)) return;
     if (minutes <= 0 && points <= 0 && !end) return;
-    final t = now();
+    final t = math.min(at ?? now(), now());
     final open = await _open();
     final cur = open[kind];
     if (cur != null && (cur.u != me || t - cur.at > quiet.inMilliseconds)) {
@@ -169,7 +172,7 @@ class StudyLog {
     final o = open[kind] ?? _Open(me, t - m * 60000, 0, 0, t, subject);
     o.m += m;
     o.p += math.max(0, points);
-    o.at = t;
+    o.at = math.max(o.at, t);
     if (end) {
       await _write(kind, o);
       open.remove(kind);

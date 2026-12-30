@@ -297,17 +297,18 @@ class GtApi {
   /// Study minutes inside a running timer become points (website _gtPay).
   static Future<int> pay(String id, int minutes, int mins0) async {
     final p = Points.instance;
-    final cm = await p.credit(minutes);
-    if (cm <= 0) return 0;
-    await p.add(cm);
+    final got = await p.session(minutes), cm = got.paid;
+    if (cm <= 0 && got.time <= 0) return 0;
+    // the time first: the points may have to wait for their turn
     await p.logActivity(
       kind: 'gather',
       points: cm,
       studySessions: 1,
-      minutes: cm,
+      minutes: got.time,
     );
+    if (cm > 0) await p.add(cm);
     await _a.patchAs('gather/$id/m/${_a.uid}', {
-      'mins': math.min(1440, mins0 + cm),
+      'mins': math.min(1440, mins0 + got.time),
     });
     return cm;
   }

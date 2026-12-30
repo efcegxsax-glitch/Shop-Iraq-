@@ -510,13 +510,15 @@ class Points {
   /// Told of every study minute logged (أبو الهمّة counts the day's minutes).
   static void Function(int minutes)? onMinutes;
 
-  /// [kind]: the timer (study_log.dart), for the student's جلساتي.
+  /// [kind]: the timer (study_log.dart), for the student's جلساتي; [at]: when
+  /// the minutes ended, if not now.
   Future<void> logActivity({
     int points = 0,
     int studySessions = 0,
     int tasksDone = 0,
     int minutes = 0,
     String? kind,
+    int? at,
   }) async {
     if (minutes > 0) onMinutes?.call(minutes);
     if (kind != null) {
@@ -526,6 +528,7 @@ class Points {
           minutes: minutes,
           points: points,
           end: studySessions > 0,
+          at: at,
         ),
       );
     }
@@ -723,18 +726,44 @@ class Points {
     return up;
   }
 
-  /// Minutes not counted before by another timer on this phone (website: _studyCredit).
-  Future<int> credit(int minutes, [int? end]) async {
+  /// Minutes no points were paid for before on this phone, by a timer, a
+  /// lesson video or a call (website: _studyCredit).
+  Future<int> credit(int minutes, [int? end]) =>
+      _claim('isp:cred:v1', minutes, end);
+
+  /// A finished session of a timer. [paid]: its minutes that points are due
+  /// for. [time]: its minutes for the ranking and the day, all but those an
+  /// earlier timer counted. A video or a call beside the timer pays points
+  /// for its minutes but counts no time, so it takes nothing off [time].
+  Future<({int paid, int time})> session(int minutes, [int? end]) async {
+    final e = end ?? now();
+    return (
+      paid: await _claim('isp:cred:v1', minutes, e),
+      time: await _claim('isp:time:v1', minutes, e),
+    );
+  }
+
+  /// What the student is told about a [session] that didn't count whole.
+  static String? sessionNote(int minutes, ({int paid, int time}) s) =>
+      s.time <= 0
+      ? 'هذا الوقت انحسب قبل بمؤقت ثاني، ما ينحسب مرتين'
+      : s.time < minutes
+      ? 'انحسبت ${s.time} دقيقة بس: الباقي انحسب قبل بمؤقت ثاني'
+      : s.paid < minutes
+      ? 'وقتك انحسب كله. نقاط ${minutes - s.paid} دقيقة منه أخذتها قبل من الفيديو أو المكالمة'
+      : null;
+
+  Future<int> _claim(String key, int minutes, int? end) async {
     final p = await SharedPreferences.getInstance();
     List<List<num>> list = [];
     try {
       list = [
-        for (final x in jsonDecode(p.getString('isp:cred:v1') ?? '[]') as List)
+        for (final x in jsonDecode(p.getString(key) ?? '[]') as List)
           if (x is List) [for (final v in x) v as num],
       ];
     } catch (_) {}
     final (got, keep) = studyCredit(minutes, end ?? now(), list);
-    await p.setString('isp:cred:v1', jsonEncode(keep));
+    await p.setString(key, jsonEncode(keep));
     return got;
   }
 

@@ -11,7 +11,8 @@ import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/points.dart';
 import '../data/one_timer.dart';
-import '../data/study_log.dart';
+import '../data/study_block.dart' show blockMax;
+import '../data/timer_count.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/mascot.dart';
@@ -109,7 +110,11 @@ class _TimerPageState extends State<TimerPage>
   String get _today => dateKey(Points.instance.today());
 
   Map<String, dynamic> _newRun(String m) {
-    if (m == 'sw') return {'ph': 'sw', 'running': false, 'acc': 0, 't0': 0};
+    // log: minutes of this round sent already, fin: the round is over
+    const sent = {'log': 0, 'fin': false};
+    if (m == 'sw') {
+      return {'ph': 'sw', 'running': false, 'acc': 0, 't0': 0, ...sent};
+    }
     if (m == 'cd') {
       return {
         'ph': 'cd',
@@ -117,6 +122,7 @@ class _TimerPageState extends State<TimerPage>
         'total': cdSeconds * 1000,
         'left': cdSeconds * 1000,
         'end': 0,
+        ...sent,
       };
     }
     return {
@@ -126,7 +132,36 @@ class _TimerPageState extends State<TimerPage>
       'total': f * 60000,
       'left': f * 60000,
       'end': 0,
+      ...sent,
     };
+  }
+
+  /// Sends the minutes studied in [R] and not sent yet (timer_count.dart):
+  /// whole pieces as they come, the rest when it stops ([all]) or its round
+  /// is over ([end]). True when something changed.
+  bool _count(Map<String, dynamic>? R, {bool all = false, bool end = false}) {
+    if (R == null || R['fin'] == true) return false;
+    final had = R['log'], now = _now;
+    final g = TimerCount.take(R, now, all: all || end);
+    final over = end && (R['log'] as int) > 0;
+    if (over) R['fin'] = true;
+    if (g != null || over) {
+      unawaited(
+        TimerCount.send(
+          g?.minutes ?? 0,
+          g?.points ?? 0,
+          over,
+          TimerCount.until(R, now),
+        ),
+      );
+    }
+    return over || R['log'] != had;
+  }
+
+  /// A fresh run for [m]; what the old one counted stays counted.
+  void _renew(String m) {
+    _count(runs[m], end: true);
+    runs[m] = _newRun(m);
   }
 
   Map<String, dynamic> get _run => runs.putIfAbsent(mode, () => _newRun(mode));
@@ -134,7 +169,11 @@ class _TimerPageState extends State<TimerPage>
   @override
   void initState() {
     super.initState();
+    TimerCount.open++;
     OneTimer.watch(this, 'timer', () => OneTimer.timerRuns(runs, _now), () {
+      for (final R in runs.values) {
+        _count(R, all: true);
+      }
       OneTimer.pauseRuns(runs, _now);
       _save();
       if (mounted) setState(() {});
@@ -145,6 +184,7 @@ class _TimerPageState extends State<TimerPage>
   @override
   void dispose() {
     OneTimer.forget(this);
+    TimerCount.open--;
     _tick?.cancel();
     super.dispose();
   }
@@ -189,12 +229,16 @@ class _TimerPageState extends State<TimerPage>
       mode = 'focus';
       preset = 'cus';
       f = fm;
-      runs['focus'] = _newRun('focus');
+      _renew('focus');
       await _save();
     }
     setState(() => _ready = true);
     _tick = Timer.periodic(const Duration(milliseconds: 250), (_) {
-      if (_checkEnds()) _save();
+      var changed = _checkEnds();
+      for (final R in runs.values) {
+        if (_count(R)) changed = true;
+      }
+      if (changed) _save();
       if (mounted) setState(() {});
     });
   }
@@ -252,6 +296,7 @@ class _TimerPageState extends State<TimerPage>
     required bool manual,
     bool late = false,
   }) {
+    _count(R, end: true);
     if (m == 'cd') {
       R['running'] = false;
       R['left'] = 0;
@@ -265,16 +310,6 @@ class _TimerPageState extends State<TimerPage>
         todayM += f;
         totalN++;
         totalM += f;
-        // a whole focus round, for جلساتي
-        final end = R['end'] as int;
-        unawaited(
-          StudyLog.instance.line(
-            'timer',
-            start: end - f * 60000,
-            end: end,
-            minutes: f,
-          ),
-        );
       }
       final long = (R['round'] as int) >= r;
       R['ph'] = long ? 'l' : 's';
@@ -284,6 +319,8 @@ class _TimerPageState extends State<TimerPage>
       R['ph'] = 'f';
       msg = 'خلصت الراحة، يلا نكمل';
     }
+    R['log'] = 0;
+    R['fin'] = false;
     final total =
         (R['ph'] == 'f'
             ? f
@@ -324,6 +361,7 @@ class _TimerPageState extends State<TimerPage>
   void _toggle() {
     final R = _run;
     if (R['running'] == true) {
+      _count(R, all: true);
       if (R['ph'] == 'sw') {
         R['acc'] = _remain(R);
       } else {
@@ -352,7 +390,7 @@ class _TimerPageState extends State<TimerPage>
   }
 
   void _reset() {
-    runs[mode] = _newRun(mode);
+    _renew(mode);
     _save();
     setState(() {});
   }
@@ -372,7 +410,7 @@ class _TimerPageState extends State<TimerPage>
       l = p.l;
       r = p.r;
     }
-    runs['focus'] = _newRun('focus');
+    _renew('focus');
     _save();
     setState(() {});
     if (p.id == 'cus') _editCustom();
@@ -431,12 +469,19 @@ class _TimerPageState extends State<TimerPage>
                             if (mode == 'focus') ...[
                               _head(Icons.timer_outlined, 'نوع المؤقت'),
                               _presetGrid(),
+                              if (f > blockMax)
+                                _note(
+                                  'أول ${arabicDigits(blockMax)} دقيقة من كل جولة تنحسب لك بالأوائل.',
+                                ),
                             ],
                             if (mode == 'cd') ...[
                               _head(Icons.hourglass_bottom_rounded, 'المدة'),
                               _cdRow(),
                             ],
-                            if (mode == 'sw') _swNote(),
+                            if (mode == 'sw')
+                              _note(
+                                'ساعة التوقيت تحسب الوقت من تبدي لحد ما توقفها، تنفعك تعرف شكد قريت. أول ${arabicDigits(blockMax)} دقيقة منها تنحسب لك بالأوائل.',
+                              ),
                             _head(Icons.insights_rounded, 'إحصائياتك'),
                             _stats(),
                           ],
@@ -879,7 +924,7 @@ class _TimerPageState extends State<TimerPage>
                       onTap: () {
                         HapticFeedback.selectionClick();
                         cdSeconds = m * 60;
-                        runs['cd'] = _newRun('cd');
+                        _renew('cd');
                         _save();
                         setState(() {});
                       },
@@ -923,19 +968,16 @@ class _TimerPageState extends State<TimerPage>
     },
   );
 
-  Widget _swNote() => Container(
+  Widget _note(String text) => Container(
     margin: const EdgeInsets.only(top: 20),
     padding: const EdgeInsets.all(14),
     decoration: cardDecoration(radius: 20),
-    child: const Row(
+    child: Row(
       children: [
-        Icon(Icons.info_outline_rounded, color: AppColors.copper),
-        SizedBox(width: 10),
+        const Icon(Icons.info_outline_rounded, color: AppColors.copper),
+        const SizedBox(width: 10),
         Expanded(
-          child: Text(
-            'ساعة التوقيت تحسب الوقت من تبدي لحد ما توقفها، تنفعك تعرف شكد قريت.',
-            style: TextStyle(fontSize: 13, height: 1.6),
-          ),
+          child: Text(text, style: const TextStyle(fontSize: 13, height: 1.6)),
         ),
       ],
     ),
@@ -1148,7 +1190,7 @@ class _TimerPageState extends State<TimerPage>
                     s = cs;
                     l = cl;
                     r = cr;
-                    runs['focus'] = _newRun('focus');
+                    _renew('focus');
                   });
                   _save();
                   Navigator.pop(c);

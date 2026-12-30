@@ -592,7 +592,7 @@ class _FlightPageState extends State<FlightPage>
     unawaited(BlockAlarm.clear('flight'));
     unawaited(BlockAlarm.drop('flight'));
     try {
-      final cm = await Points.instance.credit(mins);
+      final cm = (await Points.instance.session(mins)).time;
       if (cm > 0) {
         unawaited(
           Points.instance.logActivity(

@@ -10,6 +10,7 @@ import 'flight_hold.dart';
 import 'window_clock.dart';
 import 'points.dart';
 import 'study_block.dart';
+import 'timer_count.dart';
 import 'vault.dart';
 
 /// Counts every study minute, as the website does (_studyClock / _rwEarn):
@@ -37,7 +38,9 @@ class StudyClock {
     // a phone asleep for long is not counted
     final d = max(0, min(now - _last, 70000));
     _last = now;
-    if (!Auth.instance.signedIn || !await studyingNow()) return;
+    if (!Auth.instance.signedIn) return;
+    unawaited(TimerCount.settleSaved());
+    if (!await studyingNow()) return;
     _acc += d;
     if (_acc < 60000) return;
     final m = _acc ~/ 60000;

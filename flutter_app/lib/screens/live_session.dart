@@ -233,14 +233,9 @@ mixin LiveSession<T extends StatefulWidget>
     HapticFeedback.mediumImpact();
     setState(() => result = (ok: true, r: f, reason: '', pts: f.minutes));
     final pts = Points.instance;
-    final cm = await pts.credit(f.minutes);
-    if (cm < f.minutes) {
-      toast(
-        cm > 0
-            ? 'انحسبت $cm دقيقة بس: الباقي انحسب قبل بمؤقت ثاني'
-            : 'هذا الوقت انحسب قبل بمؤقت ثاني، ما ينحسب مرتين',
-      );
-    }
+    final got = await pts.session(f.minutes), cm = got.paid;
+    final note = Points.sessionNote(f.minutes, got);
+    if (note != null) toast(note);
     f.golden = cm > 0
         ? (await pts.goldenCredit(f.start, f.dur, f.minutes) * cm / f.minutes)
               .round()
@@ -249,17 +244,18 @@ mixin LiveSession<T extends StatefulWidget>
     if (mounted) {
       setState(() => result = (ok: true, r: f, reason: '', pts: total));
     }
-    await onWin(f, cm);
-    if (total > 0) {
-      await pts.add(total);
+    await onWin(f, got.time);
+    if (total > 0 || got.time > 0) {
+      // the time first: the points may have to wait for their turn
       await pts.logActivity(
         kind: logKind,
         points: total,
         studySessions: 1,
-        minutes: cm,
+        minutes: got.time,
       );
+      if (total > 0) await pts.add(total);
     }
-    if (cm > 0) await govWarAdd(f.g, cm);
+    if (got.time > 0) await govWarAdd(f.g, got.time);
   }
 
   void lose(String reason, {bool away = false, bool closing = false}) {

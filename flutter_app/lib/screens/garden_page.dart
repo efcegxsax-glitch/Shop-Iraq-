@@ -437,14 +437,9 @@ class _GardenPageState extends State<GardenPage>
     });
     _say({'t': 'finish', 'ok': true});
     final pts = Points.instance;
-    final cm = await pts.credit(f.minutes);
-    if (cm < f.minutes) {
-      _toast(
-        cm > 0
-            ? 'انحسبت $cm دقيقة بس: الباقي انحسب قبل بمؤقت ثاني'
-            : 'هذا الوقت انحسب قبل بمؤقت ثاني، ما ينحسب مرتين',
-      );
-    }
+    final got = await pts.session(f.minutes), cm = got.paid;
+    final note = Points.sessionNote(f.minutes, got);
+    if (note != null) _toast(note);
     final golden = cm > 0
         ? (await pts.goldenCredit(f.start, f.dur, f.minutes) * cm / f.minutes)
               .round()
@@ -456,19 +451,20 @@ class _GardenPageState extends State<GardenPage>
     final u = user;
     final stats = {
       'gardenTrees': _n(u['gardenTrees']) + 1,
-      'gardenMinutes': _n(u['gardenMinutes']) + cm,
+      'gardenMinutes': _n(u['gardenMinutes']) + got.time,
       'garden_${f.sp}': _n(u['garden_${f.sp}']) + 1,
     };
     if (mounted) setState(() => user = {...u, ...stats});
     await pts.saveStats(stats);
-    if (total > 0) {
-      await pts.add(total);
+    if (total > 0 || got.time > 0) {
+      // the time first: the points may have to wait for their turn
       await pts.logActivity(
         kind: 'garden',
         points: total,
         studySessions: 1,
-        minutes: cm,
+        minutes: got.time,
       );
+      if (total > 0) await pts.add(total);
     }
   }
 

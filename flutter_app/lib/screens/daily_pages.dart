@@ -1599,20 +1599,15 @@ class _FocusPageState extends State<FocusPage>
     );
     _toTop();
     final pts = Points.instance;
-    final cm = await pts.credit(f.minutes);
-    if (cm < f.minutes && mounted) {
-      _toast(
-        context,
-        cm > 0
-            ? 'انحسبت $cm دقيقة بس: الباقي انحسب قبل بمؤقت ثاني'
-            : 'هذا الوقت انحسب قبل بمؤقت ثاني، ما ينحسب مرتين',
-      );
-    }
-    await _bump({'focusDone': 1, 'focusMinutes': cm});
-    if (!Auth.instance.signedIn || cm == 0) return;
-    final golden =
-        (await pts.goldenCredit(f.start, f.dur, f.minutes) * cm / f.minutes)
-            .round();
+    final got = await pts.session(f.minutes), cm = got.paid;
+    final note = Points.sessionNote(f.minutes, got);
+    if (note != null && mounted) _toast(context, note);
+    await _bump({'focusDone': 1, 'focusMinutes': got.time});
+    if (!Auth.instance.signedIn || (cm == 0 && got.time == 0)) return;
+    final golden = cm > 0
+        ? (await pts.goldenCredit(f.start, f.dur, f.minutes) * cm / f.minutes)
+              .round()
+        : 0;
     if (mounted) {
       setState(
         () => res = (
@@ -1624,14 +1619,15 @@ class _FocusPageState extends State<FocusPage>
         ),
       );
     }
-    await pts.add(cm + golden);
+    // the time first: the points may have to wait for their turn
     await pts.logActivity(
       kind: 'focus',
       points: cm + golden,
       studySessions: 1,
-      minutes: cm,
+      minutes: got.time,
     );
-    if (_gov.isNotEmpty) await govWarAdd(_gov, cm);
+    if (cm > 0) await pts.add(cm + golden);
+    if (_gov.isNotEmpty) await govWarAdd(_gov, got.time);
   }
 
   void _break(String reason) {
