@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'data/crash_report.dart';
+import 'data/usage.dart';
 import 'data/vault.dart';
 import 'data/points.dart';
 import 'data/admin_word.dart';
@@ -113,6 +114,8 @@ void main() {
   // phone notifications (OneSignal, like the website); a tapped one opens its page
   Push.instance.onOpen = _openFromPush;
   Push.instance.start();
+  // the panel's statistics: this phone is in use (numbers only)
+  Usage.instance.start();
   // lecture, meal and water reminders the phone shows by itself
   Reminders.instance.onOpen = _openFromReminder;
   Reminders.instance.start();

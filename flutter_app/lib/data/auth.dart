@@ -1135,6 +1135,26 @@ class Auth extends ChangeNotifier {
   Future<bool> patchAs(String path, Map<String, dynamic> value) async =>
       await patchCode(path, value) == 200;
 
+  /// PATCH where the rules let anyone write (the usage numbers): with the
+  /// student's token when there is one. True when saved.
+  Future<bool> patchOpen(String path, Map<String, dynamic> value) async {
+    try {
+      final t = await token();
+      final r = await _client
+          .patch(
+            Uri.parse(
+              '${Rtdb.baseUrl}/$path.json${t == null ? '' : '?auth=$t'}',
+            ),
+            headers: {'Content-Type': 'application/json'},
+            body: jsonEncode(value),
+          )
+          .timeout(const Duration(seconds: 20));
+      return r.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
+  }
+
   /// The same PATCH, giving the HTTP status (0 when offline or signed out),
   /// so a refusal by the rules (401) can be told apart from no network.
   Future<int> patchCode(String path, Map<String, dynamic> value) async {

@@ -12,6 +12,7 @@ import '../data/auth.dart';
 import '../data/duel_bank.dart';
 import '../data/mistakes.dart';
 import '../data/points.dart';
+import '../data/qbank.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart' show MyProfile;
@@ -91,11 +92,15 @@ typedef DlAns = ({int i, int t});
 /// 7 shuffled questions with shuffled answers (website: buildQs).
 List<DlQ> dlBuildQs(String subj, [math.Random? r]) {
   final g = r ?? _rnd;
-  final pool = <(String, List<String>)>[
+  // the panel's additions, changes and hidden ones are in [QBank]
+  List<(String, List<String>)> of(bool Function(String) want) => [
     for (final s in duelSubjects)
-      if (subj == 'mix' || s.$1 == subj)
-        for (final q in s.$4) (s.$2, q),
+      if (want(s.$1))
+        for (final q in QBank.instance.of(s.$1)) (s.$2, q),
   ]..shuffle(g);
+  final pool = of((id) => subj == 'mix' || id == subj);
+  // a match is always 7: too many hidden in one subject, the rest are mixed
+  if (pool.length < dlQn) pool.addAll(of((id) => id != subj));
   return [
     for (final x in pool.take(dlQn))
       () {
@@ -273,6 +278,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
   }
 
   Future<void> _init() async {
+    unawaited(QBank.instance.refresh());
     final p = await SharedPreferences.getInstance();
     try {
       final o = jsonDecode(p.getString('isp:dl:v1') ?? 'null');

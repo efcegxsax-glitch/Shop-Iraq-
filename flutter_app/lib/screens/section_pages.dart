@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/gold_seal.dart';
@@ -36,6 +38,7 @@ import 'teachers_page.dart';
 import 'dhikr_page.dart';
 import 'garden_page.dart';
 import '../data/reels.dart';
+import '../data/usage.dart';
 import 'gather_page.dart';
 import 'grades_page.dart';
 import 'gems_page.dart';
@@ -1134,6 +1137,7 @@ class MoreItem {
   });
 
   void go(BuildContext context) {
+    unawaited(Usage.instance.section(title));
     if (open != null) return open!(context);
     // the panel's reels can show on any section, or any of a group
     final hub = ReelHub.instance;
