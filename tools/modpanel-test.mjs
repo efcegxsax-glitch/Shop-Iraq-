@@ -31,6 +31,9 @@ const O = await modList(DB, 'orders'), C = await modList(DB, 'complaints'), raw 
 t('nothing sensitive in either list', !/0770|0780|٠٧٧٠|gmail|الكرادة|data:image|"u"|phone|addr|note/.test(raw), raw);
 t('the newest order first, with what it holds', O.list.length === 2 && O.list[0].id === 'b' && O.list[1].items.x.q === 2 && O.list[1].items.x.n === 'قلم' && O.list[1].totalD === 2000 && O.list[1].gov === 'بغداد');
 t('a complaint says there is a phone and a picture', C.list[0].hasPh === 1 && C.list[0].hasImg === 1 && C.list[0].uid === 'U1' && C.list[0].t.startsWith('ما يفتح'));
+const AL = await modList({ get: async (p) => (p === 'ventAlerts' ? { a1: { u: 'UIDX', kind: 'danger', tx: 'تعبت، رقمي 07701234567', w: 'x', where: 'post', at: 3 } } : null) }, 'alerts');
+t('a vent alert without its writer', AL.list.length === 1 && AL.list[0].kind === 'danger' && !/UIDX|"u"|0770/.test(JSON.stringify(AL)), AL);
+t('alerts: only the community section', modListAllowed('alerts', M({ secComm: true })) && !modListAllowed('alerts', M({ secBan: true, secCheat: true })));
 t('numbers written in other ways', ['+964 770 123 4567', '0770-123-4567', '(0770) 123 4567', '9647701234567', '۰۷۷۰۱۲۳۴۵۶۷', '0 7 7 0 1 2 3 4 5 6 7', '07701234567.'].every((x) => !/\d{3}|[۰-۹]{3}/.test(cover('هلو ' + x + ' شكراً')) && cover('هلو ' + x).startsWith('هلو')));
 t('ordinary numbers stay', ['من صفحة 120 إلى 135', 'بتاريخ 2026/12/30', 'الساعة 10:30', 'رقمي 482915', 'نسخة 1.0.106'].every((x) => cover(x) === x), ['بتاريخ 2026/12/30', 'نسخة 1.0.106'].map(cover));
 console.log('passed', ok, 'failed', bad);

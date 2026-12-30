@@ -2044,7 +2044,9 @@ rules = {
     }}},
 
     # ----- فضفضة: anonymous venting. Posts and replies carry no name or governorate; who wrote
-    # them is kept apart (ventOwners, ventReplyOwners), readable by the admin only. One post
+    # them is kept apart (ventOwners, ventReplyOwners), readable by the admin only: the community moderator
+    # deletes posts without ever learning who wrote one (the alerts come from the Worker without the writer, mode
+    # modlist), and can't remove those records either. One post
     # every 5 minutes and one reply every 15 seconds; the worst words are refused here too.
     "vent": {".read": SIGNED, ".indexOn": ["at"], "$id": {
         ".write": ors(ADMIN,
@@ -2059,7 +2061,7 @@ rules = {
         "at": {".validate": "newData.isNumber()"},
         "$other": {".validate": False},
     }},
-    "ventOwners": {"$id": {".read": COMMP, ".write": ors(ADMIN, ands(COMMP, "!newData.exists()", "!newData.parent().parent().child('vent/' + $id).exists()"), ands(SIGNED, "!data.exists()", "newData.val() == auth.uid"),
+    "ventOwners": {"$id": {".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.val() == auth.uid"),
                                                           ands(SIGNED, "!newData.exists()", "data.val() == auth.uid"))}},
     "ventLast": {"$uid": {".read": ors(OWNER, ADMIN), ".write": OWNER, ".validate": "newData.val() == now && (!data.exists() || now - data.val() >= 300000)"}},
     "ventReplies": {".read": SIGNED, "$pid": {".write": ors(ADMIN, ands(ors(MODP('delVent'), COMMP), "!newData.exists()")), "$rid": {
@@ -2071,12 +2073,12 @@ rules = {
                                                           "newData.child('tx').isString() && newData.child('tx').val().length >= 2 && newData.child('tx').val().length <= 200 && !newData.child('tx').val().matches(" + VENT_BAD + ")")) + ")",
         "$other": {".validate": "$other == 'k' || $other == 'tx' || $other == 'at'"},
     }}},
-    "ventReplyOwners": {"$pid": {".write": ors(ADMIN, VENT_GONE), "$rid": {".read": ADMIN, ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.val() == auth.uid"))}}},
+    "ventReplyOwners": {"$pid": {"$rid": {".read": ADMIN, ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.val() == auth.uid"))}}},
     "ventLastR": {"$uid": {".read": ors(OWNER, ADMIN), ".write": OWNER, ".validate": "newData.val() == now && (!data.exists() || now - data.val() >= 15000)"}},
     # one reaction and one report per student per post; the counters move by one with them
-    "ventReactOwners": {"$pid": {".write": ors(ADMIN, VENT_GONE), "$uid": {".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!data.exists()")),
+    "ventReactOwners": {"$pid": {"$uid": {".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!data.exists()")),
                                           ".validate": "newData.isString() && newData.val().matches(/^(hug|power|pray)$/)"}}},
-    "ventReports": {".read": COMMP, "$pid": {".write": ors(ADMIN, ands(COMMP, "!newData.exists()")), "$uid": {".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!data.exists()")), ".validate": "newData.val() === true"}}},
+    "ventReports": {"$pid": {".write": ors(ADMIN, ands(COMMP, "!newData.exists()")), "$uid": {".read": ors(OWNER, ADMIN), ".write": ors(ADMIN, ands(OWNER, "!data.exists()")), ".validate": "newData.val() === true"}}},
     "ventCount": {".read": SIGNED, "$pid": {".write": ors(ADMIN, VENT_GONE, ands(COMMP, "newData.exists()", "!newData.child('rep').exists()")), "$k": {
         ".write": SIGNED,
         ".validate": ors(ADMIN, ands("newData.isNumber()", "newData.val() == (data.exists() ? data.val() : 0) + 1", ors(
@@ -2087,13 +2089,12 @@ rules = {
             ands("$k == 'rc'", "newData.parent().parent().parent().child('ventLastR/' + auth.uid).val() == now")))),
     }}},
     # what the filter stopped (or a post that sounds like the student may hurt themselves)
-    "ventAlerts": {".read": COMMP, "$id": {
+    "ventAlerts": {"$id": {
         ".write": ors(ADMIN, ands(COMMP, "!newData.exists()"), ands(SIGNED, "!data.exists()", "newData.child('u').val() == auth.uid")),
         ".validate": "!newData.exists() || (" + ands("newData.child('at').val() == now", s_max("newData.child('tx')", 500),
                                                       "newData.child('kind').isString() && newData.child('kind').val().matches(/^(bad|sex|danger)$/)") + ")",
     }},
-    "ventBan": {".read": COMMP, "$uid": {".read": ors(OWNER, ADMIN),
-        ".write": ors(ADMIN, ands(COMMP, NOT_STAFF('$uid'), "(!newData.exists() || newData.val() === true)"))}},
+    "ventBan": {"$uid": {".read": ors(OWNER, ADMIN), ".write": ADMIN}},
 
     # ----- صندوق الأفكار: students suggest features and vote; the admin sets the status and
     # answers. One idea every 10 minutes; one vote per student, the count moves with it. -----

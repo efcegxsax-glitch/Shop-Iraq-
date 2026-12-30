@@ -67,5 +67,11 @@ const trash = (by, n, at = NOW - 60000) => Object.fromEntries(Array.from({ lengt
     const r = await modWatch(f.db, { now: NOW, push: f.push });
     t('lines older than 7 days leave the bin', f.st['trash/old1'] === null && !('trash/new1' in f.st) && r.dropped === 1, r);
 }
+{
+    const T = NOW - 8 * 86400000, f = mk({ trash: { a: { by: 'm1', at: T, p: 'vent/v1' }, b: { by: 'm1', at: T, p: 'vent/v2' }, c: { by: 'm1', at: T, p: 'news/1' } }, 'vent/v2': { tx: 'x' } });
+    await modWatch(f.db, { now: NOW, push: f.push });
+    t('after 7 days the writer of a deleted vent goes with its line', f.st['trash/a'] === null && f.st['ventOwners/v1'] === null && f.st['ventReplyOwners/v1'] === null);
+    t('a vent that was put back keeps its writer', f.st['trash/b'] === null && !('ventOwners/v2' in f.st));
+}
 console.log('passed', ok, 'failed', bad);
 process.exit(bad ? 1 : 0);

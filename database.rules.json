@@ -2818,8 +2818,7 @@
     },
     "ventOwners": {
       "$id": {
-        ".read": "(auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secComm').val() === true)",
-        ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secComm').val() === true) && !newData.exists() && !newData.parent().parent().child('vent/' + $id).exists()) || (auth != null && !data.exists() && newData.val() == auth.uid) || (auth != null && !newData.exists() && data.val() == auth.uid))"
+        ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (auth != null && !data.exists() && newData.val() == auth.uid) || (auth != null && !newData.exists() && data.val() == auth.uid))"
       }
     },
     "ventLast": {
@@ -2844,7 +2843,6 @@
     },
     "ventReplyOwners": {
       "$pid": {
-        ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secComm').val() === true) && !newData.exists() && !newData.parent().parent().child('vent/' + $pid).exists()))",
         "$rid": {
           ".read": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))",
           ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (auth != null && !data.exists() && newData.val() == auth.uid))"
@@ -2860,7 +2858,6 @@
     },
     "ventReactOwners": {
       "$pid": {
-        ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secComm').val() === true) && !newData.exists() && !newData.parent().parent().child('vent/' + $pid).exists()))",
         "$uid": {
           ".read": "((auth != null && auth.uid == $uid) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
           ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && auth.uid == $uid) && !data.exists()))",
@@ -2869,7 +2866,6 @@
       }
     },
     "ventReports": {
-      ".read": "(auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secComm').val() === true)",
       "$pid": {
         ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secComm').val() === true) && !newData.exists()))",
         "$uid": {
@@ -2890,17 +2886,15 @@
       }
     },
     "ventAlerts": {
-      ".read": "(auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secComm').val() === true)",
       "$id": {
         ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secComm').val() === true) && !newData.exists()) || (auth != null && !data.exists() && newData.child('u').val() == auth.uid))",
         ".validate": "!newData.exists() || ((newData.child('at').val() == now && newData.child('tx').isString() && newData.child('tx').val().length <= 500 && newData.child('kind').isString() && newData.child('kind').val().matches(/^(bad|sex|danger)$/)))"
       }
     },
     "ventBan": {
-      ".read": "(auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secComm').val() === true)",
       "$uid": {
         ".read": "((auth != null && auth.uid == $uid) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
-        ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || ((auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secComm').val() === true) && (root.child('admins/' + $uid).val() !== true && !root.child('mods/' + $uid).exists()) && (!newData.exists() || newData.val() === true)))"
+        ".write": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))"
       }
     },
     "ideas": {
