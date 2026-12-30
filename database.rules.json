@@ -3329,6 +3329,40 @@
             ".validate": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 1)"
           }
         }
+      },
+      "sec": {
+        "$d": {
+          "$k": {
+            ".write": "(auth != null && newData.exists())",
+            ".validate": "($d.matches(/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/) && $k.length <= 40 && ((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || newData.isNumber() && newData.val() >= (data.exists() ? data.val() : 0) && newData.val() <= (data.exists() ? data.val() : 0) + 1))"
+          }
+        }
+      }
+    },
+    "qbank": {
+      ".read": "auth != null",
+      "$s": {
+        ".validate": "$s.matches(/^(phys|chem|math|bio|arab|eng|isl|gen)$/)",
+        "$id": {
+          ".validate": "$id.length <= 40 && (newData.child('off').val() === true || (newData.child('q').isString() && newData.child('o/3').exists()))",
+          "q": {
+            ".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 300"
+          },
+          "o": {
+            "$i": {
+              ".validate": "$i.matches(/^[0-3]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"
+            }
+          },
+          "off": {
+            ".validate": "newData.isBoolean()"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
       }
     },
     "newsViews": {

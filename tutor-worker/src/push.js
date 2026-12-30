@@ -39,6 +39,9 @@ export function sendAfter(at, now) {
 // the default "on". Two plain AND filters: nothing depends on how OneSignal ranks OR against AND.
 export const optInFilters = (tag) => [{ field: 'tag', key: tag, relation: '=', value: 'on' }, { field: 'tag', key: 'member', relation: '=', value: '1' }];
 
+// The panel's "how many got it, how many tapped it": OneSignal's answer for one push, two numbers
+export const statTrim = (m) => ({ s: Math.max(0, Number(m && m.successful) || 0), c: Math.max(0, Number(m && m.converted) || 0) });
+
 // What the panel's "فحص إشعارات الطالب" shows from OneSignal's answer for one account: the switches (tags) and the phones (subscriptions), without tokens
 export function diagTrim(u) {
     const tags = (u && u.properties && u.properties.tags) || {}, keep = {};

@@ -4,7 +4,7 @@
 //   node tools/rules-test.mjs
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
 import fs from 'fs';
-import { ref, get, set, update, runTransaction } from 'firebase/database';
+import { ref, get, set, update, runTransaction, increment } from 'firebase/database';
 const env = await initializeTestEnvironment({ projectId: 'demo-isp', database: { host: '127.0.0.1', port: 9000, rules: fs.readFileSync(new URL('../database.rules.json', import.meta.url), 'utf8') } });
 const db = (u) => (u === 'adm' ? env.authenticatedContext(u, { email: 'panel.admin@iraqi-student-platform.app' }) : u ? env.authenticatedContext(u) : env.unauthenticatedContext()).database();
 const seedRaw = async (path, v) => env.withSecurityRulesDisabled(async (c) => { await set(ref(c.database(), path), v); });
@@ -610,6 +610,34 @@ await ok('error report', runTransaction(ref(db(null), 'errors/2026-01-01_x'), (c
 await ok('device ping', update(ref(db(null), 'devices/abc'), { last: now, gov: '1' }));
 await ok('opens +1', runTransaction(ref(db(null), 'stats/daily/d/opens'), (c) => (c || 0) + 1));
 await no('opens +5', set(ref(db(null), 'stats/daily/d/opens'), 10));
+await ok('a section opened +1', update(ref(db('u1'), 'stats/sec/2026-12-30'), { 'مطر بغداد': increment(1), 'المؤقت': increment(1) }));
+await ok('and again', update(ref(db('u2'), 'stats/sec/2026-12-30'), { 'المؤقت': increment(1) }));
+await no('a section +50', update(ref(db('u1'), 'stats/sec/2026-12-30'), { 'المؤقت': increment(50) }));
+await no('a section back to 0', set(ref(db('u1'), 'stats/sec/2026-12-30/المؤقت'), 0));
+await no('a section removed', set(ref(db('u1'), 'stats/sec/2026-12-30/المؤقت'), null));
+await no('a section by a guest', update(ref(db(null), 'stats/sec/2026-12-30'), { 'المؤقت': increment(1) }));
+await no('a day that is not a day', update(ref(db('u1'), 'stats/sec/x'), { 'المؤقت': increment(1) }));
+await no('a name too long', update(ref(db('u1'), 'stats/sec/2026-12-30'), { ['ا'.repeat(41)]: increment(1) }));
+await no('a student reads the sections', get(ref(db('u1'), 'stats/sec')));
+await ok('the panel reads them', get(ref(db('adm'), 'stats/sec')));
+
+// بنك الأسئلة
+const Q = { q: 'ما وحدة قياس القدرة؟', o: ['الواط', 'الجول', 'النيوتن', 'الأوم'], at: now };
+await ok('the panel adds a question', set(ref(db('adm'), 'qbank/phys/q1'), Q));
+await ok('hides a built-in one', set(ref(db('adm'), 'qbank/phys/b1x'), { off: true, at: now }));
+await ok('takes a waiting one', update(ref(db('adm')), { 'qbankNew/n1': { ...Q, s: 'phys', f: 'x' } }));
+await ok('approves it', update(ref(db('adm')), { 'qbankNew/n1': null, 'qbank/chem/q2': Q }));
+await ok('removes one', set(ref(db('adm'), 'qbank/chem/q2'), null));
+await no('three answers', set(ref(db('adm'), 'qbank/phys/q3'), { ...Q, o: ['1', '2', '3'] }));
+await no('five answers', set(ref(db('adm'), 'qbank/phys/q3'), { ...Q, o: ['1', '2', '3', '4', '5'] }));
+await no('an unknown subject', set(ref(db('adm'), 'qbank/zzz/q3'), Q));
+await ok('a student reads the bank', get(ref(db('u1'), 'qbank')));
+await no('a guest reads the bank', get(ref(db(null), 'qbank')));
+await no('a student writes a question', set(ref(db('u1'), 'qbank/phys/q9'), Q));
+await no('a student hides a question', set(ref(db('u1'), 'qbank/phys/q1/off'), true));
+await no('a student reads what waits', get(ref(db('u1'), 'qbankNew')));
+await no('a student reads the push log', get(ref(db('u1'), 'pushLog')));
+await no('a student reads the panel settings', get(ref(db('u1'), 'panelCfg')));
 await ok('forest +1', runTransaction(ref(db('u1'), 'forest/govs/g1'), (c) => ({ t: ((c && c.t) || 0) + 1, m: ((c && c.m) || 0) + 45 })));
 await no('forest +100 trees', set(ref(db('u1'), 'forest/govs/g1'), { t: 100, m: 45 }));
 await no('forest guest', runTransaction(ref(db(null), 'forest/govs/g1'), (c) => ({ t: ((c && c.t) || 0) + 1, m: ((c && c.m) || 0) + 45 })));

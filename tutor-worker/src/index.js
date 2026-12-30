@@ -23,8 +23,8 @@ import { zodOutputFormat } from '@anthropic-ai/sdk/helpers/zod';
 import { GoogleGenAI, Modality, ApiError as GeminiError } from '@google/genai';
 import { createRemoteJWKSet, jwtVerify } from 'jose';
 import { z } from 'zod';
-import { cleanExam, uuidOf } from './exam.js';
-import { pushTargets, sendAfter, goData, goUrl, optInFilters, diagTrim } from './push.js';
+import { cleanExam, uuidOf, cleanBank, BANK_SYSTEM } from './exam.js';
+import { pushTargets, sendAfter, goData, goUrl, optInFilters, diagTrim, statTrim } from './push.js';
 import { PLAN_SYSTEM, PLAN_JSON_SCHEMA, cleanDays, planPrompt, cleanPlan } from './plan.js';
 import { parseFeed, parseChannelPage, parseSearch, plan as ytPlan, ytHeaders, isChannelId , initialData, parseUploads, uploadsUrl } from './yt.js';
 import { motivDue } from './motiv.js';
@@ -300,6 +300,17 @@ async function claudeExam(env, prompt, uid) {
     });
     if (res.stop_reason === 'refusal') return null;
     return res.parsed_output;
+}
+// questions with four answers, for the panel's بنك الأسئلة
+const Bank = z.object({ questions: z.array(z.object({ q: z.string(), right: z.string(), wrong: z.array(z.string()) })) });
+async function claudeBank(env, images, subject, uid) {
+    const res = await claudeClient(env).messages.parse({
+        model: CLAUDE_MODEL, max_tokens: 12000, system: BANK_SYSTEM,
+        messages: [{ role: 'user', content: [...images.map((im) => ({ type: 'image', source: { type: 'base64', media_type: im.type, data: im.data } })), { type: 'text', text: 'المادة: ' + (subject || 'غير محددة') + '\nطلّع الأسئلة من هذه الصفحات.' }] }],
+        output_config: { effort: 'medium', format: zodOutputFormat(Bank) },
+        metadata: { user_id: uid },
+    });
+    return res.stop_reason === 'refusal' ? null : res.parsed_output;
 }
 async function claudeRead(env, images, uid) {
     const res = await claudeClient(env).messages.create({
@@ -1194,7 +1205,7 @@ export default {
             // The student's own switch for this kind of notification: the app sets the tag off_<kind> only while the kind is switched off,
             // so "tag off_<kind> does not exist" keeps everybody who never touched it (older installs too). Only plain AND filters are used,
             // so nothing depends on how OneSignal ranks OR against AND; each governorate is its own send.
-            const uids = (Array.isArray(body.uids) ? body.uids : []).filter((u) => typeof u === 'string' && UID_RE.test(u)).slice(0, 50);
+            const uids = (Array.isArray(body.uids) ? body.uids : []).filter((u) => typeof u === 'string' && UID_RE.test(u)).slice(0, isAdm ? 1000 : 50);
             const { kind, targets } = pushTargets(govs, body.cat, uids);
             const when = body.sendAt ? sendAfter(body.sendAt, Date.now()) : '';
             if (body.sendAt && !when) return json(400, { error: 'time' }, headers);
@@ -1279,6 +1290,38 @@ export default {
                     : await setSignIn({ db, auth: au, admin: who.email, target, off: body.off === true, now: Date.now() });
                 return json(r.error ? 400 : 200, r, headers);
             } catch { return json(503, { error: 'auth' }, headers); }
+        }
+
+        // admin only: when each account was made and last used (منو بقى ومنو ترك, and a push to those who stopped coming)
+        if (body.mode === 'adminusers') {
+            if (!isAdm) return json(403, { error: 'admin' }, headers);
+            const au = makeAuth(env);
+            if (!au.ok) return json(503, { error: 'no_sa' }, headers);
+            try { return json(200, await au.list(typeof body.page === 'string' ? body.page.slice(0, 2000) : ''), headers); }
+            catch (e) { console.error('adminusers', e && e.message); return json(503, { error: 'auth' }, headers); }
+        }
+
+        // admin only: how many phones got these pushes and how many tapped them
+        if (body.mode === 'pushstat') {
+            if (!isAdm) return json(403, { error: 'admin' }, headers);
+            if (!env.ONESIGNAL_REST_API_KEY || !env.ONESIGNAL_APP_ID) return json(503, { error: 'no_key' }, headers);
+            const ids = [...new Set((Array.isArray(body.ids) ? body.ids : []).filter((x) => typeof x === 'string' && /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 40), st = {};
+            await Promise.all(ids.map(async (id) => {
+                try {
+                    const r = await fetch('https://api.onesignal.com/notifications/' + id + '?app_id=' + encodeURIComponent(env.ONESIGNAL_APP_ID), { headers: { Authorization: 'Key ' + env.ONESIGNAL_REST_API_KEY } });
+                    if (r.ok) st[id] = statTrim(await r.json());
+                } catch { /* that push stays without numbers */ }
+            }));
+            return json(200, { st }, headers);
+        }
+
+        // admin only: questions with four answers out of a few pages of a handout (nothing is published here: the panel keeps them waiting)
+        if (body.mode === 'bankgen') {
+            if (!isAdm) return json(403, { error: 'admin' }, headers);
+            if (!env.ANTHROPIC_API_KEY) return json(503, { error: 'no_key' }, headers);
+            const imgs = pickImages(body.images, 4);
+            if (!imgs.length) return json(400, { error: 'image' }, headers);
+            return streamJson(headers, ctx, async () => ({ qs: cleanBank(await claudeBank(env, imgs, str(body.subject, 40), uid)) }));
         }
 
         // admin only: cancel pushes that were scheduled for later (their OneSignal ids)

@@ -2302,7 +2302,26 @@ rules = {
         "installed": {".validate": "newData.isBoolean()"}, "member": {".validate": "newData.isNumber()"}, "last": {".validate": "newData.isNumber()"},
         "$other": {".validate": False},
     }},
-    "stats": {"daily": {"$d": {"opens": {".read": True, ".write": True, ".validate": counter()}}}},
+    "stats": {
+        "daily": {"$d": {"opens": {".read": True, ".write": True, ".validate": counter()}}},
+        # how many signed-in students opened a section of the app that day (each adds 1 once a day); only the panel reads it
+        "sec": {"$d": {"$k": {
+            ".write": ands(SIGNED, "newData.exists()"),
+            ".validate": ands("$d.matches(/^20[0-9]{2}-[0-9]{2}-[0-9]{2}$/)", "$k.length <= 40", counter()),
+        }}},
+    },
+    # بنك الأسئلة: the questions of تحدي مباشر the admin added, changed or hid ({ off: true }). qbankNew (what the AI found, waiting
+    # for the admin) has no rule here on purpose: only the panel's account reads and writes it.
+    "qbank": {".read": SIGNED, "$s": {
+        ".validate": "$s.matches(/^(phys|chem|math|bio|arab|eng|isl|gen)$/)",
+        "$id": {
+            ".validate": "$id.length <= 40 && (newData.child('off').val() === true || (newData.child('q').isString() && newData.child('o/3').exists()))",
+            "q": {".validate": "newData.isString() && newData.val().length >= 5 && newData.val().length <= 300"},
+            "o": {"$i": {".validate": "$i.matches(/^[0-3]$/) && newData.isString() && newData.val().length >= 1 && newData.val().length <= 120"}},
+            "off": {".validate": "newData.isBoolean()"}, "at": {".validate": "newData.isNumber()"},
+            "$other": {".validate": False},
+        },
+    }},
     "newsViews": {"$k": {".read": True, ".write": True, ".validate": counter()}},
     "errors": {".read": CHEATP, ".write": ands(CHEATP, "!newData.exists()"), "$k": {
         ".read": True, ".write": ors("newData.exists()", ands(CHEATP, "!newData.exists()")),
