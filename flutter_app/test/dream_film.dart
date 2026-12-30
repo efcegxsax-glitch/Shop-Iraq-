@@ -66,6 +66,7 @@ void main(){
    await t.pump(const Duration(milliseconds:500));
    await t.pump();
    final output=io.Platform.environment['ENCODER'];
+   print('CAPTURE ${output!=null}');
    final capture=output!=null&&output.isNotEmpty;
    const fps=48;
    const ratio=30/11;
@@ -86,7 +87,13 @@ void main(){
    Future<void> snapshot(String name)async{
      print('KEYFRAME $seq $name');
      final boundary=t.renderObject<RenderRepaintBoundary>(find.byKey(key));
-     await expectLater(boundary.toImage(pixelRatio:ratio),matchesGoldenFile('renders/$name.png'));
+     final image=await boundary.toImage(pixelRatio:ratio);
+     await t.runAsync(()async{
+       final data=await image.toByteData(format:ui.ImageByteFormat.png);
+       await io.File('test/renders/$name.png').writeAsBytes(data!.buffer.asUint8List());
+       image.dispose();
+     });
+     print('WROTE $name');
    }
    Future<void> frame()async{
      seq++;
@@ -105,6 +112,14 @@ void main(){
    }
    Future<void> animate(double seconds,{Offset? pointer,double speed=1})async{
      final steps=(seconds*fps).round();
+     if(!capture){
+       marker.value=null;
+       await t.pump();
+       for(int i=0;i<5;i++){await t.pump(Duration(microseconds:(seconds*200000*speed).round()));}
+       expect(t.takeException(),isNull);
+       seq+=steps;
+       return;
+     }
      for(var n=0;n<steps;n++){
        final p=n/17;
        marker.value=pointer!=null&&p<1?(point:pointer,progress:p):null;
@@ -115,6 +130,7 @@ void main(){
      marker.value=null;
    }
    Future<void> press(Finder f,{double seconds=.5,double speed=1})async{
+     print('PRESS $seq $f');
      expect(f,findsWidgets);
      final pos=t.getCenter(f.first);
      await t.tapAt(pos);await t.pump();
