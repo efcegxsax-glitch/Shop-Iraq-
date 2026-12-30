@@ -43,6 +43,7 @@ import { spin as wheelSpin } from './wheel.js';
 import { teamDuel, dueDuels } from './teamDuel.js';
 import { giftOpen } from './gift.js';
 import { vaultSync, vaultOpen, vaultRequest } from './vault.js';
+import { island, IslandError } from './island.js';
 import { BOARD_SYSTEM, BOARD_JSON_SCHEMA, cleanBoard, boardLimit, takeBoard, boardLeft, boardPrompt } from './board.js';
 import { boardVoice, signBoard, newBoardId, geminiConnect } from './boardvoice.js';
 import { premActive } from './premium.js';
@@ -1131,6 +1132,13 @@ export default {
                 const now = Date.now();
                 return json(200, body.mode === 'vault' ? await vaultSync(db, uid, now) : body.mode === 'vaultopen' ? await vaultOpen(db, uid, now) : await vaultRequest(db, uid, now, body), headers);
             } catch { return json(503, { error: 'db' }, headers); }
+        }
+        // جزيرتي الدراسية: stages from the recorded study time, purchases with points, friends' visits (see src/island.js)
+        if (body.mode === 'island') {
+            const db = makeDb(env);
+            if (!db.ok) return json(503, { error: 'no_db' }, headers);
+            try { return json(200, await island(db, uid, body), headers); }
+            catch (e) { if (e instanceof IslandError) return json(e.status, { error: e.message }, headers); console.error('island', e && e.message); return json(503, { error: 'db' }, headers); }
         }
         // take back one's own phone number from an account that never confirmed its email (see src/phone.js)
         if (body.mode === 'phonefree') {
