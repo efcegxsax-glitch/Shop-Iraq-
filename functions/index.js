@@ -93,3 +93,18 @@ exports.pushNotification = onValueCreated(
         logger.info('Push sent', { id, sent, failed, removed: dead.length, targeted: target.size ? [...target] : 'all' });
     }
 );
+
+const { onCall, HttpsError } = require('firebase-functions/v2/https');
+const { runIsland, IslandError } = require('./study_island');
+
+exports.studyIsland = onCall({ region: 'us-central1', timeoutSeconds: 30 }, async (request) => {
+    const uid = request.auth?.uid;
+    if (!uid) throw new HttpsError('unauthenticated', 'Sign in first');
+    try {
+        return await runIsland(getDatabase(), uid, request.data);
+    } catch (e) {
+        if (e instanceof IslandError) throw new HttpsError(e.code, e.message);
+        logger.error('Study island failed', {code: e?.code || 'internal'});
+        throw new HttpsError('internal', 'Could not load the island');
+    }
+});
