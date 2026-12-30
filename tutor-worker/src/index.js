@@ -31,7 +31,7 @@ import { motivDue } from './motiv.js';
 import { isTgName, tgNameOf, parseTgInfo, parseTgPosts, tgOldest, tgPushText } from './tg.js';
 import { makeDb, makeAuth } from './fbadmin.js';
 import { modPush } from './modpush.js';
-import { MOD_MODES, MOD_PANEL_PUSH_GAP, modAllowed } from './modpanel.js';
+import { MOD_MODES, MOD_PANEL_PUSH_GAP, modAllowed, modList, modListAllowed } from './modpanel.js';
 import { modWatch } from './modwatch.js';
 import { routeCron, cronPeriod } from './cron.js';
 import { cheatScan } from './cheatscan.js';
@@ -1290,6 +1290,16 @@ export default {
                     : await setSignIn({ db, auth: au, admin: who.email, target, off: body.off === true, now: Date.now() });
                 return json(r.error ? 400 : 200, r, headers);
             } catch { return json(503, { error: 'auth' }, headers); }
+        }
+
+        // a moderator's list of the orders or the complaints, without phones and addresses (the database refuses them the originals)
+        if (body.mode === 'modlist') {
+            const what = str(body.what, 20), t = /^Bearer (.+)$/.exec(req.headers.get('Authorization') || '');
+            if (!modListAllowed(what, await dbGet(env, 'mods/' + uid, t ? t[1] : ''))) return json(403, { error: 'admin' }, headers);
+            const db = makeDb(env);
+            if (!db.ok) return json(503, { error: 'no_sa' }, headers);
+            try { return json(200, await modList(db, what), headers); }
+            catch (e) { console.error('modlist', e && e.message); return json(503, { error: 'db' }, headers); }
         }
 
         // admin only: when each account was made and last used (منو بقى ومنو ترك, and a push to those who stopped coming)

@@ -1465,9 +1465,9 @@ rules = {
     },
     # orders from the store's cart: the student writes a new one (paying in points in the same
     # write, or cash on delivery) and reads their own; only the admin changes them after that.
-    # shopMine/{uid} lists a student's order ids.
+    # shopMine/{uid} lists a student's order ids. An order holds a phone and an address, so the orders moderator can't read them here:
+    # the Worker gives the list without them (mode modlist, tutor-worker/src/modpanel.js), and the moderator only moves st on.
     "shopOrders": {
-        ".read": ORDP,
         "$id": {
             ".read": ors(ADMIN, "auth != null && data.child('u').val() == auth.uid"),
             ".write": ors(ADMIN, ands(SIGNED, "!data.exists()", "newData.child('u').val() == auth.uid")),
@@ -2135,9 +2135,10 @@ rules = {
 
     # ----- شكاوي ومشاكل: a student reports a bug, a problem or a complaint (text, an optional small photo, an optional phone).
     # complaints/{uid}/{id}: the student creates their own (once, one every 5 minutes) and reads them back with the admin's
-    # answer; only the admin reads all of them and changes the status / reply. -----
-    "complaints": {".read": COMMP, "$uid": {".read": OWNER, ".write": ands(OWNER, "!newData.exists()"), "$id": {
-        ".write": ors(ADMIN, ands(COMMP, "data.exists()"), ands(OWNER, "!data.exists()", "newData.child('at').val() == now",
+    # answer; only the admin reads all of them. A moderator of the community section gets them from the Worker without the phone and the
+    # picture (mode modlist), and changes only the status and the reply. -----
+    "complaints": {"$uid": {".read": OWNER, ".write": ands(OWNER, "!newData.exists()"), "$id": {
+        ".write": ors(ADMIN, ands(OWNER, "!data.exists()", "newData.child('at').val() == now",
                                   "newData.parent().parent().parent().child('complaintLast/' + auth.uid).val() == now"),
                       ands(OWNER, "!newData.exists()")),
         ".validate": "!newData.exists() || data.exists() || (" + ands(
@@ -2152,8 +2153,8 @@ rules = {
         "ver": {".validate": "newData.isString() && newData.val().length <= 40"},
         "dev": {".validate": "newData.isString() && newData.val().length <= 160"},
         "view": {".validate": "newData.isString() && newData.val().length <= 40"},
-        "st": {".validate": "newData.isString() && newData.val().matches(/^(new|seen|fixed|closed)$/)"},
-        "r": {".validate": "newData.isString() && newData.val().length <= 500"},
+        "st": {".write": ands(COMMP, "data.parent().exists()", "newData.exists()"), ".validate": "newData.isString() && newData.val().matches(/^(new|seen|fixed|closed)$/)"},
+        "r": {".write": ands(COMMP, "data.parent().exists()"), ".validate": "newData.isString() && newData.val().length <= 500"},
         "at": {".validate": "newData.isNumber()"},
         "$other": {".validate": False},
     }}},
