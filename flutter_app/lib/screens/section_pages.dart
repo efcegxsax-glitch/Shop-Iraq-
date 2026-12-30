@@ -50,6 +50,7 @@ import 'plan_page.dart';
 import 'premai_page.dart';
 import 'dreams_page.dart';
 import 'dream_journey_page.dart';
+import 'study_island_page.dart';
 import 'duel_page.dart';
 import 'flight_page.dart';
 import 'food_page.dart';
@@ -1209,6 +1210,13 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'بطاقات المراجعة',
         'سؤال بوجه وجواب بالثاني',
         page: CardsPage(),
+      ),
+      const MoreItem(
+        AkArt.forest,
+        'جزيرتي الدراسية',
+        'ابنِ بيتك بدراستك، زيّن جزيرتك وزُر أصدقاءك',
+        page: StudyIslandPage(),
+        needsLogin: true,
       ),
       const MoreItem(
         AkArt.admission,
