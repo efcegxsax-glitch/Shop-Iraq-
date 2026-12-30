@@ -106,7 +106,9 @@ class _Sculpture{
         final rgb=skin?.call(nx,ny,nz)??color;
         final v=j.point(w*nx*f,h*ny,d*nz*f);
         add(v,_shade(rgb,norm,ao*(1-shadeTop*_sat(ny+.23)),gloss));
-        if(r==0)continue;
+      }
+      if(r==0)continue;
+      for(int s=0;s<ns;s++){
         final i=start+(r-1)*ns+s,k=start+(r-1)*ns+(s+1)%ns;
         tri(i,k,k+ns);tri(i,k+ns,i+ns);
       }
@@ -119,6 +121,8 @@ class _Sculpture{
       final a=i*_pi*2/points;
       final r=i.isOdd?inner:1.0;
       add(j.point(m.cos(a)*w*r,m.sin(a)*h*r,0),0xff000000|color);
+    }
+    for(int i=0;i<points;i++){
       tri(mid,mid+i+1,mid+1+(i+1)%points,both:true);
     }
   }
@@ -252,7 +256,9 @@ class _Friend extends _Sculpture{
         final n=h.turn(_Vec(u/hw/hw,v/hh/hh,z/hd/hd));
         final rgb=glow!=0?_tint(color,fur,m.pow(f,2).toDouble()*glow):color;
         add(h.point(u,v,z+lift),_shade(rgb,n,1,0));
-        if(k==0)continue;
+      }
+      if(k==0)continue;
+      for(int i=0;i<count;i++){
         final prev=first+(k-1)*count,idx=prev+i,next=prev+(i+1)%count;
         tri(idx,idx+count,next+count);
         if(k>1)tri(idx,next+count,next);
@@ -317,7 +323,7 @@ class _Friend extends _Sculpture{
           patch(h,sign*.935,y,.121,.043,0xe17126,slant:sign*.21);
         }
       }
-      if(!bird)strokeFace(h,sign*.476,.292,.085,.037,.022,gem?0x176965:bun?0xce8274:0x8f441b);
+      if(!bird){strokeFace(h,sign*.476,.292,.085,.037,.022,gem?0x176965:bun?0xce8274:0x8f441b);}
       patch(h,sign*.742,-.211,.157,.098,bird?0xff897e:0xff7771,glow:bird? 0.13:.72,layers:6);
       if(!small){
         patch(h,sign*.761,-.179,.035,.013,0xffddbd,lift:.026);
