@@ -6842,8 +6842,8 @@
                 const mine = this._myGov();
                 const sim = this._gwSimNow();
                 this._gwSeenReal(data);
-                const rows = IRAQ_GOVERNORATES.map((g) => ({ g, m: numOr0(data[g] && data[g].minutes) + numOr0(sim.mins[g]), s: numOr0(data[g] && data[g].sessions) + numOr0(sim.trees[g]), l: (live.c[g] || 0) + numOr0(sim.live[g]) }))
-                    .sort((a, b) => b.m - a.m || b.l - a.l || a.g.localeCompare(b.g, 'ar'));
+                const rows = IRAQ_GOVERNORATES.map((g) => ({ g, m: numOr0(data[g] && data[g].minutes), s: numOr0(data[g] && data[g].sessions), l: (live.c[g] || 0) + numOr0(sim.live[g]) }))
+                    .sort((a, b) => b.m - a.m || (live.c[b.g] || 0) - (live.c[a.g] || 0) || a.g.localeCompare(b.g, 'ar'));
                 const max = rows[0].m;
                 const leader = max > 0 ? rows[0] : null;
                 const rankOf = (g) => rows.findIndex((r) => r.g === g) + 1;
@@ -6852,8 +6852,8 @@
                 const endMs = ws.getTime() + 7 * 86400000;
                 let lastWin = null;
                 if (this._gwLast) {
-                    const ld = this._gwLast.data, ls = this._gwSimLast();
-                    const lr = IRAQ_GOVERNORATES.map((g) => ({ g, m: numOr0(ld[g] && ld[g].minutes) + numOr0(ls.mins[g]) })).sort((a, b) => b.m - a.m)[0];
+                    const ld = this._gwLast.data;
+                    const lr = IRAQ_GOVERNORATES.map((g) => ({ g, m: numOr0(ld[g] && ld[g].minutes) })).sort((a, b) => b.m - a.m)[0];
                     if (lr && lr.m > 0) lastWin = lr;
                 }
                 const took = lastWin && numOr0(this._gwMine && this._gwMine[this._gwLast.key]) > 0;
@@ -6972,7 +6972,6 @@
                 const { ref, onValue } = window.firebaseDbHelpers;
                 onValue(ref(window.firebaseDb, 'govWarConfig/bots'), (snap) => {
                     this._gwBots = snap.val();
-                    this._gwSimLastCache = null;
                     this._gwSeen = Date.now();
                     if (this.currentView === 'govWarView') this.renderGovWar();
                 });
@@ -6983,6 +6982,7 @@
                     if (ev.length) { const e = ev[ev.length - 1]; this._gwSeen = e.at; this._gwTicker(e.g, e.m, e.n); }
                 }, 6000);
             },
+            // The companions only show as attacks on the map: the standings and the winner are real students' minutes.
             _gwSimFor(from, to) {
                 const cfg = this._gwBots;
                 if (!cfg || !cfg.on || typeof forestBotSim !== 'function' || to <= from) return { live: {}, trees: {}, mins: {}, recent: [], liveTotal: 0 };
@@ -6991,11 +6991,6 @@
             _gwSimNow() {
                 this._gwSim = this._gwSimFor(this._weekStart().getTime(), Date.now());
                 return this._gwSim;
-            },
-            _gwSimLast() {
-                const ws = this._weekStart().getTime();
-                if (!this._gwSimLastCache || this._gwSimLastCache.ws !== ws) this._gwSimLastCache = { ws, sim: this._gwSimFor(this._weekStart(ws - 86400000).getTime(), ws) };
-                return this._gwSimLastCache.sim;
             },
             // A real governorate's minutes going up = someone finished an attack: announce it.
             _gwSeenReal(data) {
