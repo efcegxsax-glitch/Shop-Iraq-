@@ -87,21 +87,22 @@ void main(){
    Future<void> snapshot(String name)async{
      print('KEYFRAME $seq $name');
      final boundary=t.renderObject<RenderRepaintBoundary>(find.byKey(key));
-     final image=await boundary.toImage(pixelRatio:ratio);
      await t.runAsync(()async{
-       final data=await image.toByteData(format:ui.ImageByteFormat.png);
+       final image=await boundary.toImage(pixelRatio:ratio).timeout(const Duration(seconds:8));
+       print('PAINTED $name');
+       final data=await image.toByteData(format:ui.ImageByteFormat.png).timeout(const Duration(seconds:8));
        await io.File('test/renders/$name.png').writeAsBytes(data!.buffer.asUint8List());
        image.dispose();
      });
-     print('WROTE $name');
+     expect(t.takeException(),isNull);print('WROTE $name');
    }
    Future<void> frame()async{
      seq++;
      if(!capture)return;
      final boundary=t.renderObject<RenderRepaintBoundary>(find.byKey(key));
-     final image=await boundary.toImage(pixelRatio:ratio);
      final written=await t.runAsync(()async{
-       final data=await image.toByteData(format:ui.ImageByteFormat.rawRgba);
+       final image=await boundary.toImage(pixelRatio:ratio).timeout(const Duration(seconds:8));
+       final data=await image.toByteData(format:ui.ImageByteFormat.rawRgba).timeout(const Duration(seconds:8));
        if(data!.lengthInBytes!=1080*2340*4)throw StateError('image has ${image.width}x${image.height} pixels');
        encoder!.stdin.add(data.buffer.asUint8List(data.offsetInBytes,data.lengthInBytes));
        await encoder!.stdin.flush();

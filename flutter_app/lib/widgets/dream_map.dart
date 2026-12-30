@@ -210,7 +210,7 @@ void _plane(Canvas c, Offset where,double angle,double scale,double bank) {
   final inner=Offset(-3+fold,8),keel=Offset(2+fold,18);
   final outline=Path()..moveTo(0,-23)..lineTo(left.dx,left.dy)..lineTo(inner.dx,inner.dy)..lineTo(keel.dx,keel.dy)
     ..lineTo(6+fold*.6,9)..lineTo(right.dx,right.dy)..close();
-  c.drawShadow(outline,const Color(0xb600120e),5,true);
+  c.drawPath(outline.shift(const Offset(0,4)),_fill(const Color(0xa600120e))..maskFilter=const MaskFilter.blur(BlurStyle.normal,3));
   c.drawPath(outline,_line(const Color(0xffffb839),3)..strokeJoin=StrokeJoin.round);
   c.drawPath(tri(tip,left,inner),_fill(Colors.white));
   c.drawPath(tri(tip,inner,keel),_fill(const Color(0xffc57319)));
@@ -272,7 +272,7 @@ class _MedalPainter extends CustomPainter {
       if(i==0){seal.moveTo(tip.dx,tip.dy);}else{seal.lineTo(tip.dx,tip.dy);}
     }
     seal.close();
-    c.drawShadow(seal,Colors.black54,4,false);
+    c.drawCircle(const Offset(0,4),41,_fill(Colors.black38)..maskFilter=const MaskFilter.blur(BlurStyle.normal,4));
     final polish=Paint()..shader=ui.Gradient.linear(const Offset(-33,-35),const Offset(24,36),
       [brass,gold,Colors.white, gold,brass,gold,Colors.white,gold],const [0,.16,.26,.44,.63,.79,.85,1]);
     c.drawPath(seal,polish);
