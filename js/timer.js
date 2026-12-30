@@ -1,7 +1,8 @@
 // المؤقت: pomodoro and the other known study timers (50/10, 52/17, 90/20 ...), a free countdown and a stopwatch,
 // each editable. 40 themes ("الخلفيات") are painted here as vector scenes (SVG), so they are sharp on any screen and
 // are redrawn for the real screen shape (phone, tablet, desktop, landscape). A few themes add falling snow, rain,
-// petals, fireflies and so on (canvas). Everything stays on the phone (localStorage isp:tm:v1); times are wall clock based.
+// petals, fireflies and so on (canvas). The state stays on the phone (localStorage isp:tm:v1); times are wall clock based.
+// The minutes studied go to the account (the ranking, the day, a point every 20), see "what it gives the account" below.
 // Loaded on demand by app._need('timer').
 (function () {
     const KEY = 'isp:tm:v1';
@@ -490,20 +491,21 @@
     ];
     const PH = { f: 'تركيز', s: 'راحة قصيرة', l: 'راحة طويلة', cd: 'عد تنازلي', sw: 'ساعة توقيت' };
     const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
-    const defState = () => ({ v: 1, mode: 'focus', preset: 'pomo', cfg: { f: 25, s: 5, l: 15, r: 4, auto: true, sound: true, vib: true }, cd: 600, theme: 'nt-stars', runs: {}, stats: { d: today(), n: 0, m: 0, tn: 0, tm: 0 } });
+    const defState = () => ({ v: 1, mode: 'focus', preset: 'pomo', cfg: { f: 25, s: 5, l: 15, r: 4, auto: true, sound: true, vib: true }, cd: 600, theme: 'nt-stars', runs: {}, due: [], pm: 0, stats: { d: today(), n: 0, m: 0, tn: 0, tm: 0 } });
     let S = null, tickT = 0, fx = null, lastBg = '', sceneOn = false, lockObj = null, actx = null;
 
     function load() {
         try { const o = JSON.parse(localStorage.getItem(KEY) || 'null'); if (o && o.v === 1) { S = Object.assign(defState(), o); S.cfg = Object.assign(defState().cfg, o.cfg || {}); S.stats = Object.assign(defState().stats, o.stats || {}); } } catch (e) {}
         if (!S) S = defState();
+        if (!Array.isArray(S.due)) S.due = [];
         if (!THEME[S.theme]) S.theme = 'nt-stars';
         if (S.stats.d !== today()) { S.stats.d = today(); S.stats.n = 0; S.stats.m = 0; }
     }
     function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
     const newRun = (mode) => {
-        if (mode === 'cd') return { ph: 'cd', total: S.cd * 1000, left: S.cd * 1000, running: false, end: 0, round: 1 };
-        if (mode === 'sw') return { ph: 'sw', total: 0, acc: 0, running: false, t0: 0, round: 1 };
-        return { ph: 'f', total: S.cfg.f * 60000, left: S.cfg.f * 60000, running: false, end: 0, round: 1 };
+        if (mode === 'cd') return { ph: 'cd', total: S.cd * 1000, left: S.cd * 1000, running: false, end: 0, round: 1, log: 0 };
+        if (mode === 'sw') return { ph: 'sw', total: 0, acc: 0, running: false, t0: 0, round: 1, log: 0 };
+        return { ph: 'f', total: S.cfg.f * 60000, left: S.cfg.f * 60000, running: false, end: 0, round: 1, log: 0 };
     };
     const run = (mode) => { mode = mode || S.mode; if (!S.runs[mode]) S.runs[mode] = newRun(mode); return S.runs[mode]; };
     const remain = (R) => (R.ph === 'sw' ? (R.acc || 0) + (R.running ? Date.now() - R.t0 : 0) : R.running ? Math.max(0, R.end - Date.now()) : R.left);
@@ -530,24 +532,78 @@
         } catch (e) { lockObj = null; }
     }
 
+    // ---------- what it gives the account ----------
+    // Like the app (flutter_app/lib/data/timer_count.dart): the minutes of focus rounds, countdowns and the stopwatch go to the
+    // ranking and the day in pieces of 20, the rest when it stops, with a point for every 20. Breaks give nothing, and a round
+    // counts its first 90 minutes (a clock forgotten overnight is not study). R.log = minutes of this round counted already.
+    const EVERY = 20, CAP = 90;
+    const studying = (R) => !!R && R.running && (R.ph === 'sw' || R.ph === 'f' || R.ph === 'cd');
+    function studied(R) {
+        const ms = R.ph === 'sw' ? remain(R) : R.ph === 'f' || R.ph === 'cd' ? R.total - Math.min(R.total, remain(R)) : 0;
+        return Math.floor(clamp(ms, 0, CAP * 60000) / 60000) || 0;
+    }
+    // Notes the minutes of R not counted yet (S.due, sent by flush); all: also a piece under 20; end: the round is over.
+    function count(R, all, end) {
+        if (!R || R.fin) return false;
+        const e = studied(R);
+        // left by an older version: a round still on counts whole; a stopped one or a stopwatch (maybe days old) from now on
+        if (typeof R.log !== 'number') R.log = R.running && R.ph !== 'sw' ? 0 : e;
+        let m = e - R.log;
+        if (m < 0 || (!all && !end && m < EVERY && e < CAP)) m = 0;
+        // the moment the last counted minute ended, so a stretch never covers a pause or another timer's time
+        const from = R.ph === 'sw' ? R.t0 - (R.acc || 0) : R.end - R.total;
+        const at = R.running ? Math.min(Date.now(), from + e * 60000) : Date.now();
+        if (m) R.log = e;
+        const over = !!end && R.log > 0;
+        if (over) R.fin = 1;
+        if (!m && !over) return false;
+        S.due.push({ m, at, s: over ? 1 : 0, u: app.authUid || '' }); S.due = S.due.slice(-40);
+        return true;
+    }
+    // Sends what was noted. While the account is still loading it waits, saved on the phone (two days at most).
+    function flush() {
+        if (!S.due.length || !app.isLoggedIn || !app.authUid || !window.firebaseDb) return;
+        const list = S.due.splice(0); let pts = 0, min = 0, ses = 0;
+        list.forEach((x) => {
+            if ((x.u && x.u !== app.authUid) || !(Date.now() - x.at < 2 * 86400000)) return;
+            const got = x.m ? app._studyCredit(x.m, x.at) : 0;   // a minute another timer counted already is not counted again
+            min += got; ses += x.s; S.pm = (Number(S.pm) || 0) + got;
+        });
+        pts = Math.floor((Number(S.pm) || 0) / EVERY); S.pm = (Number(S.pm) || 0) % EVERY;
+        save();   // marked as sent before sending, so it can't go twice
+        if (min || ses) app.logDailyActivity({ minutes: min, points: pts, studySessions: ses });
+        if (pts) app.addPointsAtomic(pts);
+    }
+    // One study timer at a time (the app's other timers, and this page's own three clocks): shows why and returns true.
+    function blocked(mode) {
+        if (app._busyElse && app._busyElse('tm')) return true;
+        if (!Object.keys(S.runs).some((k) => k !== mode && studying(S.runs[k]))) return false;
+        try { app.showToast('عندك مؤقت ثاني شغّال بهاي الصفحة، وقفه أول'); } catch (e) {}
+        return true;
+    }
+    const renew = (mode) => { count(S.runs[mode], true, true); S.runs[mode] = newRun(mode); };
+
     // ---------- the machine ----------
     function finish(R, mode, manual, late) {
+        count(R, true, true);
         if (mode === 'cd') { R.running = false; R.left = 0; if (!late) alertEnd('انتهى الوقت'); return; }
         const c = S.cfg; let msg = '';
         if (R.ph === 'f') {
             if (!manual) { S.stats.n++; S.stats.m += c.f; S.stats.tn++; S.stats.tm += c.f; }
             const long = R.round >= c.r; R.ph = long ? 'l' : 's'; msg = long ? 'خلصت جولة التركيز، خذ راحة طويلة' : 'أحسنت، خذ راحة قصيرة';
         } else { if (R.ph === 'l') R.round = 1; else R.round++; R.ph = 'f'; msg = 'خلصت الراحة، يلا نكمل'; }
-        R.total = (R.ph === 'f' ? c.f : R.ph === 's' ? c.s : c.l) * 60000; R.left = R.total;
-        const cont = manual ? R.running : (c.auto && sceneOn && !late);
+        R.total = (R.ph === 'f' ? c.f : R.ph === 's' ? c.s : c.l) * 60000; R.left = R.total; R.log = 0; R.fin = 0;
+        const cont = (manual ? R.running : (c.auto && sceneOn && !late)) && !(R.ph === 'f' && blocked(mode));
         R.running = !!cont; R.end = cont ? Date.now() + R.total : 0;
         if (!manual && !late) alertEnd(msg);
     }
     function tick() {
         let changed = false;
         ['focus', 'cd'].forEach((m) => { const R = S.runs[m]; if (R && R.running && R.end - Date.now() <= 0) { finish(R, m, false, Date.now() - R.end > 60000); changed = true; } });
+        Object.keys(S.runs).forEach((m) => { if (studying(S.runs[m]) && count(S.runs[m])) changed = true; });
         if (changed) save();
-        const any = Object.keys(S.runs).some((m) => S.runs[m] && S.runs[m].running);
+        flush();
+        const any = (S.due.length && app.isLoggedIn) || Object.keys(S.runs).some((m) => S.runs[m] && S.runs[m].running);
         if (!any && !sceneOn) { clearInterval(tickT); tickT = 0; }
         if (sceneOn) draw();
         wake(sceneOn && !!(S.runs[S.mode] && S.runs[S.mode].running));
@@ -556,19 +612,20 @@
     const T = {
         toggle() {
             const R = run(); ensureTick();
-            if (R.running) { if (R.ph === 'sw') { R.acc = remain(R); } else R.left = Math.max(0, R.end - Date.now()); R.running = false; }
+            if (!R.running && R.ph !== 's' && R.ph !== 'l' && blocked(S.mode)) return;
+            if (R.running) { count(R, true); if (R.ph === 'sw') { R.acc = remain(R); } else R.left = Math.max(0, R.end - Date.now()); R.running = false; }
             else { if (R.ph !== 'sw' && R.left <= 0) { Object.assign(R, newRun(S.mode)); } R.running = true; if (R.ph === 'sw') R.t0 = Date.now(); else R.end = Date.now() + R.left; try { if (actx && actx.state === 'suspended') actx.resume(); else if (S.cfg.sound && !actx) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) { actx = new AC(); } } if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission(); } catch (e) {} }
             save(); draw(); wake(R.running);
         },
-        reset() { S.runs[S.mode] = newRun(S.mode); save(); draw(); wake(false); },
+        reset() { renew(S.mode); save(); draw(); wake(false); },
         skip() { const R = run(); if (S.mode !== 'focus') return; finish(R, 'focus', true); save(); ensureTick(); draw(); },
         mode(m) { S.mode = m; save(); draw(); build(); },
-        preset(id) { const p = PRESETS.find((x) => x.id === id); if (!p) return; S.preset = id; if (id !== 'cus') Object.assign(S.cfg, { f: p.f, s: p.s, l: p.l, r: p.r }); S.runs.focus = newRun('focus'); save(); draw(); build(); },
-        cdAdd(sec) { const R = run('cd'); if (R.running) return; S.cd = clamp(S.cd + sec, 60, 6 * 3600); S.runs.cd = newRun('cd'); save(); draw(); },
-        cdSet(sec) { const R = run('cd'); if (R.running) return; S.cd = sec; S.runs.cd = newRun('cd'); save(); draw(); },
+        preset(id) { const p = PRESETS.find((x) => x.id === id); if (!p) return; S.preset = id; if (id !== 'cus') Object.assign(S.cfg, { f: p.f, s: p.s, l: p.l, r: p.r }); renew('focus'); save(); draw(); build(); },
+        cdAdd(sec) { const R = run('cd'); if (R.running) return; S.cd = clamp(S.cd + sec, 60, 6 * 3600); renew('cd'); save(); draw(); },
+        cdSet(sec) { const R = run('cd'); if (R.running) return; S.cd = sec; renew('cd'); save(); draw(); },
         step(key, d) {
             const lim = { f: [1, 180], s: [1, 60], l: [1, 90], r: [1, 10] }[key]; S.cfg[key] = clamp(S.cfg[key] + d, lim[0], lim[1]); S.preset = 'cus';
-            const R = S.runs.focus; if (!R || !R.running) S.runs.focus = newRun('focus'); save(); sheetSettings(); draw();
+            const R = S.runs.focus; if (!R || !R.running) renew('focus'); save(); sheetSettings(); draw();
         },
         flag(key) { S.cfg[key] = !S.cfg[key]; save(); sheetSettings(); },
         theme(id) { if (!THEME[id]) return; S.theme = id; save(); bg(true); document.querySelectorAll('.tm-th').forEach((b) => b.classList.toggle('on', b.dataset.id === id)); },
@@ -616,7 +673,7 @@
         $('tmPlay').innerHTML = R.running ? IC.pause : IC.play; $('tmPlay').setAttribute('aria-label', R.running ? 'إيقاف مؤقت' : 'ابدأ');
         $('tmSkip').style.visibility = S.mode === 'focus' ? 'visible' : 'hidden';
         sc.dataset.ph = R.ph; sc.classList.toggle('tm-run', !!R.running);
-        $('tmStats').textContent = 'اليوم: ' + S.stats.n + ' جلسة · ' + S.stats.m + ' دقيقة تركيز';
+        $('tmStats').textContent = 'اليوم: ' + S.stats.n + ' جلسة · ' + S.stats.m + ' دقيقة تركيز' + (S.mode !== 'sw' && (S.mode === 'cd' ? S.cd / 60 : S.cfg.f) > CAP ? ' · أول 90 دقيقة تنحسب بالأوائل' : '');
         document.title = R.running ? fmtT(ms, sw) + ' · ' + (PH[R.ph] || '') : (window.__tmTitle || document.title);
     }
 
@@ -626,7 +683,7 @@
         let row = '';
         if (S.mode === 'focus') row = PRESETS.map((p) => `<button class="tm-pre${S.preset === p.id ? ' on' : ''}" onclick="app.tmPreset('${p.id}')"><b>${esc(p.n)}</b><small>${esc(p.id === 'cus' ? S.cfg.f + ' · ' + S.cfg.s + ' · ' + S.cfg.l : p.d)}</small></button>`).join('');
         else if (S.mode === 'cd') row = [[-300, '−5'], [-60, '−1'], [60, '+1'], [300, '+5']].map((a) => `<button class="tm-pre tm-sm" onclick="app.tmCdAdd(${a[0]})"><b dir="ltr">${a[1]}</b><small>دقيقة</small></button>`).join('') + [5, 10, 15, 25, 45, 60].map((m) => `<button class="tm-pre tm-sm" onclick="app.tmCdSet(${m * 60})"><b>${m}</b><small>دقيقة</small></button>`).join('');
-        else row = '<div class="tm-hint">ساعة توقيت تعد من الصفر وتكمل حتى توقفها</div>';
+        else row = '<div class="tm-hint">ساعة توقيت تعد من الصفر وتكمل حتى توقفها. أول 90 دقيقة تنحسب بالأوائل</div>';
         const wasZen = $('tmScene') && $('tmScene').classList.contains('tm-zen');
         root.innerHTML = `<div class="tm-scene${wasZen ? ' tm-zen' : ''}" id="tmScene" data-tone="${THEME[S.theme].tone}">
             <div class="tm-bg" id="tmBg"></div><canvas class="tm-fx" id="tmFx" aria-hidden="true"></canvas><div class="tm-shade"></div>
@@ -696,6 +753,8 @@
             build(); ensureTick();
             this._tmRes = this._tmRes || (() => { let t = 0; const h = () => { clearTimeout(t); t = setTimeout(() => { if (sceneOn) bg(false); }, 140); }; window.addEventListener('resize', h); window.addEventListener('orientationchange', h); document.addEventListener('visibilitychange', () => { if (!document.hidden && sceneOn) { tick(); } }); return h; })();
         },
+        // the round went on with this page closed (_studyClock in app.js): what it gave is counted without opening the page
+        tmSettle() { if (sceneOn) return; if (!S) load(); ensureTick(); tick(); },
         tmClose() {
             sceneOn = false; sheetClose(); if (fx) { fx.stop(); fx = null; } wake(false); lastBg = '';
             const c = $('tmContent'); if (c) c.innerHTML = ''; try { document.title = window.__tmTitle || document.title; } catch (e) {}

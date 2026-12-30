@@ -10847,9 +10847,11 @@
             // adds real study minutes to this week's and this season's public totals (self-reported, capped by the rules)
             // the rules tie these to the clock (LB_CLOCK): a write stamps leaderboard/{uid}/wt with the server time and adds
             // at most the minutes that passed since the last stamp, so minutes can never run faster than real time
-            _lbStudy(minutes) {
+            // owed: only sends what the clock held back (a few minutes at most), so it doesn't wait for the next session
+            _lbStudy(minutes, owed) {
                 const uid = this.authUid, want = Math.round(Math.min(300, minutes || 0));
-                if (!uid || !window.firebaseDb || want <= 0) return;
+                if (!uid || !window.firebaseDb || (want <= 0 && !owed)) return;
+                if (owed) { const o = String(localStorage.getItem('isp_lb_owe') || '').split('|'); if (o[0] !== uid || o[1] !== this._weekKey() || !(Number(o[2]) > 0) || this._lbOw) return; this._lbOw = true; }
                 const { ref, get, update, serverTimestamp } = window.firebaseDbHelpers, db = window.firebaseDb, base = 'leaderboard/' + uid + '/';
                 this._lbQ = (this._lbQ || Promise.resolve()).then(async () => {
                     const [wm, sm, wt] = await Promise.all(['wm', 'sm', 'wt'].map((k) => get(ref(db, base + k)).then((x) => x.val())));
@@ -10859,7 +10861,7 @@
                     const owe = (n) => { try { localStorage.setItem('isp_lb_owe', uid + '|' + wk + '|' + n); } catch (e) {} };
                     const room = typeof wt === 'number' ? Math.floor((this.trueNow() - wt - 5000) / 60000) : 180;   // 5 s for the clocks' difference
                     const m = Math.max(0, Math.min(total, room));
-                    if (m <= 0) { owe(total); return; }
+                    if (m <= 0) { if (total) owe(total); return; }
                     const upd = { [base + 'wt']: serverTimestamp() };
                     const bump = (node, cur, key, keep) => {
                         const o = cur && typeof cur === 'object' ? cur : {};
@@ -10871,7 +10873,7 @@
                     owe(total);
                     await update(ref(db), upd);
                     owe(total - m);
-                }).catch(() => {});
+                }).catch(() => {}).then(() => { if (owed) this._lbOw = false; });
             },
 
             getLeaderboardStudents() {
@@ -12674,8 +12676,8 @@
             // Only one study session at a time on a phone: المؤقت، التركيز، الشجرة، الحرب، الحديقة، الرحلة. Shows why and returns
             // true when another one is running (kind = the one being started).
             _busyElse(kind) {
-                const on = { timer: this.studyTimerRunning, focus: !!this._focus, forest: !!this._forest, war: !!this._gwar, garden: !!this._garden, flight: !!this._flightOn };
-                const name = { timer: 'مؤقت المذاكرة', focus: 'التركيز', forest: 'الشجرة', war: 'حرب المحافظات', garden: 'الحديقة', flight: 'الرحلة' };
+                const on = { timer: this.studyTimerRunning, focus: !!this._focus, forest: !!this._forest, war: !!this._gwar, garden: !!this._garden, flight: !!this._flightOn, tm: this._tmOn(true) };
+                const name = { tm: 'المؤقت', timer: 'مؤقت المذاكرة', focus: 'التركيز', forest: 'الشجرة', war: 'حرب المحافظات', garden: 'الحديقة', flight: 'الرحلة' };
                 const other = Object.keys(on).find((k) => k !== kind && on[k]);
                 if (!other) return false;
                 this.showToast(`عندك ${name[other]} شغال، كمّله أو وقفه أول. الوقت ينحسب مرة وحدة`);
@@ -12686,19 +12688,34 @@
                     if (this.studyTimerRunning || this._focus || this._forest || this._gwar || this._garden || this._flightOn || this.youtubeStudySessionActive) return true;
                     if (typeof this._rmStudying === 'function' && this._rmStudying()) return true;   // غرفتنا (also while a video plays there)
                     if (typeof this._gtInside === 'function' && this._gtInside() && this._gtTimerOn()) return true;   // تجمع دراسي with its timer running
-                    // المؤقت (js/timer.js) keeps its state on the phone, so it is read even when its page is closed
-                    const o = JSON.parse(localStorage.getItem('isp:tm:v1') || 'null'), now = Date.now();
-                    if (o && o.runs) return Object.keys(o.runs).some((k) => { const R = o.runs[k]; return R && R.running && (R.ph === 'sw' || ((R.ph === 'f' || R.ph === 'cd') && Number(R.end) > now)); });
                 } catch (e) {}
-                return false;
+                return this._tmOn();
+            },
+            // المؤقت (js/timer.js) keeps its state on the phone, so it is read even when its page is closed
+            _tmSaved() { try { const o = JSON.parse(localStorage.getItem('isp:tm:v1') || 'null'); return o && o.runs ? o : null; } catch (e) { return null; } },
+            // counting: a stopwatch counts its first 90 minutes, so one forgotten for longer keeps no other timer from starting
+            _tmOn(counting) {
+                const o = this._tmSaved(), now = Date.now();
+                return !!o && Object.keys(o.runs).some((k) => { const R = o.runs[k]; return !!R && !!R.running && ((R.ph === 'sw' && !(counting && (Number(R.acc) || 0) + now - R.t0 >= 90 * 60000)) || ((R.ph === 'f' || R.ph === 'cd') && Number(R.end) > now)); });
+            },
+            // a round that ran with the site closed is counted when it opens again, on any page
+            _tmDue() {
+                if (this._tmLooked) return;
+                this._tmLooked = true;
+                const o = this._tmSaved();
+                if (!o || !((o.due || []).length || Object.keys(o.runs).some((k) => o.runs[k] && o.runs[k].running))) return;
+                this._need('timer').then(() => this.tmSettle()).catch(() => { this._tmLooked = false; });
             },
             _studyClock() {
                 if (this._sclk) return;
-                let last = Date.now(), acc = 0;
+                let last = Date.now(), acc = 0, owedAt = 0;
                 this._sclk = setInterval(() => {
                     const now = Date.now(), d = Math.max(0, Math.min(now - last, 70000));   // a phone asleep for long is not counted
                     last = now;
-                    if (!this.isLoggedIn || !this.authUid || !window.firebaseDb || !this._studyNow()) return;
+                    if (!this.isLoggedIn || !this.authUid || !window.firebaseDb) return;
+                    this._tmDue();
+                    if (Math.abs(now - owedAt) > 66000) { owedAt = now; this._lbStudy(0, true); }
+                    if (!this._studyNow()) return;
                     acc += d;
                     if (acc < 60000) return;
                     const m = Math.floor(acc / 60000);

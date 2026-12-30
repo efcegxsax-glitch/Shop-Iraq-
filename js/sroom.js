@@ -354,14 +354,15 @@
             ST.open = 0;
             const d = this.localDateStr(), k = 'isp:rm:pts';
             let got = 0; try { const o = JSON.parse(localStorage.getItem(k) || 'null'); if (o && o.d === d) got = Math.max(0, Number(o.p) || 0); } catch (e) {}
-            const pay = got < 40 ? 1 : 0;
+            const min = this._studyCredit(10);   // المؤقت may run beside the room: the same minutes count once
+            const pay = got < 40 && min >= 5 ? 1 : 0;
             try { localStorage.setItem(k, JSON.stringify({ d, p: got + pay })); } catch (e) {}
-            if (pay) this.addPointsAtomic(pay).then(() => this.logDailyActivity({ points: pay, minutes: 10 }));
-            else this.logDailyActivity({ minutes: 10 });
+            if (pay) this.addPointsAtomic(pay).then(() => this.logDailyActivity({ points: pay, minutes: min }));
+            else if (min) this.logDailyActivity({ minutes: min });
         },
         _rmEarnEnd(s) {
             if (!this.authUid || !s || !s.studied) return;
-            this.logDailyActivity({ minutes: s.open || 0, studySessions: 1 });
+            this.logDailyActivity({ minutes: this._studyCredit(s.open || 0), studySessions: 1 });
             s.open = 0; s.studied = 0;
         },
         _rmMinute() {

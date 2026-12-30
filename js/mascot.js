@@ -132,9 +132,7 @@
     const MOODS = { nag: ['stern', 'angry', 'stern'], scold: ['angry'], praise: ['happy'], late: ['sleepy', 'stern'], exam: ['stern', 'angry'], fun: ['stern'], shake: ['shock', 'angry'] };
 
     function minutesToday() {
-        let m = (S.day && S.day.d === today() ? S.day.m : 0) || 0;
-        try { const t = JSON.parse(localStorage.getItem('isp:tm:v1') || 'null'); if (t && t.stats && t.stats.d === today()) m += Number(t.stats.m) || 0; } catch (e) {}
-        return m;
+        return (S.day && S.day.d === today() ? S.day.m : 0) || 0;   // المؤقت logs its minutes like the other timers
     }
     function nextExam() {
         try {
