@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:http/http.dart' as http;
 import 'auth.dart';
+import 'study_log.dart';
 
 const islandLevels = <({String name,int minutes})>[
   (name:'مخيّم البداية',minutes:0),
@@ -21,10 +22,11 @@ IslandSky islandTime(DateTime now){
   return hour>=6&&hour<18?IslandSky.day:IslandSky.night;
 }
 String islandTimeText(int minutes){
-  if(minutes<60)return '$minutes دقيقة';
-  final h=minutes~/60, m=minutes%60;
-  if(m>0)return '$h س و$m د';
-  return h==1?'ساعة':h==2?'ساعتين':h>10?'$h ساعة':'$h ساعات';
+  final h=minutes~/60,m=minutes%60;
+  final hours=h==1?'ساعة':h==2?'ساعتين':h>10?'$h ساعة':'$h ساعات';
+  final mins=m==1?'دقيقة':m==2?'دقيقتين':m>=3&&m<=10?'$m دقائق':'$m دقيقة';
+  if(h==0){return mins;}
+  return m==0?hours:'$hours و$mins';
 }
 
 class IslandView {
@@ -65,18 +67,19 @@ class IslandCloud implements IslandService{
   IslandCloud(this.owner);
   static final _endpoint=Uri.parse('https://us-central1-iraqi-student-platform-9918d.cloudfunctions.net/studyIsland');
   void _check(){
-    if(owner.isEmpty||owner!=Auth.instance.uid)throw const IslandIssue('سجّل دخولك من جديد');
+    if(owner.isEmpty||owner!=Auth.instance.uid){throw const IslandIssue('سجّل دخولك من جديد');}
   }
   @override Future<IslandView> act(String action,[Map<String,Object> args=const {}])async{
     _check();
+    if(action=='load') {await StudyLog.instance.settle();_check();}
     final token=await Auth.instance.token();
     _check();
-    if(token==null)throw const IslandIssue('تأكد من الاتصال وحاول مرة ثانية');
+    if(token==null){throw const IslandIssue('تأكد من الاتصال وحاول مرة ثانية');}
     final r=await http.post(_endpoint,headers:{'Content-Type':'application/json','Authorization':'Bearer $token'},
       body:jsonEncode({'data':{...args,'action':action}})).timeout(const Duration(seconds:32));
     _check();
-    if(r.statusCode==403)throw const IslandIssue('الجزيرة مو مفتوحة للزيارة هسه');
-    if(r.statusCode==404)throw const IslandIssue('خدمة الجزيرة بعد ما تفعّلت');
+    if(r.statusCode==403){throw const IslandIssue('الجزيرة مو مفتوحة للزيارة هسه');}
+    if(r.statusCode==404){throw const IslandIssue('خدمة الجزيرة بعد ما تفعّلت');}
     final payload=jsonDecode(utf8.decode(r.bodyBytes));
     if(payload is Map&&r.statusCode==200&&payload['result'] is Map){
       return IslandView.fromJson(payload['result'] as Map,visitor:action=='visit');
@@ -91,10 +94,10 @@ class IslandCloud implements IslandService{
     final data=await Future.wait([Auth.instance.getAs('friends/$owner'),Auth.instance.getAs('blockedUsers/$owner')]);
     _check();
     final rows=data.first,blocked=data.last;
-    if(rows is! Map)return [];
+    if(rows is! Map){return [];}
     final result=<IslandFriend>[];
     for(final e in rows.entries){
-      if(e.value is! Map||e.key==owner||(blocked is Map&&blocked.containsKey(e.key)))continue;
+      if(e.value is! Map||e.key==owner||(blocked is Map&&blocked.containsKey(e.key))){continue;}
       final name='${e.value['name']??''}'.trim();
       result.add((id:'${e.key}',name:name.isEmpty?'صديق':name));
     }

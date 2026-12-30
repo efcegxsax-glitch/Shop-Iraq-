@@ -11,15 +11,15 @@ class FakeIslandService implements IslandService{
     :owned={...initial},visible={...initial};
   @override Future<List<IslandFriend>> friends()async=>[(id:'a',name:'مريم علي'),(id:'b',name:'حسين كريم'),(id:'c',name:'نور أحمد')];
   @override Future<IslandView> act(String action,[Map<String,Object> args=const {}])async{
-    if(offline)throw const IslandIssue('تعذّر الاتصال');
+    if(offline){throw const IslandIssue('تعذّر الاتصال');}
     const prices={'palm':20,'bench':25,'cherry':45,'desk':35,'shade':40,'lights':30};
     switch(action){
       case 'visit':return const IslandView(level:5,placed:{'shade','lights','cherry','bench','palm','desk'});
       case 'load':break;
-      case 'build':if(args['level']==level+1&&minutes>=islandLevels[level+1].minutes)level++;
+      case 'build':if(args['level']==level+1&&minutes>=islandLevels[level+1].minutes){level++;}
       case 'buy':
         final id=args['item'] as String;
-        if(prices[id]!=args['price']||prices[id]!>points)throw const IslandIssue('الرصيد');
+        if(prices[id]!=args['price']||prices[id]!>points){throw const IslandIssue('الرصيد');}
         if(owned.add(id)){visible.add(id);points-=prices[id]!;}
       case 'place':
         final id=args['item'] as String;

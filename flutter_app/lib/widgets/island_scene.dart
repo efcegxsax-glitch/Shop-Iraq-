@@ -10,7 +10,7 @@ Color _mix(Color a, Color b,double n)=>Color.lerp(a,b,n.clamp(0.0,1.0))!;
 Paint _fill(Color c)=>Paint()..color=c;
 Paint _stroke(Color c,double w)=>Paint()..color=c..style=PaintingStyle.stroke..strokeCap=StrokeCap.round..strokeJoin=StrokeJoin.round..strokeWidth=w;
 void _glow(Canvas c,Offset p,double r,Color color) {
-  if(r<=0)return;
+  if(r<=0){return;}
   c.drawCircle(p,r,Paint()..shader=ui.Gradient.radial(p,r,[color,color.withAlpha(0)]));
 }
 void _spark(Canvas c,Offset p,double r,Color color) {
@@ -171,7 +171,7 @@ class _SeaPainter extends CustomPainter {
       for(int i=0;i<44;i++){
         final x=.015+.97*r.nextDouble(),f=(t*22+i*.47)%1;
         final y=horizon+(h-horizon)*r.nextDouble();
-        if((x-.5).abs()<.36&&y>h*.35&&y<h*.65)continue;
+        if((x-.5).abs()<.36&&y>h*.35&&y<h*.65){continue;}
         c.drawOval(Rect.fromCenter(center:Offset(x*w,y),width:f*14,height:f*4.5),_stroke(Colors.white.withValues(alpha:.59*wet*(1-f)),.86));
       }
     }
@@ -206,7 +206,7 @@ class _Mini extends CustomPainter{
     final factor=switch(item){'palm'=>.26,'cherry'=>.302,'desk'||'bench'=>.512,'lights'=>.52,'shade'=>.398,'4'||'5'=>.177,'0'=>.264,_=>.181};
     final m=_Land(c,Offset(w*.5,w*(item=='4'||item=='5'? 0.72:.795)),w*factor,.52,.48,0,0,0,IslandView(level:level),'',1);
     const v=_V(0,0,0);
-    if(item!='4'&&item!='5')m.shadow(v,item=='lights'? 0.46:item=='bench'||item=='desk'? 0.63:1.04,.61);
+    if(item!='4'&&item!='5'){m.shadow(v,item=='lights'? 0.46:item=='bench'||item=='desk'? 0.63:1.04,.61);}
     switch(item){
       case 'palm':m.palm(v,1,-.10);
       case 'cherry':m.cherry(v);

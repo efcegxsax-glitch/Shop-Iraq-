@@ -26,7 +26,7 @@ void main(){
    await (FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load();
    const key=ValueKey('root');
 
-   final fake=support.FakeIslandService();
+   final fake=support.FakeIslandService(level:0);
    final marker=ValueNotifier<({Offset point,double progress})?>(null);
    final app=MaterialApp(debugShowCheckedModeBanner:false,theme:appTheme(),
      builder:(context,c)=>RepaintBoundary(key:key,child:Directionality(textDirection:TextDirection.rtl,
@@ -139,8 +139,12 @@ void main(){
    await t.tap(id('sky-day'));
    await animate(1.18);
    await snapshot('start');
-   await orbit(-124, -35, 1.92);
-   await animate(.36);
+   for(int i=1;i<=3;i++){
+     await press(id('study'),seconds:1.74);
+     await snapshot('house$i');
+   }
+   await orbit(-124, -35, 1.34);
+   await animate(.19);
    await orbit(124, 35, 1.58);
    await animate(.33);
    await press(id('study'),seconds:1.99);

@@ -17,7 +17,7 @@ function mock(minutes = 90){
         const snap = () => {const v=structuredClone(read());return {val:()=>v};};
         return {
             child:k=>ref(path+'/'+k), async get(){return snap();},async set(v){save(v);},
-            orderByChild(){return this;},limitToLast(){return this;},
+            orderByKey(){return this;},limitToLast(){return this;},
             async transaction(fn){
                 const v=fn(structuredClone(read()));
                 if(v !== undefined)save(v);

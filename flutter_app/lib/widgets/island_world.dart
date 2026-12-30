@@ -76,11 +76,11 @@ class _Land {
     if(r2>0)oval(base.shift(0,0,h),r2,r2*sp,col(color,1.14));
   }
   double growth(String id){
-    if(id.isEmpty||highlight!=id||effect>=1)return 1;
+    if(id.isEmpty||highlight!=id||effect>=1){return 1;}
     return Curves.easeOutBack.transform((effect/.62).clamp(0.0,1.0));
   }
   void scaled(_V pos,double x,double y,VoidCallback draw){
-    if(x<.001||y<.001)return;
+    if(x<.001||y<.001){return;}
     final q=p(pos);
     c.save();c.translate(q.dx,q.dy);c.scale(x,y);c.translate(-q.dx,-q.dy);draw();c.restore();
   }
@@ -126,7 +126,7 @@ class _Land {
       bar(trunk(i*.1),trunk(i*.1+.025),k*(.225-i*.007),0xffd59751);
     }
     final crown=trunk(1);
-    for(int i=0;i<4;i++)ball(crown.shift(.13*k*m.cos(i*2),.15*k*m.sin(i*2),-.08*k),.135*k,0xff925232);
+    for(int i=0;i<4;i++){ball(crown.shift(.13*k*m.cos(i*2),.15*k*m.sin(i*2),-.08*k),.135*k,0xff925232);}
     final branches=<({double a,double z,double length})>[];
     for(int i=0;i<12;i++) {
       branches.add((a:i*2.4+.083*m.sin(t*4+b.x)+b.y,z:i<7? 0.43:.85,length:i<7?1.12:.78));
@@ -280,7 +280,7 @@ class _Land {
       bar(q(0,-1),q(0,1),.046,ivory);
       bar(q(-1,0),q(1,0),.046,ivory);
       bar(q(-1.3,-1.2),q(1.3,-1.2),.102,wood);
-      if(night+wet>.1)_glow(c,p(f(x,z)),scale*.88,_gold.withValues(alpha:(night+wet)*.5));
+      if(night+wet>.1){_glow(c,p(f(x,z)),scale*.88,_gold.withValues(alpha:(night+wet)*.5));}
     }
     if(co>=0){
       const teal=0xff167771;
@@ -315,7 +315,7 @@ class _Land {
     void chimney(){
       final a=v(.77,-.57,h+g-.64);
       box(a,.47,.46,1.08,0xffb26746);
-      for(int i=0;i<3;i++)box(a.shift(0,0,.43+i*.18),.49,.48,.037,0xffffd796);
+      for(int i=0;i<3;i++){box(a.shift(0,0,.43+i*.18),.49,.48,.037,0xffffd796);}
       box(a.shift(0,0,1.05),.59,.58,.155,trim,top:wood);
       for(int i=0;i<4;i++){
         final f=(i*.25+t*4/_tau)%1;
@@ -382,11 +382,11 @@ class _Land {
       }
     }
     if(!desk){
-      for(int i=0;i<2;i++)box(b.shift(0,-.22,.54+.18*i),1.44,.085,.15,0xffcc743c);
+      for(int i=0;i<2;i++){box(b.shift(0,-.22,.54+.18*i),1.44,.085,.15,0xffcc743c);}
     }
     box(b.shift(0,0,h),1.44,.51,.09,wood,top:0xffeda855);
     if(desk){
-      for(final s in [-1.0,1.0])box(b.shift(.16*s,0,h+.09),.302,.39,.055,0xffa23e21,top:ivory);
+      for(final s in [-1.0,1.0]){box(b.shift(.16*s,0,h+.09),.302,.39,.055,0xffa23e21,top:ivory);}
       tube(b.shift(.5,0,h+.09),.09,.095,.18,0xff288a88);
     }
   }
@@ -407,7 +407,7 @@ class _Land {
     const home=_V(-.24,-.75,grass);
     final objects=<({double z,VoidCallback draw})>[];
     void add(_V v,double r,VoidCallback draw,[String key='']){
-      if(key.isNotEmpty&&!state.placed.contains(key))return;
+      if(key.isNotEmpty&&!state.placed.contains(key)){return;}
       if(r>0)shadow(v,r,.78);
       objects.add((z:depth(v),draw:()=>scaled(v,1,growth(key),draw)));
     }
@@ -452,6 +452,6 @@ class _Land {
       add(pos,.17,()=>lamp(pos),'lights');
     }
     objects.sort((a,b)=>a.z.compareTo(b.z));
-    for(final o in objects)o.draw();
+    for(final o in objects){o.draw();}
   }
 }

@@ -100,7 +100,8 @@ async function runIsland(db, uid, data, now = Date.now()) {
     if (action === 'visit') return visit(db, uid, data.friend);
     const home = db.ref('studyIslands/' + uid);
     if (action === 'load' || action === 'build') {
-        const history = await db.ref('studyLog/' + uid).orderByChild('e').limitToLast(300).get();
+        // StudyLog IDs sort by completion time. Match StudyLog.mine's indexed query.
+        const history = await db.ref('studyLog/' + uid).orderByKey().limitToLast(300).get();
         const minutes = studyMinutes(history.val(), now);
         if (action === 'build' && (!Number.isInteger(data.level) || data.level < 1 || data.level >= levels.length))
             fail('invalid-argument', 'level');

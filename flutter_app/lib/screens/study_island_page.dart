@@ -69,7 +69,7 @@ class _IslandState extends State<StudyIslandPage>{
     super.dispose();
   }
   void _auth(){
-    if(!mounted||Auth.instance.uid==owner)return;
+    if(!mounted||Auth.instance.uid==owner){return;}
     final route=ModalRoute.of(context);
     if(route!=null&&route.isActive){
       Navigator.of(context).popUntil((r)=>r==route||r.isFirst);
@@ -78,11 +78,11 @@ class _IslandState extends State<StudyIslandPage>{
   }
   void backHome()=>setState((){guest=null;guestName='';});
   Future<bool> request(String action,{Map<String,Object> args=const {},String pop='',String name=''})async{
-    if(!mounted||busy)return false;
+    if(!mounted||busy){return false;}
     setState((){busy=true;problem=null;});
     try{
       final result=await service.act(action,args);
-      if(!mounted)return false;
+      if(!mounted){return false;}
       setState((){
         if(action=='visit'){guest=result;guestName=name;}else{mine=result;}
         if(pop.isNotEmpty&&(action!='build'||result.level==args['level'])){
@@ -100,14 +100,14 @@ class _IslandState extends State<StudyIslandPage>{
     }finally{if(mounted)setState(()=>busy=false);}
   }
   Future<void> study()async{
-    if(busy)return;
+    if(busy){return;}
     final v=mine!;
     if(v.ready){
       await request('build',args:{'level':v.level+1},pop:'level${v.level+1}');
       return;
     }
     await Navigator.of(context).push(MaterialPageRoute<void>(builder:(_)=>const TimerPage()));
-    if(mounted)await request('load');
+    if(mounted){await request('load');}
   }
   Future<T?> sheet<T>(String title,Widget body,{bool coins=false}){
     return showModalBottomSheet<T>(context:context,isScrollControlled:true,useSafeArea:true,
@@ -126,7 +126,7 @@ class _IslandState extends State<StudyIslandPage>{
           ])))));
   }
   Future<void> store()async{
-    if(busy||guest!=null)return;
+    if(busy||guest!=null){return;}
     final v=mine!;
     final item=await sheet<String>('متجر الجزيرة',Builder(builder:(ctx)=>LayoutBuilder(builder:(_,space){
       final count=space.maxWidth>=310?3:2;
@@ -146,7 +146,7 @@ class _IslandState extends State<StudyIslandPage>{
               ]))),color:Colors.white,radius:21),
       ]);
     })),coins:true);
-    if(item==null||!mounted)return;
+    if(item==null||!mounted){return;}
     if(v.owned.contains(item)){
       final visible=!v.placed.contains(item);
       await request('place',args:{'item':item,'show':visible},pop:visible?item:'');
@@ -161,7 +161,7 @@ class _IslandState extends State<StudyIslandPage>{
       _gap(20),_button('buy',enough?'اشتري بـ $price نقطة':'رجوع لجزيرتي',
         enough?Icons.shopping_bag_rounded:Icons.home_rounded,()=>Navigator.of(ctx).pop(enough)),
     ])),coins:true);
-    if(ok==true&&mounted)await request('buy',args:{'item':item,'price':price},pop:item);
+    if(ok==true&&mounted){await request('buy',args:{'item':item,'price':price},pop:item);}
   }
   Future<void> areas()async{
     final v=mine!;
@@ -178,21 +178,21 @@ class _IslandState extends State<StudyIslandPage>{
       _gap(8),_button('go-stage',v.ready?'افتح المرحلة التالية':'ابدأ الدراسة',v.ready?Icons.construction_rounded:Icons.play_arrow_rounded,
         ()=>Navigator.of(ctx).pop(true)),
     ])));
-    if(go==true&&mounted)await study();
+    if(go==true&&mounted){await study();}
   }
   Future<void> friends()async{
-    if(busy)return;
-    final rows=service.friends();
+    if(busy){return;}
+    final rows=Future<List<IslandFriend>>.sync(service.friends);
     final chosen=await sheet<IslandFriend>('جزر الأصدقاء',Builder(builder:(ctx)=>Column(children:[
-      _pill(SwitchListTile(key:const Key('sharing'),value:mine!.shared,activeThumbColor:_green,
+      Material(color:_mint,borderRadius:BorderRadius.circular(21),clipBehavior:Clip.antiAlias,child:SwitchListTile(key:const Key('sharing'),value:mine!.shared,activeThumbColor:_green,
         title:Text('السماح لأصدقائي بالزيارة',style:_type(15)),subtitle:Text('يشوفون جزيرتك فقط، رصيدك يبقى خاص',style:_type(12,color:_dim)),
-        onChanged:(value)=>Navigator.of(ctx).pop((id:'',name:''))),color:_mint),
+        onChanged:(value)=>Navigator.of(ctx).pop((id:'',name:'')))),
       _gap(12),
       FutureBuilder<List<IslandFriend>>(future:rows,builder:(context,snap){
-        if(snap.hasError)return _line('تعذّر تحميل الأصدقاء، أعد فتح القائمة',15);
-        if(!snap.hasData)return const Padding(padding:EdgeInsets.all(25),child:CircularProgressIndicator(color:_green));
+        if(snap.hasError){return _line('تعذّر تحميل الأصدقاء، أعد فتح القائمة',15);}
+        if(!snap.hasData){return const Padding(padding:EdgeInsets.all(25),child:CircularProgressIndicator(color:_green));}
         final list=snap.data!;
-        if(list.isEmpty)return Padding(padding:const EdgeInsets.all(26),child:_line('أضف صديق حتى تزور جزيرته',15));
+        if(list.isEmpty){return Padding(padding:const EdgeInsets.all(26),child:_line('أضف صديق حتى تزور جزيرته',15));}
         return Column(children:[for(final friend in list)ListTile(key:Key('friend-${friend.id}'),
           contentPadding:const EdgeInsets.symmetric(horizontal:4),
           leading:CircleAvatar(backgroundColor:const Color(0xffd8f0ee),
@@ -202,7 +202,7 @@ class _IslandState extends State<StudyIslandPage>{
           onTap:()=>Navigator.of(ctx).pop(friend))]);
       }),
     ])));
-    if(!mounted||chosen==null)return;
+    if(!mounted||chosen==null){return;}
     if(chosen.id.isEmpty){
       await request('share',args:{'allow':!mine!.shared});
     }else{
@@ -223,7 +223,8 @@ class _IslandState extends State<StudyIslandPage>{
           _tap('exit',guest!=null?backHome:()=>Navigator.of(context).maybePop(),
             const SizedBox.square(dimension:42,child:Icon(Icons.arrow_back_ios_new_rounded,color:_ink,size:20)),
             color:_milk,shade:true,radius:21))),
-        Expanded(child:_line(guest==null?'جزيرتي الدراسية':'جزيرة $guestName',21,title:true,color:Colors.white)),
+        Expanded(child:FittedBox(fit:BoxFit.scaleDown,child:Text(guest==null?'جزيرتي الدراسية':'جزيرة $guestName',
+          maxLines:1,style:_type(21,title:true,color:Colors.white).copyWith(shadows:const [Shadow(color:Color(0x66104360),blurRadius:7,offset:Offset(0,2))])))),
         SizedBox(width:78,child:Align(alignment:Alignment.centerLeft,child:guest==null?_balance(v.points):
           _pill(_line('زيارة',13,color:_ink),padding:const EdgeInsets.symmetric(horizontal:13,vertical:7)))),
       ]),_gap(15),
@@ -265,7 +266,7 @@ class _IslandState extends State<StudyIslandPage>{
                 color:_mint,radius:12,padding:const EdgeInsets.symmetric(vertical:3,horizontal:10)),
             ]),_gap(5),
             _line(v.complete?'أنجزت كل المراحل في ${islandTimeText(v.minutes)}':v.ready?
-              'أكملت ${islandTimeText(v.target)} من الدراسة':'باقي ${islandTimeText(v.target-v.minutes)} دراسة',14,color:_dim),
+              'أكملت ${islandTimeText(v.target)} من الدراسة':'باقي ${islandTimeText(v.target-v.minutes)}',14,color:_dim),
             _gap(7),
             ClipRRect(borderRadius:BorderRadius.circular(10),child:LinearProgressIndicator(
               value:ratio,color:v.ready||v.complete?_sun:const Color(0xff28b985),
@@ -288,16 +289,17 @@ class _IslandState extends State<StudyIslandPage>{
         ]))):
         LayoutBuilder(builder:(ctx,s){
           final safe=MediaQuery.paddingOf(ctx);
-          final H=s.maxHeight-safe.vertical;
-          final wide=s.maxWidth>H*1.14;
+          final usableHeight=s.maxHeight-safe.vertical;
+          final wide=s.maxWidth>usableHeight*1.14;
           final maxWidth=s.maxWidth.clamp(0.0,490.0);
           final footerWidth=wide?(s.maxWidth*.41).clamp(260.0,410.0):maxWidth;
-          final top=H>780?25.0:10.0;
-          final margin=H>780?23.0:11.0;
-          final bottomScale=((H-margin)*.322/225).clamp(.68,1.0);
+          final top=usableHeight>780?25.0:10.0;
+          final margin=usableHeight>780?23.0:11.0;
+          final bottomScale=((usableHeight-margin)*.322/225).clamp(.68,1.0);
           return Stack(fit:StackFit.expand,children:[
             IslandScene(key:ValueKey(guestName),island:v,weather:selected??sky,change:change,highlight:highlight),
-            if(wide)const IgnorePointer(child:ColoredBox(color:Color(0x1e03466c))),
+            const IgnorePointer(child:DecoratedBox(decoration:BoxDecoration(gradient:LinearGradient(
+              begin:Alignment.topCenter,end:Alignment.bottomCenter,colors:[Color(0x69062850),Color(0x00062850)],stops:[0,.159])))),
             SafeArea(child:Padding(padding:EdgeInsets.only(top:top,bottom:margin),
               child:Stack(children:[
                 Align(alignment:Alignment.topCenter,child:SizedBox(width:maxWidth,
