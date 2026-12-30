@@ -1,7 +1,3 @@
-import 'dart:convert';
-
-import 'package:http/http.dart' as http;
-
 import 'auth.dart';
 import 'study_log.dart';
 
@@ -102,14 +98,24 @@ abstract class IslandService {
   Future<List<IslandFriend>> friends();
 }
 
-/// Only the authenticated callable can construct a stage, debit the wallet,
+/// The server's answer: the island, or the words for a refusal.
+IslandView islandAnswer(int code, Map j, {bool visitor = false}) {
+  if (code == 200) return IslandView.fromJson(j, visitor: visitor);
+  throw IslandIssue(switch ((code, j['error'])) {
+    (401, _) => 'سجّل دخولك من جديد',
+    (403, _) => 'الجزيرة مو مفتوحة للزيارة هسه',
+    (400, 'balance') => 'رصيدك ما يكفي',
+    // a server that doesn't know the island yet
+    (400, 'empty') || (404, _) => 'خدمة الجزيرة بعد ما تفعّلت',
+    _ => 'ما تم الطلب، حدّث الجزيرة وجرّب من جديد',
+  });
+}
+
+/// Only the app's server (mode island) can construct a stage, debit the wallet,
 /// or return the public projection of a consenting friend's island.
 class IslandCloud implements IslandService {
   final String owner;
   IslandCloud(this.owner);
-  static final _endpoint = Uri.parse(
-    'https://us-central1-iraqi-student-platform-9918d.cloudfunctions.net/studyIsland',
-  );
   void _check() {
     if (owner.isEmpty || owner != Auth.instance.uid) {
       throw const IslandIssue('سجّل دخولك من جديد');
@@ -126,43 +132,13 @@ class IslandCloud implements IslandService {
       await StudyLog.instance.settle();
       _check();
     }
-    final token = await Auth.instance.token();
+    final (code, j) = await Auth.instance.workerPost({
+      ...args,
+      'mode': 'island',
+      'act': action,
+    });
     _check();
-    if (token == null) {
-      throw const IslandIssue('تأكد من الاتصال وحاول مرة ثانية');
-    }
-    final r = await http
-        .post(
-          _endpoint,
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': 'Bearer $token',
-          },
-          body: jsonEncode({
-            'data': {...args, 'action': action},
-          }),
-        )
-        .timeout(const Duration(seconds: 32));
-    _check();
-    if (r.statusCode == 403) {
-      throw const IslandIssue('الجزيرة مو مفتوحة للزيارة هسه');
-    }
-    if (r.statusCode == 404) {
-      throw const IslandIssue('خدمة الجزيرة بعد ما تفعّلت');
-    }
-    final payload = jsonDecode(utf8.decode(r.bodyBytes));
-    if (payload is Map && r.statusCode == 200 && payload['result'] is Map) {
-      return IslandView.fromJson(
-        payload['result'] as Map,
-        visitor: action == 'visit',
-      );
-    }
-    if (payload is Map &&
-        payload['error'] is Map &&
-        payload['error']['message'] == 'balance') {
-      throw const IslandIssue('رصيدك ما يكفي');
-    }
-    throw const IslandIssue('ما تم الطلب، حدّث الجزيرة وجرّب من جديد');
+    return islandAnswer(code, j, visitor: action == 'visit');
   }
 
   @override

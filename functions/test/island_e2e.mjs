@@ -1,7 +1,7 @@
-// جزيرتي الدراسية against the real callable, over HTTP, with two disposable accounts that write their own data the way the
+// جزيرتي الدراسية against a real server, over HTTP: the Firebase callable, or the app's Worker (mode 'island') when ISLAND_WORKER is set, with two disposable accounts that write their own data the way the
 // app does (their ID token, the database rules). Everything it makes is removed at the end, also when a check fails.
 //   on the emulators:  firebase emulators:exec --only auth,database,functions ... "node functions/test/island_e2e.mjs"
-//   on the live one:   ISLAND_LIVE=1 GOOGLE_APPLICATION_CREDENTIALS=key.json node functions/test/island_e2e.mjs
+//   on the live one:   ISLAND_LIVE=1 ISLAND_WORKER=https://... FIREBASE_WEB_KEY=... GOOGLE_APPLICATION_CREDENTIALS=key.json node functions/test/island_e2e.mjs
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const { initializeApp } = require('firebase-admin/app');
@@ -14,6 +14,7 @@ const KEY = LIVE ? process.env.FIREBASE_WEB_KEY : 'demo';
 const HOST = process.env.FIREBASE_DATABASE_EMULATOR_HOST, AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 if (LIVE === !!(HOST || AUTH)) throw new Error('emulator and live settings are mixed');
 const FN = LIVE ? `https://us-central1-${PID}.cloudfunctions.net/studyIsland` : `http://127.0.0.1:5001/${PID}/us-central1/studyIsland`;
+const WORKER = process.env.ISLAND_WORKER || '';
 const dbUrl = (p) => (LIVE ? `https://${NS}.firebaseio.com/${p}.json?` : `http://${HOST}/${p}.json?ns=${NS}&`);
 const idUrl = (LIVE ? 'https://' : `http://${AUTH}/`) + 'identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=' + KEY;
 initializeApp({ projectId: PID, databaseURL: LIVE ? `https://${NS}.firebaseio.com` : `http://${HOST}/?ns=${NS}` });
@@ -30,9 +31,10 @@ const signIn = async (uid) => {
     return j.idToken;
 };
 const call = async (tok, data) => {
-    const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify({ data }) });
+    const body = WORKER ? { ...data, mode: 'island', act: data.action, action: undefined } : { data };
+    const r = await fetch(WORKER || FN, { method: 'POST', headers: { 'Content-Type': 'application/json', ...(tok ? { Authorization: 'Bearer ' + tok } : {}) }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
-    return { s: r.status, v: j.result, e: (j.error || {}).message };
+    return WORKER ? { s: r.status, v: r.ok ? j : undefined, e: j.error } : { s: r.status, v: j.result, e: (j.error || {}).message };
 };
 const rest = async (tok, method, path, body) => { const r = await fetch(dbUrl(path) + 'auth=' + tok, { method, headers: { 'Content-Type': 'application/json' }, body: body === undefined ? undefined : JSON.stringify(body) }); return { s: r.status, v: await r.json().catch(() => null) }; };
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -50,8 +52,8 @@ async function run() {
     const lid = (at, n) => at.toString(36) + 'aaaaa' + n;
     t('the app records a session of 100 minutes', (await line(lid(base, 1), 100, base)).s === 200);
     t('and one inside the same time', (await line(lid(base, 2), 30, base)).s === 200);
-    t('the wallet starts at 200', (await rest(a, 'PUT', `users/${A}/points`, 200)).s === 200);
-    t('the other has 10', (await rest(b, 'PUT', `users/${B}/points`, 10)).s === 200);
+    t('the wallet starts at 200', (await rest(a, 'PATCH', `users/${A}`, { fullName: 'حساب فحص', points: 200 })).s === 200);
+    t('the other has 10', (await rest(b, 'PATCH', `users/${B}`, { fullName: 'حساب فحص', points: 10 })).s === 200);
 
     let r = await call(a, { action: 'load' });
     t('load: 100 minutes, the same time counted once', r.s === 200 && r.v.minutes === 100 && r.v.points === 200 && r.v.level === 0 && r.v.shared === false, r);
@@ -72,7 +74,7 @@ async function run() {
     r = await buy(b, 'desk', 35); t('not enough points', r.s === 400 && r.e === 'balance', r);
     t('and nothing is taken', (await rest(b, 'GET', `users/${B}/points`)).v === 10);
     // points earned after buying, the way the app adds them
-    r = await rest(a, 'PATCH', '', { [`users/${A}/points`]: 230, [`users/${A}/pAt`]: Date.now(), [`leaderboard/${A}/points`]: 230 });
+    r = await rest(a, 'PATCH', '', { [`users/${A}/points`]: 230, [`users/${A}/pAt`]: Date.now(), [`users/${A}/pn`]: 50, [`users/${A}/pw`]: { '.sv': 'timestamp' }, [`leaderboard/${A}/points`]: 230 });
     t('the app still adds points after a purchase', r.s === 200, r);
     r = await buy(a, 'cherry', 45); t('the second purchase', r.v && r.v.points === 185 && r.v.owned.length === 2, r);
     r = await call(a, { action: 'place', item: 'palm', show: false }); t('hide it, free', r.v && r.v.points === 185 && r.v.placed.join() === 'cherry', r);
@@ -102,5 +104,5 @@ async function clean() {
     t('nothing of the test accounts is left', left === 0, left);
 }
 try { await run(); } catch (e) { bad++; console.log('FAIL stopped:', e.message); } finally { try { await clean(); } catch (e) { bad++; console.log('FAIL cleaning:', e.message); } }
-console.log(`${LIVE ? 'live' : 'emulator'} passed ${ok} failed ${bad}`);
+console.log(`${LIVE ? 'live' : 'emulator'} ${WORKER ? 'worker' : 'function'} passed ${ok} failed ${bad}`);
 process.exit(bad ? 1 : 0);

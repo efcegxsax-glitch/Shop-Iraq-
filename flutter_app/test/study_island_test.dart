@@ -100,6 +100,42 @@ void main() {
     expect(v.shared, isFalse);
     expect(v.placed, {'bench'});
   });
+  test('the server\'s answers, and what each refusal says', () {
+    final v = islandAnswer(200, {
+      'level': 2,
+      'minutes': 95,
+      'points': 80,
+      'shared': true,
+      'owned': ['palm'],
+      'placed': ['palm'],
+      'prices': {'palm': 20},
+    });
+    expect((v.level, v.minutes, v.points, v.shared), (2, 95, 80, true));
+    expect(v.owned, {'palm'});
+    expect(v.placed, {'palm'});
+    expect(v.prices, {'palm': 20});
+    final guest = islandAnswer(200, {
+      'level': 3,
+      'placed': ['desk'],
+      'points': 9,
+    }, visitor: true);
+    expect((guest.level, guest.points), (3, 0));
+    expect(guest.placed, {'desk'});
+    String says(int code, [String? e]) {
+      try {
+        islandAnswer(code, {'error': ?e});
+      } on IslandIssue catch (x) {
+        return x.message;
+      }
+      return '';
+    }
+
+    expect(says(400, 'balance'), 'رصيدك ما يكفي');
+    expect(says(403, 'private'), 'الجزيرة مو مفتوحة للزيارة هسه');
+    expect(says(400, 'empty'), 'خدمة الجزيرة بعد ما تفعّلت');
+    expect(says(401, 'signin'), 'سجّل دخولك من جديد');
+    expect(says(503, 'db'), startsWith('ما تم الطلب'));
+  });
   Future<void> start(
     WidgetTester t,
     FakeIslandService service, [

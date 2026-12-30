@@ -1,10 +1,7 @@
-# جزيرتي الدراسية: tests the studyIsland Firebase function on the emulators with the project's real rules, publishes that one
-# function (nothing else in functions/), then checks the published one with two disposable accounts that it removes.
-name: Study island function
+# جزيرتي الدراسية: checks the island on the app's live server (the Worker, mode "island") with two disposable accounts, which the
+# script removes at the end, also when a check fails. Run by hand from the Actions tab after the server changes.
+name: Study island live check
 on:
-  push:
-    branches: [claude/fair-time]
-    paths: ['functions/study_island.js', 'functions/test/island_e2e.mjs', '.github/workflows/study-island.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -12,45 +9,20 @@ concurrency:
   group: study-island
   cancel-in-progress: false
 jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with: { node-version: 22 }
-      - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
-      - run: npm ci --prefix functions --no-audit --no-fund
-      - run: npm i -g --no-audit --no-fund firebase-tools@15
-      - run: node --test functions/test/study_island.test.js
-      - name: The function on the emulators, with the real rules
-        env:
-          DATABASE_URL: https://demo-isp-default-rtdb.firebaseio.com  # the emulator's functions read the same database as the test
-        run: |
-          echo '{"database":{"rules":"database.rules.json"},"functions":[{"source":"functions","codebase":"default"}],"emulators":{"auth":{"port":9099},"database":{"port":9000},"functions":{"port":5001},"ui":{"enabled":false}}}' > emu.json
-          firebase emulators:exec --config emu.json --only auth,database,functions --project demo-isp "node functions/test/island_e2e.mjs"
-
-  deploy:
-    needs: test
+  live:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: npm ci --prefix functions --no-audit --no-fund
-      - run: npm i -g --no-audit --no-fund firebase-tools@15
-      - name: The project's key
+      - name: Two test accounts on the live server
         env:
           FIREBASE_SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
         run: |
           node -e 'let s=(process.env.FIREBASE_SA||"").trim();if(!s){console.log("::error::FIREBASE_SERVICE_ACCOUNT is not set");process.exit(1)}if(s[0]!=="{")s=Buffer.from(s,"base64").toString();const j=JSON.parse(s);console.log("::add-mask::"+j.client_email);require("fs").writeFileSync(process.env.RUNNER_TEMP+"/sa.json",s,{mode:0o600})'
-          echo "GOOGLE_APPLICATION_CREDENTIALS=$RUNNER_TEMP/sa.json" >> "$GITHUB_ENV"
-      - name: Publish studyIsland only
-        run: firebase deploy --only functions:studyIsland --project iraqi-student-platform-9918d --non-interactive
-      - name: Check the published function
-        run: |
-          export FIREBASE_WEB_KEY=$(grep -ohE 'AIza[0-9A-Za-z_-]{35}' js/app.js index.html | head -1)
-          ISLAND_LIVE=1 node functions/test/island_e2e.mjs
-      - name: Remove the key
-        if: always()
-        run: rm -f "$RUNNER_TEMP/sa.json"
+          trap 'rm -f "$RUNNER_TEMP/sa.json"' EXIT
+          unset FIREBASE_SA
+          export GOOGLE_APPLICATION_CREDENTIALS="$RUNNER_TEMP/sa.json" FIREBASE_WEB_KEY=$(grep -ohE 'AIza[0-9A-Za-z_-]{35}' index.html | head -1)
+          export ISLAND_LIVE=1 ISLAND_WORKER=$(grep -ohE 'https://isp-tutor[a-z0-9.-]+workers\.dev' flutter_app/lib/data/auth.dart | head -1)
+          node functions/test/island_e2e.mjs

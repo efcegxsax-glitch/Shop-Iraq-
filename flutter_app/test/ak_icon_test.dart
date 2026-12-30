@@ -18,7 +18,12 @@ void main() {
       for (final art in AkArt.values) {
         expect(included, contains(art.asset), reason: art.name);
       }
-      final items = [for (final group in moreSections) ...group.$3];
+      // جزيرتي الدراسية keeps the forest's picture, as its design was approved
+      final items = [
+        for (final group in moreSections)
+          for (final it in group.$3)
+            if (it.title != 'جزيرتي الدراسية') it,
+      ];
       expect(items.map((it) => it.artwork).toSet(), hasLength(items.length));
       expect(
         items.singleWhere((it) => it.title == 'تحدي الأصدقاء').artwork,
