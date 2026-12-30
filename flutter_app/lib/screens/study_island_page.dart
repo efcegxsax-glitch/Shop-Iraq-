@@ -169,8 +169,9 @@ class _IslandState extends State<StudyIslandPage>{
       for(int i=0;i<islandLevels.length;i++)Padding(padding:const EdgeInsets.only(bottom:7),
         child:_pill(Row(children:[
           IslandMiniature('$i',size:59),const SizedBox(width:10),
-          Expanded(child:Text(islandLevels[i].name,style:_type(16))),
-          Text(i==0?'البداية':islandTimeText(islandLevels[i].minutes),style:_type(13,color:_dim)),
+          Expanded(flex:6,child:Align(alignment:AlignmentDirectional.centerStart,child:_line(islandLevels[i].name,16))),
+          const SizedBox(width:5),
+          Expanded(flex:5,child:Align(alignment:AlignmentDirectional.centerEnd,child:_line(i==0?'البداية':islandTimeText(islandLevels[i].minutes),13,color:_dim))),
           const SizedBox(width:7),
           Icon(i<=v.level?Icons.check_circle_rounded:i==v.level+1&&v.ready?Icons.auto_awesome_rounded:Icons.lock_outline_rounded,
             color:i<=v.level?_green:i==v.level+1&&v.ready?_sun:_dim,size:21),

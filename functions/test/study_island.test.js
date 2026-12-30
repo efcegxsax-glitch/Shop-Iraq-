@@ -76,3 +76,24 @@ test('A visitor needs consent, mutual friendship and no blocks, and sees no wall
     await assert.rejects(visit(),/private/);
     await assert.rejects(runIsland(db,'b',{action:'visit',friend:'x/y'}),/friend/);
 });
+
+test('Reopening after the debit but before delivery recovers item and rank', async () => {
+    const db = mock();
+    const original = db.ref;
+    let lost = true;
+    db.ref = path => {
+        const r = original(path);
+        if (path === 'studyIslands/a' && lost) {
+            r.child = () => ({async set() { lost = false; throw Error('offline'); }});
+        }
+        return r;
+    };
+    const buy = () => runIsland(db, 'a', {action:'buy', item:'cherry', price:45});
+    await assert.rejects(buy(), /offline/);
+    assert.equal(db.state.users.a.points, 55);
+    assert.equal(db.state.leaderboard.a.points, 100);
+    const s = await buy();
+    assert.equal(s.points, 55);
+    assert.equal(db.state.leaderboard.a.points, 55);
+    assert.deepEqual(s.placed, ['cherry']);
+});

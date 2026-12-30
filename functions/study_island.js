@@ -88,7 +88,8 @@ async function purchase(db, uid, sku, quoted) {
     }
     await home.child('owned/' + sku).set(true);
     // Ranking is a mirror. Never overwrite a more recent points update.
-    if (tx.committed) {
+    // Retry the mirror when the previous call stopped after the debit.
+    if (tx.snapshot.val()?.islandTickets?.[sku] === ticket) {
         const after = tx.snapshot.val().points;
         const mirror = db.ref('leaderboard/' + uid + '/points');
         await mirror.transaction(v => v == null || v === after + price ? after : undefined).catch(() => {});
