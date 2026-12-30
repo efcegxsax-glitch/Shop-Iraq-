@@ -96,6 +96,25 @@ void main() {
     // a tie goes to the one with more students studying now
     expect([for (final r in rows.take(3)) r.g], ['بغداد', 'البصرة', 'أربيل']);
     expect(rows.first.l, 1);
+    // the companions never move the standings, only who shows as studying now
+    final withSim = gwRows(
+      {
+        'البصرة': {'minutes': 120, 'sessions': 3},
+        'بغداد': {'minutes': 120, 'sessions': 2},
+      },
+      (
+        live: const {'البصرة': 9, 'ديالى': 4},
+        trees: const {'ديالى': 40},
+        mins: const {'ديالى': 5000, 'البصرة': 500},
+        recent: const [],
+        liveTotal: 13,
+        treeTotal: 40,
+      ),
+      live,
+    );
+    expect([for (final r in withSim.take(2)) r.g], ['بغداد', 'البصرة']);
+    expect(withSim[1], (g: 'البصرة', m: 120, s: 3, l: 9));
+    expect(withSim.firstWhere((r) => r.g == 'ديالى').m, 0);
     final f = frGovData(
       {
         'بغداد': {'t': 3, 'm': 120},

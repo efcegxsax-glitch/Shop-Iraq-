@@ -37,21 +37,23 @@ const _months = [
 
 typedef GwRow = ({String g, int m, int s, int l});
 
-/// The standings: real minutes plus the companions', most first.
+/// The standings: real students' minutes only, most first. The companions only
+/// add to who shows as studying now.
 List<GwRow> gwRows(Object? data, BotSim sim, Map<String, int> live) {
   final d = data is Map ? data : const {};
   final rows = [
     for (final g in iraqGovernorates)
       (
         g: g,
-        m: (_n((d[g] as Map?)?['minutes']) + (sim.mins[g] ?? 0)).toInt(),
-        s: (_n((d[g] as Map?)?['sessions']) + (sim.trees[g] ?? 0)).toInt(),
+        m: _n((d[g] as Map?)?['minutes']).toInt(),
+        s: _n((d[g] as Map?)?['sessions']).toInt(),
         l: (live[g] ?? 0) + (sim.live[g] ?? 0),
       ),
   ];
   rows.sort((a, b) {
     if (b.m != a.m) return b.m.compareTo(a.m);
-    if (b.l != a.l) return b.l.compareTo(a.l);
+    final la = live[a.g] ?? 0, lb = live[b.g] ?? 0;
+    if (lb != la) return lb.compareTo(la);
     return a.g.compareTo(b.g);
   });
   return rows;
@@ -176,18 +178,6 @@ class _GovWarPageState extends State<GovWarPage>
 
   int get _ws => weekStart(DateTime.now()).millisecondsSinceEpoch;
   BotSim get _simNow => _sim(_ws, DateTime.now().millisecondsSinceEpoch);
-
-  ({int ws, BotSim sim})? _lastSim;
-  BotSim get _simLast {
-    final ws = _ws;
-    if (_lastSim?.ws != ws) {
-      final prev = weekStart(
-        DateTime.fromMillisecondsSinceEpoch(ws - 86400000),
-      );
-      _lastSim = (ws: ws, sim: _sim(prev.millisecondsSinceEpoch, ws));
-    }
-    return _lastSim!.sim;
-  }
 
   /// A real governorate's minutes going up = someone finished an attack.
   void _seenReal() {
@@ -344,8 +334,8 @@ class _GovWarPageState extends State<GovWarPage>
       ..leader = leader?.g ?? ''
       ..mine = gov;
     GwRow? lastWin;
-    if (lastData != null || (bots is Map)) {
-      final lr = gwRows(lastData, _simLast, const {}).first;
+    if (lastData != null) {
+      final lr = gwRows(lastData, emptySim, const {}).first;
       if (lr.m > 0) lastWin = lr;
     }
     final took = lastWin != null && _n(mine[lastKey]) > 0;
