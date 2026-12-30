@@ -109,6 +109,7 @@ void main(){
        final p=n/17;
        marker.value=pointer!=null&&p<1?(point:pointer,progress:p):null;
        await t.pump(Duration(microseconds:(1000000*speed/fps).round()));
+       if(n%20==0){expect(t.takeException(),isNull);}
        await frame();
      }
      marker.value=null;

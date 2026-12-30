@@ -126,7 +126,7 @@ class RiverPainter extends CustomPainter {
       if(launch&&i==earned){
         final pose=metric.getTangentForOffset(open)!;
         plane=pose.position;
-        tilt=pose.angle+m.pi/2;
+        tilt=ui.lerpDouble(tilt,pose.angle+m.pi/2,Curves.easeInOut.transform((u/.125).clamp(0.0,1.0)))!;
         final delta=m.sin(progress*m.pi);
         for(int j=1;j<34;j++){
           final pos=open-j*1.85;
@@ -158,7 +158,7 @@ class RiverPainter extends CustomPainter {
       c.drawCircle(const Offset(0,2.8),r,_fill(active||passed?const Color(0xff975016):const Color(0xff092521)));
       c.drawCircle(Offset.zero,r,Paint()..shader=ui.Gradient.linear(Offset(0,-r),Offset(0,r),active||passed?
         const [Color(0xfffff8df),Color(0xffffcc59),Color(0xffe69728),Color(0xfffbe8a4)]:
-        const [Color(0xffb4dbd3),Color(0xff6b9c93),Color(0xff4e807c)]));
+        const [Color(0xffb4dbd3),Color(0xff6b9c93),Color(0xff4e807c)],active||passed?const [0,.29,.73,1]:const [0,.5,1]));
       c.drawCircle(Offset.zero,r-2.3,_fill(active?_sun:passed?const Color(0xff087052):const Color(0xff153f40)));
       c.drawCircle(Offset.zero,r-3,_line(active?const Color(0xffbc7129):const Color(0x4481ddd7),.9));
       if(passed) {
@@ -189,7 +189,7 @@ class RiverPainter extends CustomPainter {
         // Rest over the last visited station.
         plane+=const Offset(0,-3);
       }
-      if(launch&&u>.70)tilt=ui.lerpDouble(tilt,earned.isEven?-.72:.72,((u-.7)/.25).clamp(0.0,1.0))!;
+      if(launch&&u>.70){tilt=ui.lerpDouble(tilt,earned.isEven?-.78:.78,((u-.7)/.25).clamp(0.0,1.0))!;}
       _plane(c,plane+drift,tilt+.085*m.sin(spin*3),(.78+.22*entry.value)*(1+.44*k),k);
     }
   }
@@ -215,7 +215,7 @@ void _plane(Canvas c, Offset where,double angle,double scale,double bank) {
   c.drawPath(tri(tip,left,inner),_fill(Colors.white));
   c.drawPath(tri(tip,inner,keel),_fill(const Color(0xffc57319)));
   c.drawPath(tri(tip,keel,Offset(8+fold*.6,7)),_fill(const Color(0xffffb939)));
-  c.drawPath(tri(tip,Offset(2+fold,6),right),Paint()..shader=ui.Gradient.linear(tip,right,[Colors.white,_white,_sun]));
+  c.drawPath(tri(tip,Offset(2+fold,6),right),Paint()..shader=ui.Gradient.linear(tip,right,[Colors.white,_white,_sun],const [0,.48,1]));
   c.drawLine(tip,inner,_line(_sun,1.0));c.drawLine(tip,right,_line(_white,1.0));
   _aura(c,zero+tip,5,const Color(0x80fff3bc));
   c.restore();
@@ -274,11 +274,11 @@ class _MedalPainter extends CustomPainter {
     seal.close();
     c.drawShadow(seal,Colors.black54,4,false);
     final polish=Paint()..shader=ui.Gradient.linear(const Offset(-33,-35),const Offset(24,36),
-      [brass,gold,Colors.white, gold,brass,gold,Colors.white,gold]);
+      [brass,gold,Colors.white, gold,brass,gold,Colors.white,gold],const [0,.16,.26,.44,.63,.79,.85,1]);
     c.drawPath(seal,polish);
     c.drawCircle(Offset.zero,37,_line(brass,1.4));
     c.drawCircle(Offset.zero,33.5,_fill(brass));
-    c.drawCircle(Offset.zero,32,Paint()..shader=ui.Gradient.radial(const Offset(-10,-18),49,[Color.lerp(color,Colors.white,.2)!,color,base]));
+    c.drawCircle(Offset.zero,32,Paint()..shader=ui.Gradient.radial(const Offset(-10,-18),49,[Color.lerp(color,Colors.white,.2)!,color,base],const [0,.52,1]));
     c.drawCircle(Offset.zero,30,_line(gold,1.1));
     for(int k=-4;k<=4;k++){
       final p=Offset.fromDirection(-m.pi/2+k*.24,25.6);
@@ -335,7 +335,7 @@ class DreamFireworks extends CustomPainter {
     }
     for(int i=0;i<3;i++){
       final k=(t-i*.16)*2.05;
-      if(k>0&&k<1)_burst(c,Offset(w*[.26,.77,.45][i],size.height*[.28,.31,.17][i]),k,59+i*8,4+i);
+      if(k>0&&k<1){_burst(c,Offset(w*[.26,.77,.45][i],size.height*[.28,.31,.17][i]),k,59+i*8,4+i);}
     }
   }
   @override bool shouldRepaint(covariant DreamFireworks old)=>old.quiet!=quiet;

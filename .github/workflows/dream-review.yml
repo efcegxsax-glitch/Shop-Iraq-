@@ -27,8 +27,26 @@ jobs:
       - name: Test journey
         if: success() || failure()
         run: flutter test --no-pub -r expanded test/dream_journey_test.dart
-      - name: Render journey
+      - name: Capture stills
         if: success() || failure()
+        run: flutter test --no-pub -r expanded --update-goldens test/dream_film.dart --timeout 5m
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: dream-stills
+          retention-days: 1
+          path: flutter_app/test/renders/*.png
+      - name: Prepare video encoder
+        run: |
+          if command -v ffmpeg >/dev/null; then
+            echo "ENCODER=$(command -v ffmpeg)" >> "$GITHUB_ENV"
+          else
+            python3 -m pip install --no-deps --disable-pip-version-check --target "$RUNNER_TEMP/encode" imageio-ffmpeg
+            export PYTHONPATH="$RUNNER_TEMP/encode"
+            p="$(python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
+            echo "ENCODER=$p" >> "$GITHUB_ENV"
+          fi
+      - name: Render journey
         run: flutter test --no-pub -r expanded --update-goldens test/dream_film.dart --timeout 18m
       - uses: actions/upload-artifact@v4
         if: success() || failure()
