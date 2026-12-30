@@ -59,6 +59,8 @@ class _Sculpture{
   final positions=<double>[],depths=<double>[],colors=<int>[];
   final faces=<int>[];
   final order=<int>[];
+  // Keep the parts of each articulated joint together at contact seams.
+  int layer=0;
   _Sculpture(this.canvas,this.anchor,this.scale):small=scale<30;
   int add(_Vec v,int color){
     // Weak perspective keeps very small thumbnails readable.
@@ -70,7 +72,7 @@ class _Sculpture{
     final i=a*2,j=b*2,k=c*2;
     final winding=(positions[j]-positions[i])*(positions[k+1]-positions[i+1])-(positions[k]-positions[i])*(positions[j+1]-positions[i+1]);
     if(!both&&winding>=0){return;}
-    final z=((depths[a]+depths[b]+depths[c])*15000).round();
+    final z=layer*500000+((depths[a]+depths[b]+depths[c])*15000).round();
     order.add((z<<20)|faces.length);
     faces.add(a);faces.add(b);faces.add(c);
   }
@@ -161,8 +163,8 @@ class _Friend extends _Sculpture{
   void draw(){
     final sway=m.sin(time*2.65),breath=m.sin(time*3.45);
     final roll=act==PetAct.hello?-.116*_pulse(effect):.038*sway;
-    final spin=(act==PetAct.level||act==PetAct.magic)?_ease((effect-.15)/.55)*_pi*2:0.0;
-    final angle=yaw+spin+.058*m.sin(time*1.85);
+    final spin=(act==PetAct.level||act==PetAct.magic)? 0.54*m.sin(effect*_pi*2)*_pulse(effect):0.0;
+    final angle=(yaw+spin+.058*m.sin(time*1.85)).clamp(-.59,.59);
     final view=const _Joint().move(0,hop,.0).nod(.115).yaw(angle);
     final body=view.move(0,.68+.018*breath+.105*growth,0).roll(roll*.49);
     final head=body.move(0,1.227+.031*breath+.094*growth,.015)
@@ -175,6 +177,7 @@ class _Friend extends _Sculpture{
     }
     face(head);
     if(wear==PetItem.crown||wear==PetItem.cap){
+      layer=52;
       final start=act==PetAct.dress? 0.85*(1-_ease(effect*2.6)):0.0;
       hat(head.move(0,hh-.13+start,-.035).roll(-.105),wear!);
     }
@@ -182,12 +185,31 @@ class _Friend extends _Sculpture{
   }
   void back(_Joint body,double s){
     if(cat||gem){
-      for(int i=0;i<=14;i++){
-        final f=i/14;
-        final w=.171+.035*m.sin(f*_pi)+.022*growth;
-        final a=body.move(.43+.94*m.sin(f*1.72)+.17*m.sin(f*3.8+time*3)*f,
-          -.22+f*f*(1.27+.29*growth)+.15*f*s,-.35-.22*m.sin(f*_pi)+.20*f*m.sin(time*2));
-        bulb(a,w,w*1.09,w,f>.79?pale:i==6||i==9?accent:fur,steps:11,rings:6);
+      const count=32,steps=16;
+      final start=colors.length;
+      _Vec axis(double f)=>_Vec(.41+.944*m.sin(f*1.72)+.154*m.sin(f*3.8+time*3)*f,
+          -.22+f*f*(1.43+.26*growth)+.132*f*s,-.35-.10*m.sin(f*_pi)+.15*f*m.sin(time*2));
+      for(int i=0;i<=count;i++){
+        final f=i/count;
+        final dir=(axis(f+.001)-axis(f-.001)).unit;
+        final x=_Vec(dir.y,-dir.x,0).unit;
+        final cap=_sat((f-.914)/.086);
+        final r=(.177+.035*m.sin(f*_pi)+.018*growth)*m.sqrt(1-cap*cap);
+        for(int k=0;k<steps;k++){
+          final a=k*2*_pi/steps;
+          final n=x*m.cos(a)+_three*m.sin(a);
+          final v=axis(f)+n*r;
+          final color=f>.79?pale:f>.4&&f<.514||f>.601&&f<.68?accent:fur;
+          add(body.point(v.x,v.y,v.z),_shade(color,body.turn(n+dir*cap),1,.033));
+        }
+        if(i>0){
+          final j=start+(i-1)*steps;
+          for(int k=0;k<steps;k++){
+            final a=j+k,b=j+(k+1)%steps;
+            tri(a,b,b+steps,both:true);
+            tri(a,b+steps,a+steps,both:true);
+          }
+        }
       }
     }
     if(bun)bulb(body.move(.24,.02,-.87),.34,.33,.34,0xffffff);
@@ -203,17 +225,21 @@ class _Friend extends _Sculpture{
     }
   }
   void torso(_Joint body,_Joint view){
+    layer=10;
     bulb(body,.805,.79+.112*growth,.657,fur,taper:.20,steps:28,rings:16,shadeTop:.39);
-    bulb(body.move(0,-.115,.368),.610,.576,.333,pale,steps:23,rings:14,shadeTop:.42);
+    layer=11;
+    bulb(body.move(0,-.133,.441),.559,.569,.263,pale,steps:28,rings:18,shadeTop:.28);
     for(final sign in [-1.0,1.0]){
+      layer=19;
       final foot=view.move(sign*.465,.232+hop*.1,.454).roll(sign*.12).yaw(sign*.21);
-      bulb(foot,.338,.245,.36,feet,steps:18,rings:10);
+      bulb(foot,.342,.249,.384,bird?feet:pale,steps:26,rings:15);
       if(!bird){
-        bulb(foot.move(0,-.025,.115),.322,.207,.302,pale,steps:17);
+        layer=20;
         for(final x in [-.11,.11]){
-          bulb(foot.move(x,-.016,.396),.014,.054,.014,bun?0xe09996:0xe8b482,steps:8,rings:5);
+          bulb(foot.move(x,-.016,.367),.012,.041,.014,bun?0xe09996:0xe8b482,steps:8,rings:5);
         }
       }
+      layer=12;
       final hello=sign>0&&act==PetAct.hello?_pulse(_sat(effect*1.7))+.77*_pulse(_sat((effect-.3)*1.42)):0.0;
       final lift=sign<0&&act==PetAct.play?_pulse((effect-.19)*2.36):0.0;
       final hug=smile*.87+chewing*.17;
@@ -221,8 +247,10 @@ class _Friend extends _Sculpture{
       final swing=sign*(.31+f*1.91+wave*.24-.78*hug+.06*m.sin(time*3));
       final arm=body.move(sign*.586,.228,.30).roll(swing).nod(-.235-.946*hug-.31*f);
       bulb(arm.move(0,-.25,0),bird? 0.17:.207,bird? 0.53:.414,.211,fur,shadeTop:.31);
+      layer=13;
       final wrist=arm.move(0,-.528,.056);
       bulb(wrist,.22,.231,.223,bird?accent:pale);
+      layer=14;
       if(!bird&&f>.22){
         bulb(wrist.move(0,-.015,.213),.106,.083,.034,_pink,steps:10);
         for(int k=-1;k<=1;k++){
@@ -231,12 +259,15 @@ class _Friend extends _Sculpture{
       }
     }
     if(wear==PetItem.scarf){
-      final c=body.move(0,.371,.085);
+      layer=22;
+      final c=body.move(0,.27,.085);
       bulb(c,.887,.228,.751,0x06785f,steps:28,rings:11);
+      layer=23;
       bulb(c.move(-.235,-.284,.723).roll(-.47),.14,.37,.084,0x03846c,steps:14);
       for(final k in [-1.0,1.0]){
         bulb(c.move(k*.184,-.064,.781).roll(.13*k),.18,.154,.08,_mint);
       }
+      layer=24;
       bulb(c.move(0,-.075,.855),.135,.14,.074,_gold);
     }
   }
@@ -280,20 +311,26 @@ class _Friend extends _Sculpture{
   }
   void face(_Joint h){
     for(final sign in [-1.0,1.0]){
+      layer=25;
       final twitch=.115*_pulse((time%2.97-.31)/.36)+wave*.06;
       if(cat){
         final e=h.move(sign*.74,.657,-.072).roll(-sign*(.544+twitch));
         bulb(e,.414,.649,.287,fur,taper:.50,steps:20,rings:15);
-        bulb(e.move(0,.081,.115),.271,.452,.176,accent,taper:.48,steps:19,rings:14);
+        layer=26;
+        bulb(e.move(0,.092,.115),.263,.438,.158,accent,taper:.48,steps:21,rings:15);
+        layer=27;
         bulb(e.move(0,.079,.152),.233,.417,.165,_pink,taper:.48,steps:18,rings:14);
       }else if(bun){
         final e=h.move(sign*.448,.678,-.129).roll(-sign*(.205+twitch+.135*m.sin(time*3+sign)));
         bulb(e.move(0,.497,0),.278,.78,.237,fur,taper:-.126,steps:18,rings:16);
+        layer=26;
         bulb(e.move(0,.529,.142),.164,.62,.119,_pink,steps:17,rings:14);
       }else if(gem){
         final e=h.move(sign*.757,.548,-.036).roll(-sign*(.88+twitch));
         bulb(e.move(0,.199,0),.246,.565,.151,0x199787,taper:.32,steps:18);
+        layer=26;
         bulb(e.move(0,.192,.038),.156,.419,.13,0x87f1bc,taper:.5);
+        layer=27;
         final horn=h.move(sign*.53,.832,-.043).roll(-sign*.32);
         bulb(horn.move(0,.13,0),.174,.397,.154,0xffc133,taper:.508,rings:13);
         bulb(horn.move(0,.074,0),.2,.046,.191,0xffdd6a);
@@ -301,12 +338,14 @@ class _Friend extends _Sculpture{
         bulb(h.move(sign*.115,.94,0).roll(-sign*.59),.094,.247,.097,fur);
       }
     }
-    bulb(h,hw,hh,hd,fur,steps:small?42:60,rings:small?22:36,skin:(x,y,z){
+    layer=30;
+    bulb(h,hw,hh,hd,fur,steps:small?42:80,rings:small?22:48,skin:(x,y,z){
       final mid=(bird? 0.52:bun?-.30:cat?-.22:-.38);
-      final curve=bird? 0.98*x.abs()-1.87*x*x:.156*m.cos(x*5.6)-.294*x*x;
-      final amount=_sat((mid-y+curve)*15+(z-.5)*.9)*_sat((z-.23)*5);
+      final curve=bird? 0.98*x.abs()-1.87*x*x:.126*m.cos(x*5.6)-.154*x*x;
+      final amount=_sat((mid-y+curve)*8.75+(z-.5)*.9)*_sat((z-.19)*4);
       return _tint(fur,pale,amount);
     });
+    layer=31;
     if(cat){
       for(int i=-1;i<=1;i++){
         patch(h,.206*i,.750+.045*i.abs(),.073,i==0? 0.196:.128,0xe0641d,slant:i*.1,layers:5);
@@ -318,34 +357,43 @@ class _Friend extends _Sculpture{
       }
     }
     for(final sign in [-1.0,1.0]){
+      layer=31;
       if(cat){
         for(final y in [.022,.178]){
           patch(h,sign*.935,y,.121,.043,0xe17126,slant:sign*.21);
         }
       }
       if(!bird){strokeFace(h,sign*.476,.292,.085,.037,.022,gem?0x176965:bun?0xce8274:0x8f441b);}
-      patch(h,sign*.742,-.211,.157,.098,bird?0xff897e:0xff7771,glow:bird? 0.13:.72,layers:6);
+      patch(h,sign*.742,-.211,.157,.098,bird?0xff897e:0xff7771,glow:bird? 0.13:.78,layers:6);
+      layer=32;
       if(!small){
         patch(h,sign*.761,-.179,.035,.013,0xffddbd,lift:.026);
       }
+      layer=33;
       eye(h,sign);
     }
+    layer=36;
     if(bird){
       bulb(h.move(0,-.20,hd+.042),.165,.112,.153,0xffac11,taper:-.19);
+      layer=37;
       bulb(h.move(0,-.168,hd+.098),.151,.071,.121,0xffc340);
     }else{
       if(gem){
         patch(h,0,-.285,.387,.227,pale,lift:.023);
+        layer=37;
         for(final sign in [-1.0,1.0]){
           patch(h,sign*.091,-.178,.031,.045,0x17644e,lift:.034);
         }
       }else{
         patch(h,0,-.246,.416,.196,pale,lift:.022);
+        layer=37;
         bulb(h.move(0,-.146,hd+.038),.088,.066,.063,bun?0xf27979:_choc,taper:-.39,gloss:.15);
       }
+      layer=38;
       if(smile>.30||act==PetAct.hello&&effect<.67||gem){
         final y=gem?-.312:-.291;
         patch(h,0,y,.139,.087+smile*.02,0x542328,lift:.050,taper:-.39);
+        layer=39;
         patch(h,0,y-.045,.079,.041,0xff8792,lift:.062);
       }else{
         for(final sign in [-1.0,1.0]){
@@ -373,7 +421,9 @@ class _Friend extends _Sculpture{
     bulb(e,.175,.208*open,.09,brown,steps:22,rings:14,gloss:0,skin:(a,b,c){
       return _tint(brown,gem?0x39ccb9:bird?0x418dc4:0xc07932,_sat(-b)*.85);
     });
+    layer=34;
     bulb(e.move(0,.023*open,.04),.143,.167*open,.077,0x1d1720,steps:19,rings:11,gloss:.04);
+    layer=35;
     bulb(e.move(-.047,.092*open,.112),.051,.057*open,.021,0xfffefa,steps:13,rings:9);
     bulb(e.move(.061,-.055*open,.112),.023,.024*open,.016,0xfff8dd,steps:10);
   }
@@ -390,7 +440,9 @@ class _Friend extends _Sculpture{
       bulb(j.move(0,-.082,0),.509,.074,.466,0xffd03b,steps:28);
     }else{
       bulb(j.move(0,.092,0),.679,.332,.61,0x185b86,taper:.082,steps:24,rings:12);
+      layer+=1;
       bulb(j.move(0,.043,.392),.688,.068,.512,0x3192bc,steps:23);
+      layer+=1;
       bead(j.move(0,.429,0),.076,0xffd060);
       bead(j.move(0,.238,.523),.084,_gold);
     }
@@ -430,7 +482,7 @@ class PetPaint extends CustomPainter{
     }
     final a=Offset.lerp(Offset(w*.411,h*.581),Offset(w*.5,h*.587),focus)!;
     final unit=m.min(w/5.22,h/10.9);
-    final q=unit*(.22+.78*focus)*(kind==1? 0.877:1.0)*(.94+.123*growth)*switchScale;
+    final q=unit*(.22+.78*focus)*(kind==1? 0.877:1.0)*(.931+.188*growth)*switchScale;
     if(q<=.2)return;
     final f=_Friend(c,a,q,kind,time,angle,act,effect,growth,item,cookie,false);
     final magic=act==PetAct.level||act==PetAct.magic;

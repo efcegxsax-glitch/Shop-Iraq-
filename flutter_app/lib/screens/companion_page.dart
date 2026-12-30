@@ -248,7 +248,7 @@ class _CompanionState extends State<CompanionPage> with TickerProviderStateMixin
       surface(Row(mainAxisSize:MainAxisSize.min,children:[
         Icon(award||action==PetAct.level?Icons.auto_awesome_rounded:Icons.favorite_rounded,
           color:award||action==PetAct.level?_amber:const Color(0xffec6573),size:20),
-        const SizedBox(width:7),txt(award?'رفيق نادر جديد':speech,16),
+        const SizedBox(width:7),Flexible(child:txt(award?'رفيق نادر جديد':speech,16)),
       ]),pad:const EdgeInsets.symmetric(vertical:11,horizontal:18),shadow:true,r:22),
       if(!award)Transform.translate(offset:const Offset(17,-5),child:Transform.rotate(angle:.785,child:const ColoredBox(color:_milk,child:SizedBox.square(dimension:11)))),
     ])));
@@ -273,14 +273,14 @@ class _CompanionState extends State<CompanionPage> with TickerProviderStateMixin
             cookie:wasCookie,focus:Curves.easeInOutCubic.transform(camera.value),switchScale:q)));
         }),
         Positioned(top:h*.221,height:h*.39,left:w*.12,right:w*.12,child:GestureDetector(key:const Key('pet'),
-          behavior:HitTestBehavior.opaque,onHorizontalDragUpdate:(d)=>setState(()=>angle+=d.delta.dx*.017),
-          onHorizontalDragEnd:(_)=>setState(()=>angle=angle%(2*m.pi)),
+          behavior:HitTestBehavior.opaque,onHorizontalDragUpdate:(d)=>setState(()=>angle=(angle+d.delta.dx*.007).clamp(-.58,.58)),
+          onHorizontalDragEnd:(_)=>setState(()=>angle=angle.clamp(-.58,.58)),
           onTap:(){
             if(panel==_Panel.island){to(_Panel.home);act(PetAct.hello,'هلا برجعتك!');}
             else if(panel==_Panel.home||panel==_Panel.pick){act(PetAct.love,'أحب أدرس وياك!');}
           })),
         Positioned(left:16,right:16,top:pad.top+(h>720?24:8),child:header()),
-        Positioned(left:24,right:24,top:h*.139,child:Center(child:AnimatedBuilder(animation:move,builder:(ctx,_)=>feedback(move.value)))),
+        Positioned(left:24,right:24,top:h*.135,child:Center(child:AnimatedBuilder(animation:move,builder:(ctx,_)=>feedback(move.value)))),
         Positioned(left:(w-footer)/2,width:footer,bottom:bottom,child:FittedBox(alignment:Alignment.bottomCenter,child:SizedBox(width:368,child:
           AnimatedSwitcher(duration:const Duration(milliseconds:328),switchInCurve:Curves.easeOutCubic,
             switchOutCurve:Curves.easeInCubic,layoutBuilder:(cur,old)=>Stack(alignment:Alignment.bottomCenter,children:[...old,?cur]),

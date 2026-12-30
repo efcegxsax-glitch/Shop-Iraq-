@@ -345,11 +345,11 @@ class _SeaPainter extends CustomPainter {
         ),
       );
     }
-    final center = Offset(w*(.50+.384*focus),h*(.533-.172*focus));
+    final center = Offset(w*(.50+.387*focus),h*(.533-.181*focus));
     final skyWorld = _Land(
       c,
       center,
-      u * zoom*(1-.583*focus),
+      u * zoom*(1-.637*focus),
       angle,
       pitch,
       night,
