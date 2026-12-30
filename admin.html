@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="ce743b1bd3">
+    <meta name="admin-build" content="fb8bf89c25">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -137,6 +137,40 @@
         .hm-nums { display: grid; grid-template-columns: 1fr 1fr; background: var(--panel); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
         .hm-nums div { padding: 14px 16px; box-shadow: 0 0 0 .5px var(--border); } .hm-nums b { display: block; font-size: 22px; font-weight: 800; line-height: 1.3; } .hm-nums small { color: var(--text2); font-size: 13px; }
         body.modmode .hm-nums { display: none; }
+
+        /* the student's file: who on top, one line for each thing with its value and its button, quick actions beside */
+        .content > #sec-student > * { grid-column: 1 / -1; }
+        #st_card { padding: 0; border: 0; background: transparent; }
+        .st-top { display: flex; align-items: center; gap: 15px; margin: 4px 0 18px; }
+        .st-top img { width: 72px; height: 72px; flex: none; border-radius: 22px; object-fit: cover; background: var(--panel); }
+        .st-top h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 6px; font-size: 21px; font-weight: 800; line-height: 1.35; overflow-wrap: anywhere; }
+        .st-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; color: var(--text2); font-size: 13.5px; }
+        .st-tag { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; font-size: 12.5px; font-weight: 700; background: #143524; color: #86EFAC; } .st-tag svg { width: 14px; height: 14px; }
+        .st-tag.gold { background: #40301A; color: #FCD34D; } .st-tag.red { background: #43202A; color: #FDA4AF; }
+        .st-two { display: grid; gap: 20px; }
+        .st-list { background: var(--panel); border: 1px solid var(--border); border-radius: 16px; overflow: hidden; }
+        .st-row { border-bottom: 1px solid var(--border); } .st-row:last-child { border-bottom: 0; }
+        .st-h { display: flex; align-items: center; gap: 13px; width: 100%; padding: 13px 15px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: right; cursor: pointer; }
+        .st-h:hover { background: #24324A; } .st-h:focus-visible, .st-acts button:focus-visible { outline: 2px solid #60A5FA; outline-offset: -2px; }
+        .st-h > span:nth-child(2) { flex: 1; min-width: 0; } .st-h b { display: block; font-size: 15px; } .st-h small { display: block; font-size: 13.5px; color: var(--text2); line-height: 1.5; overflow-wrap: anywhere; }
+        .st-h em { flex: none; padding: 7px 14px; border-radius: 10px; background: #2F405C; font-style: normal; font-size: 13.5px; font-weight: 700; white-space: nowrap; }
+        .st-row:first-child:not(.open) .st-h em { background: var(--primary); color: #fff; }
+        .st-b { display: none; padding: 4px 15px 17px; } .st-row.open > .st-b { display: block; } .st-row.open > .st-h { background: #24324A; margin-bottom: 12px; }
+        .st-amt { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; } .st-amt .field { flex: 1 1 130px; margin: 0; } .st-amt button { min-height: 44px; }
+        .content .st-b .btn { width: auto; min-width: 96px; padding: 10px 20px; }
+        .st-b .btn.minus { background: var(--danger); } .st-b .btn.quiet { background: #2F405C; }
+        .st-or { margin: 15px 0 0; padding-top: 14px; border-top: 1px dashed var(--border); }
+        .st-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 11px; } .st-grid .field { margin: 0; }
+        .st-btns { display: flex; flex-wrap: wrap; gap: 9px; } .st-note { margin: 0 0 11px; font-size: 13px; line-height: 1.7; color: var(--text2); }
+        .st-side h3 { margin: 0 0 11px; font-size: 16px; font-weight: 800; }
+        .st-acts { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .st-acts button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 10px 13px; border: 1px solid var(--border); border-radius: 14px; background: var(--panel); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; text-align: right; cursor: pointer; }
+        .st-acts button:hover { border-color: #64748B; } .st-acts svg { width: 19px; height: 19px; flex: none; color: #60A5FA; }
+        .st-acts .red { grid-column: 1 / -1; justify-content: center; border-color: transparent; background: #43202A; color: #FDA4AF; } .st-acts .red svg { color: inherit; }
+        .st-find { display: flex; flex-wrap: wrap; gap: 9px; } .st-find input { flex: 1 1 220px; width: auto; } .content .st-find .btn { width: auto; min-width: 100px; }
+        .content .card, .st-row { scroll-margin-top: 84px; }
+        @media (max-width: 640px) { .st-amt .field { flex-basis: 100%; } .content .st-amt .btn { flex: 1; padding: 10px 8px; } }
+        @media (min-width: 1100px) { .st-two { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; gap: 26px; } }
 
         /* a card that is one line until it is opened */
         .card.fold { padding: 0; margin-bottom: 10px; }
@@ -1181,14 +1215,13 @@
                     </div>
                     <div class="field">
                         <label for="st_q">رقم الطالب</label>
-                        <input id="st_q" inputmode="search" placeholder="مثال: 482915  (أو الاسم أو الهاتف)" dir="auto" autocomplete="off">
-                        <div class="flex gap-2" style="margin-top:8px;flex-wrap:wrap"><button class="btn" type="button" id="st_go">ابحث</button><button class="btn-sm" type="button" id="st_bare">حسابات بدون اسم</button></div>
+                        <div class="st-find"><input id="st_q" inputmode="search" placeholder="مثال: 482915  (أو الاسم أو الهاتف)" dir="auto" autocomplete="off"><button class="btn" type="button" id="st_go">ابحث</button><button class="btn-sm" type="button" id="st_bare">حسابات بدون اسم</button></div>
                         <small style="display:block;margin-top:6px;opacity:.7">تكدر تبحث هم بالآيدي أو الإيميل.</small>
                     </div>
                     <div id="st_res" style="margin-top:10px"></div>
                 </div>
                 <div class="card hidden" id="st_card"></div>
-                <div class="card">
+                <div class="card fold" data-fold="افتح">
                     <div class="card-head">
                         <div class="ic"><i data-lucide="history"></i></div>
                         <div><h3>سجل التعديلات</h3><p>آخر 60 عملية على الحسابات (مين، شنو، وقت)</p></div>
@@ -3107,7 +3140,7 @@
                 const box = document.getElementById('navSearch'), res = document.getElementById('findRes');
                 const norm = (x) => String(x || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().trim();
                 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-                const MORE = { premium: 'اشتراك بريميوم مشترك مشتركين تفعيل', topup: 'كود شحن الماس رصيد بطاقه', ban: 'باند منع محظور', student: 'حساب نقاط تعديل بحث طالب', notif: 'اشعار للكل رساله', holidays: 'عطله دوام باجر', orders: 'تسليم طلب', users: 'احصائيات متصلين عدد', mods: 'مشرف صلاحيات', 'rw-daily': 'عجله هديه', 'store-give': 'مبادره تبرع', res: 'ملزمه', site: 'يوتيوب تلكرام استاذ قناه', reels: 'ريلز', 'site-gen': 'صيانه تحديث نسخه', 'site-svc': 'مفتاح api ذكاء' };
+                const MORE = { student: 'حساب نقاط تعديل بحث طالب رصيد', premium: 'اشتراك بريميوم مشترك مشتركين تفعيل', topup: 'كود شحن الماس رصيد بطاقه', ban: 'باند منع محظور', notif: 'اشعار للكل رساله', holidays: 'عطله دوام باجر', orders: 'تسليم طلب', users: 'احصائيات متصلين عدد', mods: 'مشرف صلاحيات', 'rw-daily': 'عجله هديه', 'store-give': 'مبادره تبرع', res: 'ملزمه', site: 'يوتيوب تلكرام استاذ قناه', reels: 'ريلز', 'site-gen': 'صيانه تحديث نسخه', 'site-svc': 'مفتاح api ذكاء' };
                 const idx = [];
                 tabs.forEach((t) => idx.push({ v: t.dataset.tab, t: nameOf(t), k: norm(nameOf(t) + ' ' + (MORE[t.dataset.tab] || '')), ic: t.querySelector('[data-lucide]').dataset.lucide }));
                 document.querySelectorAll('.content > [id^="sec-"] > .card').forEach((c) => {
@@ -6668,7 +6701,7 @@
         const stDigits = (s) => String(s == null ? '' : s).replace(/[٠-٩]/g, (d) => String(d.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (d) => String(d.charCodeAt(0) - 0x6F0)).trim();
         const stPhoneKey = (p) => { const d = stDigits(p).replace(/[^0-9]/g, ''); return d.length >= 7 && d.length <= 20 ? d : ''; };
         const stImg = (s) => (/^(https:\/\/[^\s"'<>]+|data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+)$/.test(String(s || '')) ? s : '');
-        let stCur = null;
+        let stCur = null, stLine = '';   // the student whose file is open, and the line open in it
         function loadStudentAdmin() {
             el('st_go').addEventListener('click', stSearch);
             el('st_bare').addEventListener('click', stBareList);
@@ -6939,7 +6972,7 @@
             if (off && !(await ask({ icon: 'ban', tone: 'warn', title: 'تعطّل تسجيل دخول هذا الحساب؟', text: 'ما يكدر يدخل بيه بعد لا بالتطبيق ولا بالموقع، حتى لو عنده كلمة السر. إذا هسه داخل يطلع خلال ساعة. وللحظر الكامل احظره هم حتى ينحظر جهازه.', ok: 'عطّل' }))) return;
             try { await workerPost({ mode: 'adminsignin', uid, off }); toast(off ? 'انعطّل تسجيل دخوله' : 'رجع تسجيل دخوله'); } catch (e) { toast('تعذر: ' + (e.message || e), false); }
         };
-        window.stOpen = (uid) => { stCur = uid; el('st_res').innerHTML = ''; stRender(); el('st_card').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+        window.stOpen = (uid) => { if (uid !== stCur) stLine = ''; stCur = uid; el('st_res').innerHTML = ''; stRender(); el('st_card').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
         // what the push service knows about this student: his switches (tags) and his phones. Shows why a push arrived (or did not).
         const PD_TYPE = { AndroidPush: 'أندرويد', iOSPush: 'آيفون', ChromePush: 'متصفح كروم', FirefoxPush: 'متصفح فايرفوكس', SafariPush: 'متصفح سفاري', ChromeExtensionPush: 'متصفح', SafariLegacyPush: 'متصفح سفاري', HuaweiPush: 'هواوي', FireOSPush: 'فاير' };
         function pushDiagText(r) {
@@ -6967,13 +7000,45 @@
                 await ask({ icon: 'bell-ring', tone: 'warn', title: 'إشعارات ' + (u.fullName || 'الطالب'), text: pushDiagText(r), ok: 'تمام', cancel: 'سد' });
             } catch (e) { toast('تعذر الفحص: ' + (e.message || e), false); }
         }
+        window.stRender = () => stRender();   // the buttons in the file's own HTML call it after they are done
+        // one line of the file: icon, name, what it is now, the button; the line opens under itself (one at a time)
+        const stRow = (k, ic, t, now, btn, body) => `<div class="st-row${stLine === k ? ' open' : ''}" data-r="${k}"><button type="button" class="st-h" aria-expanded="${stLine === k}"><span class="rowic"><i data-lucide="${ic}"></i></span><span><b>${t}</b><small${k === 'hours' ? ' id="sth_sum"' : ''}>${now}</small></span><em data-t="${btn}">${stLine === k ? 'سد' : btn}</em></button><div class="st-b">${body}</div></div>`;
+        const stToggle = (k) => {
+            stLine = stLine === k ? '' : k;
+            el('st_card').querySelectorAll('.st-row').forEach((r) => { const on = r.dataset.r === stLine, b = r.querySelector('.st-h em'); r.classList.toggle('open', on); r.querySelector('.st-h').setAttribute('aria-expanded', on); b.textContent = on ? 'سد' : b.dataset.t; });
+        };
+        window.stLineGo = (k) => { if (stLine !== k) stToggle(k); el('st_card').querySelector(`.st-row[data-r="${k}"]`).scrollIntoView({ behavior: 'smooth', block: 'center' }); };
+        // points, diamonds, balance: add to what he has or take from it. Read again right before the write, he may have earned meanwhile.
+        const ST_UNIT = { points: 'نقطة', gems: 'ماسة', balance: 'دولار' };
+        let stAmtBusy = false;
+        window.stAmount = async (f, sign) => {
+            const uid = stCur, [, lab, type, lo, hi] = ST_FIELDS.find((x) => x[0] === f), raw = stDigits(val('sta_' + f)).replace('٫', '.');
+            if (stAmtBusy) return;
+            if (!(type === 'money' ? /^[0-9]{1,7}(\.[0-9]{1,2})?$/ : /^[0-9]{1,10}$/).test(raw) || !(Number(raw) > 0)) { toast('اكتب كم تريد تزيد أو تنقّص', false); return; }
+            const d = sign * Number(raw), name = String((usersData[uid] || {}).fullName || 'الطالب'), n = (x) => Number(x).toLocaleString('en-US');
+            const plan = async () => {
+                const cur = Number((await get(ref(db, 'users/' + uid + '/' + f))).val()) || 0, to = Math.round((cur + d) * 100) / 100;
+                return to < lo ? { err: 'عنده ' + n(cur) + ' ' + ST_UNIT[f] + ' بس' } : to > hi ? { err: lab + ': أقصى شي ' + n(hi) } : { cur, to };
+            };
+            stAmtBusy = true;
+            try {
+                let p = await plan(); if (p.err) { toast(p.err, false); return; }
+                if (!(await ask({ icon: f === 'points' ? 'coins' : f === 'gems' ? 'gem' : 'wallet', tone: 'warn', title: (d > 0 ? 'تزيد ' : 'تنقّص ') + n(Math.abs(d)) + ' ' + ST_UNIT[f] + '؟', text: name + '\n' + n(p.cur) + '  ←  ' + n(p.to), ok: d > 0 ? 'زيد' : 'نقّص' }))) return;
+                p = await plan(); if (p.err) { toast(p.err, false); return; }
+                const up = { ['users/' + uid + '/' + f]: p.to, ...stLog(uid, 'userEdit', { ch: { [f]: [p.cur, p.to] } }) };
+                if (f === 'points' && (await get(ref(db, 'leaderboard/' + uid))).exists()) up['leaderboard/' + uid + '/points'] = p.to;
+                await update(ref(db), up);
+                toast((d > 0 ? 'انزادت ' : 'انقصت ') + n(Math.abs(d)) + ' ' + ST_UNIT[f]);
+                setTimeout(() => { if (stCur === uid) stRender(); }, 400);
+            } catch (e) { toast('ما انحفظ: ' + (e.message || e), false); }
+            finally { stAmtBusy = false; }
+        };
         function stRender() {
             const uid = stCur, u = usersData[uid], card = el('st_card'); if (!card) return;
             if (!u) { card.classList.add('hidden'); return; }
             card.classList.remove('hidden');
             const name = u.fullName || 'بدون اسم', ver = verifiedData && verifiedData[uid], banned = !!(bannedUsersData && bannedUsersData[uid]), devs = Object.keys(u.dev || {}).length;
             const av = stImg(u.avatar) || ('https://ui-avatars.com/api/?name=' + encodeURIComponent(name) + '&background=0F766E&color=fff');
-            const chip = (t, v) => `<span style="display:inline-block;background:var(--panel-2);border:1px solid var(--border);border-radius:99px;padding:3px 10px;font-size:12px;margin:2px">${escapeHtml(t)}: <b>${escapeHtml(v)}</b></span>`;
             const input = ([f, lab, type]) => {
                 const cur = u[f] == null ? '' : u[f], id = 'stf_' + f;
                 let ctl;
@@ -6983,52 +7048,53 @@
                 return `<div class="field" style="margin:0"><label for="${id}">${lab}</label>${ctl}</div>`;
             };
             const tech = JSON.stringify(u, (k, v) => (typeof v === 'string' && v.length > 160 ? '[' + v.length + ' حرف]' : v), 2);
-            card.innerHTML = `<div style="display:flex;gap:12px;align-items:center;flex-wrap:wrap"><img src="${escapeHtml(av)}" alt="" style="width:64px;height:64px;border-radius:50%;object-fit:cover"><div style="flex:1;min-width:160px"><div style="font-weight:800;font-size:17px">${escapeHtml(name)}${ver ? VB : ''}${banned ? ' <span style="color:#F87171;font-size:13px">(محظور)</span>' : ''}</div><div style="font-size:12.5px;opacity:.75">${escapeHtml([u.studentNumber ? 'رقم ' + u.studentNumber : '', u.governorate || '', u.email || ''].filter(Boolean).join(' • '))}</div></div></div>
-                ${stBare(u) ? `<div style="margin-top:10px;padding:10px 12px;border-radius:12px;background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.45);font-size:13px;line-height:1.7"><b style="color:#F87171">حساب ناقص:</b> ما عنده اسم${u.email ? '' : ' ولا إيميل'}${u.phone ? '' : ' ولا هاتف'}${u.studentNumber ? '' : ' ولا رقم طالب'}. يعني انعمل من برّه صفحة التسجيل أو انمسحت بياناته. اضغط <b>معلومات تسجيل الدخول</b> حتى تشوف إيميله وشلون يدخل، وتكدر تحظره أو تعطّل دخوله.</div>` : ''}
-                <div style="display:flex;gap:8px;align-items:center;margin-top:8px;flex-wrap:wrap;font-size:13px;"><span style="opacity:.7">الآيدي:</span><code dir="ltr" style="word-break:break-all;">${escapeHtml(uid)}</code><button class="btn-sm" type="button" onclick="vtCopy(${jsArg(uid)})">نسخ</button></div>
-                <div style="margin:10px 0 4px">${chip('النقاط', u.points == null ? 0 : u.points)}${chip('الرصيد', u.balance == null ? 0 : u.balance)}${chip('آخر دخول', u.lastLoginDate || '—')}${chip('الأجهزة', devs)}${chip('التوثيق', ver ? 'موثّق' : 'لا')}</div>
-                <div class="card-head" style="margin-top:12px"><div><h3 style="font-size:15px">تعديل المعلومات</h3></div></div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">${ST_FIELDS.map(input).join('')}</div>
-                <div class="field" style="margin-top:10px"><label>الإيميل (للقراءة فقط، من نظام الدخول)</label><input value="${escapeHtml(u.email || '')}" readonly dir="ltr" style="opacity:.7"></div>
-                <div class="flex gap-2" style="flex-wrap:wrap;margin-top:6px"><button class="btn" type="button" id="st_save">حفظ التعديلات</button><button class="btn-sm" type="button" id="st_reset">رجّع القيم</button><button class="btn-sm" type="button" onclick="stWho(${jsArg(uid)})" style="background:#0F766E;color:#fff">معلومات تسجيل الدخول</button><button class="btn-sm" type="button" id="st_diag">فحص إشعارات هذا الطالب</button></div>
-                <div class="card-head" style="margin-top:16px"><div><h3 style="font-size:15px">ساعات الدراسة</h3></div></div>
-                <div id="sth_now"><small>جاي يقرا...</small></div>
-                <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-top:8px">
-                    <div class="field" style="margin:0"><label for="sth_h">ساعات</label><input id="sth_h" inputmode="numeric" dir="ltr" maxlength="2" placeholder="0" autocomplete="off"></div>
-                    <div class="field" style="margin:0"><label for="sth_m">دقايق</label><input id="sth_m" inputmode="numeric" dir="ltr" maxlength="4" placeholder="0" autocomplete="off"></div>
-                    <div class="field" style="margin:0"><label for="sth_day">اليوم</label><input id="sth_day" type="date" value="${ymd(new Date())}" max="${ymd(new Date())}" min="2024-01-01"></div>
-                </div>
-                <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:12px">
-                    <button class="btn" type="button" id="sth_add">زيد</button>
-                    <button class="btn" type="button" id="sth_sub" style="background:#DC2626">نقّص</button>
-                </div>
-                <div class="card-head" style="margin-top:16px"><div><h3 style="font-size:15px">تحكم سريع</h3></div></div>
-                <div class="flex gap-2" style="flex-wrap:wrap">
-                    <button class="btn-sm" type="button" onclick="setVerified('${uid}', ${ver ? 'false' : 'true'}).then(() => setTimeout(stRender, 500))">${ver ? 'شيل التوثيق' : 'وثّق الحساب ✔'}</button>
-                    ${banned ? `<button class="btn-sm" type="button" onclick="unbanUser('${uid}').then(() => setTimeout(stRender, 500))">ارفع الحظر</button>` : `<button class="btn-sm" type="button" style="color:#DC2626" onclick="stBan('${uid}')">احظر الحساب</button>`}
-                    <button class="btn-sm" type="button" style="color:#DC2626" onclick="cheatMark('${uid}', ${isCheat(uid) ? 'false' : 'true'}).then(() => setTimeout(stRender, 500))">${isCheat(uid) ? 'شيل شارة غشاش' : 'حط شارة غشاش'}</button>
-                    <button class="btn-sm" type="button" onclick="freeDevices('${uid}')">فك ربط أجهزته</button>
-                    <button class="btn-sm" type="button" onclick="stPush('${uid}')">دز إشعار للطالب</button>
-                    <button class="btn-sm" type="button" onclick="stResetPass('${uid}')">دز رابط تغيير كلمة السر</button>
-                    <button class="btn-sm" type="button" onclick="stRecover('${uid}')" style="background:#B45309;color:#fff">استرجاع الحساب</button>
-                    ${stImg(u.avatar) ? `<button class="btn-sm" type="button" onclick="stNoPhoto('${uid}')">احذف صورته</button>` : ''}
-                </div>
-                <div class="flex gap-2" style="flex-wrap:wrap;align-items:center;margin-top:8px">
-                    <span style="font-size:13px;font-weight:700">Premium: ${(() => { const pm = (typeof premData !== 'undefined' && premData[uid]) || null; return pm && (typeof pm.until !== 'number' || pm.until > Date.now()) ? (pm.until ? 'لحد ' + new Date(pm.until).toLocaleDateString('ar-IQ') : 'دائم') : 'ما عنده'; })()}</span>
-                    <input id="st_pmdays" inputmode="numeric" dir="ltr" placeholder="أيام (فارغ = دائم)" style="max-width:150px">
-                    <button class="btn-sm" type="button" onclick="stPrem('${uid}', true)">امنح Premium</button>
-                    <button class="btn-sm" type="button" onclick="stPrem('${uid}', false)">ألغي Premium</button>
-                </div>
-                <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">تعديل أي حقل بالحساب (حرية كاملة)</summary>
-                    <p style="font-size:12.5px;opacity:.75;margin:8px 0">اكتب اسم الحقل (مثل fullName أو أي حقل من "كل تفاصيل الحساب" تحت) وقيمته. القيمة الفارغة مع "احذف" تشيل الحقل.</p>
-                    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px">
-                        <input id="st_fk" dir="ltr" placeholder="اسم الحقل" autocomplete="off">
-                        <input id="st_fv" placeholder="القيمة" autocomplete="off">
-                        <select id="st_ft"><option value="s">نص</option><option value="n">رقم</option><option value="b">صح/خطأ (true/false)</option><option value="d">احذف الحقل</option></select>
-                        <button class="btn-sm" type="button" onclick="stRaw('${uid}')">احفظ الحقل</button>
+            const n = (x) => (Number(x) || 0).toLocaleString('en-US'), J = jsArg(uid), F = (ks) => ST_FIELDS.filter((f) => ks.includes(f[0])).map(input).join('');
+            const pm = (typeof premData !== 'undefined' && premData[uid]) || null, pmOn = !!pm && (typeof pm.until !== 'number' || pm.until > Date.now()), pmTimed = pmOn && typeof pm.until === 'number';
+            const pmLeft = pmTimed ? Math.ceil((pm.until - Date.now()) / 86400000) : 0;
+            const pmNow = !pmOn ? 'ما مشترك' : pmTimed ? (pmLeft === 1 ? 'يخلص خلال يوم' : 'يخلص بعد ' + pmLeft + ' يوم') + ' (' + new Date(pm.until).toLocaleDateString('en-GB') + ')' : 'دائم';
+            const amt = (f, note) => `${note ? `<p class="st-note">${note}</p>` : ''}<div class="st-amt"><div class="field"><label for="sta_${f}">كم؟</label><input id="sta_${f}" inputmode="${f === 'balance' ? 'decimal' : 'numeric'}" dir="ltr" placeholder="0" autocomplete="off"></div><button class="btn" type="button" onclick="stAmount('${f}', 1)">زيد</button><button class="btn minus" type="button" onclick="stAmount('${f}', -1)">نقّص</button></div>
+                <div class="st-amt st-or">${F([f]).replace(/(<label[^>]*>)[^<]*/, '$1أو اكتب الرقم النهائي')}<button class="btn quiet" type="button" data-stsave>احفظ الرقم</button></div>`;
+            const act = (ic, t, on, c = '') => `<button type="button" class="${c}" onclick="${on}"><i data-lucide="${ic}"></i>${t}</button>`;
+            const after = '.then(() => setTimeout(stRender, 500))';
+            card.innerHTML = `<div class="st-top"><img src="${escapeHtml(av)}" alt=""><div><h3>${escapeHtml(name)}${ver ? VB : ''}</h3><div class="st-tags">${banned ? '<span class="st-tag red"><i data-lucide="ban"></i>محظور</span>' : ''}${isCheat(uid) ? '<span class="st-tag red"><i data-lucide="shield-alert"></i>غشاش</span>' : ''}${pmOn ? '<span class="st-tag gold"><i data-lucide="crown"></i>Premium</span>' : ''}${ver ? '<span class="st-tag"><i data-lucide="badge-check"></i>موثّق</span>' : ''}<span>${escapeHtml([u.studentNumber ? 'رقم ' + u.studentNumber : '', isGradeStage(u.grade) ? gradeName(u.grade) : '', u.governorate || ''].filter(Boolean).join('، '))}</span></div></div></div>
+                ${stBare(u) ? `<div style="margin:-4px 0 16px;padding:11px 13px;border-radius:12px;background:rgba(220,38,38,.12);border:1px solid rgba(220,38,38,.45);font-size:13.5px;line-height:1.7"><b style="color:#F87171">حساب ناقص:</b> ما عنده اسم${u.email ? '' : ' ولا إيميل'}${u.phone ? '' : ' ولا هاتف'}${u.studentNumber ? '' : ' ولا رقم طالب'}. يعني انعمل من برّه صفحة التسجيل أو انمسحت بياناته. افتح <b>تسجيل الدخول</b> حتى تشوف إيميله وشلون يدخل، وتكدر تحظره أو تعطّل دخوله.</div>` : ''}
+                <div class="st-two"><div class="st-list">
+                ${stRow('points', 'coins', 'النقاط', n(u.points) + ' نقطة', 'زيد أو نقّص', amt('points'))}
+                ${stRow('gems', 'gem', 'الماس', n(u.gems) + ' ماسة', 'عدّل', amt('gems'))}
+                ${stRow('hours', 'clock', 'ساعات الدراسة', 'جاي يقرا', 'عدّل', `<div id="sth_now"><small>جاي يقرا...</small></div>
+                    <div class="st-grid" style="grid-template-columns:repeat(auto-fit,minmax(110px,1fr));margin:12px 0">
+                    <div class="field"><label for="sth_h">ساعات</label><input id="sth_h" inputmode="numeric" dir="ltr" maxlength="2" placeholder="0" autocomplete="off"></div>
+                    <div class="field"><label for="sth_m">دقايق</label><input id="sth_m" inputmode="numeric" dir="ltr" maxlength="4" placeholder="0" autocomplete="off"></div>
+                    <div class="field"><label for="sth_day">اليوم</label><input id="sth_day" type="date" value="${ymd(new Date())}" max="${ymd(new Date())}" min="2024-01-01"></div></div>
+                    <div class="st-btns"><button class="btn" type="button" id="sth_add">زيد</button><button class="btn minus" type="button" id="sth_sub">نقّص</button></div>`)}
+                ${stRow('prem', 'crown', 'اشتراك Premium', pmNow, pmTimed ? 'مدّد' : pmOn ? 'عدّل' : 'فعّل', `<p class="st-note">${pmTimed ? '«مدّد» يضيف الأيام على الباقي. «ابديه من اليوم» يحسبها من هسه، وإذا الأيام فارغة يصير دائم.' : 'إذا خليت الأيام فارغة يصير الاشتراك دائم.'}</p><div class="st-amt"><div class="field"><label for="st_pmdays">كم يوم؟</label><input id="st_pmdays" inputmode="numeric" dir="ltr" placeholder="30" autocomplete="off"></div>
+                    ${pmTimed ? `<button class="btn" type="button" onclick="stPrem(${J}, true, true)">مدّد</button><button class="btn quiet" type="button" onclick="stPrem(${J}, true)">ابديه من اليوم</button>` : `<button class="btn" type="button" onclick="stPrem(${J}, true)">${pmOn ? 'غيّر المدة' : 'امنح Premium'}</button>`}${pmOn ? `<button class="btn minus" type="button" onclick="stPrem(${J}, false)">ألغي Premium</button>` : ''}</div>`)}
+                ${stRow('balance', 'wallet', 'الرصيد', n(u.balance) + ' دولار', 'عدّل', amt('balance'))}
+                ${stRow('info', 'user-cog', 'معلومات الطالب', escapeHtml(u.phone ? 'هاتفه ' + u.phone : 'الاسم والهاتف والمحافظة والمرحلة'), 'عدّل', `<div class="st-grid">${F(['fullName', 'phone', 'governorate', 'grade', 'studentNumber', 'school', 'loginStreak', 'studySessions', 'forestTrees'])}<div class="field"><label>الإيميل (للقراءة بس)</label><input value="${escapeHtml(u.email || '')}" readonly dir="ltr" style="opacity:.7"></div></div>
+                    <div class="st-btns" style="margin-top:13px"><button class="btn" type="button" id="st_save">حفظ التعديلات</button><button class="btn quiet" type="button" id="st_reset">رجّع القيم</button></div>`)}
+                ${stRow('login', 'key-round', 'تسجيل الدخول', 'آخر دخول ' + escapeHtml(u.lastLoginDate || 'ما معروف'), 'افتح', `<p class="st-note">من «معلومات الدخول» تشوف إيميله وشلون يدخل، وتكدر توقف دخوله أو ترجعه.</p><div class="st-btns"><button class="btn" type="button" onclick="stWho(${J})">معلومات الدخول</button><button class="btn quiet" type="button" onclick="stResetPass(${J})">دز رابط تغيير كلمة السر</button><button class="btn quiet" type="button" onclick="stRecover(${J})">استرجاع الحساب</button></div>`)}
+                ${stRow('dev', 'smartphone', 'أجهزته وإشعاراته', devs ? (devs === 1 ? 'جهاز واحد مربوط' : devs + ' أجهزة مربوطة') : 'ما كو جهاز مربوط', 'افتح', `<div class="st-btns"><button class="btn" type="button" id="st_diag">افحص إشعاراته</button><button class="btn quiet" type="button" onclick="freeDevices(${J})">فك ربط أجهزته</button></div>`)}
+                ${stRow('adv', 'braces', 'كل تفاصيل الحساب', 'للأشياء النادرة: أي حقل بالحساب', 'افتح', `<div style="display:flex;gap:8px;align-items:center;margin-bottom:13px;flex-wrap:wrap;font-size:13px"><span style="opacity:.7">الآيدي:</span><code dir="ltr" style="word-break:break-all">${escapeHtml(uid)}</code><button class="btn-sm" type="button" onclick="vtCopy(${J})">نسخ</button></div>
+                    <p class="st-note">اكتب اسم الحقل (من التفاصيل تحت) وقيمته. «احذف الحقل» يشيله.</p>
+                    <div class="st-grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+                        <input id="st_fk" dir="ltr" placeholder="اسم الحقل" aria-label="اسم الحقل" autocomplete="off">
+                        <input id="st_fv" placeholder="القيمة" aria-label="القيمة" autocomplete="off">
+                        <select id="st_ft" aria-label="نوع القيمة"><option value="s">نص</option><option value="n">رقم</option><option value="b">صح/خطأ (true/false)</option><option value="d">احذف الحقل</option></select>
+                        <button class="btn quiet" type="button" onclick="stRaw(${J})">احفظ الحقل</button>
                     </div>
-                </details>
-                <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">كل تفاصيل الحساب (للقراءة)</summary><pre dir="ltr" style="white-space:pre-wrap;word-break:break-all;font-size:11.5px;opacity:.85;margin-top:8px">${escapeHtml(tech)}</pre></details>`;
+                    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:700">شوف كل التفاصيل</summary><pre dir="ltr" style="white-space:pre-wrap;word-break:break-all;font-size:11.5px;opacity:.85;margin-top:8px">${escapeHtml(tech)}</pre></details>`)}
+                </div>
+                <div class="st-side"><h3>إجراءات</h3><div class="st-acts">
+                    ${act('bell', 'دزله إشعار', `stPush(${J})`)}
+                    ${act('badge-check', ver ? 'شيل التوثيق' : 'وثّق الحساب', `setVerified(${J}, ${ver ? 'false' : 'true'})${after}`)}
+                    ${act('shield-alert', isCheat(uid) ? 'شيل شارة غشاش' : 'حط شارة غشاش', `cheatMark(${J}, ${isCheat(uid) ? 'false' : 'true'})${after}`)}
+                    ${act('smartphone', 'أجهزته', `stLineGo('dev')`)}
+                    ${stImg(u.avatar) ? act('image-off', 'احذف صورته', `stNoPhoto(${J})`) : ''}
+                    ${act('copy', 'انسخ الآيدي', `vtCopy(${J})`)}
+                    ${banned ? act('lock-open', 'ارفع الحظر', `unbanUser(${J})${after}`, 'red') : act('ban', 'احظر الطالب', `stBan(${J})`, 'red')}
+                </div></div></div>`;
+            card.querySelectorAll('.st-h').forEach((b) => b.addEventListener('click', () => stToggle(b.parentElement.dataset.r)));
+            card.querySelectorAll('[data-stsave]').forEach((b) => b.addEventListener('click', stSave));
             el('st_save').addEventListener('click', stSave);
             el('st_reset').addEventListener('click', stRender);
             el('st_diag').addEventListener('click', stDiag);
@@ -7069,8 +7135,9 @@
                 const chip = (n, v) => `<span style="display:inline-block;background:var(--panel-2);border:1px solid var(--border);border-radius:99px;padding:3px 10px;font-size:12px;margin:2px">${n}: <b>${escapeHtml(v)}</b></span>`;
                 box.innerHTML = `<div>${chip('اليوم', z(sthDay(act[ymd(t)])))}${chip('هذا الأسبوع', z(sthN(wm[pzKey(t)])))}${chip('هذا الشهر', z(sthN(sm[ymd(t).slice(0, 7)])))}${chip('الكل', z(all))}</div>`
                     + (days.length ? `<div style="font-size:12.5px;opacity:.75;margin:8px 2px 4px">آخر أيام درس بيها (اضغط يوم حتى تختاره):</div><div style="display:flex;flex-wrap:wrap;gap:6px">${days.map((k) => `<button class="btn-sm" type="button" data-sthd="${k}">${k.slice(5)} · ${hm(sthDay(act[k]))}</button>`).join('')}</div>` : '<div style="font-size:12.5px;opacity:.75;margin:8px 2px">ما عنده دراسة مسجّلة</div>');
+                el('sth_sum').textContent = 'هذا الأسبوع ' + z(sthN(wm[pzKey(t)])) + '، اليوم ' + z(sthDay(act[ymd(t)]));
                 box.querySelectorAll('[data-sthd]').forEach((b) => b.addEventListener('click', () => { el('sth_day').value = b.dataset.sthd; }));
-            } catch (e) { box = el('sth_now'); if (box) box.innerHTML = '<small style="color:#DC2626">ما كدرت أقرا ساعاته</small>'; }
+            } catch (e) { box = el('sth_now'); if (box) { box.innerHTML = '<small style="color:#DC2626">ما كدرت أقرا ساعاته</small>'; el('sth_sum').textContent = 'ما كدرت أقراها'; } }
         }
         let sthBusy = false;
         async function sthSave(uid, sign) {
@@ -7231,13 +7298,16 @@
             try { if ((await get(ref(db, 'leaderboard/' + uid + '/avatar'))).exists()) upd['leaderboard/' + uid + '/avatar'] = null; } catch (e) {}
             try { await update(ref(db), upd); toast('انحذفت الصورة'); setTimeout(stRender, 500); } catch (e) { toast('فشل', false); }
         };
-        window.stPrem = async (uid, on) => {
-            if (!on) { try { await set(ref(db, 'premium/' + uid), null); toast('انلغى Premium'); setTimeout(stRender, 500); } catch (e) { toast('فشل', false); } return; }
+        // more: the days go on top of what is left of the subscription, not from today
+        window.stPrem = async (uid, on, more) => {
+            if (!on) { if (!(await ask({ icon: 'user-x', title: 'تلغي اشتراك ' + ((usersData[uid] || {}).fullName || 'الطالب') + '؟', text: 'ترجع حالته عادية فوراً.', ok: 'إلغاء الاشتراك', cancel: 'لا' }))) return; try { await set(ref(db, 'premium/' + uid), null); toast('انلغى Premium'); setTimeout(stRender, 500); } catch (e) { toast('فشل', false); } return; }
             const dv = String((el('st_pmdays') || {}).value || '').trim(), days = dv === '' ? 0 : Math.round(Number(digitsOnly(dv)));
             if (dv !== '' && !(days >= 1 && days <= 3650)) { toast('الأيام من 1 إلى 3650', false); return; }
             const rec = { at: Date.now(), name: String((usersData[uid] || {}).fullName || 'طالب').slice(0, 80), by: 'panel' };
-            if (days) rec.until = Date.now() + days * 86400000;
-            try { await set(ref(db, 'premium/' + uid), rec); toast('انمنح Premium ' + (days ? 'لـ ' + days + ' يوم' : 'دائم')); setTimeout(stRender, 500); } catch (e) { toast('فشل', false); }
+            const left = more ? Number((premData[uid] || {}).until) || 0 : 0;
+            if (more && !days) { toast('اكتب كم يوم تضيف', false); return; }
+            if (days) rec.until = Math.max(Date.now(), left) + days * 86400000;
+            try { await set(ref(db, 'premium/' + uid), rec); toast(more ? 'انضاف ' + days + ' يوم' : 'انمنح Premium ' + (days ? 'لـ ' + days + ' يوم' : 'دائم')); setTimeout(stRender, 500); } catch (e) { toast('فشل', false); }
         };
         // any field of users/{uid}, for whatever the form above does not show
         window.stRaw = async (uid) => {
