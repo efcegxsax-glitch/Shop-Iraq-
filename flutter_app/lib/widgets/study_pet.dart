@@ -179,7 +179,7 @@ class _Friend extends _Sculpture{
     if(wear==PetItem.crown||wear==PetItem.cap){
       layer=52;
       final start=act==PetAct.dress? 0.85*(1-_ease(effect*2.6)):0.0;
-      hat(head.move(0,hh-.13+start,-.035).roll(-.105),wear!);
+      hat(head.move(0,hh-.064+start,.036).roll(-.129).nod(.493),wear!);
     }
     flush();
   }
@@ -429,7 +429,7 @@ class _Friend extends _Sculpture{
   }
   void hat(_Joint j,PetItem item){
     if(item==PetItem.crown){
-      bulb(j,.51,.192,.436,0xf5a418,steps:26,rings:12);
+      bulb(j,.506,.17,.436,0xf6a01a,steps:32,rings:16);
       for(int i=0;i<7;i++){
         final a=i*_pi*2/7;
         final q=j.yaw(a).move(0,.208,.352).nod(.233);
@@ -437,14 +437,16 @@ class _Friend extends _Sculpture{
         bead(q.move(0,.213,0),.058,0xffe785);
         bulb(q.move(0,-.146,.055),.069,.067,.045,i.isEven?_mint:_red,gloss:.24);
       }
-      bulb(j.move(0,-.082,0),.509,.074,.466,0xffd03b,steps:28);
+      bulb(j.move(0,-.103,0),.504,.056,.456,0xffd860,steps:32);
+      layer+=1;
+      bulb(j.move(0,.055,.434),.086,.091,.044,0x088478,gloss:.22);
     }else{
       bulb(j.move(0,.092,0),.679,.332,.61,0x185b86,taper:.082,steps:24,rings:12);
       layer+=1;
-      bulb(j.move(0,.043,.392),.688,.068,.512,0x3192bc,steps:23);
+      bulb(j.move(0,.03,.392),.687,.071,.483,0x3192bc,steps:23);
       layer+=1;
       bead(j.move(0,.429,0),.076,0xffd060);
-      bead(j.move(0,.238,.523),.084,_gold);
+      bead(j.move(0,.269,.561),.084,_gold);
     }
   }
 }

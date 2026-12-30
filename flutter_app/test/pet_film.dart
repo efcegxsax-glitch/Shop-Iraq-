@@ -127,7 +127,7 @@ void main(){
    await press(id('pick1'),seconds:1.19);await snapshot('rabbit');
    await press(id('pick2'),seconds:1.14);await snapshot('bird');
    await press(id('pick0'),seconds:.92);
-   await press(id('adopt'),seconds:1.06);await snapshot('hello');await animate(1.07);
+   await press(id('adopt'),seconds:.87);await snapshot('hello');await animate(1.26);
    await press(id('pet'),seconds:.85);await snapshot('love');await animate(.98);
    await press(id('play'),seconds:1.06);await snapshot('play');await animate(1.09);
    await press(id('wear'),seconds:.80);await press(id('cap'),seconds:.93);await snapshot('hat');
@@ -138,10 +138,10 @@ void main(){
    await press(id('back'),seconds:1.54);await snapshot('island');
    await press(id('open'),seconds:1.58);await snapshot('return');await animate(.67);
    await press(id('session'),seconds:1.45);await snapshot('focus');await animate(2.39);await snapshot('level');
-   await animate(2.58);await snapshot('rare');
-   await press(id('rare'),seconds:1.04);await snapshot('dragon');await animate(1.39);
+   await animate(2.97);await snapshot('rare');
+   await press(id('rare'),seconds:.83);await snapshot('dragon');await animate(1.60);
    await press(id('back'),seconds:1.54);await snapshot('home');
-   await press(id('open'),seconds:2.22);await snapshot('end');
+   await press(id('open'),seconds:2.4);await snapshot('end');
    if(capture){
      final ok=await t.runAsync(()async{
        await encoder!.stdin.close();
