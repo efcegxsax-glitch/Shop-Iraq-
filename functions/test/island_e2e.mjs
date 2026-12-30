@@ -4,7 +4,7 @@
 //   on the live one:   ISLAND_LIVE=1 ISLAND_WORKER=https://... FIREBASE_WEB_KEY=... GOOGLE_APPLICATION_CREDENTIALS=key.json node functions/test/island_e2e.mjs
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
-const { initializeApp } = require('firebase-admin/app');
+const { initializeApp, cert } = require('firebase-admin/app');
 const { getAuth } = require('firebase-admin/auth');
 const { getDatabase } = require('firebase-admin/database');
 
@@ -17,7 +17,7 @@ const FN = LIVE ? `https://us-central1-${PID}.cloudfunctions.net/studyIsland` : 
 const WORKER = process.env.ISLAND_WORKER || '';
 const dbUrl = (p) => (LIVE ? `https://${NS}.firebaseio.com/${p}.json?` : `http://${HOST}/${p}.json?ns=${NS}&`);
 const idUrl = (LIVE ? 'https://' : `http://${AUTH}/`) + 'identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=' + KEY;
-initializeApp({ projectId: PID, databaseURL: LIVE ? `https://${NS}.firebaseio.com` : `http://${HOST}/?ns=${NS}` });
+initializeApp({ ...(LIVE ? { credential: cert(process.env.GOOGLE_APPLICATION_CREDENTIALS) } : {}), projectId: PID, databaseURL: LIVE ? `https://${NS}.firebaseio.com` : `http://${HOST}/?ns=${NS}` });
 const auth = getAuth(), db = getDatabase();
 
 let ok = 0, bad = 0;
