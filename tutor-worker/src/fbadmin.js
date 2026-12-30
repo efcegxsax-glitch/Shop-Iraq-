@@ -84,6 +84,15 @@ export function makeAuth(env, fetchFn = fetch, nowFn = Date.now) {
                 ways: (u.providerUserInfo || []).filter(Boolean).map((x) => ({ p: String(x.providerId || ''), e: String(x.email || '').slice(0, 120), n: String(x.displayName || '').slice(0, 100) })).slice(0, 6),
             };
         },
+        // every sign-in account, 1000 at a time, cut down to [uid, made, last used] (no email, name or password data leaves here) -> { u, next }
+        async list(page) {
+            if (!sa || !pid) throw new Error('no_sa');
+            const t = await saToken(sa, fetchFn, nowFn());
+            const r = await fetchFn('https://identitytoolkit.googleapis.com/v1/projects/' + encodeURIComponent(pid) + '/accounts:batchGet?maxResults=1000' + (page ? '&nextPageToken=' + encodeURIComponent(page) : ''), { headers: { Authorization: 'Bearer ' + t } });
+            if (!r.ok) throw new Error('auth_' + r.status);
+            const j = await r.json().catch(() => ({})), us = (j && Array.isArray(j.users)) ? j.users : [];
+            return { u: us.filter((x) => x && x.localId).map((x) => [String(x.localId), Number(x.createdAt) || 0, Math.max(Number(x.lastLoginAt) || 0, Date.parse(x.lastRefreshAt || '') || 0)]), next: us.length && j.nextPageToken ? String(j.nextPageToken) : '' };
+        },
         // changes one sign-in account (the panel's استرجاع الحساب): { email, emailVerified, password } -> {} or { error }
         async update(uid, fields) {
             if (!sa || !pid) throw new Error('no_sa');

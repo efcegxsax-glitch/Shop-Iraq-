@@ -1,6 +1,6 @@
 // Checks who an admin push goes to (tutor-worker/src/push.js).
 //   node tools/push-test.mjs
-import { pushTargets, KINDS, sendAfter, goData, goUrl, GO_PLACES, optInFilters, diagTrim } from '../tutor-worker/src/push.js';
+import { pushTargets, KINDS, sendAfter, goData, goUrl, GO_PLACES, optInFilters, diagTrim, statTrim } from '../tutor-worker/src/push.js';
 let ok = 0, bad = 0;
 // the news bot's pushes: the kind AND the Telegram-news switch, both plain AND filters
 const nb = pushTargets([], 'urgent', undefined, ['tgnews']);
@@ -42,4 +42,5 @@ const dg = diagTrim({ properties: { tags: { tube: 'off', member: '1', tg_a_b: 'o
 t('diag: keeps the switches and drops everything else', dg.tags.tube === 'off' && dg.tags.member === '1' && dg.tags.tg_a_b === 'on' && dg.tags.off_urgent === '1' && dg.tags.secret === undefined);
 t('diag: the phones are listed, no token', dg.subs.length === 2 && dg.subs[0].type === 'AndroidPush' && dg.subs[0].on === 1 && dg.subs[1].on === 0 && !JSON.stringify(dg).includes('SECRET-TOKEN'));
 t('diag: an unknown account gives empty lists', diagTrim(null).subs.length === 0 && Object.keys(diagTrim({}).tags).length === 0);
+t('stat: two numbers', JSON.stringify(statTrim({ successful: 41, converted: 12, contents: { ar: 'x' } })) === '{"s":41,"c":12}' && JSON.stringify(statTrim(null)) === '{"s":0,"c":0}');
 console.log(bad ? bad + ' failed' : 'all ' + ok + ' passed'); process.exit(bad ? 1 : 0);
