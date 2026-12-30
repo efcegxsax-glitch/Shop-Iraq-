@@ -201,11 +201,11 @@ class _JourneyState extends State<DreamJourneyPage> with TickerProviderStateMixi
                   if(!editing)...[
                     for(int i=1;i<=5;i++)_marker(river,i),
                     Positioned(bottom:bottom,left:15,right:15,height:185,
-                      child:AnimatedSlide(duration:_tween,curve:Curves.easeInOutCubic,offset:busy?const Offset(0,1.45):Offset.zero,
+                      child:AnimatedSlide(duration:_tween,curve:Curves.easeInOutCubic,offset:busy||win?const Offset(0,1.45):Offset.zero,
                         child:IgnorePointer(ignoring:busy,child:_panel()))),
                   ],
                   if(editing)Positioned(left:15,right:15,bottom:bottom,child:_Destination(
-                    goal:goal!,onChange:(v)=>setState(()=>goal=v),onGo:_choose,first:journal!.chosen==null,busy:busy)),
+                    goal:goal!,onChange:(v)=>setState(()=>goal=v),onGo:_choose,onCancel:_cancelEdit,first:journal!.chosen==null,busy:busy)),
                   if(win)Positioned.fill(child:_celebration()),
                 ],
               ])))));
@@ -249,7 +249,7 @@ class _JourneyState extends State<DreamJourneyPage> with TickerProviderStateMixi
       child:FadeTransition(opacity:entry.drive(CurveTween(curve:Interval(.05+.12*n,.33+.12*n))),
       child:Semantics(button:true,label:'${dreamStops[n-1].label}، ${n<=count?'مكتملة':active?'محطتك الجاية':'مقفلة'}',
         child:GestureDetector(behavior:HitTestBehavior.opaque,onTap:busy?null:()=>_showInfo(n-1),
-          child:active&&!busy?Center(child:Text('$n',style:_font(18))):const SizedBox.expand()))));
+          child:active?AnimatedBuilder(animation:flight,builder:(_,child)=>Opacity(opacity:1-((flight.value-.42)*6).clamp(0.0,1.0),child:child),child:Center(child:Text('$n',style:_font(18)))):const SizedBox.expand()))));
   }
   Widget _panel(){
     final j=goal!;
@@ -278,11 +278,11 @@ class _JourneyState extends State<DreamJourneyPage> with TickerProviderStateMixi
       ]),
       const SizedBox(height:9),
       Row(children:[
-        Expanded(child:_Metric('دراستي','${_hours(stats.minutes)} من ${_hours(requested)}',
+        Expanded(child:_Metric('درست ${_hours(stats.minutes)}','المطلوب ${_hours(requested)}',
           Icons.schedule_rounded,stats.minutes/requested,()=>_open(const TimerPage()))),
         const SizedBox(width:18),
-        Expanded(child:_Metric('معدّلي',mark==null?(stats.average==null?'أضف درجاتك':'${_score(stats.average)}٪'): '${_score(stats.average)} من $mark',
-          Icons.insights_rounded,(stats.average??0)/(mark??j.target),()=>_open(const GradesPage()),gold:true)),
+        Expanded(child:_Metric(stats.average==null?'معدّلي':'معدّلي ${_score(stats.average)}٪',mark==null?(stats.average==null?'أضف درجاتك':'بدون حدّ أدنى'): 'المطلوب $mark٪',
+          Icons.insights_rounded,mark==null?1.0:(stats.average??0)/mark,()=>_open(const GradesPage()),gold:true)),
       ]),
       const Spacer(),
       _Action(call,complete?Icons.emoji_events_rounded:ready?Icons.near_me_rounded:
@@ -371,8 +371,8 @@ class _Metric extends StatelessWidget {
     return InkWell(onTap:action,borderRadius:BorderRadius.circular(8),child:SizedBox(height:52,
       child:Column(crossAxisAlignment:CrossAxisAlignment.start,children:[
         SizedBox(height:19,child:Row(children:[Icon(icon,size:15,color:c),const SizedBox(width:4),
-          Flexible(child:_fit(label,12,color:_soft)),
-          const Spacer(),if(ratio>=1)Icon(Icons.check_circle_rounded,size:15,color:c),
+          Expanded(child:_fit(label,12,color:_soft)),
+          if(ratio>=1)Icon(Icons.check_circle_rounded,size:15,color:c),
         ])),
         SizedBox(height:22,child:_fit(value,14,color:_ink)),
         const Spacer(),
@@ -387,9 +387,9 @@ class _Metric extends StatelessWidget {
 class _Destination extends StatelessWidget {
   final DreamGoal goal;
   final ValueChanged<DreamGoal> onChange;
-  final VoidCallback onGo;
+  final VoidCallback onGo,onCancel;
   final bool first,busy;
-  const _Destination({required this.goal,required this.onChange,required this.onGo,required this.first,required this.busy});
+  const _Destination({required this.goal,required this.onChange,required this.onGo,required this.onCancel,required this.first,required this.busy});
   Future<String?> _pick(BuildContext context,String title,Map<String,String> options,String id){
     return showModalBottomSheet<String>(context:context,useSafeArea:true,isScrollControlled:true,
       backgroundColor:_cream,showDragHandle:false,clipBehavior:Clip.antiAlias,
@@ -432,7 +432,7 @@ class _Destination extends StatelessWidget {
       Row(children:[
         const Icon(Icons.auto_awesome_rounded,color:_bronze,size:19),const SizedBox(width:7),
         Expanded(child:_fit(first?'اختار حلمك':'غيّر وجهتك',20)),
-        if(!first)IconButton(tooltip:'إلغاء',onPressed:busy?null:()=>context.findAncestorStateOfType<_JourneyState>()?._cancelEdit(),icon:const Icon(Icons.close_rounded)),
+        if(!first)IconButton(tooltip:'إلغاء',onPressed:busy?null:onCancel,icon:const Icon(Icons.close_rounded)),
       ]),
       const SizedBox(height:13),
       _choice('pick-course',Icons.school_rounded,'الكلية',goal.course.name,()async{
