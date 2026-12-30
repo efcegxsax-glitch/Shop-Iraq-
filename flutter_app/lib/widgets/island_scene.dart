@@ -161,6 +161,7 @@ class _SceneState extends State<IslandScene> with TickerProviderStateMixin {
 class _SeaPainter extends CustomPainter {
   final IslandView island;
   final String highlight;
+  final double focus;
   final double angle, pitch, zoom;
   final Animation<double> wind, dark, rain, buildUp;
   _SeaPainter(
@@ -172,8 +173,9 @@ class _SeaPainter extends CustomPainter {
     this.wind,
     this.dark,
     this.rain,
-    this.buildUp,
-  ) : super(repaint: Listenable.merge([wind, dark, rain, buildUp]));
+    this.buildUp, [
+    this.focus=0,
+  ]) : super(repaint: Listenable.merge([wind, dark, rain, buildUp]));
   @override
   bool shouldRepaint(covariant _SeaPainter old) => true;
 
@@ -185,7 +187,8 @@ class _SeaPainter extends CustomPainter {
         night = dark.value,
         wet = rain.value,
         fx = buildUp.value;
-    final horizon = h * .216;
+    final skyStretch=1+focus*.192;
+    final horizon = h * .216*skyStretch;
     final u = m.min(w / 10.95, h / 18.8);
     Color tint(int d, int n, int r) =>
         _mix(_mix(Color(d), Color(n), night), Color(r), wet);
@@ -201,7 +204,7 @@ class _SeaPainter extends CustomPainter {
           Offset.zero,
           Offset(0, h),
           [sky, line, sea, shore, deep],
-          [0, .215, .217, .475, .992],
+          [0, .215*skyStretch, .217*skyStretch, .475, .992],
         ),
     );
     final r = m.Random(507);
@@ -342,11 +345,11 @@ class _SeaPainter extends CustomPainter {
         ),
       );
     }
-    final center = Offset(w * .5, h * .533);
+    final center = Offset(w*(.50+.384*focus),h*(.533-.172*focus));
     final skyWorld = _Land(
       c,
       center,
-      u * zoom,
+      u * zoom*(1-.583*focus),
       angle,
       pitch,
       night,
@@ -358,7 +361,7 @@ class _SeaPainter extends CustomPainter {
     );
     final left = _Land(
       c,
-      Offset(w * .146, h * .286),
+      Offset(w * (.146-.031*focus), h * (.286+.059*focus)),
       u * .43,
       angle - .4,
       .43,
@@ -383,12 +386,12 @@ class _SeaPainter extends CustomPainter {
       fx,
     );
     left.small(true);
-    right.small(false);
+    if(focus<.17){right.small(false);}
     skyWorld.mainIsland();
     // The boat bobs and rolls with the waves independently of the island.
     final boat = Offset(
-      w * (.82 + .065 * m.sin(phi)),
-      h * (.666 + .016 * m.cos(phi * 3)),
+      w * (.82-.70*focus + .041 * m.sin(phi)),
+      h * (.666-.211*focus + .016 * m.cos(phi * 3)),
     );
     c.save();
     c.translate(boat.dx, boat.dy);
@@ -408,6 +411,39 @@ class _SeaPainter extends CustomPainter {
     );
     b.boat();
     c.restore();
+    if(focus>.002){
+      final meadow=_Land(c,Offset(w*.5,h*(.624+.397*(1-focus))),u*1.143,-.09,.417,night,wet,phi,island,highlight,fx);
+      meadow.ground(5.02,.786);
+      for(final sign in [-1.0,1.0]){
+        for(int i=0;i<7;i++){
+          final x=sign*(3.84-.078*i*i);
+          final y=(i-1.76)*.719;
+          final a=_V(x,y,.54);
+          meadow.shadow(a,.356,.63);
+          if(i==0||i==1||i==4){
+            meadow.bush(a,i==0?1.31:.91,i==0?0xFF21814f:0xFF4caa42,flowers:i!=1);
+          }else{
+            for(int j=0;j<4;j++){
+              final f=a.shift(j*.135-.28,.12*m.sin(j*22),0);
+              final h=.104+.13*m.cos(j*13+i);
+              meadow.bar(f,f.shift(.068*m.cos(4*phi+j),0,h.abs()),.043,0xff368c44);
+              meadow.ball(f.shift(.068*m.cos(4*phi+j),0,h.abs()),.077,j%3==0?0xffff807b:0xffffe44a);
+            }
+          }
+        }
+        // A small butterfly hovers over each flower bed.
+        final bx=w*(.5+sign*(.344+.061*m.sin(3*phi+sign))),by=h*(.413+.047*m.cos(5*phi+sign));
+        c.save();c.translate(bx,by);c.rotate(.38*m.sin(phi*6));
+        for(final d in [-1.0,1.0]){
+          c.save();c.scale(d*(.64+.36*m.cos(phi*63)),1);
+          c.drawOval(const Rect.fromLTWH(.1,-7,8,9),_fill(sign==1?const Color(0xffffb23a):const Color(0xffff859f)));
+          c.drawOval(const Rect.fromLTWH(0,.4,6,5),_fill(const Color(0xffffed95)));
+          c.restore();
+        }
+        c.drawLine(const Offset(0,-3),const Offset(0,4),_stroke(const Color(0xff442529),1.54));
+        c.restore();
+      }
+    }
     if (wet > .001) {
       for (int i = 0; i < 120; i++) {
         final y = (t * (16 + i % 7) + r.nextDouble()) % 1;
@@ -546,4 +582,14 @@ class _Mini extends CustomPainter {
         m.house(v);
     }
   }
+}
+
+class PetIslandBackdrop extends StatelessWidget{
+  final Animation<double> wind;
+  final double focus;
+  const PetIslandBackdrop({super.key,required this.wind,required this.focus});
+  @override Widget build(BuildContext context)=>RepaintBoundary(child:CustomPaint(size:Size.infinite,painter:_SeaPainter(
+    const IslandView(level:5,placed:{'lights','palm','cherry','desk'}),'',.49,.52,1,wind,
+    const AlwaysStoppedAnimation(0.0),const AlwaysStoppedAnimation(0.0),
+    const AlwaysStoppedAnimation(1.0),focus)));
 }
