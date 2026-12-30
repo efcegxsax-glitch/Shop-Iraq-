@@ -1,0 +1,64 @@
+name: Study Island interactive preview
+on:
+  push:
+    branches: [codex/island-view-qa]
+permissions:
+  contents: read
+jobs:
+  flutter:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: flutter_app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          cache: true
+      - run: node --test ../functions/test/study_island.test.js
+      - run: flutter pub get
+      - run: dart format lib/data/study_island.dart lib/screens/study_island_page.dart lib/widgets/island_scene.dart lib/widgets/island_world.dart test/study_island_test.dart
+      - name: Analyze island
+        if: success() || failure()
+        run: flutter analyze --no-pub --no-fatal-infos lib/data/study_island.dart lib/screens/study_island_page.dart lib/widgets/island_scene.dart lib/widgets/island_world.dart test/study_island_test.dart lib/screens/section_pages.dart
+      - name: Test island
+        if: success() || failure()
+        run: flutter test --no-pub -r expanded test/study_island_test.dart
+      - name: Capture stills
+        if: success() || failure()
+        run: timeout -k 3s 83s flutter test --no-pub -r expanded --update-goldens test/island_film.dart --timeout 2m
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: island-stills
+          retention-days: 1
+          path: flutter_app/test/renders/*.png
+      - name: Prepare video encoder
+        run: |
+          if command -v ffmpeg >/dev/null; then
+            echo "ENCODER=$(command -v ffmpeg)" >> "$GITHUB_ENV"
+          else
+            python3 -m pip install --no-deps --disable-pip-version-check --target "$RUNNER_TEMP/encode" imageio-ffmpeg
+            export PYTHONPATH="$RUNNER_TEMP/encode"
+            p="$(python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
+            echo "ENCODER=$p" >> "$GITHUB_ENV"
+          fi
+      - name: Render island
+        run: timeout -k 3s 600s flutter test --no-pub -r expanded --update-goldens test/island_film.dart --timeout 18m
+      - uses: actions/upload-artifact@v4
+        if: success() || failure()
+        with:
+          name: island-review
+          retention-days: 2
+          path: |
+            flutter_app/test/renders/*.png
+            flutter_app/test/renders/*.mp4
+            flutter_app/lib/data/study_island.dart
+            flutter_app/lib/screens/study_island_page.dart
+            flutter_app/lib/widgets/island_scene.dart
+            flutter_app/lib/widgets/island_world.dart
+            flutter_app/test/study_island_test.dart
