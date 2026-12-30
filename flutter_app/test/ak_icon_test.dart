@@ -12,13 +12,16 @@ void main() {
   test(
     'every illustration is bundled and every More destination has its own icon',
     () async {
-      expect(AkArt.values, hasLength(106));
+      expect(AkArt.values, hasLength(107));
       final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
       final included = assets.listAssets().toSet();
       for (final art in AkArt.values) {
         expect(included, contains(art.asset), reason: art.name);
       }
       final items = [for (final group in moreSections) ...group.$3];
+      final market = items.singleWhere((it) => it.title == 'سوق الطلاب');
+      expect(market.artwork, AkArt.studentMarket);
+      expect(market.needsLogin, isTrue);
       expect(items.map((it) => it.artwork).toSet(), hasLength(items.length));
       expect(
         items.singleWhere((it) => it.title == 'تحدي الأصدقاء').artwork,

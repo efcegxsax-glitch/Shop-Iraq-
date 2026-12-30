@@ -85,6 +85,7 @@ enum AkArt {
   gem(Icons.diamond_rounded),
   gift(Icons.card_giftcard_rounded),
   store(Icons.storefront_rounded),
+  studentMarket(Icons.local_mall_rounded),
   premium(Icons.workspace_premium_rounded),
   expenses(Icons.savings_rounded),
 
