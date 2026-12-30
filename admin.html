@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="4825dbbfc2">
+    <meta name="admin-build" content="4d25b8b4d3">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -607,6 +607,17 @@
             .mrow > div:not(.row-b), .mrow:has(> input) > div:not(.row-b) { flex-basis: calc(100% - 60px) !important; } .content .mrow > input { max-width: none; flex-basis: 90px; } .mrow:not(:has(> img, > span)) > div:not(.row-b) { flex-basis: 100% !important; }
             .row-item:has(> .row-b) > .row-b, .mrow > .row-b { flex: 1 1 100%; } .row-item > .row-b > .btn-sm { flex: 1 1 auto; }
         }
+        /* who stayed, income, question bank, backup, a push to some students */
+        .co-t { width: 100%; border-collapse: separate; border-spacing: 4px; font-size: 13.5px; font-variant-numeric: tabular-nums; } .co-t th { font-size: 12.5px; font-weight: 700; color: var(--text2); text-align: center; padding: 4px 2px; } .co-t th:first-child, .co-t td:first-child { text-align: right; }
+        .co-t td { text-align: center; padding: 9px 4px; border-radius: 8px; background: var(--panel-2); font-weight: 700; } .co-t td:first-child { background: none; font-weight: 700; padding-inline-start: 2px; } .co-t td.na { color: var(--text2); font-weight: 500; font-size: 12.5px; }
+        .mo-t { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; } .mo-t th { font-size: 12.5px; font-weight: 700; color: var(--text2); padding: 8px 6px; border-bottom: 1px solid var(--border); text-align: right; } .mo-t td { padding: 11px 6px; border-bottom: 1px solid var(--border); text-align: right; } .mo-t tr:last-child td { border-bottom: 0; }
+        .big-n { font-size: 34px; font-weight: 800; line-height: 1.25; } .big-n small { font-size: 15px; font-weight: 700; color: var(--text2); margin-inline-start: 6px; }
+        .stat-tile .stat-sub { font-size: 12.5px; color: var(--text2); margin-top: 2px; } .g3 { grid-template-columns: repeat(3, minmax(0, 1fr)) !important; }
+        .seg-n { padding: 12px 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--panel-2); font-size: 14px; line-height: 1.7; margin-top: 12px; }
+        .q-o { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; } .q-o span { padding: 3px 10px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; line-height: 1.7; overflow-wrap: anywhere; } .q-o .ok { border-color: #22794A; color: #4ADE80; font-weight: 700; }
+        .bk { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; } .bk svg { width: 34px; height: 34px; flex: none; } .bk b { display: block; font-size: 18px; line-height: 1.5; } .bk span { color: var(--text2); font-size: 14px; line-height: 1.7; }
+        .btn-row { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; } .btn-row .btn { width: auto; flex: 0 1 auto; }
+        @media (max-width: 899px) { .btn-row .btn { flex: 1 1 140px; } .g3 .stat-tile { padding: 12px 10px; } .hide-s { display: none; } }
         /* desktop: two columns that close up under each other, one width for every section */
         @media (min-width: 1100px) {
             .pg { max-width: 1240px; }
@@ -674,6 +685,7 @@
             <div class="tabset" role="tablist" data-g="stu" data-ic="users" data-n="الطلاب" data-d="كل شي يخص الطالب: ملفه ونقاطه وبلاغاته وحظره">
                 <button type="button" role="tab" class="tab" data-tab="student" data-p="boss"><span class="tab-ic"><i data-lucide="user-search"></i></span><span>ملف الطالب</span></button>
                 <button type="button" role="tab" class="tab" data-tab="users" data-p="boss"><span class="tab-ic"><i data-lucide="chart-column"></i></span><span>الإحصائيات</span></button>
+                <button type="button" role="tab" class="tab" data-tab="stay" data-p="boss"><span class="tab-ic"><i data-lucide="user-check"></i></span><span>منو بقى ومنو ترك</span></button>
                 <button type="button" role="tab" class="tab" data-tab="reports" data-p="r2"><span class="tab-ic"><i data-lucide="flag"></i></span><span>البلاغات</span><b class="tab-badge hidden" id="rpBadge"></b></button>
                 <button type="button" role="tab" class="tab" data-tab="ban" data-p="r2"><span class="tab-ic"><i data-lucide="ban"></i></span><span>الحظر</span></button>
                 <button type="button" role="tab" class="tab" data-tab="cheat" data-p="r1"><span class="tab-ic"><i data-lucide="scan-eye"></i></span><span>مراقبة الغش</span><b class="tab-badge hidden" id="chBadge"></b></button>
@@ -682,6 +694,7 @@
             </div>
             <div class="tabset" role="tablist" data-g="shop" data-ic="shopping-bag" data-n="المتجر والاشتراكات" data-s="المتجر" data-d="كل شي بيه بيع أو اشتراك أو أكواد بمكان واحد">
                 <button type="button" role="tab" class="tab" data-tab="orders" data-p="r6"><span class="tab-ic"><i data-lucide="package-check"></i></span><span>الطلبات</span><b class="tab-badge hidden" id="ordBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="money" data-p="boss"><span class="tab-ic"><i data-lucide="wallet"></i></span><span>الواردات</span></button>
                 <button type="button" role="tab" class="tab" data-tab="store" data-p="boss"><span class="tab-ic"><i data-lucide="store"></i></span><span>المنتجات</span></button>
                 <button type="button" role="tab" class="tab" data-tab="premium" data-p="boss"><span class="tab-ic"><i data-lucide="crown"></i></span><span>Premium</span></button>
                 <button type="button" role="tab" class="tab" data-tab="topup" data-p="boss"><span class="tab-ic"><i data-lucide="credit-card"></i></span><span>الأكواد والماس</span></button>
@@ -707,6 +720,7 @@
                 <button type="button" role="tab" class="tab" data-tab="res" data-p="r5"><span class="tab-ic"><i data-lucide="book-open"></i></span><span>الملازم</span></button>
                 <button type="button" role="tab" class="tab" data-tab="exams" data-p="r5"><span class="tab-ic"><i data-lucide="calendar-days"></i></span><span>جدول الامتحانات</span></button>
                 <button type="button" role="tab" class="tab" data-tab="tests" data-p="r5"><span class="tab-ic"><i data-lucide="file-check-2"></i></span><span>الاختبارات</span></button>
+                <button type="button" role="tab" class="tab" data-tab="qbank" data-p="boss"><span class="tab-ic"><i data-lucide="circle-help"></i></span><span>بنك الأسئلة</span><b class="tab-badge hidden" id="qbBadge"></b></button>
                 <button type="button" role="tab" class="tab" data-tab="uni" data-p="r5"><span class="tab-ic"><i data-lucide="school"></i></span><span>حاسبة القبول</span></button>
                 <button type="button" role="tab" class="tab" data-tab="spots" data-p="r5"><span class="tab-ic"><i data-lucide="library-big"></i></span><span>أماكن الدراسة</span><b class="tab-badge hidden" id="spBadge"></b></button>
             </div>
@@ -727,6 +741,7 @@
                 <button type="button" role="tab" class="tab" data-tab="mods" data-p="boss"><span class="tab-ic"><i data-lucide="shield-check"></i></span><span>المشرفون</span></button>
                 <button type="button" role="tab" class="tab" data-tab="log" data-p="boss"><span class="tab-ic"><i data-lucide="history"></i></span><span>سجل اللوحة</span></button>
                 <button type="button" role="tab" class="tab" data-tab="guard" data-p="boss"><span class="tab-ic"><i data-lucide="lock-keyhole"></i></span><span>الأمان</span><b class="tab-badge hidden" id="guBadge"></b></button>
+                <button type="button" role="tab" class="tab" data-tab="backup" data-p="boss"><span class="tab-ic"><i data-lucide="database-backup"></i></span><span>النسخة الاحتياطية</span><b class="tab-badge hidden" id="bkBadge"></b></button>
                 <button type="button" role="tab" class="tab" data-tab="site" data-p="boss"><span class="tab-ic"><i data-lucide="sliders-horizontal"></i></span><span>قنوات المدرسين</span><b class="tab-badge hidden" id="siteBadge"></b></button>
                 <button type="button" role="tab" class="tab" data-tab="site-svc" data-p="boss"><span class="tab-ic"><i data-lucide="plug"></i></span><span>الخدمات والمفاتيح</span></button>
                 <button type="button" role="tab" class="tab" data-tab="errors" data-p="r1"><span class="tab-ic"><i data-lucide="bug"></i></span><span>الأخطاء</span><b class="tab-badge hidden" id="errBadge"></b></button>
@@ -1467,6 +1482,120 @@
             </div>
 
             <!-- News -->
+            <div id="sec-stay" class="hidden">
+                <div class="card" data-wide data-nodraft>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="user-check"></i></div>
+                        <div><h3>الطلاب الجدد: منو بقى ومنو ترك</h3><p>من كل 100 طالب سجّل، شكد رجع يفتح التطبيق بعد يوم وأسبوع وشهر</p></div>
+                    </div>
+                    <div class="seg" id="sy_per" role="group" aria-label="الفترة"><button type="button" class="subtab" data-k="60">آخر شهرين</button><button type="button" class="subtab active" data-k="180">آخر 6 أشهر</button><button type="button" class="subtab" data-k="0">كل الوقت</button></div>
+                    <div class="stat-grid g3" id="sy_tiles"></div>
+                    <div id="sy_weeks" style="margin-top:14px"></div>
+                    <p class="hint" id="sy_note"></p>
+                </div>
+                <div class="card" data-nodraft>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="user-x"></i></div>
+                        <div><h3>الطلاب اللي وقفوا</h3><p>صارلهم أيام ما فتحوا التطبيق. تكدر ترسلهم إشعار يرجعهم</p></div>
+                    </div>
+                    <div id="sy_gone"></div>
+                </div>
+                <div class="card" data-nodraft>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="layout-grid"></i></div>
+                        <div><h3>أقسام التطبيق: شنو مستعمل وشنو لا</h3><p>كم مرة انفتح كل قسم. كل طالب ينحسب مرة وحدة باليوم لكل قسم</p></div>
+                    </div>
+                    <div class="seg" id="sy_sper" role="group" aria-label="الفترة"><button type="button" class="subtab active" data-k="7">آخر 7 أيام</button><button type="button" class="subtab" data-k="30">آخر 30 يوم</button></div>
+                    <div id="sy_secs"></div>
+                </div>
+            </div>
+            <div id="sec-money" class="hidden">
+                <div class="card" data-wide data-nodraft>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="wallet"></i></div>
+                        <div><h3>الواردات</h3><p>طلبات المتجر اللي وصلت ودفعها نقد، وأكواد التعبئة والماس اللي استعملوها الطلاب</p></div>
+                    </div>
+                    <div class="field"><label for="mo_m">الشهر</label><select id="mo_m"></select></div>
+                    <div class="big-n" id="mo_total"></div>
+                    <p class="hint" id="mo_cmp" style="margin:2px 0 14px"></p>
+                    <div class="stat-grid" id="mo_tiles"></div>
+                    <p class="hint" id="mo_way"></p>
+                    <div class="btn-row"><button class="btn" type="button" id="mo_xlsx">نزّل ملف Excel</button></div>
+                    <p class="hint">الطلب أو الكود اللي تحذفه من قائمته يطلع من هذا الحساب هم.</p>
+                </div>
+                <div class="card" data-wide data-nodraft>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="chart-column"></i></div>
+                        <div><h3>كل شهر وحده</h3><p>آخر 12 شهر، بالدينار</p></div>
+                    </div>
+                    <div id="mo_chart"></div>
+                    <div id="mo_table" style="margin-top:10px"></div>
+                </div>
+                <div class="card" data-nodraft>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="gem"></i></div>
+                        <div><h3>بيش تبيع الماس؟</h3><p>حتى تنحسب أكواد الماس بالدينار. إذا تعوفه فارغ، أكواد الماس تنعد بس ما تدخل بالمجموع</p></div>
+                    </div>
+                    <div class="field"><label for="mo_gem">سعر 100 ماسة بالدينار</label><input type="number" id="mo_gem" inputmode="numeric" min="0" max="1000000" placeholder="مثال: 5000"></div>
+                    <button class="btn" type="button" id="mo_gem_save">احفظ السعر</button>
+                </div>
+            </div>
+            <div id="sec-qbank" class="hidden">
+                <div class="card" id="qb_form">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="circle-plus"></i></div>
+                        <div><h3 id="qb_ft">سؤال جديد</h3><p>الأسئلة تطلع بـ«تحدي مباشر»، للطلاب اللي عندهم تحديث التطبيق الجاي</p></div>
+                    </div>
+                    <div class="field"><label for="qb_s">المادة</label><select id="qb_s"></select></div>
+                    <div class="field"><label for="qb_q">السؤال</label><textarea id="qb_q" rows="2" maxlength="300" placeholder="مثال: وحدة قياس السعة الكهربائية؟"></textarea></div>
+                    <div class="field"><label for="qb_r">الجواب الصحيح</label><input id="qb_r" maxlength="120"></div>
+                    <div class="field"><label for="qb_w1">جواب غلط 1</label><input id="qb_w1" maxlength="120"></div>
+                    <div class="field"><label for="qb_w2">جواب غلط 2</label><input id="qb_w2" maxlength="120"></div>
+                    <div class="field"><label for="qb_w3">جواب غلط 3</label><input id="qb_w3" maxlength="120"></div>
+                    <div class="btn-row"><button class="btn" type="button" id="qb_save">ضيف السؤال</button><button class="btn quiet hidden" type="button" id="qb_cancel">إلغاء التعديل</button></div>
+                </div>
+                <div class="card" id="qb_ai">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="file-search"></i></div>
+                        <div><h3>طلّع أسئلة من ملف PDF</h3><p>الذكاء يقرأ الملزمة ويطلّع منها أسئلة. ما يطلع ولا سؤال للطلاب قبل ما توافق عليه</p></div>
+                    </div>
+                    <div class="field"><label for="qb_as">المادة</label><select id="qb_as"></select></div>
+                    <div class="field"><label for="qb_pdf">ملف PDF</label><input type="file" id="qb_pdf" accept="application/pdf"></div>
+                    <div class="flex gap-2">
+                        <div class="field" style="flex:1"><label for="qb_from">من صفحة</label><input id="qb_from" type="number" min="1" placeholder="1"></div>
+                        <div class="field" style="flex:1"><label for="qb_to">إلى صفحة</label><input id="qb_to" type="number" min="1" placeholder="الأخيرة"></div>
+                    </div>
+                    <button class="btn mt-2" type="button" id="qb_go">اقرأ الملف وطلّع الأسئلة</button>
+                    <p class="hint" id="qb_prog" role="status"></p>
+                </div>
+                <div class="card" data-wide data-nodraft id="qb_wait">
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="hourglass"></i></div>
+                        <div><h3>تنتظر موافقتك</h3><p>الجواب الأخضر هو اللي اختاره الذكاء. تأكد منه قبل ما توافق</p></div>
+                    </div>
+                    <div id="qb_new"></div>
+                </div>
+                <div class="card" data-wide data-nodraft>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="library"></i></div>
+                        <div><h3>كل الأسئلة</h3><p id="qb_cnt"></p></div>
+                    </div>
+                    <div class="subtabs" id="qb_tabs"></div>
+                    <input type="search" id="qb_find" placeholder="ابحث بالسؤال أو الجواب" aria-label="بحث بالأسئلة" style="margin-bottom:12px">
+                    <div id="qb_list"></div>
+                </div>
+            </div>
+            <div id="sec-backup" class="hidden">
+                <div class="card" data-nodraft>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="database-backup"></i></div>
+                        <div><h3>النسخة الاحتياطية</h3><p>كل يوم تنحفظ نسخة مشفّرة من كل بيانات التطبيق، وتبقى 30 يوم</p></div>
+                    </div>
+                    <div id="bk_state" aria-live="polite"></div>
+                    <div id="bk_list"></div>
+                    <div class="btn-row"><button class="btn quiet" type="button" id="bk_again">افحص هسه</button><a class="btn quiet" style="text-align:center;text-decoration:none" href="https://github.com/efcegxsax-glitch/Shop-Iraq-/actions/workflows/db-backup.yml" target="_blank" rel="noopener">افتح صفحة النسخ بـ GitHub</a></div>
+                </div>
+            </div>
             <div id="sec-newsbot" class="hidden">
                 <div class="card" id="nbCard">
                     <div class="card-head">
@@ -1703,8 +1832,8 @@
                     <div class="card-head">
                         <div class="ic"><i data-lucide="bell"></i></div>
                         <div>
-                            <h3>إرسال إشعار عام</h3>
-                            <p>يصل فوراً لكل الطلاب المسجّلين في التطبيق</p>
+                            <h3>إرسال إشعار</h3>
+                            <p>لكل الطلاب، أو لفئة تختارها: صف، محافظة، أو اللي صارلهم أيام ما فتحوا</p>
                         </div>
                     </div>
 
@@ -1733,6 +1862,19 @@
                         </select>
                     </div>
 
+                    <div class="field" id="sg_box">
+                        <label>لمن يوصل</label>
+                        <div class="seg" id="sg_m" role="group" aria-label="لمن يوصل" style="margin-bottom:0"><button type="button" class="subtab active" data-k="all">كل الطلاب</button><button type="button" class="subtab" data-k="some">فئة محددة</button></div>
+                        <div id="sg_f" class="hidden" style="margin-top:12px">
+                            <div class="field-grid field-grid-2">
+                                <div class="field"><label for="sg_idle">آخر مرة فتح التطبيق</label><select id="sg_idle"><option value="0">أي وقت</option><option value="3">صارله 3 أيام أو أكثر</option><option value="5">صارله 5 أيام أو أكثر</option><option value="7">صارله أسبوع أو أكثر</option><option value="14">صارله أسبوعين أو أكثر</option><option value="30">صارله شهر أو أكثر</option></select></div>
+                                <div class="field"><label for="sg_grade">الصف</label><select id="sg_grade"></select></div>
+                                <div class="field"><label for="sg_gov">المحافظة</label><select id="sg_gov"></select></div>
+                                <div class="field"><label for="sg_prem">الاشتراك</label><select id="sg_prem"><option value="">الكل</option><option value="1">مشتركين Premium</option><option value="0">مو مشتركين</option></select></div>
+                            </div>
+                            <div class="seg-n" id="sg_n" role="status"></div>
+                        </div>
+                    </div>
                     <div class="field" style="margin-top:10px;">
                         <label>وقت الإرسال</label>
                         <select id="no_when">
@@ -1746,6 +1888,13 @@
                     </div>
                     <label class="sw-row" style="margin-top:10px;"><div class="sw-text"><strong>يوصل كإشعار للهاتف</strong><span>يطلع على شاشة الطالب حتى لو التطبيق مسكّر</span></div><span class="switch"><input type="checkbox" id="no_push" checked aria-label="إشعار للهاتف"><span class="track"></span></span></label>
                     <button class="btn mt-4" id="no_send">إرسال الإشعار للجميع</button>
+                </div>
+                <div class="card" id="pushLogCard" data-nodraft>
+                    <div class="card-head">
+                        <div class="ic"><i data-lucide="chart-no-axes-column"></i></div>
+                        <div><h3>الإشعارات اللي أرسلتها</h3><p>لمن راحت، وكم طالب فتح التطبيق بعدها</p></div>
+                    </div>
+                    <div id="pl_log"></div>
                 </div>
                 <div class="card" id="schedCard">
                     <div class="card-head">
@@ -3223,6 +3372,7 @@
             const num = (n) => (n ? '<b class="num">' + (n > 99 ? '99+' : n) + '</b>' : '');
             const WAIT = [ // what waits for a decision, the urgent first: view, look, text, button
                 ['guard', 'r', 'lock-keyhole', 'جهاز جديد دخل اللوحة', 'إذا مو إنت، طلّعه وغيّر كلمة السر', 'شوف'],
+                ['backup', 'r', 'database-backup', 'النسخة الاحتياطية ما تمت', 'بيانات الطلاب محتاجة نسخة جديدة', 'شوف'],
                 ['vent', 'r', 'heart-handshake', 'إنذارات الفضفضة', 'كلام يحتاج انتباهك هسه', 'افتح'],
                 ['reports', 'r', 'flag', 'بلاغات', 'بلاغات من الطلاب ما انحلت', 'راجع'],
                 ['newsbot', 'r', 'radio-tower', 'أخبار تلكرام متوقفة', 'مراقب الأخبار ما يشتغل', 'شوف'],
@@ -3234,6 +3384,7 @@
                 ['spots', '', 'map-pin', 'أماكن دراسة', 'طلاب ضافوا أماكن، تنتظر موافقتك', 'شوف'],
                 ['site', '', 'tv', 'طلبات إضافة قنوات', 'طلاب يريدون قناة مدرس', 'شوف'],
                 ['ideas', '', 'lightbulb', 'شكاوي وأفكار', 'رسايل جديدة ما انقرت', 'اقرا'],
+                ['qbank', '', 'circle-help', 'أسئلة تنتظر موافقتك', 'طلّعها الذكاء من ملف PDF', 'راجع'],
                 ['errors', '', 'bug', 'أخطاء بالتطبيق', 'أخطاء صارت عند الطلاب', 'شوف'],
                 ['dreams', '', 'sparkles', 'أحلام جديدة', 'انكتبت بعد آخر مرة فتحت القسم', 'شوف'],
             ];
@@ -3284,7 +3435,7 @@
                 const box = document.getElementById('navSearch'), res = document.getElementById('findRes');
                 const norm = (x) => String(x || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').toLowerCase().trim();
                 const esc = (x) => String(x).replace(/[&<>"']/g, (c) => '&#' + c.charCodeAt(0) + ';');
-                const MORE = { log: 'سجل عمليات منو سوى تاريخ', guard: 'امان كلمة السر باسورد اجهزة دخول', student: 'حساب نقاط تعديل بحث طالب رصيد', premium: 'اشتراك بريميوم مشترك مشتركين تفعيل', topup: 'كود شحن الماس رصيد بطاقه', ban: 'باند منع محظور', notif: 'اشعار للكل رساله', holidays: 'عطله دوام باجر', orders: 'تسليم طلب', users: 'احصائيات متصلين عدد', mods: 'مشرف صلاحيات', 'rw-daily': 'عجله هديه', 'store-give': 'مبادره تبرع', res: 'ملزمه', site: 'يوتيوب تلكرام استاذ قناه', reels: 'ريلز', 'site-gen': 'صيانه تحديث نسخه', 'site-svc': 'مفتاح api ذكاء' };
+                const MORE = { stay: 'طلاب جدد رجوع نسبة ترك احصائيات اقسام مستعملة', money: 'واردات ارباح فلوس مبيعات دخل اكسل excel شهر', qbank: 'اسئلة سؤال تحدي مباشر pdf ذكاء', backup: 'نسخة احتياطية باك اب backup نسخ', log: 'سجل عمليات منو سوى تاريخ', guard: 'امان كلمة السر باسورد اجهزة دخول', student: 'حساب نقاط تعديل بحث طالب رصيد', premium: 'اشتراك بريميوم مشترك مشتركين تفعيل', topup: 'كود شحن الماس رصيد بطاقه', ban: 'باند منع محظور', notif: 'اشعار للكل رساله', holidays: 'عطله دوام باجر', orders: 'تسليم طلب', users: 'احصائيات متصلين عدد', mods: 'مشرف صلاحيات', 'rw-daily': 'عجله هديه', 'store-give': 'مبادره تبرع', res: 'ملزمه', site: 'يوتيوب تلكرام استاذ قناه', reels: 'ريلز', 'site-gen': 'صيانه تحديث نسخه', 'site-svc': 'مفتاح api ذكاء' };
                 const idx = [];
                 tabs.forEach((t) => idx.push({ v: t.dataset.tab, t: nameOf(t), k: norm(nameOf(t) + ' ' + (MORE[t.dataset.tab] || '')), ic: t.querySelector('[data-lucide]').dataset.lucide }));
                 document.querySelectorAll('.content > [id^="sec-"] > .card').forEach((c) => {
@@ -3442,7 +3593,7 @@
         }
         // ---------- the admin's own writes: a recycle bin and a line in the log, in one place for the whole page ----------
         // What the admin deletes from these places goes to trash/ too (7 days, "رجّعه"). Only removals of a thing, never a setting that is emptied.
-        const BIN_ADM = /^(news|notifications|resources|exams|examSchedule|spots|spotsPending|ticker|carousel|holidays|topupCodes|pointCodes|gemCodes|polls|motivPlans|motivTemplates|rwItems|chal|chalWins|stores|storeProducts|dreams|ideas|vent|reports|shopOrders|premium|ytChannels|tgChannels)\/[^/]+$|^(donations|complaints|chanReq|dayStatus|ventReplies|shopInitReq)\/[^/]+\/[^/]+$|^shop\/(items|cats|inits)\/[^/]+$/;
+        const BIN_ADM = /^(news|notifications|resources|exams|examSchedule|spots|spotsPending|ticker|carousel|holidays|topupCodes|pointCodes|gemCodes|polls|motivPlans|motivTemplates|rwItems|chal|chalWins|stores|storeProducts|dreams|ideas|vent|reports|shopOrders|premium|ytChannels|tgChannels)\/[^/]+$|^(donations|complaints|chanReq|dayStatus|ventReplies|shopInitReq|qbank)\/[^/]+\/[^/]+$|^shop\/(items|cats|inits)\/[^/]+$/;
         let lastBin = null;
         // what goes in the log (سجل اللوحة): [the place, the kind, what to say]. Never the text of a key or a message, only what was done.
         const PW_CODE = { topup: ['كود تعبئة', 'value', 'دينار'], point: ['كود نقاط', 'points', 'نقطة'], gem: ['كود ماس', 'gems', 'ماسة'] };
@@ -3452,6 +3603,7 @@
         const PW = [
             [/^premium\/([^/]+)$/, 'money', (m, v) => (v ? 'منح Premium لـ ' + pwName(m[1], v) + (v.until ? ' لحد ' + pwDay(v.until) : ' (دائم)') : 'ألغى Premium عن ' + pwName(m[1], (premData || {})[m[1]]))],
             [/^(topup|point|gem)Codes\/([^/]+)$/, 'money', (m, v) => { const c = PW_CODE[m[1]]; return v ? 'ولّد ' + c[0] + ' بقيمة ' + (Number(v[c[1]]) || 0).toLocaleString('en-US') + ' ' + c[2] : 'حذف ' + c[0] + ' ينتهي بـ ' + m[2].slice(-4); }],
+            [/^qbank\/[^/]+\/[^/]+$/, 'pub', (m, v) => (v === null ? 'حذف سؤال من البنك' : v.off ? 'أخفى سؤال من البنك' : 'ضاف أو عدّل سؤال بالبنك')], [/^panelCfg\/gemPrice$/, 'money', () => 'غيّر سعر الماس بصفحة الواردات'],
             [/^premCfg$/, 'money', () => 'غيّر أسعار اشتراك Premium'], [/^gemShop\/cfg$/, 'money', () => 'غيّر أسعار متجر الماس'], [/^shop\/rate$/, 'money', (m, v) => 'غيّر قيمة النقاط إلى ' + v],
             [/^shop\/items\/[^/]+$/, 'money', (m, v) => (v ? 'نشر أو عدّل منتج: ' + (v.n || '') : 'حذف منتج')], [/^shop\/donCfg$/, 'money', () => 'غيّر إعدادات التبرع'], [/^shop\/inits\/[^/]+$/, 'money', (m, v) => (v ? 'نشر أو عدّل مبادرة: ' + (v.t || '') : 'حذف مبادرة')],
             [/^vault\/cfg$/, 'money', () => 'غيّر إعدادات خزنة Premium'], [/^vaultReq\//, 'money', () => 'حدّث طلب من خزنة Premium'], [/^wheel\/cfg$/, 'money', () => 'غيّر نسب عجلة الحظ'], [/^gift\/cfg$/, 'money', () => 'غيّر الهدية اليومية'], [/^wheelCards\//, 'money', () => 'حدّث كارت رصيد من العجلة'],
@@ -4046,7 +4198,7 @@
                 const codes = (govs || []).map((g) => GOV_CODES[g]).filter(Boolean);
                 const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ mode: 'adminpush', title, body, govs: codes, cat: cat || '', ...(opts && opts.sendAt ? { sendAt: opts.sendAt } : {}), ...(opts && opts.uids ? { uids: opts.uids } : {}), ...(opts && opts.go ? { go: opts.go, id: opts.id } : {}) }) });
                 const j = await r.json().catch(() => ({}));
-                if (!r.ok) return { ok: false, why: j.error === 'admin' ? (MODE ? 'قسمك ما يسمح بهذا الإشعار' : 'هذا الحساب مو حساب اللوحة') : j.error === 'wait' ? 'تكدر ترسل إشعار بعد ' + (j.minutes || 2) + ' دقيقة' : j.error === 'no_key' ? 'مفتاح OneSignal غير مضاف بالسيرفر' : j.error === 'signin' ? 'السيرفر ما قبل تسجيل دخولك' : j.error === 'time' ? 'وقت الإرسال لازم يكون من دقيقة إلى 30 يوم قدام' : j.error === 'onesignal' ? 'رفضه OneSignal (' + (j.status || r.status) + ')' + (j.detail ? ' ' + JSON.stringify(j.detail).slice(0, 120) : '') : 'رد السيرفر ' + r.status };
+                if (!r.ok) return { ok: false, code: j.error, why: j.error === 'slow_down' ? 'ارسلت هواي بنفس الدقيقة، اصبر شوية وجرّب' : j.error === 'admin' ? (MODE ? 'قسمك ما يسمح بهذا الإشعار' : 'هذا الحساب مو حساب اللوحة') : j.error === 'wait' ? 'تكدر ترسل إشعار بعد ' + (j.minutes || 2) + ' دقيقة' : j.error === 'no_key' ? 'مفتاح OneSignal غير مضاف بالسيرفر' : j.error === 'signin' ? 'السيرفر ما قبل تسجيل دخولك' : j.error === 'time' ? 'وقت الإرسال لازم يكون من دقيقة إلى 30 يوم قدام' : j.error === 'onesignal' ? 'رفضه OneSignal (' + (j.status || r.status) + ')' + (j.detail ? ' ' + JSON.stringify(j.detail).slice(0, 120) : '') : 'رد السيرفر ' + r.status };
                 return { ok: true, n: j.recipients, id: j.id || '', ids: j.ids || [], sent: j.sent, of: j.of };
             } catch (e) { return { ok: false, why: 'ما وصلت للسيرفر (' + String(e && e.message || e).slice(0, 60) + ') من ' + location.origin }; }
         }
@@ -4078,8 +4230,8 @@
         };
         el('no_when').addEventListener('change', () => {
             el('no_at').classList.toggle('hidden', val('no_when') !== 'custom');
-            el('no_inapp_row').classList.toggle('hidden', val('no_when') === 'now');
-            el('no_send').textContent = val('no_when') === 'now' ? 'إرسال الإشعار للجميع' : 'جدولة الإشعار';
+            el('no_inapp_row').classList.toggle('hidden', sgSome() || val('no_when') === 'now');
+            noBtn();
         });
         const fmtWhen = (t) => new Date(t).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'full', timeStyle: 'short' });
         window.sendNotification = async () => {
@@ -4087,6 +4239,7 @@
             if (!title) { toast('أدخل عنوان الإشعار', false); return; }
             const at = noWhen();
             if (at === -1) { toast('اختار وقت الإرسال', false); return; }
+            if (sgSome()) { await sgSend(title, val('no_desc'), at); return; }
             if (at && !el('no_push').checked) { toast('الجدولة تعمل بإشعار الهاتف، فعّل "يوصل كإشعار للهاتف"', false); return; }
             const btn = el('no_send');
             btn.disabled = true;
@@ -4104,10 +4257,11 @@
                 if (el('no_push').checked) {
                     const pr = await pushPhones(title, val('no_desc'), [], cat, at ? { sendAt: at } : null);
                     if (at && pr.ok && pr.id) {
-                        await set(ref(db, 'pushSchedule/' + Date.now()), { title, body: val('no_desc'), cat, at, ids: pr.ids, createdAt: serverTimestamp() });
+                        const lg = Date.now(); await set(ref(db, 'pushSchedule/' + lg), { title, body: val('no_desc'), cat, at, ids: pr.ids, log: lg, createdAt: serverTimestamp() });
+                        if (!MODE) pushLogAdd({ id: lg, title, body: val('no_desc'), at, seg: 'كل الطلاب', n: 0, ids: pr.ids });
                         msg += ': يوصل ' + fmtWhen(at);
                     } else if (at) msg = 'ما انجدول: ' + (pr.ok ? 'ما لكى أي جهاز مطابق' : pr.why);
-                    else msg += pushNote(pr);
+                    else { msg += pushNote(pr); if (!MODE && pr.ok && pr.id) { const lg = Date.now(); pushLogAdd({ id: lg, title, body: val('no_desc'), at: lg, seg: 'كل الطلاب', n: pr.n || 0, ids: pr.ids }); } }
                 }
                 toast(msg);
                 el('no_title').value = ''; el('no_desc').value = '';
@@ -4128,7 +4282,7 @@
         window.cancelSched = async (key) => {
             const x = (window.__sched || {})[key]; if (!x) return;
             if (!(await ask({ icon: 'bell-off', tone: 'warn', title: 'تلغي الإشعار؟', text: 'ما راح يوصل للطلاب.', ok: 'إلغاء الإشعار' }))) return;
-            try { await workerPost({ mode: 'admincancel', ids: x.ids || [] }); await remove(ref(db, 'pushSchedule/' + key)); toast('انلغى'); } catch (e) { toast('تعذر الإلغاء: ' + (e.message || e), false); }
+            try { const ids = x.ids || []; for (let i = 0; i < ids.length; i += 25) await workerPost({ mode: 'admincancel', ids: ids.slice(i, i + 25) }); await remove(ref(db, 'pushSchedule/' + key)); if (x.log && !MODE) await _set(ref(db, 'pushLog/' + x.log), null).catch(() => {}); toast('انلغى'); } catch (e) { toast('تعذر الإلغاء: ' + (e.message || e), false); }
         };
         el('no_send').addEventListener('click', sendNotification);
 
@@ -7127,7 +7281,7 @@
             });
         }
         let binData = {}, repLog = {};
-        const BIN_WHAT = [[/^news\//, 'خبر'], [/^notifications\//, 'إشعار'], [/^(resources|resourceFiles)\//, 'ملزمة'], [/^(exams|examFiles|examSrc)\//, 'اختبار'], [/^examSchedule\//, 'امتحان بالجدول'],
+        const BIN_WHAT = [[/^qbank\//, 'سؤال بالبنك'], [/^news\//, 'خبر'], [/^notifications\//, 'إشعار'], [/^(resources|resourceFiles)\//, 'ملزمة'], [/^(exams|examFiles|examSrc)\//, 'اختبار'], [/^examSchedule\//, 'امتحان بالجدول'],
             [/^(spots|spotImgs)\//, 'مكان دراسة'], [/^spotsPending/, 'مكان مقترح'], [/^(vent|ventReplies)\//, 'فضفضة'], [/^forum/, 'سؤال بالمنتدى'], [/^dreams\//, 'حلم'], [/^ideas\//, 'فكرة'],
             [/^polls\//, 'تصويت'], [/^reports\//, 'بلاغ'], [/^bannedUsers\//, 'حظر (انفك)'], [/^bannedDevices\//, 'حظر جهاز (انفك)'], [/^warns\//, 'إنذار'], [/^marks\//, 'شارة'],
             [/^(ticker|carousel|holidays)\//, 'إعلان'], [/^(motivPlans|motivTemplates)\//, 'رسالة تحفيز'], [/^voiceNote/, 'بصمة صوتية'], [/^complaints\//, 'شكوى'], [/^shopOrders\//, 'طلب'], [/^topupCodes\//, 'كود تعبئة'], [/^pointCodes\//, 'كود نقاط'], [/^gemCodes\//, 'كود ماس'], [/^premium\//, 'اشتراك Premium'], [/^rwItems\//, 'جائزة'], [/^chal/, 'تحدي'], [/^shop\/items\//, 'منتج'], [/^shop\/cats\//, 'قسم بالمتجر'], [/^(shop\/inits|shopInitReq)\//, 'مبادرة'], [/^donations\//, 'تبرع'], [/^(yt|tg)Channels\//, 'قناة مدرس'], [/^chanReq\//, 'طلب قناة'], [/^dayStatus\//, 'إعلان دوام'], [/^stores\//, 'متجر'], [/^storeProducts\//, 'منتج قديم']];
@@ -8920,9 +9074,392 @@
         };
         window.deleteOrd = async (id) => {
             if (MODE) { adminOnly('حذف الطلب'); return; }
-            if (!(await ask({ icon: 'trash-2', title: 'تحذف الطلب من القائمة؟', ok: 'احذف' }))) return;
+            if (!(await ask({ icon: 'trash-2', title: 'تحذف الطلب من القائمة؟', text: (shopOrders.find((x) => x.id === id) || {}).st === 'done' ? 'هذا الطلب وصل، ومبلغه يطلع من صفحة الواردات هم.' : '', ok: 'احذف' }))) return;
             try { await set(ref(db, 'shopOrders/' + id), null); toast('انحذف'); } catch (e) { toast('فشل الحذف', false); }
         };
+
+        // ---------- who the students are and when they last came: for "منو بقى ومنو ترك" and a push to some students ----------
+        // who.m[uid] = { f: first day, l: last time } (ms, 0 = unknown). From the sign-in system when the server gives it (mode adminusers: exact for
+        // every account), and in any case from the days they studied (userActivity), presence and lastLoginDate.
+        const DAYMS = 86400000, dayT = (k) => new Date(k + 'T00:00:00').getTime() || 0, numF = (n) => Number(n || 0).toLocaleString('en-US');
+        const whenF = (t) => new Date(t).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'short', timeStyle: 'short' });
+        const daysW = (n) => (n === 1 ? 'يوم' : n === 2 ? 'يومين' : n <= 10 ? n + ' أيام' : n + ' يوم'), studW = (n) => numF(n) + ' طالب';
+        const segOf = (id) => (el(id).querySelector('.active') || {}).dataset?.k;
+        const segOn = (id, fn) => el(id).addEventListener('click', (e) => { const b = e.target.closest('.subtab'); if (!b || b.classList.contains('active')) return; el(id).querySelectorAll('.subtab').forEach((x) => { x.classList.toggle('active', x === b); x.setAttribute('aria-pressed', x === b); }); fn(b.dataset.k); });
+        const readAll = async (p) => { try { return (await get(ref(db, p))).val() || {}; } catch (e) { console.warn('read', p, e); return null; } };
+        let who = null, whoP = null;
+        async function authUsers() {
+            const out = {}; let page = '';
+            try {
+                for (let i = 0; i < 60; i++) {
+                    const r = await workerPost({ mode: 'adminusers', page }); if (!Array.isArray(r.u)) return null;
+                    r.u.forEach((x) => { out[x[0]] = [Number(x[1]) || 0, Number(x[2]) || 0]; });
+                    if (!r.next) return out;
+                    page = r.next;
+                }
+            } catch (e) { return null; }   // the server does not know this yet: the panel counts from the study days
+            return out;
+        }
+        function loadWho(again) {
+            if (again) whoP = null;
+            if (!whoP) whoP = (async () => {
+                await needUsers();
+                const [act, pres, au] = await Promise.all([readAll('userActivity'), readAll('presence'), authUsers()]);
+                if (!act && !au) { whoP = null; throw new Error('ما انقرت بيانات الطلاب، تأكد من النت'); }
+                const m = {}, now = Date.now();
+                Object.keys(usersData).forEach((u) => {
+                    const x = usersData[u] || {}, days = Object.keys((act || {})[u] || {}).filter((k) => /^\d{4}-\d\d-\d\d$/.test(k)).sort(), a = (au || {})[u], p = (pres || {})[u] || {};
+                    const seen = days.map(dayT).concat(dayT(x.lastLoginDate || ''), Number(p.lastSeen) || 0, p.online ? now : 0, a ? a[1] : 0).filter((t) => t > 0 && t <= now + DAYMS);
+                    m[u] = { f: a && a[0] ? a[0] : days.length ? dayT(days[0]) : 0, l: Math.min(now, Math.max(0, ...seen)) };
+                });
+                who = { m, exact: !!au, at: now };
+                return who;
+            })();
+            return whoP;
+        }
+        // whole days between the first and the last visit, by the calendar
+        const day0 = (t) => { const d = new Date(t); d.setHours(0, 0, 0, 0); return d.getTime(); };
+        const stayD = (x) => Math.round((day0(x.l) - day0(x.f)) / DAYMS), ageD = (x) => Math.round((day0(Date.now()) - day0(x.f)) / DAYMS), idleD = (x) => Math.round((day0(Date.now()) - day0(x.l)) / DAYMS);
+        const STAY = [[1, 'بعد يوم'], [7, 'بعد أسبوع'], [30, 'بعد شهر']];
+        const stayOf = (list, n) => { const old = list.filter((x) => ageD(x) >= n), back = old.filter((x) => stayD(x) >= n).length; return { of: old.length, back, p: old.length ? Math.round(back / old.length * 100) : null }; };
+        function drawStay() {
+            if (!who) return;
+            const all = Object.values(who.m), known = all.filter((x) => x.f), per = Number(segOf('sy_per')), list = per ? known.filter((x) => ageD(x) <= per) : known;
+            el('sy_tiles').innerHTML = STAY.map(([n, t]) => { const r = stayOf(list, n); return `<div class="stat-tile"><div class="stat-value">${r.p === null ? 'لسه' : r.p + '%'}</div><div class="stat-label">${'رجعوا ' + t}</div><div class="stat-sub">${r.of ? numF(r.back) + ' من ' + numF(r.of) : 'ماكو طالب كمّل هالمدة'}</div></div>`; }).join('');
+            const wk = {}; list.forEach((x) => { const d = new Date(day0(x.f)); d.setDate(d.getDate() - ((d.getDay() + 1) % 7)); (wk[d.getTime()] = wk[d.getTime()] || []).push(x); });
+            const ks = Object.keys(wk).map(Number).sort((a, b) => b - a).slice(0, 10);
+            el('sy_weeks').innerHTML = ks.length ? `<table class="co-t"><thead><tr><th>أسبوع التسجيل</th><th>سجّلوا</th>${STAY.map((s) => `<th>${s[1]}</th>`).join('')}</tr></thead><tbody>${ks.map((k) => `<tr><td>${new Date(k).toLocaleDateString('ar-IQ-u-nu-latn', { day: 'numeric', month: 'short' })}</td><td>${numF(wk[k].length)}</td>${STAY.map(([n]) => {
+                const r = stayOf(wk[k], n); return r.of < wk[k].length ? '<td class="na">لسه</td>' : `<td style="background:rgba(59,130,246,${(0.08 + r.p / 100 * 0.6).toFixed(2)})" title="${numF(r.back) + ' من ' + numF(r.of)}">${r.p}%</td>`; }).join('')}</tr>`).join('')}</tbody></table>` : '<p class="list-empty">ماكو طلاب مسجلين بهاي الفترة</p>';
+            el('sy_note').textContent = who.exact ? 'محسوب من تاريخ تسجيل كل حساب وآخر مرة استعمله.' : 'محسوب من أول يوم درس بيه الطالب وآخر مرة بيّن بيها.' + (all.length > known.length ? ' ' + studW(all.length - known.length) + ' ما درسوا بعد، فما مبين يوم تسجيلهم وما ينحسبون.' : '');
+            const seen = all.filter((x) => x.l), un = all.length - seen.length;
+            el('sy_gone').innerHTML = [5, 14, 30].map((n) => { const c = seen.filter((x) => idleD(x) >= n).length; return `<div class="row-item"><div style="flex:1;min-width:0"><b>${studW(c)}</b><div class="text-slate-400 text-xs">صارلهم ${daysW(n)} أو أكثر</div></div>${c ? `<button class="btn-sm go" type="button" data-idle="${n}">ارسلهم إشعار</button>` : ''}</div>`; }).join('') + (un ? `<p class="hint">و${studW(un)} ما مبين آخر مرة فتحوا التطبيق.</p>` : '');
+            el('sy_gone').querySelectorAll('[data-idle]').forEach((b) => b.addEventListener('click', () => { document.querySelector('.tab[data-tab="notif"]').click(); segOpen({ idle: b.dataset.idle }); }));
+        }
+        // stats/sec/{day}/{section} = how many signed-in students opened it that day (the app adds 1 once a day)
+        const APP_SECS = ["جدولي", "خطة الأسبوع", "مهامي اليومية", "الملازم", "دفتر الملاحظات", "دفتر الغلطات", "بطاقات المراجعة", "رحلة الحلم", "تطور درجاتي", "دراسة اليوم", "تراكماتي", "أنقذني", "جلساتي", "التقويم الشهري", "حاسبة القبول", "قبل الامتحان", "قطار الدراسة", "ضوّي العراق", "شناشيل", "غرفتي", "مطر بغداد", "شباك العاصفة", "ساعة الحصاد", "بوصلة الدراسة", "المؤقت", "وضع التركيز", "بغداد تنوّر بدراستك", "إعدادات المؤقتات", "المعلم الذكي", "امتحان من ملزمتي", "ملخص ذكي", "قنوات المدرسين", "يوتيوب دراسة", "الأحياء 3D", "الفيزياء 3D", "غرفة المذاكرة", "توأم المذاكرة", "تجمع دراسي", "غرفتنا", "يوتيوب جماعي", "قاعة الهمّة", "تحدي مباشر", "أماكن الدراسة", "الرسائل", "الأصدقاء", "المنتدى", "فضفضة", "صندوق الأفكار", "الاستطلاعات", "خارطة الطلاب", "سما الأحلام", "ادعُ زملاءك", "الأوائل", "التحديات", "تحدي الأصدقاء", "عجلة الحظ", "مزاد النقاط", "شجرتي", "غابة العراق", "حرب المحافظات", "الرحلة الجوية", "أبو الهمّة", "رصيدي", "متجر الماس", "صندوق اليوم", "متجر الجوائز", "المتجر", "الاشتراك المميز", "مصاريفي", "روحانيات", "غذائي ومائي", "الوقت الضايع", "ملخص للأهل", "غرفة المشرفين"];
+        let secData = null;
+        function drawSecs() {
+            const box = el('sy_secs'); if (secData === null) return;
+            const n = Number(segOf('sy_sper')), sum = {}; let any = false;
+            for (let i = 0; i < n; i++) { const d = secData[dayKey(new Date(Date.now() - i * DAYMS))] || {}; Object.keys(d).forEach((k) => { any = true; sum[k] = (sum[k] || 0) + (Number(d[k]) || 0); }); }
+            if (!any) { box.innerHTML = '<p class="list-empty">ماكو أرقام بعد. يبدي العد من يوصل للطلاب تحديث التطبيق اللي يحسب فتح الأقسام</p>'; return; }
+            const rows = APP_SECS.concat(Object.keys(sum).filter((k) => !APP_SECS.includes(k))).map((k) => [k, sum[k] || 0]).sort((a, b) => b[1] - a[1]), none = rows.filter((r) => !r[1]), some = rows.filter((r) => r[1]), mx = Math.max(1, ...rows.map((r) => r[1]));
+            box.innerHTML = (none.length ? `<div class="seg-n" style="margin:0 0 14px"><b>ما فتحها ولا طالب (${none.length})</b><div class="q-o">${none.map((r) => `<span>${escapeHtml(r[0])}</span>`).join('')}</div></div>` : '')
+                + `<div class="as-bars">${some.map((r) => `<div class="as-bar"><span title="${escapeHtml(r[0])}">${escapeHtml(r[0])}</span><span class="as-track"><i style="width:${r[1] / mx * 100}%"></i></span><b>${numF(r[1])}</b></div>`).join('')}</div>`;
+        }
+        function loadStay() {
+            ['sy_tiles', 'sy_gone'].forEach((id) => { el(id).innerHTML = '<p class="list-empty">دا نحسب...</p>'; });
+            segOn('sy_per', drawStay); segOn('sy_sper', drawSecs);
+            loadWho().then(drawStay).catch((e) => { ['sy_tiles', 'sy_gone'].forEach((id) => { el(id).innerHTML = '<p class="list-empty">' + escapeHtml(e.message || 'ما انقرت') + '</p>'; }); });
+            onValue(ref(db, 'stats/sec'), (s) => { secData = s.val() || {}; drawSecs(); }, () => { secData = {}; drawSecs(); });
+        }
+
+        // ---------- a push to some students: chosen here, sent by their uids in parts ----------
+        let sgOff = null, sgN = null, sgRun = 0;
+        const sgSome = () => !MODE && segOf('sg_m') === 'some';
+        const sgCat = () => ({ urgent: 'urgent', announcement: 'announcement', weather: 'weather' }[val('no_type')] || 'general');
+        const sgName = () => { const p = []; const i = Number(val('sg_idle')); if (i) p.push('ما فتحوا التطبيق من ' + daysW(i)); if (val('sg_grade')) p.push(gradeName(val('sg_grade'))); if (val('sg_gov')) p.push(val('sg_gov')); if (val('sg_prem')) p.push(val('sg_prem') === '1' ? 'مشتركين Premium' : 'مو مشتركين'); return p.join('، ') || 'كل الحسابات'; };
+        async function sgPick() {
+            const [w, off] = await Promise.all([loadWho(), sgOff || (sgOff = readAll('npref')), readAll('premium').then((p) => { if (p) premData = p; })]);
+            const idle = Number(val('sg_idle')), g = val('sg_grade'), gov = val('sg_gov'), pr = val('sg_prem'), cat = sgCat(), now = Date.now(); let muted = 0, un = 0;
+            const uids = Object.keys(usersData).filter((u) => {
+                const x = usersData[u] || {}, h = w.m[u] || { l: 0 };
+                if (bannedUsersData[u]) return false;
+                if (g && (isGradeStage(x.grade) ? x.grade : 'scientific') !== g) return false;
+                if (gov && String(x.governorate || '').trim() !== gov) return false;
+                if (pr) { const r = premData[u], on = !!r && (typeof r.until !== 'number' || r.until > now); if (on !== (pr === '1')) return false; }
+                if (idle) { if (!h.l) { un++; return false; } if (idleD(h) < idle) return false; }
+                if (((((off || {})[u] || {}).p || {})[cat]) === false) { muted++; return false; }   // switched this kind off in the app
+                return true;
+            });
+            return { uids, muted, un };
+        }
+        function noBtn() {
+            const now = val('no_when') === 'now', b = el('no_send');
+            b.textContent = sgSome() ? (now ? 'إرسال لـ ' : 'جدولة لـ ') + (sgN ? studW(sgN.uids.length) : 'الفئة') : now ? 'إرسال الإشعار للجميع' : 'جدولة الإشعار';
+        }
+        async function sgCount() {
+            el('sg_f').classList.toggle('hidden', !sgSome());
+            const pushRow = el('no_push').closest('.sw-row'); pushRow.classList.toggle('hidden', sgSome()); el('no_inapp_row').classList.toggle('hidden', sgSome() || val('no_when') === 'now');
+            sgN = null; noBtn(); if (!sgSome()) return;
+            const run = ++sgRun; el('sg_n').textContent = 'دا نحسب...';
+            try {
+                const r = await sgPick(); if (run !== sgRun) return;
+                sgN = r; noBtn();
+                el('sg_n').innerHTML = `<b>${r.uids.length ? studW(r.uids.length) : 'ماكو طالب بهاي الفئة'}</b>` + (r.uids.length ? '<br>يوصل للي مفعّل الإشعارات بموبايله منهم.' : '') + (r.muted ? `<br>${studW(r.muted)} طافين هذا النوع من الإشعارات، فما ينرسل لهم.` : '') + (r.un ? `<br>${studW(r.un)} ما مبين آخر مرة فتحوا، فما دخلوا بالعدد.` : '') + (Number(val('sg_idle')) && who && !who.exact ? '<br>العدد تقريبي: اللي يفتح التطبيق وما يدرس ممكن ينحسب غايب.' : '');
+            } catch (e) { if (run === sgRun) el('sg_n').textContent = 'ما انحسبت: ' + (e.message || e); }
+        }
+        window.segOpen = (o) => { const b = el('sg_m').querySelector('[data-k="some"]'); el('sg_idle').value = o.idle || '0'; if (b.classList.contains('active')) sgCount(); else b.click(); el('sg_box').scrollIntoView({ block: 'center' }); };
+        const pushLogAdd = (x) => _set(ref(db, 'pushLog/' + x.id), x).catch((e) => console.warn('pushLog', e));
+        async function sgSend(title, body, at) {
+            const btn = el('no_send'); btn.disabled = true;
+            try {
+                const r = await sgPick(), uids = r.uids, name = sgName();
+                if (!uids.length) { toast('ماكو طالب بهاي الفئة', false); return; }
+                if (!(await ask({ icon: 'bell', tone: 'primary', title: (at ? 'تجدول الإشعار لـ ' : 'ترسل لـ ') + studW(uids.length) + '؟', text: name + '\n' + title + (at ? '\nيوصل ' + fmtWhen(at) : ''), ok: at ? 'جدول' : 'ارسل' }))) return;
+                const cat = sgCat(), size = who && who.exact ? 1000 : 50, ids = [], got = []; let why = '';
+                for (let i = 0; i < uids.length && !why; i += size) {
+                    const part = uids.slice(i, i + size);
+                    for (let t = 0; ; t++) {
+                        const pr = await pushPhones(title, body, [], cat, { uids: part, ...(at ? { sendAt: at } : {}) });
+                        if (pr.ok) { if (pr.id) ids.push(...pr.ids); got.push(...part); break; }
+                        if (pr.code !== 'slow_down' || t >= 8) { why = pr.why; break; }
+                        await new Promise((ok) => setTimeout(ok, 8000));   // the server takes 10 a minute
+                    }
+                    btn.textContent = 'انرسل لـ ' + numF(got.length) + ' من ' + numF(uids.length);
+                }
+                if (ids.length) {
+                    const id = Date.now();
+                    await pushLogAdd({ id, title, body, at: at || id, seg: name, n: got.length, ids, u: got.join(',') });
+                    if (at) await set(ref(db, 'pushSchedule/' + id), { title, body, cat, at, ids, log: id, createdAt: serverTimestamp() });
+                }
+                if (why) toast(got.length ? 'انرسل لـ ' + numF(got.length) + ' من ' + numF(uids.length) + '، والباقي ما راح: ' + why : 'ما انرسل: ' + why, false);
+                else if (!ids.length) toast('ماكو واحد من هاي الفئة عنده موبايل مفعّل الإشعارات', false);
+                else { toast(at ? 'انجدول، يوصل ' + fmtWhen(at) : 'انرسل لـ ' + studW(got.length)); el('no_title').value = ''; el('no_desc').value = ''; }
+            } catch (e) { console.warn(e); toast('فشل الإرسال: ' + (e.message || e), false); } finally { btn.disabled = false; noBtn(); }
+        }
+        let plRows = [], plStat = {};
+        function drawPushLog() {
+            const now = Date.now();
+            el('pl_log').innerHTML = plRows.length ? plRows.map((x) => {
+                const u = x.u ? String(x.u).split(',') : [], sent = Number(x.at) <= now, back = u.length && who && sent ? u.filter((k) => ((who.m[k] || {}).l || 0) > x.at).length : null;
+                const st = (Array.isArray(x.ids) ? x.ids : []).map((i) => plStat[i]).filter(Boolean), tap = st.reduce((a, s) => a + (s.c || 0), 0), got = st.reduce((a, s) => a + (s.s || 0), 0);
+                return `<div class="row-item"><div style="flex:1;min-width:0"><b>${escapeHtml(x.title || '')}</b><div class="text-slate-400 text-xs">${escapeHtml(whenF(x.at)) + ' · ' + escapeHtml(x.seg || 'كل الطلاب') + (x.n ? ' · ' + numF(x.n) + (u.length ? ' طالب' : ' جهاز') : '')}</div>
+                    ${!sent ? '<div class="t-amber" style="font-size:13px">بعده ما انرسل</div>' : (back === null && !st.length) ? '' : `<div style="font-size:13.5px;margin-top:4px">${back === null ? '' : `فتحوا التطبيق بعده: <b>${numF(back)}</b> من ${numF(u.length)} (${Math.round(back / u.length * 100)}%)`}${st.length ? `${back === null ? '' : '<br>'}وصل لـ ${numF(got)} موبايل، وضغط عليه <b>${numF(tap)}</b>` : ''}</div>`}</div></div>`;
+            }).join('') + '<button class="btn-sm" type="button" id="pl_again" style="margin-top:4px">حدّث الأرقام</button>' : '<p class="list-empty">ما أرسلت إشعار بعد من هاي الصفحة</p>';
+            const b = el('pl_again'); if (b) b.addEventListener('click', async () => { b.disabled = true; await loadWho(true).catch(() => {}); await plStats(); drawPushLog(); toast('تحدثت الأرقام'); });
+        }
+        async function plStats() {
+            const ids = plRows.filter((x) => Number(x.at) <= Date.now()).flatMap((x) => (Array.isArray(x.ids) ? x.ids : [])).slice(0, 40); if (!ids.length) return;
+            try { const r = await workerPost({ mode: 'pushstat', ids }); if (r.st) plStat = r.st; } catch (e) {}   // not on the server yet: only "opened the app after it" shows
+        }
+        function loadSegPush() {
+            el('sg_grade').innerHTML = '<option value="">كل الصفوف</option>' + GRADE_STAGES.map((s) => `<option value="${s[0]}">${s[1]}</option>`).join('');
+            el('sg_gov').innerHTML = '<option value="">كل المحافظات</option>' + Object.keys(GOV_CODES).map((g) => `<option>${escapeHtml(g)}</option>`).join('');
+            segOn('sg_m', sgCount); ['sg_idle', 'sg_grade', 'sg_gov', 'sg_prem', 'no_type'].forEach((id) => el(id).addEventListener('change', sgCount));
+            let first = true;
+            onValue(query(ref(db, 'pushLog'), limitToLast(12)), (s) => {
+                plRows = s.exists() ? Object.values(s.val()).sort((a, b) => (b.at || 0) - (a.at || 0)) : []; drawPushLog();
+                if (first && plRows.length) { first = false; if (plRows.some((x) => x.u)) loadWho().then(drawPushLog).catch(() => {}); plStats().then(drawPushLog); }
+            }, () => {});
+        }
+
+        // ---------- income: money that came in, by month ----------
+        // cash orders that arrived (shopOrders st done, by the order's day) + used wallet codes (topupCodes value) + used diamond codes x the admin's price (panelCfg/gemPrice for 100)
+        let mo = null, moGem = 0;
+        const monK = (t) => dayKey(new Date(t)).slice(0, 7), monN = (k) => new Date(k + '-01T00:00:00').toLocaleDateString('ar-IQ-u-nu-latn', { month: 'long', year: 'numeric' });
+        const monBack = (n) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - n); return monK(d.getTime()); };
+        function moRows() {
+            const R = {}, at = (t) => { const k = monK(t); return R[k] || (R[k] = { k, shop: 0, shopN: 0, way: 0, wayN: 0, pts: 0, code: 0, codeN: 0, gem: 0, gemN: 0, prem: 0, premG: 0 }); };
+            mo.orders.forEach((o) => { const t = Number(o.at); if (!t) return; const r = at(t); if (o.pay === 'points') { if (o.st === 'done') r.pts++; return; } if (o.st === 'done') { r.shop += Number(o.totalD) || 0; r.shopN++; } else if (o.st !== 'cancel') { r.way += Number(o.totalD) || 0; r.wayN++; } });
+            mo.codes.forEach((c) => { const r = at(c.usedAt); r.code += Number(c.value) || 0; r.codeN++; });
+            mo.gems.forEach((c) => { const r = at(c.usedAt); r.gem += Number(c.gems) || 0; r.gemN++; });
+            mo.prem.forEach((p) => { const r = at(p.at); r.prem++; r.premG += p.g; });
+            Object.values(R).forEach((r) => { r.gemD = Math.round(r.gem * moGem / 100); r.sum = r.shop + r.code + r.gemD; });
+            return R;
+        }
+        const moZero = (k) => ({ k, shop: 0, shopN: 0, way: 0, wayN: 0, pts: 0, code: 0, codeN: 0, gem: 0, gemN: 0, gemD: 0, prem: 0, premG: 0, sum: 0 });
+        function drawMoney() {
+            if (!mo) return;
+            const R = moRows(), sel = el('mo_m'), keep = sel.value, ks = Object.keys(R).concat(monBack(0)).filter((k, i, a) => a.indexOf(k) === i).sort().reverse();
+            sel.innerHTML = ks.map((k) => `<option value="${k}">${escapeHtml(monN(k))}</option>`).join('') + '<option value="all">كل الوقت</option>'; sel.value = ks.includes(keep) || keep === 'all' ? keep : ks[0];
+            const add = (a, b) => { Object.keys(b).forEach((x) => { if (x !== 'k') a[x] = (a[x] || 0) + b[x]; }); return a; };
+            const k = sel.value, r = k === 'all' ? Object.values(R).reduce(add, moZero('all')) : R[k] || moZero(k);
+            el('mo_total').innerHTML = numF(r.sum) + '<small>دينار</small>';
+            const prev = k === 'all' ? null : R[monK(new Date(k + '-01T00:00:00').getTime() - DAYMS)], d = prev && prev.sum ? Math.round((r.sum - prev.sum) / prev.sum * 100) : null;
+            el('mo_cmp').textContent = k === 'all' ? 'مجموع كل الأشهر' : prev && prev.sum ? (k === monBack(0) ? 'لحد اليوم. ' : '') + 'الشهر اللي قبله كله: ' + numF(prev.sum) + (k === monBack(0) ? '' : ' (' + (d >= 0 ? 'زاد ' : 'نزل ') + Math.abs(d) + '%)') : 'ماكو وارد مسجل بالشهر اللي قبله';
+            const tile = (v, t, s) => `<div class="stat-tile"><div class="stat-value">${v}</div><div class="stat-label">${t}</div><div class="stat-sub">${s}</div></div>`;
+            el('mo_tiles').innerHTML = tile(numF(r.shop), 'المتجر', numF(r.shopN) + ' طلب وصل' + (r.pts ? '، و' + numF(r.pts) + ' بالنقاط' : '')) + tile(numF(r.code), 'أكواد التعبئة', numF(r.codeN) + ' كود انصرف')
+                + tile(moGem ? numF(r.gemD) : numF(r.gem) + ' ماسة', 'أكواد الماس', numF(r.gemN) + ' كود انصرف') + tile(numF(r.prem), 'اشتراكات Premium', 'اندفع بيها ' + numF(r.premG) + ' ماسة');
+            el('mo_way').textContent = r.way ? 'بعدها ما وصلت: ' + numF(r.wayN) + ' طلب بـ ' + numF(r.way) + ' دينار. ما محسوبة بالمجموع.' : '';
+            const L = []; for (let i = 11; i >= 0; i--) L.push(R[monBack(i)] || moZero(monBack(i)));
+            const W = innerWidth < 700 ? 340 : 760, H = 170, bw = W / 12, mx = Math.max(1, ...L.map((x) => x.sum)), pk = L.reduce((a, x, i) => (x.sum > L[a].sum ? i : a), 0), short = (n) => (n >= 1e6 ? +(n / 1e6).toFixed(1) + ' مليون' : n >= 1000 ? Math.round(n / 1000) + ' ألف' : n);
+            el('mo_chart').innerHTML = `<div class="as-chart"><svg viewBox="0 0 ${W} ${H + 24}" role="img" aria-label="الواردات آخر 12 شهر"><line x1="0" x2="${W}" y1="${H}" y2="${H}" stroke="rgba(148,163,184,.35)"/>${L.map((x, i) => {
+                const h = Math.round(x.sum / mx * (H - 26)), xx = W - (i + 1) * bw + bw * 0.18, w = bw * 0.64, lab = x.sum && (i === 11 || i === pk);
+                return `<g><title>${escapeHtml(monN(x.k)) + ': ' + numF(x.sum)} دينار</title><rect x="${xx.toFixed(1)}" y="${H - h}" width="${w.toFixed(1)}" height="${Math.max(h, x.sum ? 3 : 0)}" rx="4" fill="${i === 11 ? '#16A34A' : 'var(--primary)'}"/>${lab ? `<text x="${Math.min(W - 26, Math.max(26, xx + w / 2)).toFixed(1)}" y="${H - h - 6}" text-anchor="middle" font-size="12" font-weight="800" fill="currentColor">${short(x.sum)}</text>` : ''}<text x="${(xx + w / 2).toFixed(1)}" y="${H + 17}" text-anchor="middle" font-size="12" fill="#94A3B8">${Number(x.k.slice(5))}</text></g>`; }).join('')}</svg></div>`;
+            const some = L.filter((x) => x.sum || x.prem).reverse();
+            el('mo_table').innerHTML = some.length ? `<table class="mo-t"><thead><tr><th>الشهر</th><th>المتجر</th><th>التعبئة</th><th class="${moGem ? '' : 'hide-s'}">${moGem ? 'الماس' : 'الماس (عدد)'}</th><th>المجموع</th></tr></thead><tbody>${some.map((x) => `<tr><td>${Number(x.k.slice(5)) + '/' + x.k.slice(0, 4)}</td><td>${numF(x.shop)}</td><td>${numF(x.code)}</td><td class="${moGem ? '' : 'hide-s'}">${numF(moGem ? x.gemD : x.gem)}</td><td><b>${numF(x.sum)}</b></td></tr>`).join('')}</tbody></table>` : '<p class="list-empty">ماكو واردات بآخر 12 شهر</p>';
+        }
+        async function loadMoney() {
+            el('mo_total').textContent = '...';
+            el('mo_m').addEventListener('change', drawMoney); el('mo_xlsx').addEventListener('click', moExcel);
+            el('mo_gem_save').addEventListener('click', async () => {
+                const t = digitsOnly(val('mo_gem')), n = Number(t); if (t && !(n >= 1 && n <= 1000000)) { toast('السعر من 1 إلى مليون دينار', false); return; }
+                try { await set(ref(db, 'panelCfg/gemPrice'), t ? n : null); moGem = t ? n : 0; drawMoney(); toast(t ? 'انحفظ السعر' : 'انشال السعر'); } catch (e) { toast('ما انحفظ', false); }
+            });
+            const [o, c, g, l, p, pr] = await Promise.all(['shopOrders', 'topupCodes', 'gemCodes', 'gemLog', 'premium', 'panelCfg/gemPrice'].map(readAll).concat(needUsers()));
+            if (!o || !c || !g || !l || !p) { el('mo_total').innerHTML = '<p class="list-empty">ما انقرت الأرقام، تأكد من النت وافتح الصفحة من جديد</p>'; return; }
+            moGem = Number(pr) || 0; if (moGem) el('mo_gem').value = moGem;
+            const used = (v) => Object.keys(v).map((k) => ({ ...v[k], code: k })).filter((x) => x.used === true && Number(x.usedAt)), prem = [];
+            Object.keys(l).forEach((u) => Object.values(l[u] || {}).forEach((x) => { if (x && x.k === 'prem' && Number(x.at)) prem.push({ u, at: Number(x.at), g: Math.abs(Number(x.g) || 0), how: 'اشتراه بالماس' }); }));
+            // given by the panel: the record itself is all there is (its newest grant)
+            Object.keys(p).forEach((u) => { const x = p[u] || {}; if (x.by === 'panel' && Number(x.at)) prem.push({ u, at: Number(x.at), g: 0, how: 'من لوحة التحكم' }); });
+            mo = { orders: Object.keys(o).map((k) => ({ ...o[k], id: k })), codes: used(c), gems: used(g), prem };
+            drawMoney();
+        }
+        // a real .xlsx made here: sheets = [[name, rows]], a row = strings and numbers; the first row is the heading
+        function makeXlsx(sheets) {
+            const enc = new TextEncoder(), x = (t) => String(t).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uD800-\uDFFF]/g, '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+            const col = (i) => (i > 25 ? String.fromCharCode(64 + Math.floor(i / 26)) : '') + String.fromCharCode(65 + i % 26), head = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n', S = 'http://schemas.openxmlformats.org/spreadsheetml/2006/main', O = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships', PK = 'http://schemas.openxmlformats.org/package/2006/';
+            const F = [['[Content_Types].xml', `<Types xmlns="${PK}content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>${sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}</Types>`],
+                ['_rels/.rels', `<Relationships xmlns="${PK}relationships"><Relationship Id="rId1" Type="${O}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+                ['xl/workbook.xml', `<workbook xmlns="${S}" xmlns:r="${O}"><sheets>${sheets.map((s, i) => `<sheet name="${x(s[0])}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`],
+                ['xl/_rels/workbook.xml.rels', `<Relationships xmlns="${PK}relationships">${sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="${O}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${sheets.length + 1}" Type="${O}/styles" Target="styles.xml"/></Relationships>`],
+                ['xl/styles.xml', `<styleSheet xmlns="${S}"><fonts count="2"><font><sz val="11"/><name val="Arial"/></font><font><b/><sz val="11"/><name val="Arial"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="3"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/><xf numFmtId="3" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/></cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`]];
+            sheets.forEach(([, rows], i) => F.push([`xl/worksheets/sheet${i + 1}.xml`, `<worksheet xmlns="${S}"><sheetViews><sheetView rightToLeft="1" workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${rows[0].map((c, k) => `<col min="${k + 1}" max="${k + 1}" width="${Math.min(46, Math.max(12, ...rows.slice(0, 200).map((r) => String(r[k] ?? '').length + 3)))}" customWidth="1"/>`).join('')}</cols><sheetData>${rows.map((r, n) => `<row r="${n + 1}">${r.map((v, k) => (v === '' || v == null ? '' : typeof v === 'number' ? `<c r="${col(k)}${n + 1}" s="2"><v>${v}</v></c>` : `<c r="${col(k)}${n + 1}"${n ? '' : ' s="1"'} t="inlineStr"><is><t xml:space="preserve">${x(v)}</t></is></c>`)).join('')}</row>`).join('')}</sheetData></worksheet>`]));
+            const T = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; }), crc = (b) => { let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; };
+            const out = [], dir = []; let at = 0;
+            const rec = (sig, f) => { const b = new DataView(new ArrayBuffer(f.reduce((a, q) => a + q[0], 4))); let p = 4; b.setUint32(0, sig, true); f.forEach(([n, v]) => { if (n === 2) b.setUint16(p, v, true); else b.setUint32(p, v, true); p += n; }); return new Uint8Array(b.buffer); };
+            F.forEach(([n, t]) => {
+                const nm = enc.encode(n), b = enc.encode(head + t), c = crc(b), base = [[2, 0x800], [2, 0], [2, 0], [2, 0x21], [4, c], [4, b.length], [4, b.length], [2, nm.length], [2, 0]];
+                const h = rec(0x04034b50, [[2, 20], ...base]); out.push(h, nm, b); dir.push(rec(0x02014b50, [[2, 20], [2, 20], ...base, [2, 0], [2, 0], [2, 0], [4, 0], [4, at]]), nm); at += h.length + nm.length + b.length;
+            });
+            const dl = dir.reduce((a, b) => a + b.length, 0);
+            return new Blob([...out, ...dir, rec(0x06054b50, [[2, 0], [2, 0], [2, F.length], [2, F.length], [4, dl], [4, at], [2, 0]])], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+        }
+        window.admXlsx = makeXlsx;
+        function moExcel() {
+            if (!mo) return;
+            const k = val('mo_m'), inM = (t) => k === 'all' || monK(t) === k, nm = (u) => String((usersData[u] || {}).fullName || ''), no = (u) => String((usersData[u] || {}).studentNumber || ''), d = (t) => { const x = new Date(Number(t)); return dayKey(x) + ' ' + String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0'); }, R = moRows(), by = (f) => (a, b) => f(b) - f(a);
+            const sum = [['الشهر', 'المتجر (دينار)', 'عدد الطلبات', 'أكواد التعبئة (دينار)', 'عدد الأكواد', 'الماس (عدد)', 'أكواد الماس (دينار)', 'اشتراكات Premium', 'المجموع (دينار)']].concat(Object.keys(R).sort().reverse().filter((m) => k === 'all' || m === k).map((m) => { const r = R[m]; return [m, r.shop, r.shopN, r.code, r.codeN, r.gem, r.gemD, r.prem, r.sum]; }));
+            const ord = [['التاريخ', 'رقم الطلب', 'الاسم', 'المحافظة', 'المنتجات', 'الدفع', 'المبلغ (دينار)', 'النقاط', 'الحالة']].concat(mo.orders.filter((o) => Number(o.at) && inM(o.at)).sort(by((o) => o.at)).map((o) => [d(o.at), String(o.id).slice(-6).toUpperCase(), String(o.name || ''), String(o.gov || ''), Object.values(o.items || {}).map((i) => i.n + ' ×' + (Number(i.q) || 1)).join('، '), o.pay === 'points' ? 'نقاط' : 'نقد', o.pay === 'points' ? 0 : Number(o.totalD) || 0, o.pay === 'points' ? Number(o.totalP) || 0 : 0, (ORD_ST[o.st] || [''])[0]]));
+            const cod = (h, key) => (list) => [['وقت الاستعمال', 'الكود', h, 'الطالب', 'رقم الطالب']].concat(list.filter((c) => inM(c.usedAt)).sort(by((c) => c.usedAt)).map((c) => [d(c.usedAt), c.code, Number(c[key]) || 0, nm(c.usedBy), no(c.usedBy)]));
+            const pre = [['التاريخ', 'الطالب', 'رقم الطالب', 'الطريقة', 'الماس']].concat(mo.prem.filter((p) => inM(p.at)).sort(by((p) => p.at)).map((p) => [d(p.at), nm(p.u), no(p.u), p.how, p.g]));
+            const a = document.createElement('a'); a.href = URL.createObjectURL(makeXlsx([['الملخص', sum], ['طلبات المتجر', ord], ['أكواد التعبئة', cod('المبلغ (دينار)', 'value')(mo.codes)], ['أكواد الماس', cod('الماس', 'gems')(mo.gems)], ['الاشتراكات', pre]]));
+            a.download = 'akadmy-' + (k === 'all' ? 'all' : k) + '.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 20000); toast('نزل ملف Excel');
+        }
+
+        // ---------- the nightly backup: read from the workflow's public page at GitHub (the files themselves are encrypted) ----------
+        const BK = 'https://api.github.com/repos/efcegxsax-glitch/Shop-Iraq-/actions/', BK_LATE = 36 * 3600000;   // it runs once a day, hours late at times
+        let bk = null;
+        async function bkRead(again) {
+            try { const c = JSON.parse(sessionStorage.getItem('adm_bk') || 'null'); if (!again && c && Date.now() - c.at < 20 * 60000) { bk = c; return bkDraw(); } } catch (e) {}
+            try {
+                const g = async (u) => { const r = await fetch(BK + u, { headers: { Accept: 'application/vnd.github+json' } }); if (!r.ok) throw new Error('github ' + r.status); return r.json(); };
+                const [f, r] = await Promise.all([g('artifacts?name=db-backup&per_page=30'), g('workflows/db-backup.yml/runs?per_page=10')]);
+                bk = { at: Date.now(), files: (f.artifacts || []).filter((x) => !x.expired).map((x) => ({ t: Date.parse(x.created_at), z: x.size_in_bytes, e: Date.parse(x.expires_at) })).sort((a, b) => b.t - a.t),
+                    bad: (r.workflow_runs || []).filter((x) => x.status === 'completed' && x.conclusion !== 'success').map((x) => Date.parse(x.run_started_at)) };
+                try { sessionStorage.setItem('adm_bk', JSON.stringify(bk)); } catch (e) {}
+            } catch (e) { console.warn('backup', e); if (!bk || again) bk = { err: true, at: Date.now() }; }
+            bkDraw();
+        }
+        function bkDraw() {
+            const last = bk && bk.files && bk.files[0], failed = !!bk && !bk.err && (bk.bad || []).some((t) => !last || t > last.t), late = !!bk && !bk.err && (!last || Date.now() - last.t > BK_LATE), bad = failed || late;
+            setBadge('bkBadge', bad ? 1 : 0);
+            const box = el('bk_state'); if (!bk) return;
+            const say = bk.err ? ['t-amber', 'cloud-off', 'ما كدرت أشوف حالة النسخ', 'GitHub ما جاوب هسه. جرّب بعد شوية، هذا ما يعني إن النسخة ما انحفظت.']
+                : bad ? ['t-red', 'triangle-alert', failed ? 'آخر محاولة نسخ فشلت' : 'النسخة متأخرة', last ? 'آخر نسخة سليمة: ' + whenF(last.t) + '. افتح صفحة النسخ بـ GitHub واضغط Run workflow حتى تاخذ نسخة هسه.' : 'ماكو ولا نسخة محفوظة. افتح صفحة النسخ بـ GitHub واضغط Run workflow.']
+                : ['t-green', 'shield-check', 'النسخة تمام', 'آخر نسخة: ' + whenF(last.t) + '، حجمها ' + (last.z / 1048576).toFixed(1) + ' ميغا'];
+            box.innerHTML = `<div class="bk"><span class="${say[0]}"><i data-lucide="${say[1]}"></i></span><div><b>${say[2]}</b><span>${escapeHtml(say[3])}</span></div></div>`;
+            const L = (bk.files || []).slice(0, 7).map((x) => ({ t: x.t, ok: x })).concat((bk.bad || []).map((t) => ({ t }))).sort((a, b) => b.t - a.t).slice(0, 8);
+            el('bk_list').innerHTML = L.map((x) => `<div class="row-item"><div style="flex:1;min-width:0"><b>${escapeHtml(whenF(x.t))}</b><div class="text-slate-400 text-xs">${x.ok ? (x.ok.z / 1048576).toFixed(1) + ' ميغا · تبقى لحد ' + new Date(x.ok.e).toLocaleDateString('ar-IQ-u-nu-latn', { dateStyle: 'short' }) : 'ما انحفظت نسخة'}</div></div><span class="${x.ok ? 't-green' : 't-red'}" style="font-weight:700">${x.ok ? 'انحفظت' : 'فشلت'}</span></div>`).join('');
+            try { lucide.createIcons(); } catch (e) {}
+        }
+        function loadBackup() { bkRead(); setInterval(bkRead, 30 * 60000); el('bk_again').addEventListener('click', async () => { const b = el('bk_again'); b.disabled = true; await bkRead(true); b.disabled = false; if (!bk.err) toast('انفحصت'); }); }
+
+        // ---------- the question bank of «تحدي مباشر» ----------
+        // qbank/{subject}/{id} = { q, o: [right, wrong, wrong, wrong], at }. The questions built into the app have the id 'b' + a hash of their text: a record with
+        // that id changes one of them, { off: true } hides it. qbankNew/{id} = what the AI found, waiting for the admin (students can't read it).
+        const QB_BASE = [["phys","الفيزياء",[["وحدة قياس السعة الكهربائية؟","الفاراد","الهنري","الأوم","الواط"],["وحدة قياس المحاثة (الحث الذاتي)؟","الهنري","الفاراد","التسلا","الجول"],["وحدة قياس كثافة الفيض المغناطيسي؟","التسلا","الواط","الأوم","الفولت"],["ينص قانون لنز على أن التيار المحتث يعاكس:","التغير في الفيض المغناطيسي المسبب له","اتجاه حركة الإلكترونات فقط","المقاومة الكهربائية","تردد التيار"],["عند الرنين في دائرة RLC على التوالي تكون المعاوقة:","أقل ما يمكن","أكبر ما يمكن","لا نهائية","صفراً دائماً"],["الظاهرة التي فسّرها أينشتاين بنظرية الفوتون:","الظاهرة الكهروضوئية","الحيود","الانكسار","الاستقطاب"],["سرعة الضوء في الفراغ تقريباً:","3 × 10⁸ م/ث","3 × 10⁶ م/ث","3 × 10⁵ م/ث","3 × 10¹⁰ م/ث"],["طاقة الفوتون تساوي:","h × f","h ÷ f","h × λ","m × g"],["المحولة الرافعة للفولتية يكون عدد لفات ملفها الثانوي:","أكبر من الابتدائي","أقل من الابتدائي","مساوياً للابتدائي","صفراً"],["قانون أوم:","V = I × R","V = I ÷ R","V = R ÷ I","V = I² × R"],["وحدة قياس التردد:","الهرتز","الثانية","المتر","النيوتن"],["ظاهرة تداخل الضوء تثبت أن للضوء طبيعة:","موجية","جسيمية فقط","صوتية","مغناطيسية فقط"],["عند ربط مواسعين على التوازي فإن السعة المكافئة:","مجموع السعتين","حاصل ضربهما","أقل من الأصغر","تساوي صفراً"],["القوة الدافعة المحتثة في الحث الذاتي تتناسب مع:","المعدل الزمني لتغير التيار","قيمة التيار نفسه","مقاومة الملف فقط","طول السلك فقط"]]],["chem","الكيمياء",[["الرقم الهيدروجيني للماء النقي عند 25°م:","7","1","14","0"],["القاعدة تعطي في الماء أيونات:","OH⁻","H⁺","Cl⁻","Na⁺"],["الصيغة العامة للألكانات:","CₙH₂ₙ₊₂","CₙH₂ₙ","CₙH₂ₙ₋₂","CₙHₙ"],["عدد أفوكادرو يساوي تقريباً:","6.02 × 10²³","6.02 × 10¹⁹","3 × 10⁸","1.6 × 10⁻¹⁹"],["في الخلية الغلفانية تحدث الأكسدة عند:","الأنود","الكاثود","القنطرة الملحية فقط","الوعاء"],["زيادة تركيز المتفاعلات في تفاعل متزن تزيح الاتزان نحو:","النواتج","المتفاعلات","لا تؤثر","توقف التفاعل"],["المجموعة الوظيفية للكحولات:","–OH","–COOH","–CHO","–NH₂"],["المجموعة الوظيفية للأحماض الكربوكسيلية:","–COOH","–OH","–CO–","–CHO"],["الصيغة الكيميائية للماء:","H₂O","CO₂","O₂","NaCl"],["غاز نبيل من الآتي:","الهيليوم","الأوكسجين","النتروجين","الهيدروجين"],["المحلول الحامضي رقمه الهيدروجيني:","أقل من 7","يساوي 7","أكبر من 7","يساوي 14"],["التفاعل الذي يمتص حرارة يسمى:","ماصاً للحرارة","باعثاً للحرارة","أيونياً","متعادلاً"],["العدد الذري يمثل عدد:","البروتونات","النيوترونات فقط","الإلكترونات والنيوترونات","الكتلة"],["الرابطة بين الصوديوم والكلور في ملح الطعام:","أيونية","تساهمية","فلزية","هيدروجينية"]]],["math","الرياضيات",[["مشتقة الدالة x²:","2x","x","x²","2"],["∫ 2x dx =","x² + c","2x² + c","x + c","2 + c"],["log₁₀ 1000 =","3","2","10","100"],["sin 30° =","½","√3 ÷ 2","1","√2 ÷ 2"],["i² =","−1","1","i","−i"],["lim (x→0) sin x ÷ x =","1","0","∞","−1"],["مشتقة sin x:","cos x","−cos x","sin x","−sin x"],["e⁰ =","1","0","e","∞"],["مجموع زوايا المثلث الداخلية:","180°","90°","360°","270°"],["مشتقة العدد الثابت:","صفر","1","العدد نفسه","∞"],["إذا كان المميز b² − 4ac أكبر من الصفر فللمعادلة التربيعية:","جذران حقيقيان مختلفان","جذر واحد مكرر","جذران مركبان","لا حل لها"],["5! =","120","25","60","24"],["ميل المستقيم y = 3x + 2:","3","2","5","1.5"],["cos 0° =","1","0","−1","½"],["مشتقة ln x:","1 ÷ x","x","eˣ","ln(1 ÷ x)"]]],["bio","الأحياء",[["العضية المسؤولة عن إنتاج الطاقة ATP:","المايتوكوندريا","الرايبوسوم","النواة","جهاز كولجي"],["شكل جزيئة DNA:","حلزون مزدوج","خيط مفرد","كرة","حلقة مغلقة فقط"],["عدد الكروموسومات في الخلية الجسمية للإنسان:","46","23","44","48"],["البناء الضوئي يحدث في:","البلاستيدات الخضراء","المايتوكوندريا","الرايبوسوم","النواة"],["الغدة التي تفرز الأنسولين:","البنكرياس","الكبد","الغدة الدرقية","الكظرية"],["فصيلة الدم المعطي العام:","O سالب","AB موجب","A موجب","B سالب"],["وحدة بناء الجهاز العصبي:","العصبون","النفرون","الحويصلة","الكرية"],["الوحدة الوظيفية في الكلية:","النفرون","العصبون","الحويصلة","السنخ"],["الانقسام المتساوي ينتج:","خليتين متشابهتين وراثياً","أربع خلايا مختلفة","خلية واحدة","ثماني خلايا"],["القاعدة المقابلة للأدنين في DNA:","الثايمين","السايتوسين","الغوانين","اليوراسيل"],["الفيتامين الذي يُصنع في الجلد بتأثير الشمس:","فيتامين D","فيتامين C","فيتامين A","فيتامين B12"],["هرمون الغدة الدرقية:","الثايروكسين","الأنسولين","الأدرينالين","الغلوكاجون"],["العالم الذي وضع قوانين الوراثة:","مندل","داروين","باستور","واطسون"],["الخلايا التي تنقل الأوكسجين في الدم:","كريات الدم الحمراء","كريات الدم البيضاء","الصفائح","البلازما"]]],["arab","العربي",[["المبتدأ يكون:","مرفوعاً","منصوباً","مجروراً","مجزوماً"],["«إنّ» وأخواتها تنصب:","المبتدأ ويسمى اسمها","الخبر","الفاعل","الحال"],["صاحب كتاب «الأيام»:","طه حسين","نجيب محفوظ","توفيق الحكيم","العقاد"],["قائل «على قدر أهل العزم تأتي العزائم»:","المتنبي","أبو تمام","البحتري","الفرزدق"],["ضد كلمة «كرم»:","بخل","شجاعة","حلم","صدق"],["جمع كلمة «قلم»:","أقلام","قلمون","قلائم","أقالم"],["الفاعل حكمه الإعرابي:","الرفع","النصب","الجر","الجزم"],["نوع الجملة «جاء الطالبُ»:","فعلية","اسمية","شبه جملة","ظرفية"],["علامة رفع جمع المذكر السالم:","الواو","الألف","الياء","الفتحة"],["«كان» وأخواتها ترفع المبتدأ وتنصب:","الخبر","المبتدأ","الفاعل","المضاف"],["الجملة الاستفهامية تنتهي بـ:","علامة استفهام","نقطة","فاصلة","علامة تعجب"],["مرادف كلمة «الحبور»:","السرور","الحزن","الغضب","الخوف"],["المصدر من الفعل «انطلق»:","انطلاق","منطلق","ينطلق","انطلقوا"],["الشاعر صاحب ديوان «أنشودة المطر»:","بدر شاكر السياب","نازك الملائكة","الجواهري","البياتي"]]],["eng","الإنكليزي",[["Past tense of “go”:","went","goed","gone","going"],["She ___ to school every day.","goes","go","going","gone"],["Plural of “child”:","children","childs","childes","childrens"],["Opposite of “increase”:","decrease","raise","improve","expand"],["I have lived here ___ 2010.","since","for","from","at"],["If it rains tomorrow, we ___ at home.","will stay","would stay","stayed","stay"],["Synonym of “big”:","large","tiny","thin","weak"],["The book ___ by Ali.","was written","wrote","writes","has write"],["He is ___ than his brother.","taller","tall","tallest","more tall"],["There ___ a book on the table.","is","are","be","were"],["___ do you live? — In Baghdad.","Where","When","Who","Why"],["Past participle of “write”:","written","wrote","writed","writing"],["She is interested ___ science.","in","on","at","for"],["I ___ studying now.","am","is","are","be"]]],["isl","الإسلامية",[["عدد أركان الإسلام:","خمسة","أربعة","ستة","سبعة"],["أول سورة في المصحف:","الفاتحة","البقرة","الإخلاص","الناس"],["عدد أركان الإيمان:","ستة","خمسة","سبعة","أربعة"],["أطول سورة في القرآن الكريم:","البقرة","آل عمران","النساء","الكهف"],["عدد سور القرآن الكريم:","114","110","120","99"],["عدد ركعات صلاة الفجر:","ركعتان","ثلاث","أربع","واحدة"],["شهر الصيام:","رمضان","شعبان","شوال","رجب"],["وقعت غزوة بدر في السنة:","الثانية للهجرة","الأولى للهجرة","الثالثة للهجرة","الخامسة للهجرة"],["أول الخلفاء الراشدين:","أبو بكر الصديق","عمر بن الخطاب","عثمان بن عفان","علي بن أبي طالب"],["أولى زوجات النبي ﷺ:","خديجة بنت خويلد","عائشة","حفصة","زينب"],["الكتاب المنزل على عيسى عليه السلام:","الإنجيل","التوراة","الزبور","صحف إبراهيم"],["يؤدى الحج في شهر:","ذي الحجة","محرم","صفر","رجب"],["خاتم الأنبياء والمرسلين:","محمد ﷺ","عيسى","موسى","إبراهيم"]]],["gen","ثقافة عامة",[["عاصمة العراق:","بغداد","البصرة","أربيل","الموصل"],["عاصمة إقليم كردستان:","أربيل","السليمانية","دهوك","كركوك"],["النهران الرئيسان في العراق:","دجلة والفرات","النيل والفرات","الليطاني والعاصي","دجلة والأردن"],["أكبر محافظة عراقية مساحةً:","الأنبار","نينوى","البصرة","ذي قار"],["يلتقي دجلة والفرات في:","القرنة","بغداد","الموصل","سامراء"],["زقورة أور تقع في محافظة:","ذي قار","بابل","النجف","ميسان"],["الملك الذي صدرت باسمه شريعة بابلية مشهورة:","حمورابي","نبوخذنصر","سرجون الأكدي","جلجامش"],["أكبر كواكب المجموعة الشمسية:","المشتري","زحل","الأرض","المريخ"],["عدد قارات العالم:","سبع","خمس","ست","ثمان"],["أكبر محيطات العالم:","الهادئ","الأطلسي","الهندي","المتجمد الشمالي"],["مدينة سامراء مشهورة بمئذنتها:","الملوية","الزقورة","القبة","الشناشيل"],["العملة الرسمية للعراق:","الدينار","الريال","الدرهم","الليرة"],["اللغة الرسمية الثانية في العراق مع العربية:","الكردية","الإنكليزية","الفارسية","السريانية"]]]];
+        const QB_SUBJ = QB_BASE.map((s) => [s[0], s[1]]), qbSN = (s) => (QB_SUBJ.find((x) => x[0] === s) || [0, s])[1];
+        const qbHash = (t) => { let h = 2166136261; for (let i = 0; i < t.length; i++) h = Math.imul(h ^ t.charCodeAt(i), 16777619) >>> 0; return 'b' + h.toString(36); };
+        const qbNorm = (t) => String(t || '').replace(/[\u064B-\u065F\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/[؟?.،,:\s]+/g, ' ').trim().toLowerCase();
+        const qbOk = (x) => { const o = Array.isArray(x.o) ? x.o.map((t) => String(t || '').trim()) : []; return !(String(x.q || '').trim().length >= 5 && String(x.q).length <= 300) ? 'اكتب السؤال (من 5 إلى 300 حرف)' : o.length !== 4 || o.some((t) => !t || t.length > 120) ? 'اكتب الجواب الصحيح و3 أجوبة غلط' : new Set(o.map(qbNorm)).size !== 4 ? 'اكو جوابين متشابهين' : ''; };
+        let qbData = {}, qbNew = {}, qbSub = 'all', qbEdit = null;
+        function qbAll() {
+            const out = [];
+            QB_BASE.forEach(([s, , qs]) => { const mine = { ...(qbData[s] || {}) }; qs.forEach((a) => { const id = qbHash(a[0]), r = mine[id]; delete mine[id]; out.push({ s, id, base: true, off: !!(r && r.off), ch: !!(r && r.q), q: r && r.q ? r.q : a[0], o: r && r.o ? r.o : a.slice(1) }); }); Object.keys(mine).forEach((id) => { if (mine[id] && mine[id].q) out.unshift({ s, id, off: !!mine[id].off, q: mine[id].q, o: mine[id].o || [], at: mine[id].at }); }); });
+            return out;
+        }
+        const qbView = (x) => `<b>${escapeHtml(x.q)}</b><div class="q-o">${(x.o || []).map((t, i) => `<span class="${i ? '' : 'ok'}">${escapeHtml(t)}</span>`).join('')}</div>`;
+        function qbDraw() {
+            const all = qbAll(), cnt = (s) => all.filter((x) => (s === 'all' || x.s === s) && !x.off).length, f = qbNorm(val('qb_find'));
+            el('qb_cnt').textContent = numF(cnt('all')) + ' سؤال يطلع للطلاب' + (all.some((x) => x.off) ? '، و' + numF(all.filter((x) => x.off).length) + ' مخفي' : '');
+            el('qb_tabs').innerHTML = [['all', 'الكل']].concat(QB_SUBJ).map(([k, n]) => `<button type="button" class="subtab${qbSub === k ? ' active' : ''}" data-k="${k}">${n} (${cnt(k)})</button>`).join('');
+            const L = all.filter((x) => (qbSub === 'all' || x.s === qbSub) && (!f || qbNorm(x.q + ' ' + (x.o || []).join(' ')).includes(f))), more = L.length - 40;
+            el('qb_list').innerHTML = L.length ? L.slice(0, qbDraw.n || 40).map((x) => `<div class="row-item${x.off ? ' is-old' : ''}"><div style="flex:1;min-width:0">${qbView(x)}<div class="text-slate-400 text-xs" style="margin-top:6px">${[qbSN(x.s), x.base ? (x.ch ? 'من التطبيق، معدّل' : 'من التطبيق') : 'إضافتك', x.off ? 'مخفي عن الطلاب' : ''].filter(Boolean).join(' · ')}</div></div>
+                <div class="row-b"><button class="btn-sm" type="button" data-e="${escapeHtml(x.s + '/' + x.id)}">تعديل</button><button class="btn-sm" type="button" data-h="${escapeHtml(x.s + '/' + x.id)}">${x.off ? 'إظهار' : 'إخفاء'}</button>${x.base ? (x.ch ? `<button class="btn-sm" type="button" data-r="${escapeHtml(x.s + '/' + x.id)}">رجّع الأصلي</button>` : '') : `<button class="del" type="button" data-d="${escapeHtml(x.s + '/' + x.id)}">حذف</button>`}</div></div>`).join('') + (more > 0 && !(qbDraw.n > 40) ? `<button class="btn quiet" type="button" id="qb_more">شوف الباقي (${more})</button>` : '') : '<p class="list-empty">ماكو أسئلة بهذا البحث</p>';
+        }
+        function qbDrawNew() {
+            const ids = Object.keys(qbNew).sort((a, b) => (qbNew[b].at || 0) - (qbNew[a].at || 0)); setBadge('qbBadge', ids.length);
+            el('qb_new').innerHTML = ids.length ? (ids.length > 1 ? `<div class="btn-row" style="margin:0 0 12px"><button class="btn" type="button" id="qb_yesall">وافق على الكل (${ids.length})</button><button class="btn quiet" type="button" id="qb_noall">احذف الكل</button></div>` : '')
+                + ids.map((id) => { const x = qbNew[id]; return `<div class="row-item"><div style="flex:1;min-width:0">${qbView(x)}<div class="text-slate-400 text-xs" style="margin-top:6px">${escapeHtml(qbSN(x.s) + (x.f ? ' · ' + x.f : ''))}</div></div><div class="row-b"><button class="btn-sm go" type="button" data-y="${escapeHtml(id)}">موافق</button><button class="btn-sm" type="button" data-ne="${escapeHtml(id)}">تعديل</button><button class="del" type="button" data-n="${escapeHtml(id)}">حذف</button></div></div>`; }).join('') : '<p class="list-empty">ماكو أسئلة تنتظر</p>';
+        }
+        const qbId = () => 'q' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+        function qbForm(x, how) {
+            qbEdit = how; ['q', 'r', 'w1', 'w2', 'w3'].forEach((k, i) => { el('qb_' + k).value = x ? (i ? (x.o || [])[i - 1] || '' : x.q) : ''; });
+            if (x) el('qb_s').value = x.s;
+            el('qb_s').disabled = !!(how && how.base);
+            el('qb_ft').textContent = how ? 'تعديل السؤال' : 'سؤال جديد'; el('qb_save').textContent = !how ? 'ضيف السؤال' : how.pend ? 'احفظ ووافق عليه' : 'احفظ التعديل'; el('qb_cancel').classList.toggle('hidden', !how);
+            if (how) { el('qb_form').scrollIntoView({ behavior: 'smooth', block: 'start' }); el('qb_q').focus({ preventScroll: true }); }
+        }
+        async function qbSave() {
+            const x = { q: val('qb_q'), o: ['r', 'w1', 'w2', 'w3'].map((k) => val('qb_' + k)) }, s = val('qb_s'), bad = qbOk(x); if (bad) { toast(bad, false); return; }
+            const how = qbEdit, id = how && !how.pend ? how.id : qbId();
+            if (qbAll().some((y) => y.s === s && !(how && y.id === how.id) && qbNorm(y.q) === qbNorm(x.q)) && !(await ask({ icon: 'copy', tone: 'warn', title: 'هذا السؤال موجود', text: 'اكو سؤال بنفس الكلام بهاي المادة. تضيفه هم؟', ok: 'ضيفه' }))) return;
+            const up = { ['qbank/' + s + '/' + id]: { ...x, at: Date.now() } };
+            if (how && how.pend) up['qbankNew/' + how.id] = null; else if (how && how.s !== s) up['qbank/' + how.s + '/' + how.id] = null;
+            el('qb_save').disabled = true;
+            try { await update(ref(db), up); toast(how ? 'انحفظ السؤال' : 'انضاف السؤال'); qbForm(null); } catch (e) { toast('ما انحفظ: ' + (e.message || e), false); }
+            el('qb_save').disabled = false;
+        }
+        async function qbYes(ids) {
+            const have = new Set(qbAll().map((y) => y.s + '|' + qbNorm(y.q))), up = {}; let n = 0, dup = 0, bad = 0;
+            ids.forEach((id) => { const x = qbNew[id]; if (!x) return; if (qbOk(x)) { bad++; return; } up['qbankNew/' + id] = null; const k = x.s + '|' + qbNorm(x.q); if (have.has(k)) { dup++; return; } have.add(k); up['qbank/' + x.s + '/' + qbId() + n] = { q: x.q, o: x.o, at: Date.now() }; n++; });
+            try { if (Object.keys(up).length) await update(ref(db), up); toast('انضاف ' + n + ' سؤال' + (dup ? '، و' + dup + ' جان مكرر فانحذف' : '') + (bad ? '، و' + bad + ' ناقص يحتاج تعديل' : '')); } catch (e) { toast('ما انحفظ: ' + (e.message || e), false); }
+        }
+        async function qbRead() {
+            const f = el('qb_pdf').files[0], s = val('qb_as'), btn = el('qb_go'), say = (t) => { el('qb_prog').textContent = t; }; if (!f) { toast('اختار ملف PDF', false); return; }
+            btn.disabled = true; let got = 0, fail = 0, done = 0, why = '';
+            try {
+                const pdf = await (await loadPdfJs()).getDocument({ data: new Uint8Array(await f.arrayBuffer()) }).promise, a = Math.max(1, Number(val('qb_from')) || 1), b = Math.min(pdf.numPages, Number(val('qb_to')) || pdf.numPages);
+                if (a > b) throw new Error('الملف بيه ' + pdf.numPages + ' صفحة بس'); if (b - a + 1 > 60) throw new Error('اختار 60 صفحة أو أقل بالمرة');
+                const have = new Set(qbAll().concat(Object.values(qbNew)).filter((x) => x.s === s).map((x) => qbNorm(x.q))), parts = []; for (let n = a; n <= b; n += 3) parts.push([n, Math.min(b, n + 2)]);
+                say('دا يقرأ ' + (b - a + 1) + ' صفحة...');
+                const run = async () => {
+                    while (parts.length && !why) {
+                        const [x, y] = parts.shift(), images = []; for (let n = x; n <= y; n++) images.push({ type: 'image/jpeg', data: await pageJpeg(await pdf.getPage(n), 1.5) });
+                        let r = null;
+                        for (let t = 0; t < 3 && !r; t++) { try { r = await workerPost({ mode: 'bankgen', images, subject: qbSN(s) }); } catch (e) { if (/فارغة|empty|الميزة/.test(e.message)) { why = 'السيرفر لسه ما محدّث لهاي الميزة'; return; } if (t === 2) { fail += y - x + 1; r = { qs: [] }; } else await new Promise((ok) => setTimeout(ok, 3000)); } }
+                        const up = {}; (Array.isArray(r.qs) ? r.qs : []).forEach((q, i) => { const z = { q: String(q.q || '').trim(), o: (q.o || []).map((t) => String(t).trim()) }; if (qbOk(z) || have.has(qbNorm(z.q))) return; have.add(qbNorm(z.q)); up['qbankNew/' + qbId() + i] = { ...z, s, f: (f.name.replace(/\.pdf$/i, '').slice(0, 50) + '، صفحة ' + x + (y > x ? '-' + y : '')), at: Date.now() }; got++; });
+                        if (Object.keys(up).length) await update(ref(db), up);
+                        done += y - x + 1; say('قرأ ' + done + ' من ' + (b - a + 1) + ' صفحة، وطلّع ' + got + ' سؤال');
+                    }
+                };
+                await Promise.all([run(), run()]);
+                if (why) throw new Error(why);
+                say('خلص: ' + got + ' سؤال ينتظر موافقتك جوه' + (fail ? '. ' + fail + ' صفحة ما انقرت، جرّبها وحدها' : '')); toast(got ? 'طلع ' + got + ' سؤال، راجعهم ووافق' : 'ما لكى أسئلة جديدة بهاي الصفحات', !!got);
+                if (got) el('qb_wait').scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } catch (e) { say('ما تم: ' + (e.message || e)); toast('ما تم: ' + (e.message || e), false); }
+            btn.disabled = false;
+        }
+        function loadQbankBadge() { onValue(ref(db, 'qbankNew'), (s) => { qbNew = s.val() || {}; qbDrawNew(); }, () => {}); }
+        function loadQbank() {
+            ['qb_s', 'qb_as'].forEach((id) => { el(id).innerHTML = QB_SUBJ.map(([k, n]) => `<option value="${k}">${n}</option>`).join(''); });
+            onValue(ref(db, 'qbank'), (s) => { qbData = s.val() || {}; qbDraw(); });
+            el('qb_save').addEventListener('click', qbSave); el('qb_cancel').addEventListener('click', () => qbForm(null)); el('qb_go').addEventListener('click', qbRead);
+            el('qb_find').addEventListener('input', qbDraw);
+            el('qb_tabs').addEventListener('click', (e) => { const b = e.target.closest('[data-k]'); if (b) { qbSub = b.dataset.k; qbDraw.n = 40; qbDraw(); } });
+            el('qb_list').addEventListener('click', async (e) => {
+                const b = e.target.closest('button'); if (!b) return; if (b.id === 'qb_more') { qbDraw.n = 1e9; qbDraw(); return; }
+                const p = b.dataset.e || b.dataset.h || b.dataset.r || b.dataset.d, x = qbAll().find((y) => y.s + '/' + y.id === p); if (!x) return;
+                if (b.dataset.e) { qbForm(x, x); return; }
+                if ((b.dataset.d || (b.dataset.h && !x.off)) && !x.off && qbAll().filter((y) => y.s === x.s && !y.off).length <= 7) { toast('لازم تبقى 7 أسئلة بالمادة على الأقل، لأن كل تحدي 7 أسئلة', false); return; }
+                try {
+                    if (b.dataset.h) { const cur = (qbData[x.s] || {})[x.id]; await (x.off && !(cur && cur.q) ? _update : update)(ref(db), { ['qbank/' + x.s + '/' + x.id]: x.off ? (cur && cur.q ? { q: cur.q, o: cur.o, at: Date.now() } : null) : { ...(cur && cur.q ? { q: cur.q, o: cur.o } : {}), off: true, at: Date.now() } }); toast(x.off ? 'رجع يطلع للطلاب' : 'انخفى عن الطلاب'); return; }
+                    if (!(await ask({ icon: b.dataset.d ? 'trash-2' : 'undo-2', title: b.dataset.d ? 'تحذف السؤال؟' : 'ترجّع السؤال الأصلي؟', text: x.q, ok: b.dataset.d ? 'احذف' : 'رجّعه' }))) return;
+                    await remove(ref(db, 'qbank/' + x.s + '/' + x.id)); if (qbEdit && qbEdit.id === x.id) qbForm(null); toast(b.dataset.d ? 'انحذف' : 'رجع الأصلي');
+                } catch (er) { toast('ما انحفظ', false); }
+            });
+            el('qb_new').addEventListener('click', async (e) => {
+                const b = e.target.closest('button'); if (!b) return;
+                if (b.dataset.y) { b.disabled = true; await qbYes([b.dataset.y]); return; }
+                if (b.dataset.ne) { qbForm(qbNew[b.dataset.ne], { id: b.dataset.ne, pend: true }); return; }
+                if (b.id === 'qb_yesall') { const ids = Object.keys(qbNew); if (await ask({ icon: 'check-check', tone: 'primary', title: 'توافق على ' + ids.length + ' سؤال؟', text: 'تطلع كلها للطلاب. تأكد إنك راجعت الأجوبة.', ok: 'موافق على الكل' })) await qbYes(ids); return; }
+                try { if (b.dataset.n) { await _set(ref(db, 'qbankNew/' + b.dataset.n), null); toast('انحذف'); } else if (b.id === 'qb_noall' && await ask({ icon: 'trash-2', title: 'تحذف كل المنتظر؟', text: 'الأسئلة اللي وافقت عليها قبل تبقى.', ok: 'احذف الكل' })) { await _set(ref(db, 'qbankNew'), null); toast('انحذفت'); } } catch (er) { toast('ما انحذف', false); }
+            });
+            qbDrawNew();
+        }
 
         // ---------- study places: approve suggestions (spotsPending -> spots), manage, add ----------
         const SP_T = { lib: 'مكتبة', cafe: 'مقهى هادئ', hall: 'قاعة دراسة', uni: 'مكتبة جامعة', other: 'مكان ثاني' };
@@ -9787,6 +10324,7 @@
             if (MODE) {
                 loadLists();
                 if (MODE.p.secComm === true) { lazy('polls', loadPolls); loadDreamsAdmin(); loadVentAdmin(); loadIdeasAdmin(); loadComplaintsAdmin(); }
+                ['sg_box', 'pushLogCard'].forEach((id) => el(id).remove());
                 if (MODE.p.secNews === true) loadNewsBotAdmin();
                 if (MODE.p.secCheat === true) loadErrors();
                 if (MODE.p.secStudy === true) { loadSpotsAdmin(); lazy('uni', loadUniAdmin); }
@@ -9797,10 +10335,10 @@
             }
             loadLists();
             // at once: what feeds a red number, the home page or an alert
-            loadGuard(); loadAppStats(); loadDreamsAdmin(); loadShopOrders(); loadChal(); loadRw(); loadSpotsAdmin(); loadVentAdmin(); loadIdeasAdmin(); loadComplaintsAdmin();
+            loadGuard(); loadBackup(); loadQbankBadge(); loadAppStats(); loadDreamsAdmin(); loadShopOrders(); loadChal(); loadRw(); loadSpotsAdmin(); loadVentAdmin(); loadIdeasAdmin(); loadComplaintsAdmin();
             loadChanReqAdmin(); loadNewsBotAdmin(); loadStudentAdmin(); loadNoticesAdmin(); loadErrors();
             // the rest when its section is opened
-            lazy('auction', loadAuction); lazy('holidays', loadDayStatus); lazy('polls', loadPolls); lazy('forest', loadForestBots); lazy('forest', loadForestWeather); lazy('war', loadWarBots); lazy('uni', loadUniAdmin);
+            lazy('stay', loadStay); lazy('money', loadMoney); lazy('qbank', loadQbank); lazy('notif', loadSegPush); lazy('auction', loadAuction); lazy('holidays', loadDayStatus); lazy('polls', loadPolls); lazy('forest', loadForestBots); lazy('forest', loadForestWeather); lazy('war', loadWarBots); lazy('uni', loadUniAdmin);
             lazy('site-svc', loadYtKey); lazy('site-svc', loadTutorUrl); lazy('site-svc', loadVoiceCfg); lazy('topup', loadGemShop); lazy('store store-set orders', loadShopAdmin); lazy('store-give', loadInits); lazy('store-give', loadDonations);
             lazy('rw-daily', loadWheelAdmin); lazy('rw-daily', loadGiftAdmin); lazy('premium', loadVaultAdmin); lazy('motiv', loadMotivAdmin); lazy('voice', loadVoiceAdmin); lazy('verify student', loadVerified);
             lzStart();
