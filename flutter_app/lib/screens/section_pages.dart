@@ -1216,7 +1216,7 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         page: CardsPage(),
       ),
       const MoreItem(
-        AkArt.forest,
+        AkArt.island,
         'جزيرتي الدراسية',
         'ابنِ بيتك بدراستك، زيّن جزيرتك وزُر أصدقاءك',
         page: StudyIslandPage(),

@@ -12,18 +12,13 @@ void main() {
   test(
     'every illustration is bundled and every More destination has its own icon',
     () async {
-      expect(AkArt.values, hasLength(105));
+      expect(AkArt.values, hasLength(106));
       final assets = await AssetManifest.loadFromAssetBundle(rootBundle);
       final included = assets.listAssets().toSet();
       for (final art in AkArt.values) {
         expect(included, contains(art.asset), reason: art.name);
       }
-      // جزيرتي الدراسية keeps the forest's picture, as its design was approved
-      final items = [
-        for (final group in moreSections)
-          for (final it in group.$3)
-            if (it.title != 'جزيرتي الدراسية') it,
-      ];
+      final items = [for (final group in moreSections) ...group.$3];
       expect(items.map((it) => it.artwork).toSet(), hasLength(items.length));
       expect(
         items.singleWhere((it) => it.title == 'تحدي الأصدقاء').artwork,

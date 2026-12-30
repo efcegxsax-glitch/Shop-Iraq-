@@ -116,7 +116,8 @@ enum AkArt {
   rescue(Icons.alarm_on_rounded),
   backlog(Icons.stacked_bar_chart_rounded),
   city(Icons.location_city_rounded),
-  chest(Icons.inventory_2_rounded);
+  chest(Icons.inventory_2_rounded),
+  island(Icons.holiday_village_rounded);
 
   const AkArt(this.fallback);
   final IconData fallback;
@@ -279,7 +280,14 @@ class AkIcon extends Icon {
       excludeSemantics: true,
       child: SizedBox.square(
         dimension: side,
-        child: Center(child: art == AkArt.city ? ClipRRect(borderRadius: BorderRadius.circular(side * .25), child: child) : child),
+        child: Center(
+          child: art == AkArt.city
+              ? ClipRRect(
+                  borderRadius: BorderRadius.circular(side * .25),
+                  child: child,
+                )
+              : child,
+        ),
       ),
     );
   }
