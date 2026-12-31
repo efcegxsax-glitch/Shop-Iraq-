@@ -16,6 +16,8 @@ void main() {
   final writes = <(String, String, dynamic)>[];
   final denied = <String>{};
   final reads = <String>[];
+  final asks = <Map>[];
+  var worker = 200;
   Future<void> login(String uid) async {
     final p = await SharedPreferences.getInstance();
     await p.setString('auth_uid', uid);
@@ -30,6 +32,8 @@ void main() {
     writes.clear();
     denied.clear();
     reads.clear();
+    asks.clear();
+    worker = 200;
     auth.clientForTest = MockClient((r) async {
       if (r.url.path.endsWith('/token')) {
         return http.Response(
@@ -40,6 +44,10 @@ void main() {
           }),
           200,
         );
+      }
+      if (r.method == 'POST') {
+        asks.add(jsonDecode(r.body) as Map);
+        return http.Response('{"ok":true}', worker);
       }
       final path = r.url.path.substring(1).replaceFirst(RegExp(r'\.json$'), '');
       if (denied.contains(path)) return http.Response('{}', 403);
@@ -168,5 +176,48 @@ void main() {
     expect(reads, isNot(contains('users/visitor')));
     await sub.cancel();
     await auth.signOut();
+  });
+
+  test('a change asks the server first, a won room is named once, and an unreachable server changes nothing', () async {
+    final store = HonorStore.instance..start();
+    data['studentHonors/me'] = {
+      'v': 1,
+      'earned': 700,
+      'awards': {'bronze': 0, 'silver': 9},
+    };
+    await Future<void>.delayed(const Duration(milliseconds: 50));
+    expect(asks, [
+      {'mode': 'honors'},
+    ]);
+    expect((await store.load('me')).earned, 700);
+    asks.clear();
+    store.wonDuel('me', 'abc123');
+    // the duel's own points arrive before the timer: the room isn't lost
+    store.updatedBalance('me', 700, 710);
+    data['studentHonors/me'] = {
+      'v': 1,
+      'earned': 710,
+      'awards': {'bronze': 0, 'silver': 9, 'duel': 5},
+    };
+    await Future<void>.delayed(const Duration(milliseconds: 2300));
+    expect(asks, [
+      {'mode': 'honors', 'duel': 'abc123'},
+    ]);
+    expect(store.personal.value?.dates[Honor.duel], 5);
+    asks.clear();
+    worker = 503;
+    store.updatedBalance('me', 710, 0);
+    await Future<void>.delayed(const Duration(milliseconds: 2300));
+    expect(asks, [
+      {'mode': 'honors'},
+    ]);
+    expect(store.personal.value?.earned, 710);
+    // another account never sends the first one's request
+    asks.clear();
+    store.wonDuel('me', 'abc124');
+    await login('other');
+    await Future<void>.delayed(const Duration(milliseconds: 2300));
+    expect(asks.where((a) => a['duel'] != null), isEmpty);
+    expect(writes, isEmpty);
   });
 }

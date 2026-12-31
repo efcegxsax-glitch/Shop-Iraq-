@@ -872,7 +872,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
     var reward = 0;
     if (res != 'void') {
       if (res == 'win') {
-        HonorStore.instance.wonDuel(me);
+        HonorStore.instance.wonDuel(me, x.mode == 'room' ? x.rid : null);
         st['w'] = _i('w') + 1;
         st['streak'] = _i('streak') + 1;
         st['best'] = math.max(_i('best'), _i('streak'));

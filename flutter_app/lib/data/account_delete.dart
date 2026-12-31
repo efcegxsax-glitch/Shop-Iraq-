@@ -107,6 +107,11 @@ Future<String?> deleteMyAccount() async {
       if (p != users && !p.startsWith('deviceOwners/')) a.putAs(p, null),
   ]);
   await a.putAs(users, null);
+  // the ranks and badges are the server's to remove; it does so by itself
+  // later if this doesn't reach it
+  try {
+    await a.workerPost({'mode': 'honors'});
+  } catch (_) {}
   if (dev) await a.putAs(paths.last, null);
   if (!await a.deleteSignIn()) return 'ما كدرت أحذف الحساب، جرب مرة ثانية';
   // what this phone kept for the account
