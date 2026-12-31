@@ -5,6 +5,7 @@ import 'legal_page.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../widgets/profile_pictures.dart';
 import '../widgets/gold_seal.dart';
 import '../widgets/ak_icon.dart';
 import '../data/stages.dart';
@@ -72,13 +73,12 @@ class Avatar extends StatelessWidget {
         height: size,
         child: photo != null
             ? RepaintBoundary(
-                child: Image.network(
-                  photo.url,
-                  fit: BoxFit.cover,
-                  cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                child: PublishedImage(
+                  photo,
+                  width: (size * MediaQuery.devicePixelRatioOf(context))
                       .ceil()
                       .clamp(64, 640),
-                  errorBuilder: (_, _, _) => initial,
+                  fallback: initial,
                 ),
               )
             : src.startsWith('data:image') || src.startsWith('http')

@@ -4,6 +4,31 @@ import 'package:material_ui/material_ui.dart';
 
 import '../data/profile_media.dart';
 import '../data/profile_photo.dart';
+import '../data/photo_files/photo_files.dart';
+
+/// A published photo. Its link never changes what it shows, so the phone
+/// keeps the file and doesn't fetch it again (photo_files).
+class PublishedImage extends StatelessWidget {
+  final PublishedPhoto photo;
+  final int width;
+  final Widget fallback;
+  final ImageFrameBuilder? frame;
+  const PublishedImage(
+    this.photo, {
+    super.key,
+    required this.width,
+    required this.fallback,
+    this.frame,
+  });
+
+  @override
+  Widget build(BuildContext context) => Image(
+    image: ResizeImage(photoFile(photo.url), width: width),
+    fit: BoxFit.cover,
+    frameBuilder: frame,
+    errorBuilder: (_, _, _) => fallback,
+  );
+}
 
 /// The fallback is the existing Baghdad artwork, including for students
 /// who haven't chosen a cover or whose media hasn't been published yet.
@@ -20,11 +45,10 @@ class ProfileCover extends StatelessWidget {
     );
     if (cover == null) return fallback();
     return RepaintBoundary(
-      child: Image.network(
-        cover!.url,
-        fit: BoxFit.cover,
-        cacheWidth: 1280,
-        frameBuilder: (_, child, frame, sync) => sync
+      child: PublishedImage(
+        cover!,
+        width: 1280,
+        frame: (_, child, frame, sync) => sync
             ? child
             : Stack(
                 fit: StackFit.expand,
@@ -37,7 +61,7 @@ class ProfileCover extends StatelessWidget {
                   ),
                 ],
               ),
-        errorBuilder: (_, _, _) => fallback(),
+        fallback: fallback(),
       ),
     );
   }

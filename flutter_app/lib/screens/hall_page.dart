@@ -7,6 +7,7 @@ import 'package:image/image.dart' as im;
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../widgets/profile_pictures.dart';
 import '../widgets/glyphs.dart';
 import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
@@ -210,10 +211,9 @@ class _HallPageState extends State<HallPage>
     final msg = ScaffoldMessenger.of(context);
     try {
       final u = await MyProfile.get();
-      final published = ProfileMediaStore.instance.watch(_uid).value?.avatar;
-      final a = published != null && published.url.length <= 400
-          ? published.url
-          : await hallThumb('${u['avatar'] ?? ''}');
+      // the small still copy: a published link stops working when the photo
+      // changes, and phones with this version show the published one anyway
+      final a = await hallThumb('${u['avatar'] ?? ''}');
       final n = '${u['fullName'] ?? ''}'.trim();
       final row = {
         'n': (n.isEmpty ? 'طالب' : n).characters.take(80).toString(),
@@ -759,12 +759,18 @@ class _HallCard extends StatelessWidget {
                 child: ValueListenableBuilder<ProfileMedia?>(
                   valueListenable: ProfileMediaStore.instance.watch(uid),
                   builder: (_, media, _) {
-                    final src = media?.avatar?.url ?? a;
+                    final photo = media?.avatar, src = photo == null ? a : '';
                     return Stack(
                       fit: StackFit.expand,
                       children: [
                         init,
-                        if (src.startsWith('data:image/') ||
+                        if (photo != null)
+                          PublishedImage(
+                            photo,
+                            width: 140,
+                            fallback: const SizedBox(),
+                          )
+                        else if (src.startsWith('data:image/') ||
                             src.startsWith('https:'))
                           NetImage(src, fallbackWidget: const SizedBox()),
                       ],
