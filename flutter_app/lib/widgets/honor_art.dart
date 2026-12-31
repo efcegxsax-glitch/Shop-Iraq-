@@ -307,11 +307,20 @@ class RankFrame extends StatelessWidget {
       valueListenable: HonorStore.instance.score(uid!),
       builder: (_, n, _) => n == null
           ? child
-          : HonorArt(
-              Honor.rankOf(n),
-              size: size,
-              portrait: child,
-              animate: size >= 36,
+          : Stack(
+              clipBehavior: Clip.none,
+              children: [
+                child,
+                Positioned(
+                  left: -size * .055,
+                  bottom: -size * .045,
+                  child: HonorArt(
+                    Honor.rankOf(n),
+                    size: size * .48,
+                    animate: size >= 36,
+                  ),
+                ),
+              ],
             ),
     );
   }

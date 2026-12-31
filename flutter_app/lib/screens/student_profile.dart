@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:flutter/foundation.dart' show ValueListenable;
 import 'package:material_ui/material_ui.dart';
 
 import '../data/auth.dart';
@@ -7,17 +8,22 @@ import '../data/honors.dart';
 import '../data/honor_store.dart';
 import '../data/models.dart' show arabicNumber;
 import '../data/mods.dart';
+import '../data/profile_media.dart';
+import '../data/profile_photo.dart';
 import '../data/stages.dart';
 import '../data/student_friends.dart';
 import '../widgets/ak_icon.dart';
 import '../widgets/common.dart';
 import '../widgets/honor_art.dart';
 import '../widgets/phoenix.dart';
+import '../widgets/profile_pictures.dart';
 import '../widgets/report_sheet.dart';
 import '../widgets/vip.dart';
 import 'account_pages.dart' show Avatar, LoginPage;
 import 'chat_pages.dart' show ChatThreadPage;
 import 'honor_gallery.dart';
+import 'profile_editor.dart';
+import 'profile_viewer.dart';
 
 Future<void> openStudent(
   BuildContext context, {
@@ -62,7 +68,7 @@ class StudentAvatar extends StatelessWidget {
     child: PhxAvatar(
       uid: uid,
       diameter: size,
-      child: Avatar(src: avatar, name: name, size: size),
+      child: Avatar(uid: uid, src: avatar, name: name, size: size),
     ),
   );
 }
@@ -71,6 +77,7 @@ class StudentAvatar extends StatelessWidget {
 class StudentProfile extends StatefulWidget {
   final String uid, name, avatar, grade;
   final HonorBook? sample;
+  final ProfileMedia? sampleMedia;
   final FriendState? sampleRelation;
   const StudentProfile({
     super.key,
@@ -79,6 +86,7 @@ class StudentProfile extends StatefulWidget {
     this.avatar = '',
     this.grade = '',
     @visibleForTesting this.sample,
+    @visibleForTesting this.sampleMedia,
     @visibleForTesting this.sampleRelation,
   });
   @override
@@ -90,9 +98,16 @@ class _StudentProfileState extends State<StudentProfile> {
   final _hub = HonorStore.instance;
   late final String? _viewer = _auth.uid;
   late String _name = widget.name,
-      _avatar = widget.avatar,
+      _savedAvatar = widget.avatar,
       _grade = widget.grade;
   String get _id => widget.uid;
+  ValueListenable<ProfileMedia?>? _feed;
+  ProfileMedia? get _media => _demo ? widget.sampleMedia : _feed?.value;
+  String get _avatar => _media?.avatar?.url ?? _savedAvatar;
+  void _mediaChanged() {
+    if (_active) setState(() {});
+  }
+
   bool get _demo => widget.sample != null;
   bool get _owner => _demo ? widget.sampleRelation == null : _viewer == _id;
   late HonorBook? _book = widget.sample;
@@ -127,6 +142,7 @@ class _StudentProfileState extends State<StudentProfile> {
   @override
   void dispose() {
     if (!_demo) {
+      _feed?.removeListener(_mediaChanged);
       _auth.removeListener(_guard);
       if (_owner) _hub.personal.removeListener(_sync);
     }
@@ -147,6 +163,9 @@ class _StudentProfileState extends State<StudentProfile> {
         });
         return;
       }
+      _feed?.removeListener(_mediaChanged);
+      _feed = ProfileMediaStore.instance.watch(_id, refresh: true)
+        ..addListener(_mediaChanged);
       final r = await Future.wait<dynamic>([
         _auth.getAs('leaderboard/$_id').catchError((_) => null),
         _hub.load(_id),
@@ -160,7 +179,7 @@ class _StudentProfileState extends State<StudentProfile> {
               data['name'].toString().trim().isNotEmpty) {
             _name = data['name'];
           }
-          if (data['avatar'] is String) _avatar = data['avatar'];
+          if (data['avatar'] is String) _savedAvatar = data['avatar'];
           if (data['grade'] is String) _grade = data['grade'];
         }
         _book = r.last as HonorBook;
@@ -336,9 +355,9 @@ class _StudentProfileState extends State<StudentProfile> {
           Expanded(
             flex: 6,
             child: _button(
-              'رتّب شاراتك',
-              Icons.push_pin_rounded,
-              _busy ? null : () => _gallery(edit: true),
+              'تعديل الملف',
+              Icons.edit_outlined,
+              _busy ? null : _edit,
             ),
           ),
           const SizedBox(width: 10),
@@ -413,65 +432,210 @@ class _StudentProfileState extends State<StudentProfile> {
       ),
     ),
   );
-  Widget _cover(HonorBook b) {
-    final w = math.min(540.0, MediaQuery.sizeOf(context).width),
-        diameter = math.min(150.0, w * .34);
-    final top = MediaQuery.paddingOf(context).top;
-    final bottom = top + 150;
+  final _faceTag = Object(), _coverTag = Object();
+  bool _paused = false;
+  int _tab = 0;
+  bool get _editing => _owner && !_preview;
+  bool get _animated =>
+      _media?.avatar?.animated == true || _media?.cover?.animated == true;
+
+  Future<void> _edit([ProfileSlot? slot]) async {
+    if (!_active || !_editing || _demo) return;
+    await openProfileEditor(
+      context,
+      uid: _id,
+      name: _name,
+      avatar: _avatar,
+      book: _book,
+      slot: slot,
+    );
+    if (_active) ProfileMediaStore.instance.watch(_id, refresh: true);
+  }
+
+  void _view(bool cover) {
+    if (!_active) return;
+    final book = _book;
+    if (book == null) return;
+    final animated = cover ? _media?.cover?.animated : _media?.avatar?.animated;
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ProfileViewer(
+          name: _name,
+          avatar: _avatar,
+          book: book,
+          cover: _media?.cover,
+          showCover: cover,
+          animated: animated == true,
+          paused: _paused,
+          tag: cover ? _coverTag : _faceTag,
+        ),
+      ),
+    );
+  }
+
+  Widget _portrait(HonorBook b, double diameter) {
     final phx = ModStore.instance.hasPhx(_id);
-    return ClipRRect(
-      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(26)),
-      child: ColoredBox(
-        color: Colors.white,
-        child: Stack(
-          children: [
-            SizedBox(
-              width: double.infinity,
-              height: bottom + 24,
-              child: Image.asset(
-                'assets/images/baghdad_night-wide.webp',
-                fit: BoxFit.cover,
-                cacheWidth: 1120,
+    return SizedBox.square(
+      dimension: diameter,
+      child: Stack(
+        clipBehavior: Clip.none,
+        fit: StackFit.expand,
+        children: [
+          GestureDetector(
+            key: const Key('profile-photo'),
+            onTap: () => _view(false),
+            child: Hero(
+              tag: _faceTag,
+              child: phx
+                  ? Center(
+                      child: PhxAvatar(
+                        uid: _id,
+                        diameter: diameter * .32,
+                        child: _face(diameter * .32),
+                      ),
+                    )
+                  : Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: const BoxDecoration(
+                        shape: BoxShape.circle,
+                        color: Colors.white,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Color(0x1705251f),
+                            blurRadius: 13,
+                            offset: Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: _face(diameter - 8),
+                    ),
+            ),
+          ),
+          Positioned(
+            bottom: -5,
+            left: -5,
+            child: GestureDetector(
+              onTap: () => _detail(b.rank),
+              child: HonorArt(b.rank, size: diameter * .42),
+            ),
+          ),
+          if (_editing)
+            Positioned(
+              bottom: 0,
+              right: -2,
+              child: Material(
+                color: Colors.white,
+                shape: const CircleBorder(),
+                elevation: 2,
+                child: IconButton(
+                  tooltip: 'تغيير الصورة الشخصية',
+                  onPressed: () => _edit(ProfileSlot.avatar),
+                  icon: AkIcon.art(AkArt.camera, size: 24),
+                ),
               ),
             ),
-            Positioned(
-              top: top + 4,
-              left: 13,
-              right: 13,
-              child: Row(
-                children: [
-                  _round(
-                    Icons.arrow_back_rounded,
-                    'رجوع',
-                    () => Navigator.maybePop(context),
-                  ),
-                  const Spacer(),
-                  if (!_owner)
-                    _round(
-                      Icons.flag_outlined,
-                      'إبلاغ',
-                      () => showReportSheet(
-                        context,
-                        type: 'user',
-                        targetUid: _id,
+        ],
+      ),
+    );
+  }
+
+  Widget _cover(HonorBook b) {
+    final w = math.min(540.0, MediaQuery.sizeOf(context).width);
+    final diameter = math.min(148.0, w * .34);
+    final top = MediaQuery.paddingOf(context).top;
+    final bottom = math.max(top + 122, w / ProfileSlot.cover.aspect - 24);
+    final review = _media?.review;
+    return ColoredBox(
+      color: Colors.white,
+      child: Stack(
+        children: [
+          SizedBox(
+            width: double.infinity,
+            height: bottom + 24,
+            child: ClipRect(
+              child: GestureDetector(
+                key: const Key('profile-cover'),
+                onTap: () => _view(true),
+                child: Stack(
+                  fit: StackFit.expand,
+                  children: [
+                    Hero(tag: _coverTag, child: ProfileCover(_media?.cover)),
+                    const DecoratedBox(
+                      decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                          colors: [
+                            Color(0x60000c1a),
+                            Colors.transparent,
+                            Color(0x40000b1a),
+                          ],
+                        ),
                       ),
                     ),
-                ],
+                  ],
+                ),
               ),
             ),
-            Padding(
-              padding: EdgeInsets.only(top: bottom),
-              child: Container(
-                padding: const EdgeInsets.fromLTRB(18, 17, 18, 19),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(26),
+          ),
+          Positioned(
+            top: top + 5,
+            left: 12,
+            right: 12,
+            child: Row(
+              children: [
+                _round(
+                  Icons.arrow_back_rounded,
+                  'رجوع',
+                  () => Navigator.maybePop(context),
                 ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Padding(
-                      padding: EdgeInsetsDirectional.only(start: diameter + 8),
+                const Spacer(),
+                if (!_owner)
+                  _round(
+                    Icons.flag_outlined,
+                    'إبلاغ',
+                    () =>
+                        showReportSheet(context, type: 'user', targetUid: _id),
+                  ),
+              ],
+            ),
+          ),
+          Positioned(
+            top: bottom - 54,
+            left: 12,
+            child: Row(
+              children: [
+                if (_editing)
+                  _round(
+                    Icons.photo_camera_outlined,
+                    'تغيير الغلاف',
+                    () => _edit(ProfileSlot.cover),
+                  ),
+                if (_animated && !MediaQuery.disableAnimationsOf(context))
+                  _round(
+                    _paused ? Icons.play_arrow_rounded : Icons.pause_rounded,
+                    _paused ? 'تشغيل الحركة' : 'إيقاف الحركة',
+                    () => setState(() => _paused = !_paused),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: EdgeInsets.only(top: bottom),
+            child: Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.vertical(top: Radius.circular(27)),
+              ),
+              padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Padding(
+                    padding: EdgeInsetsDirectional.only(start: diameter + 9),
+                    child: ConstrainedBox(
+                      constraints: BoxConstraints(minHeight: diameter * .53),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -479,85 +643,150 @@ class _StudentProfileState extends State<StudentProfile> {
                             uid: _id,
                             name: _name,
                             maxLines: 2,
-                            style: const TextStyle(
-                              fontSize: 20,
-                              fontWeight: FontWeight.w900,
-                              color: AppColors.text,
-                            ),
                             showHonor: false,
+                            style: const TextStyle(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w900,
+                              color: Color(0xff102e27),
+                            ),
                             trailing: [
                               if (b.badge case final h?)
                                 GestureDetector(
                                   onTap: () => _detail(h),
-                                  child: HonorArt(h, size: w < 367 ? 64 : 76),
+                                  child: HonorArt(h, size: w < 367 ? 60 : 74),
                                 ),
                             ],
                           ),
-                          const SizedBox(height: 4),
-                          GestureDetector(
-                            onTap: () => _detail(b.rank),
-                            child: Text(
-                              b.rank.title,
-                              style: const TextStyle(
-                                fontSize: 16,
-                                fontWeight: FontWeight.w900,
-                                color: Color(0xff875315),
+                          const SizedBox(height: 5),
+                          Wrap(
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            spacing: 9,
+                            runSpacing: 3,
+                            children: [
+                              GestureDetector(
+                                onTap: () => _detail(b.rank),
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 9,
+                                    vertical: 3,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xfffff1d2),
+                                    borderRadius: BorderRadius.circular(15),
+                                  ),
+                                  child: Text(
+                                    b.rank.title,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w900,
+                                      color: Color(0xff875315),
+                                    ),
+                                  ),
+                                ),
                               ),
-                            ),
+                              if (isStage(_grade))
+                                Text(
+                                  gradeLabel(_grade),
+                                  style: const TextStyle(
+                                    color: Color(0xff576f66),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    if (isStage(_grade))
-                      Text(
-                        gradeLabel(_grade),
-                        textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                  ),
+                  const Divider(height: 26, color: Color(0xffe3ece6)),
+                  Row(
+                    children: [
+                      if (b.friends != null)
+                        _stat(arabicNumber(b.friends!), 'صديق'),
+                      _stat('${b.dates.length}', 'شارة', onTap: _gallery),
+                      if (b.minutes != null)
+                        _stat(arabicNumber(b.minutes! ~/ 60), 'ساعة دراسة'),
+                      _stat(arabicNumber(b.earned), 'نقطة مكتسبة'),
+                    ],
+                  ),
+                  const SizedBox(height: 17),
+                  _actions(),
+                  if (_editing &&
+                      review != null &&
+                      (review.decision == MediaDecision.pending ||
+                          review.decision == MediaDecision.rejected))
+                    Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: Text(
+                        review.decision == MediaDecision.pending
+                            ? 'صورتك قيد المراجعة، بعدها ما اننشرت.'
+                            : review.warned
+                            ? 'انحجبت الصورة لمحتوى جنسي وتسجّل إنذار على حسابك.'
+                            : 'انرفضت الصورة وبقت السابقة.',
+                        style: TextStyle(
+                          color: review.decision == MediaDecision.pending
+                              ? AppColors.green
+                              : AppColors.red,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                    const Divider(height: 27),
-                    Row(
-                      children: [
-                        _stat('${b.dates.length}', 'شارة', onTap: _gallery),
-                        if (b.minutes != null)
-                          _stat(arabicNumber(b.minutes! ~/ 60), 'ساعة دراسة'),
-                        _stat(arabicNumber(b.earned), 'نقطة مكتسبة'),
-                        if (b.friends != null)
-                          _stat(arabicNumber(b.friends!), 'صديق'),
-                      ],
                     ),
-                    const SizedBox(height: 19),
-                    _actions(),
-                  ],
-                ),
-              ),
-            ),
-            Positioned(
-              top: bottom - diameter * .54,
-              right: 13,
-              child: GestureDetector(
-                onTap: () => _detail(b.rank),
-                child: phx
-                    ? SizedBox(
-                        width: diameter,
-                        height: diameter,
-                        child: Center(
-                          child: PhxAvatar(
-                            uid: _id,
-                            diameter: diameter * .32,
-                            child: _face(diameter * .32),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      for (final (i, label) in [
+                        'نظرة عامة',
+                        'الشارات',
+                        'المسيرة',
+                      ].indexed)
+                        Expanded(
+                          child: InkWell(
+                            onTap: () => setState(() => _tab = i),
+                            child: Column(
+                              children: [
+                                Padding(
+                                  padding: const EdgeInsets.all(8),
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      label,
+                                      style: TextStyle(
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w800,
+                                        color: _tab == i
+                                            ? AppColors.green
+                                            : AppColors.muted,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                                AnimatedContainer(
+                                  duration: const Duration(milliseconds: 240),
+                                  curve: Curves.easeOutCubic,
+                                  width: _tab == i ? 70 : 0,
+                                  height: 3,
+                                  decoration: BoxDecoration(
+                                    color: AppColors.green,
+                                    borderRadius: BorderRadius.circular(5),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
-                      )
-                    : HonorArt(b.rank, size: diameter, portrait: _face(95)),
+                    ],
+                  ),
+                ],
               ),
             ),
-          ],
-        ),
+          ),
+          Positioned(
+            top: bottom - diameter * .48,
+            right: 13,
+            child: _portrait(b, diameter),
+          ),
+        ],
       ),
     );
   }
@@ -671,6 +900,165 @@ class _StudentProfileState extends State<StudentProfile> {
       ],
     ),
   );
+  Widget _recent(Honor h) => Padding(
+    padding: const EdgeInsets.only(bottom: 8),
+    child: Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: () => _detail(h),
+        borderRadius: BorderRadius.circular(20),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Row(
+            children: [
+              HonorArt(
+                h,
+                size: h.kind == HonorKind.points ? 86 : 58,
+                portrait: _face(72),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      h.title,
+                      style: const TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                    Text(
+                      honorDate(_book!.dates[h]),
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppColors.muted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.chevron_left_rounded, color: AppColors.muted),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
+
+  Widget _friends(List<ProfileFriend> friends) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      const SizedBox(height: 16),
+      const Text(
+        'الأصدقاء',
+        style: TextStyle(
+          fontWeight: FontWeight.w900,
+          fontSize: 19,
+          color: AppColors.text,
+        ),
+      ),
+      const SizedBox(height: 10),
+      Row(
+        children: [
+          for (final f in friends)
+            Expanded(
+              child: InkWell(
+                onTap: () => openStudent(context, uid: f.uid, name: f.name),
+                child: Column(
+                  children: [
+                    Avatar(uid: f.uid, src: '', name: f.name, size: 46),
+                    const SizedBox(height: 6),
+                    Text(
+                      f.name.split(' ').first,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(fontWeight: FontWeight.w800),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _sections(HonorBook b) {
+    final friends =
+        _media?.friends
+            .where((f) => !ModStore.instance.isBanned(f.uid))
+            .toList() ??
+        const <ProfileFriend>[];
+    return AnimatedSwitcher(
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 260),
+      layoutBuilder: (current, previous) => Stack(
+        alignment: Alignment.topCenter,
+        children: [...previous, ?current],
+      ),
+      child: Column(
+        key: ValueKey(_tab),
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (_tab != 2) ...[
+            _title('معرض الشارات', 'عرض الكل', _gallery),
+            _shelf(b),
+            if (_editing)
+              Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: TextButton.icon(
+                  onPressed: _busy ? null : () => _gallery(edit: true),
+                  icon: const Icon(Icons.push_pin_rounded, size: 17),
+                  label: const Text(
+                    'رتّب شاراتك',
+                    style: TextStyle(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+          ],
+          if (_tab == 1)
+            Wrap(
+              alignment: WrapAlignment.spaceEvenly,
+              runSpacing: 12,
+              children: [
+                for (final h in b.history)
+                  InkWell(
+                    onTap: () => _detail(h),
+                    child: SizedBox(
+                      width: 90,
+                      child: Column(
+                        children: [
+                          SizedBox(
+                            height: 86,
+                            child: Center(
+                              child: HonorArt(h, size: 80, portrait: _face(70)),
+                            ),
+                          ),
+                          Text(
+                            h.title,
+                            textAlign: TextAlign.center,
+                            style: const TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+              ],
+            ),
+          if (_tab == 0 && friends.isNotEmpty) _friends(friends),
+          if (_tab != 1) ...[
+            const SizedBox(height: 10),
+            _title('المسيرة الدراسية', 'كل الإنجازات', _history),
+            for (final h in b.history.take(_tab == 0 ? 1 : 5)) _recent(h),
+          ],
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) => ListenableBuilder(
     listenable: ModStore.instance,
@@ -693,7 +1081,6 @@ class _StudentProfileState extends State<StudentProfile> {
           ),
         );
       }
-      final last = b.history.first;
       return Scaffold(
         backgroundColor: const Color(0xfff4f7f5),
         body: RefreshIndicator(
@@ -701,78 +1088,21 @@ class _StudentProfileState extends State<StudentProfile> {
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 540),
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.paddingOf(context).bottom + 19,
-                ),
-                children: [
-                  _cover(b),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _title('معرض الشارات', 'عرض الكل', _gallery),
-                        _shelf(b),
-                        const SizedBox(height: 11),
-                        _title('المسيرة الدراسية', 'كل الإنجازات', _history),
-                        Material(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(21),
-                          child: InkWell(
-                            onTap: () => _detail(last),
-                            borderRadius: BorderRadius.circular(21),
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 14,
-                              ),
-                              child: Row(
-                                children: [
-                                  HonorArt(
-                                    last,
-                                    size: last.kind == HonorKind.points
-                                        ? 92
-                                        : 64,
-                                    portrait: _face(72),
-                                  ),
-                                  const SizedBox(width: 14),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          last.title,
-                                          style: const TextStyle(
-                                            fontSize: 17,
-                                            fontWeight: FontWeight.w900,
-                                          ),
-                                        ),
-                                        Text(
-                                          honorDate(b.dates[last]),
-                                          style: const TextStyle(
-                                            fontSize: 13,
-                                            color: AppColors.muted,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const Icon(
-                                    Icons.chevron_left_rounded,
-                                    color: AppColors.muted,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
+              child: TickerMode(
+                enabled: !_paused,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: EdgeInsets.only(
+                    bottom: MediaQuery.paddingOf(context).bottom + 19,
                   ),
-                ],
+                  children: [
+                    _cover(b),
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: _sections(b),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),

@@ -752,6 +752,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                     diameter: avatar - 10,
                     size: 'pd',
                     child: Avatar(
+                      uid: e.uid,
                       src: e.avatar,
                       name: e.name,
                       size: avatar - 10,
@@ -1033,7 +1034,12 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
             PhxAvatar(
               uid: x.$1.uid,
               diameter: 40,
-              child: Avatar(src: x.$1.avatar, name: x.$1.name, size: 40),
+              child: Avatar(
+                uid: x.$1.uid,
+                src: x.$1.avatar,
+                name: x.$1.name,
+                size: 40,
+              ),
             ),
             const SizedBox(width: 10),
             Expanded(
@@ -1268,7 +1274,12 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
                 PhxAvatar(
                   uid: e.uid,
                   diameter: 42,
-                  child: Avatar(src: e.avatar, name: e.name, size: 42),
+                  child: Avatar(
+                    uid: e.uid,
+                    src: e.avatar,
+                    name: e.name,
+                    size: 42,
+                  ),
                 ),
                 const SizedBox(width: 10),
                 Expanded(

@@ -23,6 +23,7 @@ import 'data/window_clock.dart';
 import 'data/calls.dart';
 import 'data/mods.dart';
 import 'data/honor_store.dart';
+import 'data/profile_media.dart';
 import 'widgets/honor_art.dart';
 import 'data/models.dart';
 import 'data/nutrition.dart';
@@ -111,6 +112,7 @@ void main() {
   Mascot.instance.start();
   ModStore.instance.start();
   HonorStore.instance.start();
+  ProfileMediaStore.instance.start();
   startHonorEffects();
   Vault.instance.start();
   Calls.instance.start();

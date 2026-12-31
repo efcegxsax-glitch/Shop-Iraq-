@@ -3,9 +3,9 @@ import 'dart:math';
 
 import 'package:flutter/services.dart';
 import 'package:image/image.dart' as im;
-import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'profile_editor.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/stages.dart';
@@ -42,9 +42,7 @@ String? squareJpeg(Uint8List bytes, int px, int quality) {
   return 'data:image/jpeg;base64,${base64Encode(im.encodeJpg(flat, quality: quality))}';
 }
 
-/// "تعديل معلوماتي": photo, name, governorate and grade, saved to the same
-/// places the website saves them (users, pub, leaderboard), so the website,
-/// the leaderboard and friends' lists all show the change.
+/// Personal information only. Images have a separate, moderated save.
 class EditProfilePage extends StatefulWidget {
   final Map user;
 
@@ -69,14 +67,13 @@ class _EditProfilePageState extends State<EditProfilePage> {
       ? '${widget.user['grade']}'
       : 'scientific';
   late String grade = _oldGrade;
-  String? _photo, _thumb; // a new photo, not saved yet
-  bool _busy = false, _preparing = false;
+  final _owner = Auth.instance.uid;
+  bool _busy = false;
   String? _error;
 
   String get _oldPhoto => '${widget.user['avatar'] ?? ''}';
 
   bool get _changed =>
-      _photo != null ||
       _name.text.trim() != '${widget.user['fullName'] ?? ''}'.trim() ||
       gov != '${widget.user['governorate'] ?? ''}' ||
       grade != _oldGrade;
@@ -96,88 +93,15 @@ class _EditProfilePageState extends State<EditProfilePage> {
   void _toast(String m) =>
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(m)));
 
-  Future<void> _pickPhoto(ImageSource from) async {
-    try {
-      final f = await ImagePicker().pickImage(
-        source: from,
-        maxWidth: 1600,
-        maxHeight: 1600,
-      );
-      if (f == null) return;
-      setState(() => _preparing = true);
-      final bytes = await f.readAsBytes();
-      final big = squareJpeg(bytes, 480, 80);
-      final small = squareJpeg(bytes, 96, 55);
-      if (!mounted) return;
-      if (big == null || small == null) throw 'bad';
-      setState(() {
-        _photo = big;
-        _thumb = small;
-        _preparing = false;
-      });
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _preparing = false);
-      _toast('ما كدرت أجهز الصورة، جرب صورة ثانية');
-    }
-  }
-
   Future<void> _photoSheet() async {
-    final from = await showModalBottomSheet<ImageSource>(
-      context: context,
-      showDragHandle: true,
-      backgroundColor: AppColors.card,
-      builder: (c) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text(
-                'صورتك الشخصية',
-                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 12),
-              _sheetRow(
-                c,
-                Icons.photo_library_outlined,
-                'اختار من الصور',
-                ImageSource.gallery,
-              ),
-              const SizedBox(height: 8),
-              _sheetRow(
-                c,
-                Icons.photo_camera_outlined,
-                'صوّر هسه',
-                ImageSource.camera,
-              ),
-            ],
-          ),
-        ),
-      ),
+    if (_owner == null || _owner != Auth.instance.uid) return;
+    await openProfileEditor(
+      context,
+      uid: _owner,
+      name: '${widget.user['fullName'] ?? 'طالب'}',
+      avatar: _oldPhoto,
     );
-    if (from != null) await _pickPhoto(from);
   }
-
-  Widget _sheetRow(BuildContext c, IconData i, String t, ImageSource s) =>
-      Material(
-        color: AppColors.bg,
-        borderRadius: BorderRadius.circular(16),
-        child: InkWell(
-          borderRadius: BorderRadius.circular(16),
-          onTap: () => Navigator.pop(c, s),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-            child: Row(
-              children: [
-                AkIcon(i, color: AppColors.green),
-                const SizedBox(width: 12),
-                Text(t, style: const TextStyle(fontWeight: FontWeight.w700)),
-              ],
-            ),
-          ),
-        ),
-      );
 
   Future<void> _save() async {
     final raw = _name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
@@ -194,8 +118,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
     if (e != null) return;
     final f = filterBadWords(raw);
     final name = f.clean.trim();
+    if (_owner != Auth.instance.uid) return;
     setState(() => _busy = true);
-    final uid = Auth.instance.uid ?? '';
+    final uid = _owner ?? '';
     final number = '${widget.user['studentNumber'] ?? ''}';
     // one write for the record and its public card: both or neither
     final mine = <String, dynamic>{
@@ -207,13 +132,8 @@ class _EditProfilePageState extends State<EditProfilePage> {
       'pub/$uid/n': name.length > 80 ? name.substring(0, 80) : name,
       'pub/$uid/g': gov,
       if (number.isNotEmpty && number.length <= 12) 'pub/$uid/s': number,
-      if (_photo != null) 'users/$uid/avatar': _photo,
     };
-    final lb = <String, dynamic>{
-      'name': name,
-      'grade': grade,
-      if (_thumb != null) 'avatar': _thumb,
-    };
+    final lb = <String, dynamic>{'name': name, 'grade': grade};
     bool ok;
     if (widget.sampleSave != null) {
       ok = await widget.sampleSave!(mine, lb);
@@ -338,9 +258,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
                       const SizedBox(height: 18),
                       AnimatedOpacity(
                         duration: const Duration(milliseconds: 200),
-                        opacity: _changed && !_preparing ? 1 : .45,
+                        opacity: _changed && !_busy ? 1 : .45,
                         child: authSubmit('حفظ التعديلات', _busy, () {
-                          if (_changed && !_preparing) _save();
+                          if (_changed && !_busy) _save();
                         }),
                       ),
                       AnimatedOpacity(
@@ -416,7 +336,6 @@ class _EditProfilePageState extends State<EditProfilePage> {
   );
 
   Widget _photoPicker() {
-    final shown = _photo ?? _oldPhoto;
     return Column(
       children: [
         GestureDetector(
@@ -447,17 +366,12 @@ class _EditProfilePageState extends State<EditProfilePage> {
                     color: AppColors.card,
                     shape: BoxShape.circle,
                   ),
-                  child: _preparing
-                      ? const SizedBox(
-                          width: 104,
-                          height: 104,
-                          child: Center(
-                            child: CircularProgressIndicator(
-                              color: AppColors.green,
-                            ),
-                          ),
-                        )
-                      : Avatar(src: shown, name: _name.text, size: 104),
+                  child: Avatar(
+                    uid: _owner,
+                    src: _oldPhoto,
+                    name: _name.text,
+                    size: 104,
+                  ),
                 ),
               ),
               PositionedDirectional(
@@ -484,11 +398,9 @@ class _EditProfilePageState extends State<EditProfilePage> {
         const SizedBox(height: 8),
         TextButton(
           onPressed: _busy ? null : _photoSheet,
-          child: Text(
-            _photo != null
-                ? 'صورة جديدة ✓ (تنحفظ ويا التعديلات)'
-                : 'غيّر الصورة',
-            style: const TextStyle(
+          child: const Text(
+            'تعديل الصورة والغلاف',
+            style: TextStyle(
               color: Color(0xFFE9C987),
               fontWeight: FontWeight.w800,
             ),

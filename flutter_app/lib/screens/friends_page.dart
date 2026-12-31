@@ -597,7 +597,12 @@ class _FriendsPageState extends State<FriendsPage> {
         child: PhxAvatar(
           uid: _student(p, key),
           diameter: size,
-          child: Avatar(src: '${p[key] ?? ''}', name: name, size: size),
+          child: Avatar(
+            uid: _student(p, key),
+            src: '${p[key] ?? ''}',
+            name: name,
+            size: size,
+          ),
         ),
       ),
     ),
@@ -784,6 +789,7 @@ class _FriendsPageState extends State<FriendsPage> {
                                     color: _gold,
                                   ),
                                   child: Avatar(
+                                    uid: _student(shown[i], 'avatar'),
                                     src: '${shown[i]['avatar'] ?? ''}',
                                     name: _nm(shown[i], 'name'),
                                     size: av,

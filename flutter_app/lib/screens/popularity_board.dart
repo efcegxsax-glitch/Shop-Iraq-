@@ -434,6 +434,7 @@ class _PopularityBoardState extends State<PopularityBoard> {
                             uid: e.uid,
                             diameter: 44,
                             child: Avatar(
+                              uid: e.uid,
                               src: e.avatar,
                               name: e.name,
                               size: 44,
@@ -487,6 +488,7 @@ class _PopularityBoardState extends State<PopularityBoard> {
                   uid: e.uid,
                   diameter: place == 1 ? 66 : 54,
                   child: Avatar(
+                    uid: e.uid,
                     src: e.avatar,
                     name: e.name,
                     size: place == 1 ? 66 : 54,
@@ -648,7 +650,12 @@ class _PopularityBoardState extends State<PopularityBoard> {
               PhxAvatar(
                 uid: e.uid,
                 diameter: 42,
-                child: Avatar(src: e.avatar, name: e.name, size: 42),
+                child: Avatar(
+                  uid: e.uid,
+                  src: e.avatar,
+                  name: e.name,
+                  size: 42,
+                ),
               ),
               const SizedBox(width: 10),
               Expanded(

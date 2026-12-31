@@ -1377,6 +1377,7 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               uid: widget.otherUid,
               size: 84,
               child: Avatar(
+                uid: widget.otherUid,
                 src: widget.otherAvatar,
                 name: widget.otherName,
                 size: 84,
