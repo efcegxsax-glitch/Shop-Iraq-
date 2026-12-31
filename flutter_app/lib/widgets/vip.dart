@@ -6,6 +6,7 @@ import 'ak_icon.dart';
 import '../data/mods.dart';
 import 'gold_seal.dart';
 import 'marks.dart';
+import 'honor_art.dart';
 
 /// A moderator's marks, the same as the website's (css "VIP", app.modBadge,
 /// app.gname): the name in metal gold with a glint that crosses it every few
@@ -466,7 +467,7 @@ class ModName extends StatelessWidget {
   final TextStyle? style;
   final TextAlign? textAlign;
   final int? maxLines;
-  final bool tag, center;
+  final bool tag, center, showHonor;
 
   /// Shown after the name (the blue tick, «(أنت)»).
   final List<Widget> trailing;
@@ -478,6 +479,7 @@ class ModName extends StatelessWidget {
     this.textAlign,
     this.maxLines,
     this.tag = false,
+    this.showHonor = true,
     this.center = false,
     this.trailing = const [],
   });
@@ -517,6 +519,7 @@ class ModName extends StatelessWidget {
             CheatBadge(height: size.clamp(17.0, 22.0)),
           if (ModStore.instance.isBanned(uid)) const BanTag(),
           ...trailing,
+          if (showHonor) HonorMark(uid: uid),
           if (mod && tag)
             SizedBox(
               width: double.infinity,

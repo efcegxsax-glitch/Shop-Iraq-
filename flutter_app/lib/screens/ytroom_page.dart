@@ -18,6 +18,8 @@ import '../data/rtdb.dart';
 import '../data/yr_voice.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
+import '../widgets/vip.dart';
+import 'student_profile.dart';
 import 'chat_pages.dart' show filterBadWords, liteImg, MyProfile;
 import 'teachers_page.dart' show Channel, parseChannels;
 import '../widgets/gold_seal.dart';
@@ -2350,13 +2352,15 @@ class _YtRoomPageState extends State<YtRoomPage>
             ),
           for (final f in fr)
             ListTile(
-              leading: Avatar(
-                src: _s(f['avatar']),
+              leading: StudentAvatar(
+                uid: _s(f['uid']),
+                avatar: _s(f['avatar']),
                 name: _s(f['name']),
                 size: 38,
               ),
-              title: Text(
-                _s(f['name'], 'طالب'),
+              title: ModName(
+                uid: _s(f['uid']),
+                name: _s(f['name'], 'طالب'),
                 style: const TextStyle(fontWeight: FontWeight.w700),
               ),
               trailing: members.containsKey(f['uid'])
@@ -2487,7 +2491,12 @@ class _YtRoomPageState extends State<YtRoomPage>
         shape: BoxShape.circle,
         color: ring[state] ?? AppColors.border,
       ),
-      child: Avatar(src: _s(m['a']), name: _s(m['n']), size: size),
+      child: StudentAvatar(
+        uid: u,
+        avatar: _s(m['a']),
+        name: _s(m['n']),
+        size: size,
+      ),
     );
   }
 
@@ -3156,8 +3165,9 @@ class _YtRoomPageState extends State<YtRoomPage>
                           Row(
                             children: [
                               Flexible(
-                                child: Text(
-                                  '${m['n']}${u == uid ? ' (أنت)' : ''}',
+                                child: ModName(
+                                  uid: u,
+                                  name: '${m['n']}${u == uid ? ' (أنت)' : ''}',
                                   style: const TextStyle(
                                     fontWeight: FontWeight.w800,
                                   ),

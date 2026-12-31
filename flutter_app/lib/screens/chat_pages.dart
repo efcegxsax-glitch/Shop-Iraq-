@@ -14,6 +14,7 @@ import '../data/models.dart';
 import '../data/mods.dart';
 import '../widgets/common.dart';
 import '../widgets/marks.dart';
+import 'student_profile.dart';
 import '../widgets/mascot.dart';
 import 'account_pages.dart';
 import 'chat_media.dart';
@@ -638,14 +639,11 @@ class _ChatListPageState extends State<ChatListPage> {
                       shape: BoxShape.circle,
                       color: AppColors.card,
                     ),
-                    child: BanPic(
+                    child: StudentAvatar(
                       uid: other,
+                      name: name,
+                      avatar: '${c['otherAvatar'] ?? ''}',
                       size: 48,
-                      child: Avatar(
-                        src: '${c['otherAvatar'] ?? ''}',
-                        name: name,
-                        size: 48,
-                      ),
                     ),
                   ),
                 ),
@@ -1286,14 +1284,11 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
                 shape: BoxShape.circle,
                 gradient: LinearGradient(colors: [_gold, AppColors.copper]),
               ),
-              child: BanPic(
+              child: StudentAvatar(
                 uid: widget.otherUid,
+                name: widget.otherName,
+                avatar: widget.otherAvatar,
                 size: 42,
-                child: Avatar(
-                  src: widget.otherAvatar,
-                  name: widget.otherName,
-                  size: 42,
-                ),
               ),
             ),
             const SizedBox(width: 10),
@@ -1301,14 +1296,22 @@ class _ChatThreadPageState extends State<ChatThreadPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  MarkedName(
-                    uid: widget.otherUid,
-                    name: widget.otherName,
-                    fit: true,
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w900,
-                      fontSize: 17,
+                  GestureDetector(
+                    onTap: () => openStudent(
+                      context,
+                      uid: widget.otherUid,
+                      name: widget.otherName,
+                      avatar: widget.otherAvatar,
+                    ),
+                    child: MarkedName(
+                      uid: widget.otherUid,
+                      name: widget.otherName,
+                      fit: true,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 17,
+                      ),
                     ),
                   ),
                   Row(

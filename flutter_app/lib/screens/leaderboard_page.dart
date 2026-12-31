@@ -6,13 +6,13 @@ import 'package:material_ui/material_ui.dart';
 import '../widgets/ak_icon.dart';
 import '../data/stages.dart';
 import '../data/auth.dart';
+import '../data/honor_store.dart';
 import '../data/models.dart';
 import '../data/points.dart';
 import '../data/mods.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
 import '../widgets/phoenix.dart';
-import '../widgets/marks.dart';
 import '../widgets/vip.dart';
 import 'account_pages.dart';
 import 'forum_page.dart';
@@ -134,6 +134,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         d.forEach((k, v) {
           if (v is! Map) return;
           final nm = '${v['name'] ?? ''}';
+          HonorStore.instance.observe('$k', _n(v['points']).toInt());
           list.add(
             LbEntry(
               '$k',
@@ -230,6 +231,7 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
     'authorUid': e.uid,
     'authorName': e.name,
     'authorAvatar': e.avatar,
+    'grade': e.grade,
   });
 
   Future<void> _claim(String wk) async {
@@ -1028,9 +1030,9 @@ class _LeaderboardPageState extends State<LeaderboardPage> {
         padding: const EdgeInsets.symmetric(vertical: 6),
         child: Row(
           children: [
-            BanPic(
+            PhxAvatar(
               uid: x.$1.uid,
-              size: 40,
+              diameter: 40,
               child: Avatar(src: x.$1.avatar, name: x.$1.name, size: 40),
             ),
             const SizedBox(width: 10),

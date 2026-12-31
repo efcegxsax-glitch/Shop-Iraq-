@@ -8,6 +8,10 @@ import '../data/models.dart' show timeAgo;
 import '../widgets/common.dart';
 import 'account_pages.dart';
 import 'chat_pages.dart';
+import '../data/student_friends.dart';
+import '../widgets/phoenix.dart';
+import '../widgets/vip.dart';
+import 'student_profile.dart';
 
 // Friends, the same database layout and writes as the website:
 // friends/{uid}/{other}, friendRequests/{to}/{from},
@@ -143,77 +147,42 @@ class _FriendsPageState extends State<FriendsPage> {
 
   // ----- actions (same writes as the website) -----
 
-  Future<void> _sendRequest(Map s) async {
-    final uid = '${s['uid']}';
+  final _busyIds = <String>{};
+  Future<void> _change(
+    String uid,
+    FriendState from, [
+    Map data = const {},
+  ]) async {
     if (uid == _me) return _toast('ما تكدر تضيف نفسك');
-    if (_status(uid) == 'blocked') return _toast('هذا المستخدم محظور من طرفك');
-    final blockedMe = await _a
-        .getAs('blockedUsers/$uid/$_me')
-        .catchError((_) => null);
-    if (blockedMe != null) {
-      return _toast('لا يمكن إرسال طلب صداقة لهذا المستخدم');
+    if (!_busyIds.add(uid)) return;
+    try {
+      final next = await StudentFriends(_me, uid).change(
+        from,
+        name: '${data['name'] ?? ''}',
+        avatar: '${data['avatar'] ?? ''}',
+        number: '${data['studentNumber'] ?? ''}',
+      );
+      if (!mounted) return;
+      _toast(switch (next) {
+        FriendState.sent => 'تم إرسال طلب الصداقة',
+        FriendState.stranger => 'تم إلغاء الطلب',
+        FriendState.incoming => 'عندك طلب من هذا الطالب',
+        FriendState.friends => 'صرتوا أصدقاء',
+        FriendState.blocked => 'لا يمكن إرسال طلب صداقة لهذا المستخدم',
+      });
+      await _load();
+    } catch (_) {
+      if (mounted) _toast('ما تم تحديث الصداقة، جرّب مرة ثانية');
+    } finally {
+      _busyIds.remove(uid);
     }
-    final me = await MyProfile.get();
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final ok = await _a.putAs('friendRequests/$uid/$_me', {
-      'fromUid': _me,
-      'fromName': '${me['fullName'] ?? ''}'.isEmpty
-          ? 'طالب'
-          : '${me['fullName']}',
-      'fromAvatar': liteImg('${me['avatar'] ?? ''}'),
-      'fromStudentNumber': '${me['studentNumber'] ?? ''}',
-      'createdAt': now,
-    });
-    if (!ok) return _toast('تعذر إرسال الطلب');
-    await _a.putAs('sentFriendRequests/$_me/$uid', {
-      'toUid': uid,
-      'toName': '${s['name'] ?? ''}'.isEmpty ? 'طالب' : '${s['name']}',
-      'toAvatar': '${s['avatar'] ?? ''}',
-      'toStudentNumber': '${s['studentNumber'] ?? ''}',
-      'createdAt': now,
-    });
-    _toast('تم إرسال طلب الصداقة');
-    _load();
   }
 
-  Future<void> _cancelRequest(String uid) async {
-    final r = await Future.wait([
-      _a.putAs('friendRequests/$uid/$_me', null),
-      _a.putAs('sentFriendRequests/$_me/$uid', null),
-    ]);
-    _toast(r.every((x) => x) ? 'تم إلغاء الطلب' : 'تعذر إلغاء الطلب');
-    _load();
-  }
-
-  Future<void> _accept(Map req) async {
-    final from = '${req['fromUid']}';
-    final me = await MyProfile.get();
-    final now = DateTime.now().millisecondsSinceEpoch;
-    final r = await Future.wait([
-      _a.putAs('friends/$_me/$from', {
-        'uid': from,
-        'name': '${req['fromName'] ?? ''}'.isEmpty
-            ? 'طالب'
-            : '${req['fromName']}',
-        'avatar': '${req['fromAvatar'] ?? ''}',
-        'studentNumber': '${req['fromStudentNumber'] ?? ''}',
-        'since': now,
-      }),
-      _a.putAs('friends/$from/$_me', {
-        'uid': _me,
-        'name': '${me['fullName'] ?? ''}'.isEmpty
-            ? 'طالب'
-            : '${me['fullName']}',
-        'avatar': liteImg('${me['avatar'] ?? ''}'),
-        'studentNumber': '${me['studentNumber'] ?? ''}',
-        'since': now,
-      }),
-      _a.putAs('friendRequests/$_me/$from', null),
-      _a.putAs('sentFriendRequests/$from/$_me', null),
-    ]);
-    _toast(r.every((x) => x) ? 'صرتوا أصدقاء' : 'تعذر قبول الطلب');
-    _load();
-  }
+  Future<void> _sendRequest(Map data) =>
+      _change('${data['uid']}', FriendState.stranger, data);
+  Future<void> _cancelRequest(String uid) => _change(uid, FriendState.sent);
+  Future<void> _accept(Map req) =>
+      _change('${req['fromUid']}', FriendState.incoming);
 
   Future<void> _reject(String from) async {
     await Future.wait([
@@ -566,6 +535,40 @@ class _FriendsPageState extends State<FriendsPage> {
     );
   }
 
+  String _student(Map p, String key) =>
+      '${key == 'fromAvatar' ? p['fromUid'] : p['uid'] ?? p['toUid'] ?? ''}';
+
+  Future<void> _visit(Map p, String key, String name) async {
+    await openStudent(
+      context,
+      uid: _student(p, key),
+      name: name,
+      avatar: '${p[key] ?? ''}',
+    );
+    if (mounted) await _load();
+  }
+
+  Widget _studentName(
+    Map p,
+    String key,
+    String name, {
+    bool center = false,
+    double size = 14.5,
+  }) => GestureDetector(
+    onTap: () => _visit(p, key, name),
+    child: ModName(
+      uid: _student(p, key),
+      name: name,
+      center: center,
+      textAlign: center ? TextAlign.center : null,
+      style: TextStyle(
+        fontSize: size,
+        fontWeight: FontWeight.w900,
+        color: AppColors.text,
+      ),
+    ),
+  );
+
   // A gold-rimmed avatar.
   Widget _ava(
     Map p,
@@ -589,7 +592,14 @@ class _FriendsPageState extends State<FriendsPage> {
         shape: BoxShape.circle,
         color: AppColors.card,
       ),
-      child: Avatar(src: '${p[key] ?? ''}', name: name, size: size),
+      child: GestureDetector(
+        onTap: () => _visit(p, key, name),
+        child: PhxAvatar(
+          uid: _student(p, key),
+          diameter: size,
+          child: Avatar(src: '${p[key] ?? ''}', name: name, size: size),
+        ),
+      ),
     ),
   );
 
@@ -1034,15 +1044,7 @@ class _FriendsPageState extends State<FriendsPage> {
             padding: const EdgeInsets.fromLTRB(10, 8, 10, 10),
             child: Column(
               children: [
-                FullText(
-                  name,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 14.5,
-                    color: AppColors.text,
-                  ),
-                ),
+                _studentName(f, 'avatar', name, center: true),
                 const SizedBox(height: 2),
                 FullText(
                   num.isEmpty ? 'طالب بالأكاديمية' : 'رقم الطالب $num',
@@ -1234,14 +1236,7 @@ class _FriendsPageState extends State<FriendsPage> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      FullText(
-                        name,
-                        style: const TextStyle(
-                          fontWeight: FontWeight.w900,
-                          fontSize: 15.5,
-                          color: AppColors.text,
-                        ),
-                      ),
+                      _studentName(r, 'fromAvatar', name, size: 15.5),
                       if (num.isNotEmpty)
                         Text(
                           'رقم: $num',
@@ -1348,16 +1343,13 @@ class _FriendsPageState extends State<FriendsPage> {
       ),
       child: Row(
         children: [
-          Avatar(src: '${s['toAvatar'] ?? ''}', name: name, size: 40),
+          _ava(s, 'toAvatar', name, 40),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FullText(
-                  name,
-                  style: const TextStyle(fontWeight: FontWeight.w800),
-                ),
+                _studentName(s, 'toAvatar', name),
                 Row(
                   children: [
                     const Icon(
@@ -1629,13 +1621,7 @@ class _FriendsPageState extends State<FriendsPage> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                FullText(
-                  name,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w900,
-                    fontSize: 14.5,
-                  ),
-                ),
+                _studentName(m, 'avatar', name),
                 Text(
                   [
                     if (num.isNotEmpty) 'رقم: $num',

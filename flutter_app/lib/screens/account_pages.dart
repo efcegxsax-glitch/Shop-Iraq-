@@ -15,6 +15,8 @@ import '../data/auth.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
 import '../widgets/phoenix.dart';
+import '../widgets/honor_art.dart';
+import 'student_profile.dart';
 import 'auth_pages.dart';
 import 'edit_profile_page.dart';
 import 'friends_page.dart';
@@ -180,6 +182,18 @@ class _ProfilePageState extends State<ProfilePage> {
   Widget build(BuildContext context) {
     final u = _user ?? const {};
     final name = '${u['fullName'] ?? Auth.instance.email ?? ''}'.trim();
+    final uid = Auth.instance.uid;
+    void visit() {
+      if (uid == null) return;
+      openStudent(
+        context,
+        uid: uid,
+        name: '${u['fullName'] ?? 'طالب'}',
+        avatar: '${u['avatar'] ?? ''}',
+        grade: '${u['grade'] ?? ''}',
+      );
+    }
+
     final number = '${u['studentNumber'] ?? ''}';
     final phone = '${u['phone'] ?? ''}';
     final gov = '${u['governorate'] ?? ''}';
@@ -203,13 +217,42 @@ class _ProfilePageState extends State<ProfilePage> {
                     children: [
                       _bar(),
                       const SizedBox(height: 12),
-                      _idCard(
-                        name,
-                        gov,
-                        '${u['grade'] ?? ''}',
-                        '${u['avatar'] ?? ''}',
-                        number,
+                      GestureDetector(
+                        onTap: uid == null ? null : visit,
+                        child: _idCard(
+                          name,
+                          gov,
+                          '${u['grade'] ?? ''}',
+                          '${u['avatar'] ?? ''}',
+                          number,
+                        ),
                       ),
+                      if (uid != null) ...[
+                        const SizedBox(height: 10),
+                        FilledButton.tonalIcon(
+                          onPressed: visit,
+                          icon: Image.asset(
+                            'assets/honors/medal4.webp',
+                            width: 37,
+                            height: 37,
+                          ),
+                          label: const Text(
+                            'ملفي ومعرض الشارات',
+                            style: TextStyle(
+                              fontWeight: FontWeight.w900,
+                              fontSize: 16,
+                            ),
+                          ),
+                          style: FilledButton.styleFrom(
+                            backgroundColor: AppColors.greenLight,
+                            foregroundColor: AppColors.greenDark,
+                            minimumSize: const Size(0, 52),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(17),
+                            ),
+                          ),
+                        ),
+                      ],
                       const SizedBox(height: 16),
                       if (_loading)
                         const Padding(
@@ -556,6 +599,7 @@ class _ProfilePageState extends State<ProfilePage> {
                               ),
                               const SizedBox(width: 6),
                               PremiumMark(uid: Auth.instance.uid, size: 24),
+                              HonorMark(uid: Auth.instance.uid, width: 54),
                             ],
                           ),
                           const SizedBox(height: 6),

@@ -12,6 +12,7 @@ import '../data/auth.dart';
 import '../data/duel_bank.dart';
 import '../data/mistakes.dart';
 import '../data/points.dart';
+import '../data/honor_store.dart';
 import '../data/qbank.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
@@ -871,6 +872,7 @@ class _DuelPageState extends State<DuelPage> with McHold<DuelPage> {
     var reward = 0;
     if (res != 'void') {
       if (res == 'win') {
+        HonorStore.instance.wonDuel(me);
         st['w'] = _i('w') + 1;
         st['streak'] = _i('streak') + 1;
         st['best'] = math.max(_i('best'), _i('streak'));

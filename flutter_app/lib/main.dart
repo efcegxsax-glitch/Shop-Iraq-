@@ -22,6 +22,8 @@ import 'data/baghdad_clock.dart';
 import 'data/window_clock.dart';
 import 'data/calls.dart';
 import 'data/mods.dart';
+import 'data/honor_store.dart';
+import 'widgets/honor_art.dart';
 import 'data/models.dart';
 import 'data/nutrition.dart';
 import 'data/push.dart';
@@ -108,6 +110,8 @@ void main() {
   NutStore.instance.startReminders(_nutNote);
   Mascot.instance.start();
   ModStore.instance.start();
+  HonorStore.instance.start();
+  startHonorEffects();
   Vault.instance.start();
   Calls.instance.start();
   TaskStore.instance.startReminders(_taskNote);

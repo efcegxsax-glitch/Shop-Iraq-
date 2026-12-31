@@ -7,6 +7,7 @@ import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'auth.dart';
+import 'honor_store.dart';
 import 'rtdb.dart';
 import 'study_log.dart';
 
@@ -368,6 +369,7 @@ class Points {
       }
       if (!saved) return confirmed;
       if (a.uid == uid) {
+        if (end) HonorStore.instance.studyUpdated(uid);
         unawaited(_mirrorWindow(uid, day, points, minutes, end));
         unawaited(
           StudyLog.instance.track(
@@ -425,6 +427,7 @@ class Points {
       delta *= m;
     }
     if (expectedUid != null && a.uid != expectedUid) return null;
+    final actor = a.uid;
     final base = 'users/${a.uid}';
     var tries = 0, waits = 0;
     while (tries < 4) {
@@ -498,6 +501,9 @@ class Points {
       if (canPost != null && !await canPost()) return null;
       if (await a.patchAs('', up)) {
         lastGain = next - p.toInt();
+        if (actor != null) {
+          HonorStore.instance.updatedBalance(actor, p.toInt(), next);
+        }
         return next;
       }
       tries++;
@@ -537,7 +543,8 @@ class Points {
     if (minutes > 0) await _leaderboardMinutes(minutes);
     final d = dayKey(today());
     unawaited(_twinReport(d, points, studySessions));
-    await a.transact('userActivity/${a.uid}/$d', (cur) {
+    final actor = a.uid;
+    final saved = await a.transact('userActivity/${a.uid}/$d', (cur) {
       final c = cur is Map
           ? Map<String, dynamic>.from(cur)
           : <String, dynamic>{'points': 0, 'studySessions': 0, 'tasksDone': 0};
@@ -549,6 +556,9 @@ class Points {
       if (minutes != 0) c['minutes'] = max<num>(0, n('minutes') + minutes);
       return c;
     });
+    if (saved != null && actor != null && studySessions > 0) {
+      HonorStore.instance.studyUpdated(actor);
+    }
   }
 
   /// Today's points and sessions, mirrored to my study twin (website

@@ -4,6 +4,7 @@ import '../data/mods.dart';
 import 'common.dart' show FullText;
 import 'gold_seal.dart';
 import 'vip.dart';
+import 'honor_art.dart';
 
 /// The marks the panel puts on a student (ModStore.marks): «غشاش» on a red
 /// plate that shines like the VIP one, and for a banned account «باند» with
@@ -250,6 +251,8 @@ class MarkedName extends StatelessWidget {
             const CheatBadge(height: 18),
           ],
           if (s.isBanned(uid)) ...[const SizedBox(width: 5), const BanTag()],
+          if (!s.isBanned(uid) && !s.isCheat(uid))
+            HonorMark(uid: uid, width: 51),
         ],
       );
     },

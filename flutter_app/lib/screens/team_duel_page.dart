@@ -11,6 +11,8 @@ import '../widgets/free_turn.dart';
 import '../widgets/subject_float.dart';
 import '../widgets/team_duel_art.dart';
 import 'account_pages.dart';
+import '../widgets/vip.dart';
+import 'student_profile.dart';
 import 'timer_page.dart';
 
 const _green = Color(0xff075035),
@@ -422,11 +424,13 @@ class _TeamDuelState extends State<TeamDuelPage>
                             m = k.value as Map,
                             name = '${m['name'] ?? 'طالب'}';
                         return ListTile(
-                          leading: Avatar(
-                            src: '${m['avatar'] ?? ''}',
+                          leading: StudentAvatar(
+                            uid: '${k.key}',
+                            avatar: '${m['avatar'] ?? ''}',
                             name: name,
+                            size: 44,
                           ),
-                          title: Text(name),
+                          title: ModName(uid: '${k.key}', name: name),
                           trailing: const Text('دعوة'),
                           onTap: () => Navigator.pop(ctx, '${k.key}'),
                         );

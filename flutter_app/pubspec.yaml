@@ -94,6 +94,7 @@ flutter:
   assets:
     - assets/images/
     - assets/icons/
+    - assets/honors/
     - assets/launch/
     - assets/fonts/DM-Sans-LICENSE.txt
     - assets/geo/
