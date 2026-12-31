@@ -19,6 +19,8 @@ import '../widgets/common.dart';
 import '../widgets/mascot.dart';
 import '../widgets/share_card.dart';
 import 'account_pages.dart';
+import '../widgets/vip.dart';
+import 'student_profile.dart';
 import 'govwar_page.dart';
 
 // The website's small personal pages: مهامي اليومية (userTasks/{uid}),
@@ -3556,8 +3558,9 @@ class _StudyRoomPageState extends State<StudyRoomPage> {
                                 color: _gold,
                                 shape: BoxShape.circle,
                               ),
-                              child: Avatar(
-                                src: shown[i].avatar,
+                              child: StudentAvatar(
+                                uid: shown[i].uid,
+                                avatar: shown[i].avatar,
                                 name: shown[i].name,
                                 size: 36,
                               ),
@@ -3632,7 +3635,12 @@ class _StudyRoomPageState extends State<StudyRoomPage> {
                 shape: BoxShape.circle,
                 gradient: LinearGradient(colors: [_gold, AppColors.copper]),
               ),
-              child: Avatar(src: s.avatar, name: s.name, size: 48),
+              child: StudentAvatar(
+                uid: s.uid,
+                avatar: s.avatar,
+                name: s.name,
+                size: 48,
+              ),
             ),
           ),
           Expanded(
@@ -3641,8 +3649,9 @@ class _StudyRoomPageState extends State<StudyRoomPage> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  FullText(
-                    s.name,
+                  ModName(
+                    uid: s.uid,
+                    name: s.name,
                     maxLines: 1,
                     style: const TextStyle(
                       fontWeight: FontWeight.w900,

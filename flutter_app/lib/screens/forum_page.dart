@@ -22,7 +22,8 @@ import '../widgets/phoenix.dart';
 import '../widgets/vip.dart';
 import '../widgets/report_sheet.dart';
 import 'account_pages.dart' show Avatar, LoginPage;
-import 'chat_pages.dart' show ChatThreadPage, MyProfile, filterBadWords;
+import 'chat_pages.dart' show MyProfile, filterBadWords;
+import 'student_profile.dart';
 
 const fmSubjects = [
   ('all', 'الكل', Icons.grid_view_rounded, Color(0xFF475569)),
@@ -677,6 +678,9 @@ class _Who extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final g = '${o['authorGov'] ?? ''}';
+    final uid = '${o['authorUid'] ?? ''}';
+    final name = '${o['authorName'] ?? 'طالب'}';
+    final size = big ? 44.0 : 36.0;
     final id = _n(o['id']);
     return InkWell(
       borderRadius: BorderRadius.circular(12),
@@ -684,18 +688,24 @@ class _Who extends StatelessWidget {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Avatar(
-            src: '${o['authorAvatar'] ?? ''}',
-            name: '${o['authorName'] ?? 'طالب'}',
-            size: big ? 44 : 36,
+          PhxAvatar(
+            uid: uid,
+            diameter: size,
+            child: Avatar(
+              src: '${o['authorAvatar'] ?? ''}',
+              name: name,
+              size: size,
+            ),
           ),
           const SizedBox(width: 8),
           Flexible(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  '${o['authorName'] ?? 'طالب'}',
+                ModName(
+                  uid: uid,
+                  name: name,
+                  maxLines: 2,
                   style: const TextStyle(fontWeight: FontWeight.w800),
                 ),
                 Text(
@@ -714,88 +724,13 @@ class _Who extends StatelessWidget {
   }
 }
 
-/// A student's small card: message them or report them.
-Future<void> showAuthorSheet(BuildContext context, Map o) async {
-  final uid = '${o['authorUid'] ?? ''}';
-  final name = '${o['authorName'] ?? 'طالب'}';
-  final me = Auth.instance.uid;
-  await showModalBottomSheet<void>(
-    context: context,
-    showDragHandle: true,
-    builder: (c) => Padding(
-      padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          PhxAvatar(
-            uid: uid,
-            diameter: 72,
-            size: 'md',
-            room: true,
-            child: Avatar(
-              src: '${o['authorAvatar'] ?? ''}',
-              name: name,
-              size: 72,
-            ),
-          ),
-          const SizedBox(height: 8),
-          ModName(
-            uid: uid,
-            name: name,
-            center: true,
-            style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 18),
-          ),
-          if ('${o['authorGov'] ?? ''}'.isNotEmpty)
-            Text(
-              '${o['authorGov']}',
-              style: const TextStyle(color: AppColors.muted),
-            ),
-          const SizedBox(height: 14),
-          if (uid.isNotEmpty && uid != me)
-            Row(
-              children: [
-                Expanded(
-                  child: FilledButton.icon(
-                    onPressed: () {
-                      Navigator.pop(c);
-                      if (!Auth.instance.signedIn) {
-                        Navigator.of(context).push(
-                          MaterialPageRoute(builder: (_) => const LoginPage()),
-                        );
-                        return;
-                      }
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ChatThreadPage(
-                            otherUid: uid,
-                            otherName: name,
-                            otherAvatar: '${o['authorAvatar'] ?? ''}',
-                            otherStudentNumber:
-                                '${o['authorStudentNumber'] ?? ''}',
-                          ),
-                        ),
-                      );
-                    },
-                    icon: const AkIcon(Icons.chat_bubble_outline_rounded),
-                    label: const Text('مراسلة'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                OutlinedButton.icon(
-                  onPressed: () {
-                    Navigator.pop(c);
-                    showReportSheet(context, type: 'user', targetUid: uid);
-                  },
-                  icon: const Icon(Icons.flag_outlined),
-                  label: const Text('إبلاغ'),
-                ),
-              ],
-            ),
-        ],
-      ),
-    ),
-  );
-}
+Future<void> showAuthorSheet(BuildContext context, Map o) => openStudent(
+  context,
+  uid: '${o['authorUid'] ?? ''}',
+  name: '${o['authorName'] ?? 'طالب'}',
+  avatar: '${o['authorAvatar'] ?? ''}',
+  grade: '${o['grade'] ?? ''}',
+);
 
 class _Tag extends StatelessWidget {
   const _Tag(this.icon, this.text, this.color, {this.fill = false});
