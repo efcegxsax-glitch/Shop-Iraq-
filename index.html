@@ -12,7 +12,7 @@
     <script>if (window.top === window.self) { var s = document.getElementById('antiFrame'); if (s) s.remove(); } else { try { window.top.location = window.self.location; } catch (e) {} }</script>
     <title>أكـادمي السادس</title>
     <script>
-        window.APP_VER = 'b467d2b250';
+        window.APP_VER = '7ec57efa53';
         // Errors are caught from the very first moment and reported once the app runs (app._reportError).
         window.__errq = [];
         (function () {
@@ -130,7 +130,7 @@
     </script>
 
     <link rel="stylesheet" href="css/app.css?v=124af9adaf">
-    <link rel="stylesheet" href="css/tw.css?v=ca6eb7468f">
+    <link rel="stylesheet" href="css/tw.css?v=0c5bccbe9b">
     <link rel="stylesheet" href="css/native.css?v=c40ae5212a">
 </head>
 <body class="antialiased">
@@ -414,13 +414,7 @@
                     <div class="relative w-24 h-24 mb-3">
                         <img id="authAvatarPreview" src="https://ui-avatars.com/api/?name=User&background=2563EB&color=fff&size=200"
                             class="w-full h-full rounded-full object-cover border-4 theme-transition" style="border-color: var(--border);">
-                        <button onclick="document.getElementById('authAvatarInput').click()"
-                            class="absolute bottom-0 left-0 w-8 h-8 bg-primary rounded-full flex items-center justify-center border-2 border-white dark:border-slate-800 shadow-lg btn-press">
-                            <i data-lucide="camera" class="w-4 h-4 text-white"></i>
-                        </button>
-                        <input type="file" id="authAvatarInput" accept="image/*" class="hidden" onchange="app.handleAvatarUpload(event)">
                     </div>
-                    <p class="text-xs theme-transition" style="color: var(--text2);">اضغط لإضافة صورة (اختياري)</p>
                 </div>
 
                 <!-- Login Form -->
@@ -561,7 +555,6 @@
             </div>
             <div id="profileContent" class="pb-4">
                 <!-- Hidden file input for profile avatar -->
-                <input type="file" id="profileAvatarInput" accept="image/*" class="hidden" onchange="app.handleProfileAvatarUpload(event)">
 
                 <!-- Not Logged In State -->
                 <div id="profileNotLogged" class="flex flex-col items-center justify-center py-16 px-4 text-center">
@@ -2100,7 +2093,7 @@
     </nav>
 
     <script src="js/pickers.js?v=6fcde53c1a"></script>
-    <script src="js/app.js?v=e831f26d4f"></script>
+    <script src="js/app.js?v=a2c4be1af9"></script>
     <script src="js/m3.js?v=2ddfd3e606"></script>
     <div id="maintenanceOverlay" class="hidden" role="alertdialog" aria-labelledby="mtTitle" aria-describedby="mtMsg">
         <canvas id="mtFx" aria-hidden="true"></canvas>

@@ -1155,7 +1155,8 @@
                 const avatarSection = document.getElementById('authAvatarSection');
 
                 if (!loginTab || !registerTab || !loginForm || !registerForm) return;
-                if (avatarSection) avatarSection.classList.toggle('hidden', mode !== 'register');
+                // a photo is chosen in the app, where it is checked before anyone sees it (tutor-worker/src/photos.js)
+                if (avatarSection) avatarSection.classList.add('hidden');
 
                 if (mode === 'login') {
                     loginTab.classList.add('bg-primary', 'text-white');
@@ -1190,23 +1191,6 @@
                 document.getElementById('regGoogleOnly')?.classList.toggle('hidden', !(mode === 'register' && !this._emailSignupOn()));
             },
 
-            handleAvatarUpload(event) {
-                const file = event.target.files?.[0];
-                if (file) {
-                    if (file.size > 2 * 1024 * 1024) {
-                        this.showToast('حجم الصورة يجب ألا يتجاوز 2MB');
-                        return;
-                    }
-                    // a smaller picture (480 px) so the record and everything copied from it stays light
-                    compressForumImage(file, 480, 0.82).then((dataUrl) => {
-                        if (!dataUrl) { this.showToast('تعذر قراءة الصورة'); return; }
-                        const preview = document.getElementById('authAvatarPreview');
-                        if (preview) preview.src = dataUrl;
-                        this.tempAvatar = dataUrl;
-                    });
-                }
-            },
-
             togglePasswordVisibility(btn) {
                 if (!btn || !btn.parentElement) return;
                 const input = btn.parentElement.querySelector('input');
@@ -1237,7 +1221,7 @@
                     governorate: '',
                     phone: '',
                     email: loginEmail,
-                    avatar: this.tempAvatar || 'https://ui-avatars.com/api/?name=' + encodeURIComponent(loginEmail) + '&background=2563EB&color=fff&size=200',
+                    avatar: 'https://ui-avatars.com/api/?name=' + encodeURIComponent(loginEmail) + '&background=2563EB&color=fff&size=200',
                     school: 'طالب',
                     location: '',
                     grade: 'scientific',
@@ -1266,7 +1250,7 @@
                     governorate: governorate,
                     phone: phone || '',
                     email: email || '',
-                    avatar: this.tempAvatar || `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=2563EB&color=fff&size=200`,
+                    avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(fullName)}&background=2563EB&color=fff&size=200`,
                     school: 'طالب في المرحلة الإعدادية',
                     location: governorate,
                     grade: 'scientific',
@@ -1825,7 +1809,6 @@
                     }
                     this.isLoggedIn = false;
                     this.currentUser = null;
-                    this.tempAvatar = null;
                     this.authUid = null;
                     this._stateLoadedFor = null;
                     this.resetUserScopedListeners();
@@ -3016,7 +2999,6 @@
                     governorate: this.currentUser.governorate || '',
                     phone: this.currentUser.phone || '',
                     email: this.currentUser.email || '',
-                    avatar: this.currentUser.avatar || '',
                     grade: this.currentUser.grade || 'scientific',
                     weeklyChange: this.currentUser.weeklyChange || 0,
                     studentNumber: this.currentUser.studentNumber || '',
@@ -3027,7 +3009,9 @@
                     updatedAt: serverTimestamp()
                 };
                 // Only for a record that doesn't exist yet: the rules let a new record start at 0.
+                // The photo is published by the server only, after its check; a new record starts with the letters picture.
                 if (includeCounters) {
+                    payload.avatar = /^https:\/\/ui-avatars\.com\/api\/\?name=/.test(this.currentUser.avatar || '') ? this.currentUser.avatar : 'https://ui-avatars.com/api/?name=' + encodeURIComponent(payload.fullName || 'طالب') + '&background=2563EB&color=fff&size=200';
                     payload.points = 0;
                     payload.balance = 0;
                 }
@@ -3041,9 +3025,9 @@
                 });
                 // Points on the leaderboard are written together with users/{uid}/points
                 // (addPointsAtomic); here only the profile part, and 0 for a new record.
-                const lb = { name: payload.fullName, avatar: this._avatarLite(), grade: payload.grade, weeklyChange: payload.weeklyChange };
-                if (includeCounters) lb.points = 0;
-                userWrite.then(async (ok) => { if (!ok) return; await this._thumbEnsure(); lb.avatar = this._avatarLite(); return update(ref(window.firebaseDb, 'leaderboard/' + uid), lb); }).catch((err) => {
+                const lb = { name: payload.fullName, grade: payload.grade, weeklyChange: payload.weeklyChange };
+                if (includeCounters) { lb.points = 0; lb.avatar = payload.avatar; }
+                userWrite.then((ok) => { if (!ok) return; this._thumbEnsure(); return update(ref(window.firebaseDb, 'leaderboard/' + uid), lb); }).catch((err) => {
                     console.warn('Leaderboard sync failed:', err);
                 });
                 // Phone -> email, so signing in with a phone number doesn't need to read every
@@ -3126,14 +3110,6 @@
                             try { localStorage.setItem('isp_thumb:' + uid, JSON.stringify(c)); } catch (e) {}
                         }
                         this._thumbC = c;
-                    }
-                    // the leaderboard keeps the small copy (older big copies are replaced once)
-                    let sent = ''; try { sent = localStorage.getItem('isp_thumb_sent:' + uid) || ''; } catch (e) {}
-                    if (sent !== sig && window.firebaseDb) {
-                        const { ref, get, set } = window.firebaseDbHelpers;
-                        const ex = await get(ref(window.firebaseDb, 'leaderboard/' + uid + '/name'));
-                        if (ex.exists()) { await set(ref(window.firebaseDb, 'leaderboard/' + uid + '/avatar'), this._thumbC.v); }
-                        try { localStorage.setItem('isp_thumb_sent:' + uid, sig); } catch (e) {}
                     }
                 } catch (e) { /* the photo copy is an optimisation: initials show instead */ }
             },
@@ -9287,38 +9263,13 @@
                 if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(String(num)).then(done).catch(() => this.showToast('رقمك التعريفي: ' + num));
                 else this.showToast('رقمك التعريفي: ' + num);
             },
-            triggerAvatarUpload() {
-                const input = document.getElementById('profileAvatarInput');
-                if (input) input.click();
-                else this.showToast('فتح نافذة اختيار الصورة');
-            },
-            handleProfileAvatarUpload(event) {
-                const file = event.target.files?.[0];
-                event.target.value = '';
-                if (!file || !this.currentUser) return;
-                if (!file.type.startsWith('image/')) {
-                    this.showToast('يرجى اختيار صورة صحيحة');
-                    return;
-                }
-                compressForumImage(file, 480).then((dataUrl) => {
-                    if (!dataUrl) {
-                        this.showToast('تعذرت معالجة الصورة');
-                        return;
-                    }
-                    this.currentUser.avatar = dataUrl;
-                    this.saveUserData();
-                    this.updateProfileView();
-                    this.syncUserToDatabase();
-                    this._avatarPush(this.authUid, this.currentUser);
-                    this.showToast('تم تحديث الصورة الشخصية');
-                });
-            },
+            // the photo and the cover are changed in the app: the server checks every frame before it shows
+            triggerAvatarUpload() { this.showToast('غيّر صورتك وغلافك من تطبيق أكادمي: افتح ملفك واختار تعديل الملف'); },
             openEditProfileModal() {
                 if (!this.isLoggedIn || !this.currentUser) {
                     this.showToast('يجب تسجيل الدخول');
                     return;
                 }
-                this._pendingAvatarUrl = null;
                 const titleEl = document.getElementById('walletModalTitle');
                 if (titleEl) titleEl.textContent = 'تعديل الملف الشخصي';
                 const content = document.getElementById('walletModalContent');
@@ -9337,16 +9288,9 @@
                                 <i data-lucide="camera" class="w-5 h-5 text-white"></i>
                             </div>
                         </div>
-                        <span class="text-xs theme-transition" style="color: var(--text2);">اضغط على الصورة لرفع صورة من جهازك</span>
+                        <span class="text-xs theme-transition" style="color: var(--text2);">الصورة والغلاف يتغيرون من تطبيق أكادمي</span>
                     </div>
                     <div class="flex flex-col gap-3">
-                        <div>
-                            <label class="block text-xs font-bold mb-1.5 theme-transition" style="color: var(--text2);">أو ضع رابط صورة مباشر (اختياري)</label>
-                            <div class="flex gap-2">
-                                <input type="text" id="editProfileAvatarUrl" placeholder="https://..." class="flex-1 h-10 px-3 rounded-lg auth-input text-xs" dir="ltr">
-                                <button onclick="app.applyAvatarUrlPreview()" class="px-3 h-10 rounded-lg font-bold text-xs flex-shrink-0 theme-transition" style="background-color: var(--input-bg); color: var(--text);">تطبيق</button>
-                            </div>
-                        </div>
                         <div>
                             <label class="block text-sm font-bold mb-1.5 theme-transition" style="color: var(--text);">الاسم الثلاثي</label>
                             <input type="text" id="editProfileName" value="${escapeHtml(this.currentUser.fullName || '')}" class="w-full h-12 px-4 rounded-xl auth-input text-sm">
@@ -9387,10 +9331,6 @@
                 this.currentUser.governorate = governorate;
                 this.currentUser.location = governorate;
                 this.currentUser.grade = grade;
-                if (this._pendingAvatarUrl) {
-                    this.currentUser.avatar = this._pendingAvatarUrl;
-                    this._pendingAvatarUrl = null;
-                }
                 this.saveUserData();
                 this.updateProfileView();
                 this.syncUserToDatabase();
@@ -9398,21 +9338,6 @@
                 this.showToast('تم تحديث الملف الشخصي');
                 if ('Notification' in window && Notification.permission === 'granted') this.initPushNotifications();
                 this.syncNativePush();
-            },
-
-            applyAvatarUrlPreview() {
-                const input = document.getElementById('editProfileAvatarUrl');
-                if (!input) return;
-                const url = input.value.trim();
-                if (!url) return;
-                if (!isSafeImageUrl(url)) {
-                    this.showToast('الرابط غير صالح — يجب أن يكون رابط صورة يبدأ بـ https');
-                    return;
-                }
-                this._pendingAvatarUrl = url;
-                const preview = document.getElementById('editProfileAvatarPreview');
-                if (preview) preview.src = url;
-                this.showToast('تم تطبيق الصورة — اضغط "حفظ التعديلات" لتثبيتها');
             },
 
             openSupportChannel() { this.openTg('https://t.me/Iraqistudentplatfor'); },

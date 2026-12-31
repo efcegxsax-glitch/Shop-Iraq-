@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="2bcff81763">
+    <meta name="admin-build" content="6468190f76">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -6225,10 +6225,10 @@
         ['ex_subj', 'pa_subj'].forEach((id) => { el(id).innerHTML = EX_SUBJ.map((x) => `<option>${x}</option>`).join(''); });
         const EX_CH = 690000; // bytes per piece (a multiple of 3), ~920 KB as base64
         let exGen = null, pdfjs = null;
-        async function workerPost(body) {
+        async function workerPost(body, path = '') {
             const cu = String(((siteConfig || {}).tutorUrl) || '').trim().replace(/\/+$/, '');
             const url = /^https:\/\/[^\s]+$/.test(cu) ? cu : 'https://isp-tutor.efceg-xsax.workers.dev';
-            const r = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await auth.currentUser.getIdToken()) }, body: JSON.stringify(body) });
+            const r = await fetch(url + path, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (await auth.currentUser.getIdToken()) }, body: JSON.stringify(body) });
             const j = await r.json().catch(() => ({}));
             if (!r.ok || j.error) throw new Error(j.error === 'admin' ? 'هذا الحساب مو حساب اللوحة' : j.error === 'no_sa' ? 'مفتاح الكتابة بقاعدة البيانات مو مضاف للخادم (FIREBASE_SERVICE_ACCOUNT)' : j.error === 'no_key' ? 'مفتاح Claude مو مضاف بالخادم (ANTHROPIC_API_KEY)' : j.error === 'slow_down' ? 'اصبر شوية وجرّب' : j.error === 'short' ? 'النص المقروء قليل' : ('خطأ ' + (r.ok ? '' : r.status + ' ') + (j.error || '')));
             return j;
@@ -7578,7 +7578,7 @@
                     ${act('badge-check', ver ? 'شيل التوثيق' : 'وثّق الحساب', `setVerified(${J}, ${ver ? 'false' : 'true'})${after}`)}
                     ${act('shield-alert', isCheat(uid) ? 'شيل شارة غشاش' : 'حط شارة غشاش', `cheatMark(${J}, ${isCheat(uid) ? 'false' : 'true'})${after}`)}
                     ${act('smartphone', 'أجهزته', `stLineGo('dev')`)}
-                    ${stImg(u.avatar) ? act('image-off', 'احذف صورته', `stNoPhoto(${J})`) : ''}
+                    ${act('image-off', 'احذف صورته وغلافه', `stNoPhoto(${J})`)}
                     ${act('copy', 'انسخ الآيدي', `vtCopy(${J})`)}
                     ${banned ? act('lock-open', 'ارفع الحظر', `unbanUser(${J})${after}`, 'red') : act('ban', 'احظر الطالب', `stBan(${J})`, 'red')}
                 </div></div></div>`;
@@ -7589,7 +7589,7 @@
             el('st_diag').addEventListener('click', stDiag);
             el('sth_add').addEventListener('click', () => sthSave(uid, 1));
             el('sth_sub').addEventListener('click', () => sthSave(uid, -1));
-            sthLoad(uid);
+            sthLoad(uid); stStrikes(uid);
             try { lucide.createIcons(); } catch (e) {}
         }
         // ---------- the student's study time: add or take away ----------
@@ -7780,13 +7780,26 @@
                 } catch (err) { toast(recErr(err), false); }
             }
         };
+        // The photo and the cover are published by the server (tutor-worker/src/photos.js): it takes the files, the card and the small copies away together.
         window.stNoPhoto = async (uid) => {
-            if (!(await ask({ icon: 'image-off', title: 'تحذف صورته؟', ok: 'احذف' }))) return;
-            const upd = { ['users/' + uid + '/avatar']: null, ...stLog(uid, 'userEdit', { ch: { avatar: ['صورة', ''] } }) };
-            try { if ((await get(ref(db, 'pub/' + uid + '/p'))).exists()) upd['pub/' + uid + '/p'] = null; } catch (e) {}
-            try { if ((await get(ref(db, 'leaderboard/' + uid + '/avatar'))).exists()) upd['leaderboard/' + uid + '/avatar'] = null; } catch (e) {}
-            try { await update(ref(db), upd); toast('انحذفت الصورة'); setTimeout(stRender, 500); } catch (e) { toast('فشل', false); }
+            if (!(await ask({ icon: 'image-off', title: 'تحذف صورته وغلافه؟', text: 'ترجع صورته بالأحرف، ويكدر يحط غيرها من التطبيق.', ok: 'احذف' }))) return;
+            try {
+                await workerPost({ act: 'remove', uid, slots: ['avatar', 'cover'] }, '/profile-media');
+                const upd = stLog(uid, 'userEdit', { ch: { avatar: ['صورة', ''] } });
+                if ((await get(ref(db, 'pub/' + uid + '/p')).catch(() => null))?.exists()) upd['pub/' + uid + '/p'] = null;
+                if (Object.keys(upd).length) await update(ref(db), upd);
+                toast('انحذفت الصورة'); setTimeout(() => { if (stCur === uid) stRender(); }, 500);
+            } catch (e) { toast('ما انحذفت: ' + (e.message || e), false); }
         };
+        // photos the server refused for sexual content (each one is a warning the student got)
+        async function stStrikes(uid) {
+            try {
+                const v = (await get(ref(db, 'photoStrikes/' + uid))).val() || {}, all = Object.values(v).map((x) => Number(x && x.at) || 0).sort((a, b) => b - a), box = document.querySelector('#st_card .st-tags');
+                if (!all.length || !box || stCur !== uid) return;
+                box.insertAdjacentHTML('beforeend', `<span class="st-tag red" title="آخر مرة ${new Date(all[0]).toLocaleDateString('ar-IQ-u-nu-latn')}"><i data-lucide="image-off"></i>صور مخالفة: ${all.length}</span>`);
+                try { lucide.createIcons(); } catch (e) {}
+            } catch (e) {}
+        }
         // more: the days go on top of what is left of the subscription, not from today
         window.stPrem = async (uid, on, more) => {
             if (!on) { if (!(await ask({ icon: 'user-x', title: 'تلغي اشتراك ' + ((usersData[uid] || {}).fullName || 'الطالب') + '؟', text: 'ترجع حالته عادية فوراً.', ok: 'إلغاء الاشتراك', cancel: 'لا' }))) return; try { await set(ref(db, 'premium/' + uid), null); toast('انلغى Premium'); setTimeout(stRender, 500); } catch (e) { toast('فشل', false); } return; }
