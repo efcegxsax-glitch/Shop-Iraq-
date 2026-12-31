@@ -2143,6 +2143,62 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('admin moves a request along', update(ref(db('adm')), { 'vaultReq/mk3x9a1zzz/st': 'way', [Q + '/st']: 'way' }));
 }
 
+// رتب الطالب وشاراته: written by the Worker only; the student picks which of the earned badges to show
+{
+    const H = 'studentHonors/q1', T = { '.sv': 'timestamp' };
+    await seed(H, { v: 1, earned: 1250, awards: { bronze: 0, silver: 0, gold: 0, p1k: 0, week: 5 }, minutes: 9, friends: 1 });
+    await seed('honorIndex', { q1: 1250 }); await seed('honorState/q1', { e: 1250 });
+    for (const [n, p, v] of [['the total', H + '/earned', 9e6], ['a badge', H + '/awards/million', 0], ['a date', H + '/awards/week', 1], ['the minutes', H + '/minutes', 9e4], ['the index', 'honorIndex/q1', 9e6],
+        ['the book', 'honorState/q1/e', 9e6], ['the server\'s prizes', 'honorGain/q1/t', 9e6], ['the whole record', H, null], ['its version', H + '/v', 2]]) await no('student writes ' + n, set(ref(db('q1'), p), v));
+    await ok('pins three earned badges', set(ref(db('q1'), H + '/pins'), ['week', 'gold', 'p1k']));
+    await ok('pins one', set(ref(db('q1'), H + '/pins'), ['gold']));
+    await no('pins a badge not earned', set(ref(db('q1'), H + '/pins'), ['million']));
+    await no('pins the same twice', set(ref(db('q1'), H + '/pins'), ['gold', 'gold']));
+    await no('pins the same first and last', set(ref(db('q1'), H + '/pins'), ['gold', 'week', 'gold']));
+    await no('pins the same second and last', set(ref(db('q1'), H + '/pins'), ['p1k', 'week', 'week']));
+    await no('pins four', set(ref(db('q1'), H + '/pins'), ['week', 'gold', 'p1k', 'silver']));
+    await no('pins a number', set(ref(db('q1'), H + '/pins'), [1]));
+    await no('pins from the second place', set(ref(db('q1'), H + '/pins/2'), 'week'));
+    await no('someone else pins', set(ref(db('q2'), H + '/pins'), ['gold']));
+    await no('pins before there is a record', set(ref(db('q2'), 'studentHonors/q2/pins'), ['bronze']));
+    await ok('clears the pins', set(ref(db('q1'), H + '/pins'), null));
+    await ok('another student reads it', get(ref(db('q2'), H))); await ok('and the index', get(ref(db('q2'), 'honorIndex')));
+    await no('not signed in', get(ref(db(null), H))); await no('nor the index', get(ref(db(null), 'honorIndex')));
+    await no('nobody reads the book', get(ref(db('q1'), 'honorState/q1'))); await no('nor all records at once', get(ref(db('q2'), 'studentHonors')));
+    await seed('blockedUsers/q1/q3', { blockedAt: 1 });
+    await no('the blocked one', get(ref(db('q3'), H))); await ok('the owner still', get(ref(db('q1'), H)));
+    await seed('studentHonors/q3', { v: 1, earned: 5, awards: { bronze: 0 } }); await seed('honorIndex/q3', 5);
+    await no('and the one who blocked', get(ref(db('q1'), 'studentHonors/q3')));
+    await seed('honorIndex/q1', null); await no('an account not in public', get(ref(db('q2'), H))); await ok('its owner reads it', get(ref(db('q1'), H)));
+    // requests between two students, one of them blocked
+    const req = (a, b) => ({ [`friendRequests/${b}/${a}`]: { fromUid: a, fromName: a }, [`sentFriendRequests/${a}/${b}`]: { toUid: b } });
+    await no('a blocked student asks', U('q3', req('q3', 'q1'))); await no('asking the one I blocked', U('q1', req('q1', 'q3')));
+    await no('the request alone', set(ref(db('q3'), 'friendRequests/q1/q3'), { fromUid: 'q3' })); await no('the sent side alone', set(ref(db('q3'), 'sentFriendRequests/q3/q1'), { toUid: 'q1' }));
+    await ok('two others', U('q2', req('q2', 'q1'))); await ok('takes it back', U('q2', { 'friendRequests/q1/q2': null, 'sentFriendRequests/q2/q1': null }));
+    await ok('asks again', U('q2', req('q2', 'q1')));
+    const F = { 'friends/q1/q2': { uid: 'q2' }, 'friends/q2/q1': { uid: 'q1' }, 'friendRequests/q1/q2': null, 'sentFriendRequests/q2/q1': null };
+    await seed('blockedUsers/q2/q1', { blockedAt: 1 }); await no('accepting after a block', U('q1', F)); await ok('refusing it still works', U('q1', { 'friendRequests/q1/q2': null, 'sentFriendRequests/q2/q1': null }));
+    await seed('blockedUsers/q2/q1', null); await no('a friend who never asked', set(ref(db('q1'), 'friends/q1/q2'), { uid: 'q2' }));
+    await ok('asks once more', U('q2', req('q2', 'q1'))); await ok('accepted, all in one', U('q1', F));
+    await ok('my own list: a new name', set(ref(db('q1'), 'friends/q1/q2'), { uid: 'q2', name: 'n' }));
+    await ok('blocks and leaves both lists', U('q1', { 'blockedUsers/q1/q2': { blockedAt: 1 }, 'friends/q1/q2': null, 'friends/q2/q1': null }));
+    // the day's counter moves only with the points
+    await seed('users/q5', { points: 100, pAt: 1, pw: now - 1000, pn: 50 });
+    await no('the counter alone', set(ref(db('q5'), 'users/q5/pn'), 1500)); await no('the counter while spending', U('q5', { 'users/q5/points': 40, 'users/q5/pn': 90 }));
+    await no('more than the points', U('q5', { 'users/q5/points': 110, 'users/q5/pAt': now, 'users/q5/pn': 160, 'users/q5/pw': now - 1000 }));
+    await ok('with the points', U('q5', { 'users/q5/points': 110, 'users/q5/pAt': now, 'users/q5/pn': 60, 'users/q5/pw': now - 1000 }));
+    await ok('spending', U('q5', { 'users/q5/points': 10, 'users/q5/ps': 'x:1' }));
+    await seed('users/q6', { points: 100, pAt: 1, pw: now - 9e7, pn: 1500 });
+    await no('a new day with the old counter', set(ref(db('q6'), 'users/q6/pw'), T)); await no('a new day, points spent, a counter', U('q6', { 'users/q6/points': 50, 'users/q6/pw': T, 'users/q6/pn': 700 }));
+    await ok('a new day with its first points', U('q6', { 'users/q6/points': 130, 'users/q6/pAt': now, 'users/q6/pw': T, 'users/q6/pn': 30 }));
+    // a match can't be written finished
+    const room = { host: 'q1', hn: 'a', subj: 'phys', n: 7, at: now, qs: qsOk() };
+    await no('a room with a guest in it', set(ref(db('q1'), 'duelRooms/aaa111'), { ...room, guest: 'q2' }));
+    await no('a room already started', set(ref(db('q1'), 'duelRooms/aaa111'), { ...room, startAt: now }));
+    await no('a room with answers', set(ref(db('q1'), 'duelRooms/aaa111'), { ...room, p: { q1: { ans: { 0: { i: 1, t: 5 } } } } }));
+    await ok('an empty one', set(ref(db('q1'), 'duelRooms/aaa111'), room));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

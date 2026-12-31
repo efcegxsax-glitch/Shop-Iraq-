@@ -98,6 +98,8 @@ async function settle(db, entry, now) {
             if (!await db.get('users/' + u + '/fullName')) return; // deleted account
             changes['users/' + u + '/points'] = increment;
             changes['leaderboard/' + u + '/points'] = increment;
+            changes['honorGain/' + u + '/t'] = increment;   // the lifetime total (honors.js)
+            changes['honorGain/' + u + '/w'] = r.end;       // and the day of the win
             r.members[u].paid = true;
         }));
     }

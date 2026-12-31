@@ -42,6 +42,7 @@ import { phoneInfo, phoneClaim } from './phone.js';
 import { spin as wheelSpin } from './wheel.js';
 import { teamDuel, dueDuels } from './teamDuel.js';
 import { giftOpen } from './gift.js';
+import { honorSync, honorScan, counted } from './honors.js';
 import { vaultSync, vaultOpen, vaultRequest } from './vault.js';
 import { island, IslandError } from './island.js';
 import { BOARD_SYSTEM, BOARD_JSON_SCHEMA, cleanBoard, boardLimit, takeBoard, boardLeft, boardPrompt } from './board.js';
@@ -1014,7 +1015,12 @@ export default {
     async scheduled(event, env, ctx) {
         // each schedule is named in src/cron.js; one that is not named does nothing
         const job = routeCron(event.cron);
-        if (job === 'duels') return dueDuels(makeDb(env), Date.now());
+        if (job === 'duels') {
+            const db = counted(makeDb(env));
+            try { await dueDuels(db, Date.now()); }
+            finally { await honorScan(db, Date.now()).catch((e) => console.error('honors', e && e.message)); }
+            return;
+        }
         // which schedule text arrives (for the panel: the news watcher's own heartbeat carries it; the other two are noted here)
         if (job === 'poll' || job === 'coach') { const d = makeDb(env); if (d.ok) ctx.waitUntil(d.put('newsBot/ticks/' + job, { cron: String(event.cron).slice(0, 40), at: Date.now() }).catch(() => {})); }
         if (job === 'poll') { ctx.waitUntil(ytNotify(env, ctx, event.scheduledTime).then((r) => console.log('yt notify', r))); ctx.waitUntil(tgNotify(env, ctx, event.scheduledTime).then((r) => console.log('tg notify', r))); ctx.waitUntil(motivNotify(env, ctx, event.scheduledTime).then((r) => console.log('motiv notify', r))); }
@@ -1119,6 +1125,15 @@ export default {
             if (!db.ok) return json(503, { error: 'no_db' }, headers);
             try { return json(200, await giftOpen(db, uid, Date.now()), headers); }
             catch { return json(503, { error: 'db' }, headers); }
+        }
+        // the student's own ranks and badges, brought up to date now; every number is read from the database (src/honors.js)
+        if (body.mode === 'honors') {
+            if (env.PER_NOTIFY && !(await env.PER_NOTIFY.limit({ key: 'hon' + uid })).success) return json(429, { error: 'slow_down' }, headers);
+            const db = makeDb(env);
+            if (!db.ok) return json(503, { error: 'no_db' }, headers);
+            const duel = typeof body.duel === 'string' && /^[a-z0-9]{6}$/.test(body.duel) ? body.duel : '';
+            try { const r = await honorSync(db, uid, Date.now(), { duel }); return json(200, { ok: !!r }, headers); }
+            catch (e) { console.error('honors', e && e.message); return json(503, { error: 'db' }, headers); }
         }
         // خزنة Premium: today's ticket, an open (the prize drawn here) and a winner's request (see src/vault.js)
         if (body.mode === 'vault' || body.mode === 'vaultopen' || body.mode === 'vaultreq') {

@@ -36,6 +36,11 @@ def ands(*parts):
     return '(' + ' && '.join(parts) + ')'
 
 
+def NO_BLOCK(a, b):
+    """Neither of the two students blocks the other."""
+    return f"!root.child('blockedUsers/' + {a} + '/' + {b}).exists() && !root.child('blockedUsers/' + {b} + '/' + {a}).exists()"
+
+
 def s_max(path, n):
     """newData is a string no longer than n."""
     return f"{path}.isString() && {path}.val().length <= {n}"
@@ -168,8 +173,15 @@ P_DAY = ands(
              "newData.parent().child('pn').val() == newData.val() - data.val()")),
     "newData.parent().child('pn').val() <= (" + PREM_ON('$uid') + f" ? {3 * P_DAY_MAX} : {P_DAY_MAX})")
 # pw only starts a new window (a day after the last); pn only grows inside a window
-PW = ors(ADMIN, ands("newData.isNumber()", "newData.val() == data.val() || (newData.val() == now && (!data.exists() || now - data.val() >= 86400000))"))
+# and it moves only together with the points, by the same amount: the lifetime total (tutor-worker/src/honors.js) is read from it
+PN_STEP = "(newData.parent().child('points').val() - (data.parent().child('points').isNumber() ? data.parent().child('points').val() : 0))"
+PW = ors(ADMIN, ands("newData.isNumber()", ors("newData.val() == data.val()",
+                     ands("newData.val() == now", "(!data.exists() || now - data.val() >= 86400000)",
+                          ors("newData.parent().child('pn').val() == 0", ands(PN_STEP + " > 0", "newData.parent().child('pn').val() == " + PN_STEP))))))
 PN = ors(ADMIN, ands("newData.isNumber()", "newData.val() >= 0",
+                     ors("newData.val() == 0 && newData.parent().child('pw').val() == now",
+                         "data.exists() && newData.val() == data.val() && newData.parent().child('pw').val() == data.parent().child('pw').val()",
+                         ands(PN_STEP + " > 0", "newData.val() == " + PN_STEP + " + (newData.parent().child('pw').val() == data.parent().child('pw').val() && data.exists() ? data.val() : 0)")),
                      "(newData.parent().child('pw').val() == data.parent().child('pw').val() && newData.val() >= (data.exists() ? data.val() : 0)) || newData.parent().child('pw').val() == now"))
 POINTS = ands(
     "newData.isNumber()", "newData.val() >= 0", "newData.val() <= 1000000000",
@@ -599,6 +611,8 @@ rules = {
     # a student's full record (email, phone, balance, grades, phones used) is theirs and the
     # panel's only; others find them through pub and numIndex below
     "users": {
+        # the honors watch asks who earned points lately
+        ".indexOn": ["pAt"],
         "$uid": {
             ".read": OWNER,
             # a student's record always has a name: the sign-up pages write it first (with the rest), so a record
@@ -1041,6 +1055,7 @@ rules = {
     },
     "tamperLast": {"$uid": {".write": OWNER, ".validate": "newData.val() == now && (!data.exists() || now - data.val() >= 20000)"}},
     "pointCodes": {
+        ".indexOn": ["usedBy"],
         "$code": {
             ".read": SIGNED,
             ".validate": "$code.matches(/^[A-Z0-9-]{4,24}$/)",
@@ -1504,23 +1519,48 @@ rules = {
                                            paid("newData.child('totalPoints').val()", "'o:' + $id")))},
     },
 
+    # ----- رتب الطالب وشاراته -----
+    # Everything here is written by the Worker (tutor-worker/src/honors.js). honorIndex/{uid} = the points ever earned, for the badge
+    # beside a name; only public accounts are in it. studentHonors/{uid}: the student reads their own, others when it is public and
+    # neither of the two blocks the other. The student writes one thing, the three badges to show (pins): earned ones, no repeats.
+    "honorIndex": {".read": SIGNED},
+    "honorState": {".read": ADMIN},
+    "honorGain": {".read": ADMIN},
+    "honorScan": {".read": ADMIN},
+    "studentHonors": {
+        "$uid": {
+            ".read": ors(OWNER, ADMIN, ands(SIGNED, "root.child('honorIndex/' + $uid).exists()", NO_BLOCK('$uid', 'auth.uid'))),
+            "pins": {
+                ".write": ands(OWNER, "data.parent().child('v').val() == 1"),
+                ".validate": ands("newData.child('0').exists()", "(!newData.child('2').exists() || newData.child('1').exists())",
+                                  "newData.child('0').val() != newData.child('1').val()", "newData.child('0').val() != newData.child('2').val()",
+                                  "(!newData.child('2').exists() || newData.child('1').val() != newData.child('2').val())"),
+                "$i": {".validate": ands("$i.matches(/^[0-2]$/)", "newData.isString()", "newData.val().matches(/^[a-z0-9]{2,12}$/)",
+                                         "root.child('studentHonors/' + $uid + '/awards/' + newData.val()).isNumber()")},
+            },
+        },
+    },
+
     # ----- friends and chats -----
     "friendRequests": {
         "$to": {
             ".read": "auth != null && auth.uid == $to",
-            "$from": {".write": ors(ADMIN, "auth != null && auth.uid == $from", "auth != null && auth.uid == $to && !newData.exists()")},
+            "$from": {".write": ors(ADMIN, ands("auth != null && auth.uid == $from", ors("!newData.exists()", NO_BLOCK('$from', '$to'))), "auth != null && auth.uid == $to && !newData.exists()")},
         },
     },
     "sentFriendRequests": {
-        "$uid": {".read": OWNER, ".write": ands(OWNER, "!newData.exists()"), "$other": {".write": ors(OWNER, ADMIN, "auth != null && auth.uid == $other && !newData.exists()")}},
+        "$uid": {".read": OWNER, ".write": ands(OWNER, "!newData.exists()"), "$other": {".write": ors(ands(OWNER, ors("!newData.exists()", NO_BLOCK('$uid', '$other'))), ADMIN, "auth != null && auth.uid == $other && !newData.exists()")}},
     },
+    # a friendship is made by accepting a request: each side is written only when the other one asked (the request is still there, or
+    # their side is in already), and never while one of the two blocks the other
     "friends": {
         "$uid": {
             ".read": OWNER,
             ".write": ands(OWNER, "!newData.exists()"),
-            "$other": {".write": ors(OWNER, ADMIN,
+            "$other": {".write": ors(ands(OWNER, ors("!newData.exists()", "data.exists()", ands(NO_BLOCK('$uid', '$other'),
+                                         ors("root.child('friendRequests/' + $uid + '/' + $other).exists()", "root.child('friends/' + $other + '/' + $uid).exists()")))), ADMIN,
                                     "auth != null && auth.uid == $other && !newData.exists()",
-                                    "auth != null && auth.uid == $other && root.child('friendRequests/' + auth.uid + '/' + $uid).exists()")},
+                                    "auth != null && auth.uid == $other && " + NO_BLOCK('$uid', '$other') + " && root.child('friendRequests/' + auth.uid + '/' + $uid).exists()")},
         },
     },
     "userChats": {
@@ -1576,7 +1616,9 @@ rules = {
     # the host sets startAt once, and each player writes only their own answers p/{uid}/ans/{k} (once each).
     "duelRooms": {"$rid": {
         ".read": SIGNED,
-        ".write": ors(ADMIN, ands("auth != null", "!data.exists()", "newData.child('host').val() == auth.uid", "$rid.matches(/^[a-z0-9]{6}$/)"),
+        ".write": ors(ADMIN, ands("auth != null", "!data.exists()", "newData.child('host').val() == auth.uid", "$rid.matches(/^[a-z0-9]{6}$/)",
+                                  # a room is made empty: nobody can write a finished match with the other's answers in it
+                                  "!newData.child('guest').exists()", "!newData.child('startAt').exists()", "!newData.child('p').exists()"),
                       ands("auth != null", "data.child('host').val() == auth.uid", "!newData.exists()")),
         ".validate": "!newData.exists() || (" + ands(
             "newData.hasChildren(['host', 'hn', 'subj', 'qs', 'at'])", "newData.child('host').isString()", s_max("newData.child('hn')", 40),
