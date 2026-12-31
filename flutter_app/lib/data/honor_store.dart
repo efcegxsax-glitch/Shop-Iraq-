@@ -43,6 +43,7 @@ class HonorStore {
     _user = _auth.uid;
     _epoch++;
     _settle?.cancel();
+    _duel = null;
     _poll?.cancel();
     _cloud.clear();
     _books.clear();
@@ -78,6 +79,22 @@ class HonorStore {
     if (!_current(epoch)) return;
     unawaited(_refreshIndex(epoch));
     await load(uid);
+    if (_current(epoch) && await _ask() && _current(epoch)) await load(uid);
+  }
+
+  /// Asks the server to bring this account's own record up to date now (it
+  /// does so by itself every few minutes too). Only the request is sent: the
+  /// server reads every number from the database. [duel] is the room just won.
+  Future<bool> _ask([String? duel]) async {
+    try {
+      final (code, r) = await _auth.workerPost({
+        'mode': 'honors',
+        'duel': ?duel,
+      });
+      return code == 200 && r['ok'] == true;
+    } catch (_) {
+      return false;
+    }
   }
 
   ValueNotifier<int?> _score(String uid) =>
@@ -217,20 +234,28 @@ class HonorStore {
     );
   }
 
+  /// A won room waiting to be shown to the server (kept if another update
+  /// comes before the timer runs).
+  String? _duel;
+
   void studyUpdated(String uid) {
     if (uid != _user) return;
     _settle?.cancel();
-    _settle = Timer(const Duration(seconds: 2), () {
-      if (_user == uid) unawaited(load(uid));
+    final epoch = _epoch;
+    _settle = Timer(const Duration(seconds: 2), () async {
+      if (!_current(epoch)) return;
+      final duel = _duel;
+      _duel = null;
+      await _ask(duel);
+      if (_current(epoch)) unawaited(load(uid));
     });
   }
 
-  void wonDuel(String uid) {
+  void wonDuel(String uid, [String? room]) {
     if (uid != _user) return;
-    if (_cloud.contains(uid)) {
-      studyUpdated(uid);
-      return;
-    }
+    _duel = room;
+    studyUpdated(uid);
+    if (_cloud.contains(uid)) return;
     final b = _books[uid] ?? HonorBook(earned: _scores[uid]?.value ?? 0);
     _apply(
       uid,
