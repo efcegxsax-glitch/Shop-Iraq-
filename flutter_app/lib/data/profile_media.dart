@@ -67,15 +67,19 @@ typedef ProfileFriend = ({String uid, String name});
 class ProfileMedia {
   final int revision;
   final PublishedPhoto? avatar, cover;
-  final List<ProfileFriend> friends;
+
+  /// Null when the reply was not about friends: the server works the row out
+  /// for the opened profile only.
+  final List<ProfileFriend>? friendRow;
+  List<ProfileFriend> get friends => friendRow ?? const [];
   final MediaReview? review;
   const ProfileMedia({
     required this.revision,
     this.avatar,
     this.cover,
-    this.friends = const [],
+    List<ProfileFriend>? friends,
     this.review,
-  });
+  }) : friendRow = friends;
 
   static ProfileMedia? parse(Object? data, {required bool mine}) {
     if (data is! Map || data['revision'] is! int || data['revision'] < 0) {
@@ -105,7 +109,7 @@ class ProfileMedia {
       revision: data['revision'],
       avatar: avatar,
       cover: cover,
-      friends: friends,
+      friends: data['friends'] is List ? friends : null,
       review: mine && data['review'] is Map
           ? MediaReview.parse(data['review'])
           : null,
@@ -132,7 +136,7 @@ class ProfileMediaStore {
   final _queued = <String>{};
   Timer? _batch, _pendingCheck;
   int _pendingAttempts = 0;
-  String? _viewer;
+  String? _viewer, _open;
   int _epoch = 0;
 
   void start() {
@@ -151,6 +155,7 @@ class ProfileMediaStore {
     _pendingAttempts = 0;
     _queued.clear();
     _expires.clear();
+    _open = null;
     for (final n in _cards.values) {
       n.value = null;
     }
@@ -164,7 +169,10 @@ class ProfileMediaStore {
     if (_viewer != null &&
         validStudent(uid) &&
         (refresh || _expires[uid]?.isAfter(now) != true)) {
-      _expires[uid] = now.add(const Duration(minutes: 2));
+      // the server is shared by every student: rows ask again every 10 minutes,
+      // an opened profile at once
+      if (refresh) _open = uid;
+      _expires[uid] = now.add(Duration(minutes: uid == _viewer ? 2 : 10));
       _queued.add(uid);
       _batch ??= Timer(const Duration(milliseconds: 55), _flush);
     }
@@ -174,7 +182,14 @@ class ProfileMediaStore {
   void _apply(String uid, ProfileMedia next) {
     final signal = _cards.putIfAbsent(uid, () => ValueNotifier(null));
     if (next.revision < (signal.value?.revision ?? 0)) return;
-    signal.value = next;
+    final row = next.friendRow ?? signal.value?.friendRow;
+    signal.value = ProfileMedia(
+      revision: next.revision,
+      avatar: next.avatar,
+      cover: next.cover,
+      friends: row,
+      review: next.review,
+    );
     if (uid != _viewer) return;
     // Follow deferred decisions for a short time. Reopening the owner
     // profile or pulling to refresh also obtains the latest decision.
@@ -204,6 +219,7 @@ class ProfileMediaStore {
         final (status, reply) = await _post(actor, {
           'act': 'profiles',
           'uids': chunk,
+          if (chunk.contains(_open)) 'open': _open,
         });
         if (epoch != _epoch || _uid() != actor) return;
         final profiles = reply['profiles'];

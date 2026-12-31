@@ -102,10 +102,10 @@ class _ProfileEditorState extends State<ProfileEditor> {
       requestFullMetadata: false,
     );
     if (file == null) return null;
-    if (await file.length() > ProfilePhoto.maxBytes) {
+    if (await file.length() > ProfilePhoto.maxPicked) {
       throw const FormatException('size');
     }
-    return ProfilePhoto.decode(await file.readAsBytes());
+    return ProfilePhoto.picked(await file.readAsBytes());
   }
 
   Future<void> _select(

@@ -1222,6 +1222,7 @@ class Auth extends ChangeNotifier {
         (profileOwner != null && uid != profileOwner)) {
       throw Exception('signin');
     }
+    final sent = jsonEncode(body);
     final r = await _client
         .post(
           Uri.parse(profileOwner == null ? url : '$url/profile-media'),
@@ -1229,9 +1230,10 @@ class Auth extends ChangeNotifier {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $t',
           },
-          body: jsonEncode(body),
+          body: sent,
         )
-        .timeout(const Duration(seconds: 30));
+        // photos on a slow line: another second for each 60 KB
+        .timeout(Duration(seconds: 30 + sent.length ~/ 60000));
     Object? j;
     try {
       j = jsonDecode(utf8.decode(r.bodyBytes));
