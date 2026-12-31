@@ -11,6 +11,7 @@ import '../data/stages.dart';
 
 export '../data/stages.dart' show gradeLabel;
 import '../data/app_data.dart';
+import '../data/profile_media.dart';
 import '../data/auth.dart';
 import '../data/models.dart';
 import '../widgets/common.dart';
@@ -31,17 +32,27 @@ num _num(dynamic v) => v is num ? v : num.tryParse('$v') ?? 0;
 /// Round picture of a student: their photo, or the first letter of their name
 class Avatar extends StatelessWidget {
   final String src;
+  final String? uid;
   final String name;
   final double size;
   const Avatar({
     super.key,
     required this.src,
+    this.uid,
     required this.name,
     this.size = 44,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (uid == null || uid!.isEmpty) return _portrait(context, null);
+    return ValueListenableBuilder<ProfileMedia?>(
+      valueListenable: ProfileMediaStore.instance.watch(uid!),
+      builder: (context, profile, _) => _portrait(context, profile?.avatar),
+    );
+  }
+
+  Widget _portrait(BuildContext context, PublishedPhoto? photo) {
     final letter = name.trim().isEmpty ? '؟' : name.trim().characters.first;
     final initial = Container(
       color: AppColors.green,
@@ -59,7 +70,18 @@ class Avatar extends StatelessWidget {
       child: SizedBox(
         width: size,
         height: size,
-        child: src.startsWith('data:image') || src.startsWith('http')
+        child: photo != null
+            ? RepaintBoundary(
+                child: Image.network(
+                  photo.url,
+                  fit: BoxFit.cover,
+                  cacheWidth: (size * MediaQuery.devicePixelRatioOf(context))
+                      .ceil()
+                      .clamp(64, 640),
+                  errorBuilder: (_, _, _) => initial,
+                ),
+              )
+            : src.startsWith('data:image') || src.startsWith('http')
             ? Stack(
                 fit: StackFit.expand,
                 children: [
@@ -574,7 +596,12 @@ class _ProfilePageState extends State<ProfilePage> {
                             color: Color(0xFF0F3523),
                             shape: BoxShape.circle,
                           ),
-                          child: Avatar(src: av, name: name, size: 76),
+                          child: Avatar(
+                            uid: Auth.instance.uid,
+                            src: av,
+                            name: name,
+                            size: 76,
+                          ),
                         ),
                       ),
                     ),

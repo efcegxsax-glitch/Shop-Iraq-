@@ -692,6 +692,7 @@ class _Who extends StatelessWidget {
             uid: uid,
             diameter: size,
             child: Avatar(
+              uid: uid,
               src: '${o['authorAvatar'] ?? ''}',
               name: name,
               size: size,

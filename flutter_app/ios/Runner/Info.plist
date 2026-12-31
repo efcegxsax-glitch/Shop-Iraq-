@@ -11,9 +11,9 @@
 	<key>NSMicrophoneUsageDescription</key>
 	<string>حتى تحچي بالمكالمات الصوتية وغرفة المشرفين</string>
 	<key>NSCameraUsageDescription</key>
-	<string>حتى تصوّر السؤال ويحله المعلم الذكي</string>
+	<string>حتى تصوّر صورتك الشخصية أو سؤال تريد يحلّه المعلّم الذكي.</string>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>حتى تختار صورة السؤال ويحله المعلم الذكي</string>
+	<string>حتى تختار صورتك الشخصية أو غلاف ملفك أو صورة سؤال للمعلّم الذكي.</string>
 	<key>CFBundleDisplayName</key>
 	<string>أكادمي</string>
 	<key>CFBundleExecutable</key>

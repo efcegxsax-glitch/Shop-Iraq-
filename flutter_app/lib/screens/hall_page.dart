@@ -12,6 +12,7 @@ import '../widgets/screen_on.dart';
 import '../widgets/ak_icon.dart';
 import '../data/auth.dart';
 import '../data/points.dart';
+import '../data/profile_media.dart';
 import '../data/rtdb.dart';
 import '../widgets/common.dart';
 import 'account_pages.dart';
@@ -209,7 +210,10 @@ class _HallPageState extends State<HallPage>
     final msg = ScaffoldMessenger.of(context);
     try {
       final u = await MyProfile.get();
-      final a = await hallThumb('${u['avatar'] ?? ''}');
+      final published = ProfileMediaStore.instance.watch(_uid).value?.avatar;
+      final a = published != null && published.url.length <= 400
+          ? published.url
+          : await hallThumb('${u['avatar'] ?? ''}');
       final n = '${u['fullName'] ?? ''}'.trim();
       final row = {
         'n': (n.isEmpty ? 'طالب' : n).characters.take(80).toString(),
@@ -522,6 +526,7 @@ class _HallPageState extends State<HallPage>
                             for (final (u, r) in list)
                               _HallCard(
                                 key: ValueKey(u),
+                                uid: u,
                                 row: r,
                                 ms: now - (r['at'] as num),
                                 me: u == _uid,
@@ -676,11 +681,13 @@ class _HallButton extends StatelessWidget {
 
 // one seat in the hall: the photo in a ring that burns with the time
 class _HallCard extends StatelessWidget {
+  final String uid;
   final Map row;
   final num ms;
   final bool me;
   const _HallCard({
     super.key,
+    required this.uid,
     required this.row,
     required this.ms,
     this.me = false,
@@ -691,7 +698,6 @@ class _HallCard extends StatelessWidget {
     final n = '${row['n'] ?? ''}';
     final a = '${row['a'] ?? ''}';
     final t = hallTier(ms);
-    final photo = a.startsWith('data:image/') || a.startsWith('https:');
     final init = Container(
       color: Color(hallHue(n)),
       alignment: Alignment.center,
@@ -750,15 +756,21 @@ class _HallCard extends StatelessWidget {
                 ],
               ),
               child: ClipOval(
-                child: photo
-                    ? Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          init,
-                          NetImage(a, fallbackWidget: const SizedBox()),
-                        ],
-                      )
-                    : init,
+                child: ValueListenableBuilder<ProfileMedia?>(
+                  valueListenable: ProfileMediaStore.instance.watch(uid),
+                  builder: (_, media, _) {
+                    final src = media?.avatar?.url ?? a;
+                    return Stack(
+                      fit: StackFit.expand,
+                      children: [
+                        init,
+                        if (src.startsWith('data:image/') ||
+                            src.startsWith('https:'))
+                          NetImage(src, fallbackWidget: const SizedBox()),
+                      ],
+                    );
+                  },
+                ),
               ),
             ),
             if (t > 0)

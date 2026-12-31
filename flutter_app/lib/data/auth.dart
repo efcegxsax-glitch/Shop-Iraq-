@@ -1204,13 +1204,27 @@ class Auth extends ChangeNotifier {
 
   /// Same as [workerCall], but a refusal comes back as its status and
   /// body (`{error: ...}`) instead of throwing. Throws when signed out or offline.
-  Future<(int, Map)> workerPost(Map<String, dynamic> body) async {
+  Future<(int, Map)> workerPost(Map<String, dynamic> body) => _post(body);
+
+  /// Isolate private uploads from the tutor's default prompt handler and
+  /// never send a selection using a different student's session.
+  Future<(int, Map)> profilePost(String owner, Map<String, dynamic> body) =>
+      _post(body, profileOwner: owner);
+
+  Future<(int, Map)> _post(
+    Map<String, dynamic> body, {
+    String? profileOwner,
+  }) async {
     final url = await _workerUrl();
     final t = await token();
-    if (url.isEmpty || t == null) throw Exception('signin');
+    if (url.isEmpty ||
+        t == null ||
+        (profileOwner != null && uid != profileOwner)) {
+      throw Exception('signin');
+    }
     final r = await _client
         .post(
-          Uri.parse(url),
+          Uri.parse(profileOwner == null ? url : '$url/profile-media'),
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $t',
