@@ -45,6 +45,22 @@ name = "PER_PHONE"
 namespace_id = "1004"
 simple = { limit = 5, period = 60 }
 
+# per student: at most 90 looks at other students' cards a minute (32 students in each)
+[[ratelimits]]
+name = "PER_PROFILES"
+namespace_id = "1005"
+simple = { limit = 90, period = 60 }
+
+# the profile photos and covers (src/photos.js): one object for each student holds the upload while it is checked and the
+# published files after. SQLite objects are part of the free plan (5 GB in all).
+[[durable_objects.bindings]]
+name = "PHOTOS"
+class_name = "ProfilePhotos"
+
+[[migrations]]
+tag = "photos-1"
+new_sqlite_classes = ["ProfilePhotos"]
+
 # students' small photos for push notifications. The deploy workflow creates this store (free) and puts its id
 # here; if the Cloudflare token cannot manage KV, the workflow removes this block and everything else still deploys.
 [[kv_namespaces]]

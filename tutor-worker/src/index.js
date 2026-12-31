@@ -50,6 +50,9 @@ import { boardVoice, signBoard, newBoardId, geminiConnect } from './boardvoice.j
 import { premActive } from './premium.js';
 import { featOn, GRADE_SYSTEM, gradePrompt, cleanGrade, SUMMARY_SYSTEM, cleanSummary, ytIdOf, ytTranscript } from './premium.js';
 import { newsRun, newsLoop, newsAct } from './newsrun.js';
+import { PhotoBox, photoCall, photoErase, photoFile, photoPath } from './photos.js';
+import { PHOTO_SYSTEM, PHOTO_SCHEMA, PHOTO_ASK, readAnswer } from './photojudge.js';
+import photoCodec from './akmedia.wasm';
 
 const CLAUDE_MODEL = 'claude-opus-5-5';
 // tried in order: when one is overloaded (503), out of free quota (429) or retired (404), the next answers
@@ -367,9 +370,9 @@ function geminiClient(env) { return new GoogleGenAI({ apiKey: env.GEMINI_API_KEY
 const geminiSystem = (base, context) => (context ? base + '\n\nتقرير الطالب من التطبيق:\n' + context : base);
 const geminiModels = (env) => (env.GEMINI_MODEL ? [env.GEMINI_MODEL, ...GEMINI_MODELS.filter((m) => m !== env.GEMINI_MODEL)] : GEMINI_MODELS);
 const geminiRetry = (err) => err instanceof GeminiError && [404, 429, 500, 503].includes(err.status);
-async function geminiTry(env, fn) {
+async function geminiTry(env, fn, models) {
     let last;
-    for (const model of geminiModels(env)) {
+    for (const model of models || geminiModels(env)) {
         try { return await fn(model); } catch (err) {
             last = err;
             if (!geminiRetry(err)) throw err;
@@ -1011,6 +1014,46 @@ function tgBackPage(v, ua, env) {
     return new Response('<!doctype html><html dir="rtl" lang="ar"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>أكـادمي السادس</title><style>' + css + '</style>' + body + '</html>', { headers: { 'Content-Type': 'text/html; charset=utf-8', 'Cache-Control': 'no-store' } });
 }
 
+// ---------- صور ملف الطالب: the check before a photo is published (src/photos.js, src/photojudge.js) ----------
+const b64of = (u8) => { let t = ''; for (let i = 0; i < u8.length; i += 0x8000) t += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(t); };
+const PHOTO_BLOCKED = new Set(['SAFETY', 'PROHIBITED_CONTENT', 'IMAGE_SAFETY', 'BLOCKLIST', 'SPII', 'OTHER']);
+async function photoAsk(env, sheets, { frames, second }) {
+    const ask = PHOTO_ASK(sheets.length, frames), images = sheets.map(b64of);
+    if (env.GEMINI_API_KEY) {
+        const parts = [...images.map((data) => ({ inlineData: { mimeType: 'image/jpeg', data } })), { text: ask }];
+        // the second look is another model's when there is one
+        const order = geminiModels(env), models = second ? [...order.slice(1), order[0]] : order;
+        const res = await geminiTry(env, (model) => geminiClient(env).models.generateContent({
+            model, contents: [{ role: 'user', parts }],
+            config: {
+                systemInstruction: PHOTO_SYSTEM, responseMimeType: 'application/json', responseJsonSchema: PHOTO_SCHEMA, maxOutputTokens: 4000,
+                safetySettings: ['HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_DANGEROUS_CONTENT'].map((category) => ({ category, threshold: 'BLOCK_NONE' })),
+            },
+        }), models);
+        const c = res.candidates && res.candidates[0];
+        if ((res.promptFeedback && res.promptFeedback.blockReason) || (c && PHOTO_BLOCKED.has(c.finishReason))) return 'blocked';
+        return readAnswer(res.text);
+    }
+    if (!env.ANTHROPIC_API_KEY) throw new Error('no_model');
+    const res = await claudeClient(env).messages.create({
+        model: CLAUDE_MODEL, max_tokens: 1000, system: PHOTO_SYSTEM,
+        messages: [{ role: 'user', content: [...images.map((data) => ({ type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data } })), { type: 'text', text: ask }] }],
+        output_config: { effort: 'low', format: { type: 'json_schema', schema: PHOTO_SCHEMA } },
+    });
+    if (res.stop_reason === 'refusal') return 'blocked';
+    return readAnswer((res.content.find((c) => c.type === 'text') || {}).text);
+}
+export class ProfilePhotos extends PhotoBox {
+    constructor(ctx, env) {
+        super(ctx, env, {
+            codec: photoCodec,
+            judge: (sheets, o) => photoAsk(env, sheets, o),
+            // the small picture beside a message's notification
+            push: async (uid, jpeg) => { if (env.AVATARS) await env.AVATARS.put('a:' + uid, jpeg, { metadata: { t: Date.now() } }); },
+        });
+    }
+}
+
 export default {
     async scheduled(event, env, ctx) {
         // each schedule is named in src/cron.js; one that is not named does nothing
@@ -1042,6 +1085,9 @@ export default {
         if ((req.method === 'GET' || req.method === 'HEAD') && mediaName(new URL(req.url).pathname)) {
             return mediaGet({ kv: env.AVATARS, name: mediaName(new URL(req.url).pathname), range: req.headers.get('Range'), head: req.method === 'HEAD' });
         }
+        // a student's published photo or cover (src/photos.js): only what passed the check is there
+        const pic = (req.method === 'GET' || req.method === 'HEAD') && photoPath(new URL(req.url).pathname);
+        if (pic) return photoFile(env, pic, req.method === 'HEAD');
         // ...and only the panel's account puts one (the body is the file itself, so nothing is parsed)
         if (req.method === 'PUT' && new URL(req.url).pathname.startsWith('/m/')) {
             const who = {};
@@ -1067,6 +1113,14 @@ export default {
             return new Response(bytes, { headers: { 'Content-Type': 'image/jpeg', 'Cache-Control': 'public, max-age=86400', 'Access-Control-Allow-Origin': '*' } });
         }
         if (req.method !== 'POST') return json(405, { error: 'method' }, headers);
+        // the student's photo and cover: its own path, because an upload is large and is passed on unread (src/photos.js)
+        if (new URL(req.url).pathname === '/profile-media') {
+            const start = Date.now(), me = {}, uid = await verifyStudent(req, env, me);
+            if (!uid) return json(401, { media: 1, status: 'signin' }, headers);
+            const r = await photoCall(req, env, uid, { origin: new URL(req.url).origin, start, admin: async () => !!env.ADMIN_EMAIL && me.email === String(env.ADMIN_EMAIL).toLowerCase() })
+                .catch((e) => { console.error('photos', e && e.message); return json(503, { media: 1, status: 'unavailable' }); });
+            return new Response(r.body, { status: r.status, headers: { ...headers, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' } });
+        }
         // messages to the channel bot (Telegram calls this, with the secret header given to it in tgsetup)
         if (new URL(req.url).pathname === '/tg/hook') {
             const db = makeDb(env), tok = await TJ.botToken(env, db);
@@ -1132,7 +1186,7 @@ export default {
             const db = makeDb(env);
             if (!db.ok) return json(503, { error: 'no_db' }, headers);
             const duel = typeof body.duel === 'string' && /^[a-z0-9]{6}$/.test(body.duel) ? body.duel : '';
-            try { const r = await honorSync(db, uid, Date.now(), { duel }); return json(200, { ok: !!r }, headers); }
+            try { const r = await honorSync(db, uid, Date.now(), { duel }); if (!r && env.PHOTOS) ctx.waitUntil(photoErase(env, uid).catch(() => {})); return json(200, { ok: !!r }, headers); }
             catch (e) { console.error('honors', e && e.message); return json(503, { error: 'db' }, headers); }
         }
         // خزنة Premium: today's ticket, an open (the prize drawn here) and a winner's request (see src/vault.js)
@@ -1373,8 +1427,11 @@ export default {
                 const { success } = await env.PER_CALL.limit({ key: 'av' + uid });
                 if (!success) return json(429, { error: 'slow_down' }, headers);
             }
-            const img = typeof body.img === 'string' ? body.img.replace(/^data:image\/jpeg;base64,/, '') : '';
-            if (!img || img.length > 60000 || !/^\/9j\/[A-Za-z0-9+\/=]+$/.test(img)) return json(400, { error: 'bad_image' }, headers);
+            // what the phone sends is not used: the picture is the one the database holds, which only the server changes (src/photos.js)
+            const db = makeDb(env);
+            const saved = db.ok ? await db.get('users/' + uid + '/avatar').catch(() => null) : null;
+            const img = typeof saved === 'string' ? saved.replace(/^data:image\/jpeg;base64,/, '') : '';
+            if (!img || img.length > 200000 || !/^\/9j\/[A-Za-z0-9+\/=]+$/.test(img)) return json(200, { ok: true, kept: true }, headers);
             await env.AVATARS.put('a:' + uid, img, { metadata: { t: Date.now() } });
             return json(200, { ok: true }, headers);
         }
