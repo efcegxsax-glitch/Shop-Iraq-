@@ -2235,6 +2235,38 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('the account is deleted', U('ph1', { 'leaderboard/ph1': null, 'pub/ph1': null })); await ok('...and its record', set(ref(db('ph1'), 'users/ph1'), null));
 }
 
+// ---------- باركود هدية ----------
+{
+    const T = { '.sv': 'timestamp' }, U = (who, v) => update(ref(db(who)), v), seed = (p, v) => env.withSecurityRulesDisabled((c) => set(ref(c.database(), p), v));
+    const code = (n) => 'PT-GIFT-TEST-000' + n, B = 'giftbatch01', row = (i) => ({ points: 700, used: false, createdAt: T, g: B, i });
+    const make = { ['giftBatches/' + B]: { n: 'هدايا', p: 700, c: 4, at: T }, ...Object.fromEntries([1, 2, 3, 4].map((i) => ['pointCodes/' + code(i), row(i)])) };
+    await seed('users/ga', { fullName: 'أ', points: 100 }); await seed('users/gb', { fullName: 'ب', points: 50 }); await seed('mods/gm', { on: true, p: { secOrders: true, secStudy: true, secComms: true } });
+    await no('a student makes a group', U('ga', make)); await no('a moderator makes a group', U('gm', make)); await no('a guest makes a group', U(null, make));
+    await no('a code whose points differ from its group', U('adm', { ...make, ['pointCodes/' + code(4)]: { ...row(4), points: 900 } })); await no('a code of no group', set(ref(db('adm'), 'pointCodes/' + code(1)), { ...row(1), g: 'nogroup123' }));
+    await ok('the admin makes the group and its codes in one write', U('adm', make));
+    await no('a student lists the groups', get(ref(db('ga'), 'giftBatches'))); await no('a moderator lists them', get(ref(db('gm'), 'giftBatches'))); await no('a student lists the codes', get(ref(db('ga'), 'pointCodes')));
+    const take = (u, was, i, more) => { const p = 'pointCodes/' + code(i); return { [p + '/used']: true, [p + '/usedBy']: u, [p + '/usedAt']: T, ['users/' + u + '/points']: was + 700, ['users/' + u + '/pc']: p, ['leaderboard/' + u + '/points']: was + 700, ...more }; };
+    await no('used with no points', U('ga', { ['pointCodes/' + code(1) + '/used']: true, ['pointCodes/' + code(1) + '/usedBy']: 'ga' }));
+    await no('used with fewer points', U('ga', take('ga', 0, 1))); await no('more points than it has', U('ga', take('ga', 200, 1)));
+    await no('points with no code', U('ga', { 'users/ga/points': 800, 'users/ga/pc': 'pointCodes/' + code(1) }));
+    await no('two codes for one', U('ga', { ...take('ga', 100, 1), ...take('ga', 100, 2) }));
+    await no('moved to another group', U('ga', take('ga', 100, 1, { ['pointCodes/' + code(1) + '/g']: 'other12345' }))); await no('for somebody else', U('ga', take('gb', 50, 1)));
+    // two students, the same code, the same moment
+    const two = await Promise.allSettled([U('ga', take('ga', 100, 1)), U('gb', take('gb', 50, 1))]), won = two.filter((x) => x.status === 'fulfilled').length;
+    const [pa, pb, used] = await Promise.all([get(ref(db('adm'), 'users/ga/points')), get(ref(db('adm'), 'users/gb/points')), get(ref(db('adm'), 'pointCodes/' + code(1)))]).then((r) => r.map((x) => x.val()));
+    await (won === 1 && pa + pb === 150 + 700 && (used.usedBy === 'ga' ? pa === 800 : pb === 750) ? ok : no)('one of two students at once', Promise.resolve());
+    const w = used.usedBy, other = w === 'ga' ? 'gb' : 'ga', wp = w === 'ga' ? 800 : 750, op = w === 'ga' ? 50 : 100;
+    await no('again by the same student', U(w, take(w, wp, 1))); await no('again by the other', U(other, take(other, op, 1)));
+    // one student on two phones: the same code twice at once
+    const same = await Promise.allSettled([U(other, take(other, op, 2)), U(other, take(other, op, 2))]);
+    await (same.filter((x) => x.status === 'fulfilled').length === 1 && (await get(ref(db('adm'), 'users/' + other + '/points'))).val() === op + 700 ? ok : no)('the same scan twice adds once', Promise.resolve());
+    await no('freed again', set(ref(db(w), 'pointCodes/' + code(1) + '/used'), false)); await no('deleted by a student', set(ref(db(w), 'pointCodes/' + code(3)), null));
+    // the codes made before this still work, from the website and every version of the app
+    await seed('pointCodes/PT-OLD1-OLD1-OLD1', { points: 300, used: false, createdAt: 5 });
+    await ok('an old code', U(w, { 'pointCodes/PT-OLD1-OLD1-OLD1/used': true, 'pointCodes/PT-OLD1-OLD1-OLD1/usedBy': w, 'pointCodes/PT-OLD1-OLD1-OLD1/usedAt': 1790000000000, ['users/' + w + '/points']: wp + 300, ['users/' + w + '/pc']: 'pointCodes/PT-OLD1-OLD1-OLD1' }));
+    await ok('the admin deletes an unused one', set(ref(db('adm'), 'pointCodes/' + code(3)), null));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

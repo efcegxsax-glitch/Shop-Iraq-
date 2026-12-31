@@ -1073,14 +1073,27 @@ rules = {
             ".read": SIGNED,
             ".validate": "$code.matches(/^[A-Z0-9-]{4,24}$/)",
             ".write": ors(ADMIN, ands(SIGNED, "data.exists()", "data.child('used').val() != true", "newData.child('used').val() == true",
-                                      "newData.child('usedBy').val() == auth.uid", "newData.child('points').val() == data.child('points').val()")),
+                                      "newData.child('usedBy').val() == auth.uid", "newData.child('points').val() == data.child('points').val()",
+                                      "newData.child('createdAt').val() === data.child('createdAt').val()", "newData.child('g').val() === data.child('g').val()", "newData.child('i').val() === data.child('i').val()",
+                                      # marked used only together with its points, in the same write: never a code burnt with nothing given
+                                      "newData.parent().parent().child('users/' + auth.uid + '/pc').val() == 'pointCodes/' + $code",
+                                      "newData.parent().parent().child('users/' + auth.uid + '/points').val() == (root.child('users/' + auth.uid + '/points').isNumber() ? root.child('users/' + auth.uid + '/points').val() : 0) + data.child('points').val()")),
             "points": {".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 100000"},
             "used": {".validate": "newData.isBoolean()"},
             "usedBy": {".validate": "newData.isString() && newData.val().length <= 40"},
             "usedAt": {".validate": "newData.isNumber()"},
             "createdAt": {".validate": "newData.isNumber()"},
+            # باركود هدية: the group (giftBatches) and the order in it
+            "g": {".validate": "newData.isString() && newData.parent().parent().parent().child('giftBatches/' + newData.val() + '/p').val() == newData.parent().child('points').val()"},
+            "i": {".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 200"},
             "$other": {".validate": False},
         },
+    },
+    "giftBatches": {
+        ".read": ADMIN, ".write": ADMIN,
+        "$id": {".validate": ands("$id.matches(/^[a-z0-9]{8,30}$/)", s_max("newData.child('n')", 60), "newData.child('n').val().length > 0", "newData.child('p').isNumber()", "newData.child('p').val() >= 1", "newData.child('p').val() <= 100000",
+                                  "newData.child('c').isNumber()", "newData.child('c').val() >= 1", "newData.child('c').val() <= 200", "newData.child('at').isNumber()"),
+                "$other": {".validate": "$other == 'n' || $other == 'p' || $other == 'c' || $other == 'at'"}},
     },
     "topupCodes": {
         "$code": {

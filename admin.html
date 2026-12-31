@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <!-- Hardening: no plug-ins, no <base> tag tricks, forms only post to this app, no referrer leaks -->
-    <meta name="admin-build" content="6468190f76">
+    <meta name="admin-build" content="cd0f11380d">
     <meta http-equiv="Content-Security-Policy" content="object-src 'none'; base-uri 'self'; form-action 'self'">
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <style id="antiFrame">html{display:none!important}</style>
@@ -320,6 +320,9 @@
         .user-row .avatar { width: 38px; height: 38px; border-radius: 999px; object-fit: cover; flex-shrink: 0; background: var(--panel); }
         .user-row .status-dot { width: 9px; height: 9px; border-radius: 999px; flex-shrink: 0; }
 
+        .gq-sum { display: flex; justify-content: space-between; align-items: center; margin: 14px 0; padding: 13px 15px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); } .gq-sum b { font-size: 21px; }
+        .gq-view { max-width: 420px; margin: 0 auto; text-align: center; } .gq-view canvas { display: block; width: 100%; height: auto; aspect-ratio: 1; border-radius: 14px; } .gq-nav { display: flex; gap: 10px; align-items: center; margin-top: 12px; } .gq-nav .btn { flex: 1; margin: 0; } .gq-nav b { min-width: 76px; }
+        .gq-code { margin-top: 10px; font: 700 17px ui-monospace, Consolas, monospace; letter-spacing: 1px; } .gq-state { margin-top: 4px; font-size: 13px; color: var(--text2); } #gq_prog { margin: 10px 0 0; min-height: 22px; } #gq_list .row-item { cursor: pointer; }
         .row-item { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 10px; margin-bottom: 8px; font-size: 13px; }
         .row-item img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
         .ord { padding: 12px; margin-bottom: 10px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--border); border-inline-start: 4px solid #F59E0B; font-size: 13.5px; }
@@ -700,6 +703,7 @@
                 <button type="button" role="tab" class="tab" data-tab="store" data-p="boss"><span class="tab-ic"><i data-lucide="store"></i></span><span>المنتجات</span></button>
                 <button type="button" role="tab" class="tab" data-tab="premium" data-p="boss"><span class="tab-ic"><i data-lucide="crown"></i></span><span>Premium</span></button>
                 <button type="button" role="tab" class="tab" data-tab="topup" data-p="boss"><span class="tab-ic"><i data-lucide="credit-card"></i></span><span>الأكواد والماس</span></button>
+                <button type="button" role="tab" class="tab" data-tab="giftqr" data-p="boss"><span class="tab-ic"><i data-lucide="qr-code"></i></span><span>باركود هدية</span></button>
                 <button type="button" role="tab" class="tab" data-tab="store-give" data-p="boss"><span class="tab-ic"><i data-lucide="hand-heart"></i></span><span>المبادرات والتبرعات</span></button>
                 <button type="button" role="tab" class="tab" data-tab="store-set" data-p="boss"><span class="tab-ic"><i data-lucide="settings"></i></span><span>إعدادات المتجر</span></button>
             </div>
@@ -2315,6 +2319,34 @@
                 </div>
             </div>
 
+            <div id="sec-giftqr" class="hidden">
+                <div class="card">
+                    <div class="card-head"><div class="ic"><i data-lucide="qr-code"></i></div><div><h3>باركود هدية</h3><p>كل باركود بيه كود نقاط مختلف. الطالب يمسحه من التطبيق وتنضاف النقاط لحسابه، لمرة وحدة ولطالب واحد.</p></div></div>
+                    <div class="field-grid field-grid-2">
+                        <div class="field" style="margin-bottom:0;grid-column:1/-1"><label for="gq_name">اسم المجموعة *</label><input id="gq_name" maxlength="60" placeholder="مثال: هدايا المتفوقين" autocomplete="off"></div>
+                        <div class="field" style="margin-bottom:0;"><label for="gq_points">نقاط كل باركود *</label><input type="number" id="gq_points" placeholder="مثال: 500" min="1" max="100000" step="1"></div>
+                        <div class="field" style="margin-bottom:0;"><label for="gq_count">عدد الباركودات *</label><input type="number" id="gq_count" placeholder="من 1 إلى 200" min="1" max="200" step="1"></div>
+                    </div>
+                    <div class="gq-sum"><span>مجموع النقاط</span><b id="gq_total">0</b></div>
+                    <button class="btn" type="button" id="gq_make">ولّد الباركودات</button>
+                </div>
+                <div class="card">
+                    <div class="card-head"><div class="ic"><i data-lucide="layers"></i></div><div><h3>المجموعات</h3><p>اختار مجموعة حتى تعاينها وتنزّلها وتشوف منو استلم.</p></div></div>
+                    <div class="field"><label for="gq_batch">المجموعة</label><select id="gq_batch"></select></div>
+                    <div id="gq_open" class="hidden">
+                        <div class="gq-view">
+                            <canvas id="gq_cv" width="720" height="720" role="img" aria-label="معاينة الباركود"></canvas>
+                            <div class="gq-nav"><button class="btn quiet" type="button" id="gq_prev">السابق</button><b id="gq_pos"></b><button class="btn quiet" type="button" id="gq_next">التالي</button></div>
+                            <div id="gq_code" class="gq-code" dir="ltr"></div><div id="gq_state" class="gq-state"></div>
+                            <div class="gq-nav"><button class="btn" type="button" id="gq_png">نزّل PNG</button><button class="btn" type="button" id="gq_zip">نزّل الكل ZIP</button></div>
+                            <p id="gq_prog" class="st-note" role="status"></p>
+                        </div>
+                        <div class="subtabs mt-3"><button class="subtab active" type="button" data-gqf="all">الكل</button><button class="subtab" type="button" data-gqf="unused">غير مستخدمة</button><button class="subtab" type="button" data-gqf="used">مستخدمة</button></div>
+                        <div id="gq_list"></div>
+                    </div>
+                    <p id="gq_none" class="list-empty hidden">ماكو مجموعات بعد</p>
+                </div>
+            </div>
             <div id="sec-topup" class="hidden">
                 <div class="card fold" data-fold="افتح">
                     <div class="card-head">
@@ -3606,6 +3638,7 @@
             [/^premium\/([^/]+)$/, 'money', (m, v) => (v ? 'منح Premium لـ ' + pwName(m[1], v) + (v.until ? ' لحد ' + pwDay(v.until) : ' (دائم)') : 'ألغى Premium عن ' + pwName(m[1], (premData || {})[m[1]]))],
             [/^(topup|point|gem)Codes\/([^/]+)$/, 'money', (m, v) => { const c = PW_CODE[m[1]]; return v ? 'ولّد ' + c[0] + ' بقيمة ' + (Number(v[c[1]]) || 0).toLocaleString('en-US') + ' ' + c[2] : 'حذف ' + c[0] + ' ينتهي بـ ' + m[2].slice(-4); }],
             [/^qbank\/[^/]+\/[^/]+$/, 'pub', (m, v) => (v === null ? 'حذف سؤال من البنك' : v.off ? 'أخفى سؤال من البنك' : 'ضاف أو عدّل سؤال بالبنك')], [/^panelCfg\/gemPrice$/, 'money', () => 'غيّر سعر الماس بصفحة الواردات'],
+            [/^giftBatches\/[^/]+$/, 'money', (m, v) => 'ولّد مجموعة باركود هدية: ' + ((v && v.n) || '')],
             [/^premCfg$/, 'money', () => 'غيّر أسعار اشتراك Premium'], [/^gemShop\/cfg$/, 'money', () => 'غيّر أسعار متجر الماس'], [/^shop\/rate$/, 'money', (m, v) => 'غيّر قيمة النقاط إلى ' + v],
             [/^shop\/items\/[^/]+$/, 'money', (m, v) => (v ? 'نشر أو عدّل منتج: ' + (v.n || '') : 'حذف منتج')], [/^shop\/donCfg$/, 'money', () => 'غيّر إعدادات التبرع'], [/^shop\/inits\/[^/]+$/, 'money', (m, v) => (v ? 'نشر أو عدّل مبادرة: ' + (v.t || '') : 'حذف مبادرة')],
             [/^vault\/cfg$/, 'money', () => 'غيّر إعدادات خزنة Premium'], [/^vaultReq\//, 'money', () => 'حدّث طلب من خزنة Premium'], [/^wheel\/cfg$/, 'money', () => 'غيّر نسب عجلة الحظ'], [/^gift\/cfg$/, 'money', () => 'غيّر الهدية اليومية'], [/^wheelCards\//, 'money', () => 'حدّث كارت رصيد من العجلة'],
@@ -4425,12 +4458,7 @@
             const btn = el('pc_generate');
             btn.disabled = true;
             try {
-                for (let i = 0; i < count; i++) {
-                    // never overwrite an existing code (an overwrite would make a used code redeemable again)
-                    let code = 'PT-' + generateCode();
-                    for (let tries = 0; tries < 5 && (await get(ref(db, 'pointCodes/' + code))).exists(); tries++) code = 'PT-' + generateCode();
-                    await set(ref(db, 'pointCodes/' + code), { points, used: false, createdAt: serverTimestamp() });
-                }
+                await makePointCodes(points, count);
                 toast('تم توليد ' + count + ' كود بقيمة ' + points.toLocaleString('en-US') + ' نقطة');
                 el('pc_points').value = '';
             } catch (e) {
@@ -4439,6 +4467,20 @@
             }
             btn.disabled = false;
         };
+        // New points codes, all in one write: every one is made or none is. extra: more fields for each code; also: more places in the same write.
+        async function makePointCodes(points, count, extra = {}, also = {}) {
+            const codes = new Set();
+            for (let round = 0; codes.size < count && round < 6; round++) {
+                const fresh = new Set(); while (codes.size + fresh.size < count) { const c = 'PT-' + generateCode(); if (!codes.has(c)) fresh.add(c); }
+                // never overwrite an existing code (an overwrite would make a used code redeemable again)
+                const seen = await Promise.all([...fresh].map(async (c) => [c, (await get(ref(db, 'pointCodes/' + c))).exists()]));
+                seen.forEach(([c, x]) => { if (!x) codes.add(c); });
+            }
+            if (codes.size < count) throw new Error('حاول مرة ثانية');
+            const up = { ...also }; let i = 0; codes.forEach((c) => { up['pointCodes/' + c] = { points, used: false, createdAt: serverTimestamp(), ...extra, ...(extra.g ? { i: ++i } : {}) }; });
+            await update(ref(db), up);
+            return [...codes];
+        }
         el('pc_generate').addEventListener('click', generatePointCodes);
         let pointCodesData = [], pointCodeFilter = 'all';
         window.setPointCodeFilter = (f) => {
@@ -4448,7 +4490,7 @@
         };
         function renderPointCodes() {
             const box = el('pointCodeList'); if (!box) return;
-            let list = pointCodesData;
+            let list = pointCodesData.filter((c) => !c.g);   // the gift QR codes have their own section
             if (pointCodeFilter === 'unused') list = list.filter((c) => !c.used);
             else if (pointCodeFilter === 'used') list = list.filter((c) => c.used);
             box.innerHTML = list.length ? list.map((c) => `
@@ -4465,7 +4507,78 @@
         function attachPointCodes() {
             onValue(ref(db, 'pointCodes'), (snap) => {
                 pointCodesData = snap.exists() ? entriesWithKey(snap.val()).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)) : [];
-                renderPointCodes();
+                renderPointCodes(); gqShow();
+            });
+        }
+
+        // ---------- باركود هدية: giftBatches/{id} = { n name, p points each, c how many, at }; its codes are pointCodes with g = id, i = their order ----------
+        // The student's side is the points code of the wallet, nothing new. The pictures are drawn here (js/giftqr.js).
+        const GQ_MAX = 200, gqTool = () => import('./js/giftqr.js?v=1'), gqN = (x) => (Number(x) || 0).toLocaleString('en-US'), gqNames = {};
+        let gqBatches = {}, gqCur = '', gqAt = 0, gqFilter = 'all', gqBusy = false, gqStop = false, gqDraw = 0;
+        const gqCodes = () => pointCodesData.filter((c) => c.g === gqCur).sort((a, b) => (a.i || 0) - (b.i || 0) || (a._key < b._key ? -1 : 1));
+        const gqWhen = (t) => (t ? new Date(Number(t)).toLocaleString('ar-IQ-u-nu-latn', { dateStyle: 'medium', timeStyle: 'short' }) : '');
+        const gqInt = (id, hi) => { const v = val(id), n = /^[0-9]{1,6}$/.test(v) ? Number(v) : 0; return n >= 1 && n <= hi ? n : 0; };
+        const gqSum = () => { el('gq_total').textContent = gqN(gqInt('gq_points', 100000) * gqInt('gq_count', GQ_MAX)) + ' نقطة'; };
+        const gqFile = (c) => String(c.i || 1).padStart(3, '0') + '-' + c._key + '.png';
+        function gqSave(blob, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }
+        async function gqWho(uid) {
+            if (!(uid in gqNames)) { gqNames[uid] = ''; try { gqNames[uid] = String((await get(ref(db, 'pub/' + uid + '/n'))).val() || (usersData[uid] || {}).fullName || ''); } catch (e) { delete gqNames[uid]; return; } if (cur0() === 'giftqr') gqShow(true); }
+        }
+        const cur0 = () => (document.querySelector('.tab.active') || { dataset: {} }).dataset.tab;
+        const gqUsed = (c) => 'استلمه ' + (gqNames[c.usedBy] || 'طالب') + (c.usedAt ? '، ' + gqWhen(c.usedAt) : '');
+        function gqShow(keep) {
+            const ids = Object.keys(gqBatches).sort((a, b) => (gqBatches[b].at || 0) - (gqBatches[a].at || 0));
+            if (!gqBatches[gqCur]) { gqCur = ids[0] || ''; gqAt = 0; }
+            el('gq_batch').innerHTML = ids.map((id) => { const b = gqBatches[id]; return `<option value="${escapeHtml(id)}">${escapeHtml(b.n)} (${gqN(b.c)} × ${gqN(b.p)})</option>`; }).join(''); el('gq_batch').value = gqCur; el('gq_batch').disabled = !ids.length;
+            const L = gqCodes(); el('gq_none').classList.toggle('hidden', !!ids.length); el('gq_open').classList.toggle('hidden', !L.length); if (!L.length) return;
+            const used = L.filter((c) => c.used); used.forEach((c) => c.usedBy && gqWho(c.usedBy));
+            gqAt = Math.max(0, Math.min(L.length - 1, gqAt)); const c = L[gqAt];
+            el('gq_pos').textContent = (gqAt + 1) + ' من ' + L.length; el('gq_code').textContent = c._key; el('gq_state').textContent = c.used ? gqUsed(c) : 'غير مستخدم';
+            el('gq_prev').disabled = gqAt === 0; el('gq_next').disabled = gqAt === L.length - 1;
+            const cnt = { all: L.length, unused: L.length - used.length, used: used.length }, nm = { all: 'الكل', unused: 'غير مستخدمة', used: 'مستخدمة' };
+            document.querySelectorAll('[data-gqf]').forEach((b) => { b.classList.toggle('active', b.dataset.gqf === gqFilter); b.textContent = nm[b.dataset.gqf] + ' ' + cnt[b.dataset.gqf]; });
+            const list = L.map((x, k) => [x, k]).filter(([x]) => gqFilter === 'all' || !!x.used === (gqFilter === 'used'));
+            el('gq_list').innerHTML = list.map(([x, k]) => `<div class="row-item" data-gqi="${k}"><div class="flex-1 min-w-0"><div class="font-bold" style="direction:ltr;text-align:right">${escapeHtml(x._key)}</div><div class="text-slate-400 text-xs">${gqN(x.points)} نقطة • ${x.used ? escapeHtml(gqUsed(x)) : 'غير مستخدم'}</div></div>${x.used ? '' : `<button class="del" type="button" onclick="event.stopPropagation();deleteItem('pointCodes', ${jsArg(x._key)})">حذف</button>`}</div>`).join('') || '<p class="list-empty">ماكو</p>';
+            if (!keep && cur0() === 'giftqr') gqPaint(c._key);
+        }
+        async function gqPaint(code) {
+            const n = ++gqDraw;
+            try { const t = await gqTool(), cv = document.createElement('canvas'); await t.draw(cv, code, 720); if (n === gqDraw) el('gq_cv').getContext('2d').drawImage(cv, 0, 0, 720, 720); } catch (e) { toast('ما كدرت أرسم الباركود: ' + (e.message || e), false); }
+        }
+        function attachGiftQr() {
+            onValue(ref(db, 'giftBatches'), (s) => { gqBatches = s.val() || {}; gqShow(); });
+            ['gq_points', 'gq_count'].forEach((id) => el(id).addEventListener('input', gqSum)); gqSum();
+            el('gq_make').addEventListener('click', async () => {
+                const name = val('gq_name').slice(0, 60), points = gqInt('gq_points', 100000), count = gqInt('gq_count', GQ_MAX), btn = el('gq_make');
+                if (btn.disabled) return;
+                if (!name) { toast('اكتب اسم المجموعة', false); return; }
+                if (!points) { toast('نقاط كل باركود من 1 إلى 100000', false); return; }
+                if (!count) { toast('عدد الباركودات من 1 إلى ' + GQ_MAX, false); return; }
+                btn.disabled = true;
+                try {
+                    if (!(await ask({ icon: 'qr-code', tone: 'warn', title: 'تولّد ' + gqN(count) + ' باركود؟', text: name + '\nكل واحد ' + gqN(points) + ' نقطة، والمجموع ' + gqN(points * count) + ' نقطة.', ok: 'ولّد' }))) return;
+                    const id = Date.now().toString(36) + Array.from(crypto.getRandomValues(new Uint8Array(4)), (b) => b.toString(16).padStart(2, '0')).join('');
+                    await makePointCodes(points, count, { g: id }, { ['giftBatches/' + id]: { n: name, p: points, c: count, at: serverTimestamp() } });
+                    gqCur = id; gqAt = 0; gqFilter = 'all'; gqShow(); toast('تولّدت ' + gqN(count) + ' باركود'); ['gq_name', 'gq_points', 'gq_count'].forEach((x) => { el(x).value = ''; }); gqSum();
+                } catch (e) { toast('فشل التوليد: ' + (e.message || e), false); } finally { btn.disabled = false; }
+            });
+            el('gq_batch').addEventListener('change', () => { gqCur = val('gq_batch'); gqAt = 0; gqShow(); });
+            el('gq_prev').addEventListener('click', () => { gqAt--; gqShow(); }); el('gq_next').addEventListener('click', () => { gqAt++; gqShow(); });
+            document.querySelectorAll('[data-gqf]').forEach((b) => b.addEventListener('click', () => { gqFilter = b.dataset.gqf; gqShow(true); }));
+            el('gq_list').addEventListener('click', (e) => { const r = e.target.closest('[data-gqi]'); if (r) { gqAt = Number(r.dataset.gqi); gqShow(); el('gq_cv').scrollIntoView({ block: 'center', behavior: 'smooth' }); } });
+            document.querySelector('.tab[data-tab="giftqr"]').addEventListener('click', () => gqShow());
+            el('gq_png').addEventListener('click', async () => {
+                const c = gqCodes()[gqAt]; if (!c || gqBusy) return; gqBusy = true; el('gq_prog').textContent = 'أجهّز الصورة...';
+                try { gqSave(await (await gqTool()).png(c._key), gqFile(c)); el('gq_prog').textContent = 'نزلت الصورة بدقة 4096×4096'; } catch (e) { el('gq_prog').textContent = ''; toast('ما نزلت: ' + (e.message || e), false); } finally { gqBusy = false; }
+            });
+            el('gq_zip').addEventListener('click', async () => {
+                if (gqBusy) { gqStop = true; return; }
+                const L = gqCodes(), b = gqBatches[gqCur], z = el('gq_zip'); if (!L.length) return; gqBusy = true; gqStop = false; z.textContent = 'أوقف';
+                try {
+                    const t = await gqTool(), say = (n) => { el('gq_prog').textContent = 'أجهّز ' + n + ' من ' + L.length; return !gqStop; }; say(0);
+                    const f = await t.zip(L.map((c) => [gqFile(c), () => t.png(c._key)]), say);
+                    if (f) gqSave(f, 'akadmy-' + String(b.n).replace(/[^\p{L}\p{N}]+/gu, '-').slice(0, 40) + '.zip'); el('gq_prog').textContent = f ? 'نزل الملف، بيه ' + L.length + ' صورة' : 'توقف التنزيل';
+                } catch (e) { el('gq_prog').textContent = ''; toast('ما نزل الملف: ' + (e.message || e), false); } finally { gqBusy = false; z.textContent = 'نزّل الكل ZIP'; }
             });
         }
 
@@ -6582,7 +6695,7 @@
         }
 
         function loadLists() {
-            lazy('topup', attachPointCodes); lazy('topup', attachGemCodes); lazy('notif', attachSched); lazy('prizes', attachPrizeList); attachReports(); if (!MODE) attachPremium(); attachTamper(); attachFair();
+            lazy('topup giftqr', attachPointCodes); lazy('giftqr', attachGiftQr); lazy('topup', attachGemCodes); lazy('notif', attachSched); lazy('prizes', attachPrizeList); attachReports(); if (!MODE) attachPremium(); attachTamper(); attachFair();
             lazy('student users ban verify', needUsers);
             lazy('res', () => sweepFiles('resources', ['resourceFiles'])); lazy('tests', () => sweepFiles('exams', ['examFiles', 'examSrc']));
             usersLite = onValue(ref(db, 'pub'), (snap) => {
