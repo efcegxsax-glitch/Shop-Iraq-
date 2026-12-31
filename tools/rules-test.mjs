@@ -2199,6 +2199,42 @@ await no('free someone else phone', set(ref(db('z1'), 'deviceOwners/zzzzzzzzzzzz
     await ok('an empty one', set(ref(db('q1'), 'duelRooms/aaa111'), room));
 }
 
+// ---------- the profile photo: only the server changes it ----------
+{
+    const X = 'data:image/jpeg;base64,/9j/' + 'A'.repeat(300), ui = 'https://ui-avatars.com/api/?name=%D8%B9%D9%84%D9%8A&background=2563EB&color=fff&size=200', goo = 'https://lh3.googleusercontent.com/a/ACg8ocK=s96-c';
+    const U = (who, v) => update(ref(db(who)), v), seed = (p, v) => env.withSecurityRulesDisabled((c) => set(ref(c.database(), p), v));
+    const make = (u, avatar) => ({ fullName: 'علي حسن', governorate: 'بغداد', phone: '', email: u + '@x.y', avatar, grade: 'scientific', studentNumber: '123', points: 0, balance: 0, updatedAt: { '.sv': 'timestamp' } });
+    // signing up, as the app and the website do it: the record, then the row of the ranking
+    for (const [u, a] of [['ph1', ui], ['ph2', goo]]) {
+        await ok('a new account with its first picture', update(ref(db(u), 'users/' + u), make(u, a)));
+        await ok('its row in the ranking', update(ref(db(u), 'leaderboard/' + u), { name: 'علي', avatar: a, grade: 'scientific', weeklyChange: 0, points: 0 }));
+    }
+    for (const [n, a] of [['a picture of its own', X], ['a link', 'https://evil.example/x.jpg'], ['a link that looks right', 'https://ui-avatars.com.evil.example/api/?name=x'], ['another site of Google', 'https://lh3.googleusercontent.com.evil.example/a/x']])
+        await no('a new account with ' + n, update(ref(db('ph3'), 'users/ph3'), make('ph3', a)));
+    await ok('a bare record is completed', seed('users/ph4', { points: 3 }).then(() => update(ref(db('ph4'), 'users/ph4'), { fullName: 'علي', avatar: ui })));
+    // afterwards
+    await seed('users/ph1/avatar', X); await seed('leaderboard/ph1/avatar', 'data:image/jpeg;base64,/9j/BB'); await seed('profileMedia/ph1', { r: 3, a: { i: 'x', m: true }, v: { s: 'pending', t: 'cover' } });
+    for (const [n, v] of [['another picture', X + 'B'], ['a link', 'https://evil.example/x.gif'], ['the letters again', ui], ['Google\'s', goo], ['nothing', null], ['an empty text', ''], ['a number', 5]]) await no('the photo becomes ' + n, set(ref(db('ph1'), 'users/ph1/avatar'), v));
+    await no('...inside a larger write', U('ph1', { 'users/ph1/fullName': 'علي', 'users/ph1/avatar': ui }));
+    await no('...from somebody else', set(ref(db('ph2'), 'users/ph1/avatar'), X));
+    await no('the whole record with another photo', set(ref(db('ph1'), 'users/ph1'), make('ph1', ui)));
+    await no('the ranking: another picture', set(ref(db('ph1'), 'leaderboard/ph1/avatar'), X + 'C')); await no('the ranking: a link', set(ref(db('ph1'), 'leaderboard/ph1/avatar'), ui));
+    await no('the whole row with another picture', set(ref(db('ph1'), 'leaderboard/ph1'), { name: 'علي', avatar: 'https://evil.example/x.gif' }));
+    await ok('the ranking: the record\'s own', set(ref(db('ph1'), 'leaderboard/ph1/avatar'), X));
+    await seed('users/ph1/avatar', X + 'D'.repeat(9000)); await no('...but not a large one', set(ref(db('ph1'), 'leaderboard/ph1/avatar'), X + 'D'.repeat(9000)));
+    // everything else about the profile works as before
+    await ok('the name and the stage', U('ph1', { 'users/ph1/fullName': 'علي حسين', 'users/ph1/grade': 'literary', 'users/ph1/updatedAt': { '.sv': 'timestamp' }, 'pub/ph1/n': 'علي حسين', 'pub/ph1/g': 'بغداد' }));
+    await ok('the ranking\'s name', update(ref(db('ph1'), 'leaderboard/ph1'), { name: 'علي حسين', grade: 'literary' }));
+    await ok('the website\'s write with the same photo', update(ref(db('ph1'), 'users/ph1'), { fullName: 'علي', avatar: X + 'D'.repeat(9000), weeklyChange: 0 }));
+    await seed('users/ph2/avatar', null); await ok('no photo stays no photo', update(ref(db('ph2'), 'users/ph2'), { fullName: 'علي', avatar: '' })); await no('...and is not chosen again by hand', set(ref(db('ph2'), 'users/ph2/avatar'), goo));
+    // the card and the strikes
+    for (const [n, p, v] of [['the card', 'profileMedia/ph1', { r: 99 }], ['a link in it', 'profileMedia/ph1/a', { i: 'y', m: false }], ['the review', 'profileMedia/ph1/v', null], ['a strike', 'photoStrikes/ph1/x', { at: 1 }], ['no strikes', 'photoStrikes/ph1', null], ['every card', 'profileMedia', null], ['a warning', 'warns/ph1', { at: 1, k: 'warn' }]]) await no('a student writes ' + n, set(ref(db('ph1'), p), v));
+    await ok('my own card', get(ref(db('ph1'), 'profileMedia/ph1'))); await no('another student\'s, with its review', get(ref(db('ph2'), 'profileMedia/ph1'))); await no('all of them', get(ref(db('ph2'), 'profileMedia'))); await no('the strikes', get(ref(db('ph1'), 'photoStrikes/ph1')));
+    await ok('the panel reads the strikes', get(ref(db('adm'), 'photoStrikes'))); await ok('the panel removes a photo', update(ref(db('adm')), { 'users/ph1/avatar': null, 'leaderboard/ph1/avatar': null }));
+    await ok('the panel makes it small', set(ref(db('adm'), 'leaderboard/ph1/avatar'), X));
+    await ok('the account is deleted', U('ph1', { 'leaderboard/ph1': null, 'pub/ph1': null })); await ok('...and its record', set(ref(db('ph1'), 'users/ph1'), null));
+}
+
 console.log('passed', pass, 'failed', fail);
 await env.cleanup();
 process.exit(fail ? 1 : 0);

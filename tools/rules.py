@@ -36,6 +36,11 @@ def ands(*parts):
     return '(' + ' && '.join(parts) + ')'
 
 
+def FIRST_PHOTO(n):
+    # what a new account may start with: the letters picture the app makes, or the picture of the Google account it came with
+    return f"({n}.isString() && {n}.val().length <= 900 && {n}.val().matches(/^https:\\/\\/(ui-avatars[.]com\\/api\\/[?]name=|lh[0-9][.]googleusercontent[.]com\\/)/))"
+
+
 def NO_BLOCK(a, b):
     """Neither of the two students blocks the other."""
     return f"!root.child('blockedUsers/' + {a} + '/' + {b}).exists() && !root.child('blockedUsers/' + {b} + '/' + {a}).exists()"
@@ -641,6 +646,11 @@ rules = {
             "bt": {".write": ors(OWNER, ADMIN), ".validate": "newData.isString() && newData.val().matches(/^[A-Z0-9-]{4,24}$/)"},
             "bi": {".write": ors(OWNER, ADMIN), ".validate": "newData.isString() && newData.val().matches(/^tr_[0-9]+_[0-9]+$/)"},
             "dev": {".read": ors(BANP, CHEATP), ".write": ors(OWNER, ADMIN)},
+            # the photo is published by the server only, after its check (tutor-worker/src/photos.js). A student's own write may keep
+            # it as it is; a record being made (no name yet) starts with the letters picture or the Google account's own one.
+            "avatar": {".write": ors(ands(OWNER, "newData.exists()"), ADMIN),
+                       ".validate": ors(ADMIN, "newData.val() === data.val()", "(!data.exists() && newData.val() == '')",
+                                        ands("!root.child('users/' + $uid + '/fullName').exists()", FIRST_PHOTO("newData")))},
             "$field": {".write": ors(OWNER, ADMIN)},
         },
     },
@@ -751,6 +761,9 @@ rules = {
         "$uid": {
             ".write": ors(OWNER, ADMIN),
             "points": {".validate": ors(ADMIN, "newData.isNumber() && newData.val() == newData.parent().parent().parent().child('users/' + $uid + '/points').val()")},
+            # the small copy of the photo: as it is, or the (short) one the student's own record holds; a new one comes from the server
+            "avatar": {".validate": ors(ADMIN, "newData.val() === data.val()", "(!data.exists() && newData.val() == '')",
+                                        ands("newData.isString()", "newData.val().length <= 9000", "newData.val() == newData.parent().parent().parent().child('users/' + $uid + '/avatar').val()"))},
             # study minutes per week (key = the week's Saturday) and per season (key = year-month): public, only the owner
             # writes them, and a number can only grow by 300 minutes per write
             "wm": {"$k": {".validate": ors(ADMIN, "$k.matches(/^[0-9]{4}-[0-9]{2}-[0-9]{2}$/) && newData.isNumber() && newData.val() >= 0 && newData.val() <= 6000 && newData.val() <= (data.exists() ? data.val() : 0) + 300 && " + LB_CAP + " && " + LB_CLOCK)}},
@@ -1523,6 +1536,10 @@ rules = {
     # Everything here is written by the Worker (tutor-worker/src/honors.js). honorIndex/{uid} = the points ever earned, for the badge
     # beside a name; only public accounts are in it. studentHonors/{uid}: the student reads their own, others when it is public and
     # neither of the two blocks the other. The student writes one thing, the three badges to show (pins): earned ones, no repeats.
+    # صور ملف الطالب (tutor-worker/src/photos.js): the published cards and the proven strikes. Written by the server alone, and read
+    # through it too: others never see the owner's review.
+    "profileMedia": {".read": ADMIN, "$uid": {".read": OWNER}},
+    "photoStrikes": {".read": ADMIN},
     "honorIndex": {".read": SIGNED},
     "honorState": {".read": ADMIN},
     "honorGain": {".read": ADMIN},

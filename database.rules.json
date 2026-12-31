@@ -523,6 +523,10 @@
           ".read": "((auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secBan').val() === true) || (auth != null && root.child('mods/' + auth.uid + '/on').val() === true && root.child('mods/' + auth.uid + '/p/secCheat').val() === true))",
           ".write": "((auth != null && auth.uid == $uid) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))"
         },
+        "avatar": {
+          ".write": "(((auth != null && auth.uid == $uid) && newData.exists()) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
+          ".validate": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || newData.val() === data.val() || (!data.exists() && newData.val() == '') || (!root.child('users/' + $uid + '/fullName').exists() && (newData.isString() && newData.val().length <= 900 && newData.val().matches(/^https:\\/\\/(ui-avatars[.]com\\/api\\/[?]name=|lh[0-9][.]googleusercontent[.]com\\/)/))))"
+        },
         "$field": {
           ".write": "((auth != null && auth.uid == $uid) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))"
         }
@@ -634,6 +638,9 @@
         ".write": "((auth != null && auth.uid == $uid) || (auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)))",
         "points": {
           ".validate": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || newData.isNumber() && newData.val() == newData.parent().parent().parent().child('users/' + $uid + '/points').val())"
+        },
+        "avatar": {
+          ".validate": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || newData.val() === data.val() || (!data.exists() && newData.val() == '') || (newData.isString() && newData.val().length <= 9000 && newData.val() == newData.parent().parent().parent().child('users/' + $uid + '/avatar').val()))"
         },
         "wm": {
           "$k": {
@@ -1934,6 +1941,15 @@
       "$id": {
         ".write": "((auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true)) || (auth != null && !data.exists() && newData.child('buyerUid').val() == auth.uid && newData.child('totalPoints').isNumber() && newData.child('totalPoints').val() > 0 && (root.child('users/' + auth.uid + '/points').isNumber() && newData.parent().parent().child('users/' + auth.uid + '/points').val() <= root.child('users/' + auth.uid + '/points').val() - (newData.child('totalPoints').val()) && newData.parent().parent().child('users/' + auth.uid + '/ps').val() == 'o:' + $id && root.child('users/' + auth.uid + '/ps').val() != 'o:' + $id)))"
       }
+    },
+    "profileMedia": {
+      ".read": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))",
+      "$uid": {
+        ".read": "(auth != null && auth.uid == $uid)"
+      }
+    },
+    "photoStrikes": {
+      ".read": "(auth != null && (auth.token.email === 'panel.admin@iraqi-student-platform.app' || root.child('admins/' + auth.uid).val() === true))"
     },
     "honorIndex": {
       ".read": "auth != null"
