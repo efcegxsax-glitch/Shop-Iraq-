@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 
 import '../widgets/gold_seal.dart';
+import '../widgets/gift_stage.dart';
+import 'gift_page.dart';
 import 'vault_page.dart' show VaultMoreCard;
 import '../widgets/premium_promo.dart' show premGold, premInk;
 import '../widgets/ak_icon.dart';
@@ -1167,6 +1169,14 @@ class MoreItem {
   }
 }
 
+const _giftItem = MoreItem(
+  AkArt.giftQr,
+  'باركود هدية',
+  'امسح الرمز بالكاميرا أو من الاستوديو واستلم نقاطك',
+  page: GiftPage(),
+  needsLogin: true,
+);
+
 final List<(String, IconData, List<MoreItem>)> moreSections = [
   (
     'دراستي',
@@ -1682,6 +1692,7 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
       ),
     ],
   ),
+  ('الهدايا', Icons.qr_code_scanner_rounded, [_giftItem]),
 ];
 
 const _modItem = MoreItem(
@@ -1709,7 +1720,11 @@ class _MorePageState extends State<MorePage> {
   }
 
   bool _match(MoreItem it) =>
-      _q.isEmpty || it.title.contains(_q) || it.subtitle.contains(_q);
+      _q.isEmpty ||
+      it.title.contains(_q) ||
+      it.subtitle.contains(_q) ||
+      (it == _giftItem &&
+          (_q.toLowerCase() == 'qr' || 'باركود هديه'.contains(_q)));
 
   @override
   Widget build(BuildContext context) {
@@ -1800,42 +1815,46 @@ class _MorePageState extends State<MorePage> {
                 const SizedBox(height: 14),
                 const _QuickRow(),
               ],
-              for (final s in found) ...[
-                const SizedBox(height: 22),
-                Row(
-                  children: [
-                    Text(
-                      s.$1,
-                      style: const TextStyle(
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
-                        color: AppColors.text,
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Container(
-                      decoration: BoxDecoration(
-                        color: const Color(0xFFEFE7DD),
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      child: Text(
-                        '${s.$3.length}',
+              for (final s in found)
+                if (s.$3.singleOrNull == _giftItem) ...[
+                  const SizedBox(height: 22),
+                  GiftBanner(onTap: () => _giftItem.go(context)),
+                ] else ...[
+                  const SizedBox(height: 22),
+                  Row(
+                    children: [
+                      Text(
+                        s.$1,
                         style: const TextStyle(
-                          fontSize: 11,
-                          color: AppColors.copper,
-                          fontWeight: FontWeight.w700,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.text,
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                _Grid(items: s.$3),
-              ],
+                      const SizedBox(width: 6),
+                      Container(
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFEFE7DD),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 7,
+                          vertical: 2,
+                        ),
+                        child: Text(
+                          '${s.$3.length}',
+                          style: const TextStyle(
+                            fontSize: 11,
+                            color: AppColors.copper,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 10),
+                  _Grid(items: s.$3),
+                ],
               if (found.isEmpty)
                 const Padding(
                   padding: EdgeInsets.only(top: 30),

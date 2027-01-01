@@ -45,7 +45,7 @@ class _AuthDb implements WalletDb {
   Future<bool> patch(Map<String, dynamic> u) => Auth.instance.patchAs('', u);
   @override
   Future<int?> addPoints(int n, Map<String, dynamic> extra) =>
-      Points.instance.add(n, claim: true, extra: extra);
+      Points.instance.add(n, claim: true, extra: extra, expectedUid: uid);
   @override
   Future<void> tx({
     required String title,
@@ -66,6 +66,20 @@ class _AuthDb implements WalletDb {
 
 /// What a code or a transfer ended with: ok, and the line to show.
 typedef WalletResult = ({bool ok, String msg});
+
+/// Both values come from the wallet write, never the QR or the cached balance.
+typedef PointReceipt = ({int points, int balance});
+
+enum PointCodeIssue implements Exception {
+  invalid('الكود غير صحيح'),
+  missing('الكود غير موجود، تأكد من كتابته صح'),
+  used('هذا الكود مستخدم من قبل'),
+  signIn('سجّل دخولك من جديد'),
+  unconfirmed('ما كدرت أتأكد من الاستلام. تأكد من النت وراجع رصيدك.');
+
+  const PointCodeIssue(this.message);
+  final String message;
+}
 
 /// A student found by their number, to send money to.
 typedef WalletPerson = ({String uid, String name, String gov, String number});
@@ -132,9 +146,14 @@ class WalletOps {
       return (ok: false, msg: 'الكود غير صحيح، تأكد من كتابته صح');
     }
     try {
-      if (code.startsWith('PT-')) return await _points(uid, code);
+      if (code.startsWith('PT-')) {
+        final receipt = await _points(uid, code);
+        return (ok: true, msg: 'انضافت ${_iqd(receipt.points)} نقطة لحسابك');
+      }
       if (code.startsWith('GM-')) return await _gems(uid, code);
       return await _topup(uid, code);
+    } on PointCodeIssue catch (issue) {
+      return (ok: false, msg: issue.message);
     } catch (_) {
       return (
         ok: false,
@@ -176,31 +195,64 @@ class WalletOps {
     return (ok: true, msg: 'انضاف ${_iqd(iqd)} د.ع لرصيدك');
   }
 
-  Future<WalletResult> _points(String uid, String code) async {
+  // Same format as the panel's js/giftqr.js. A scanned URL, gem or cash
+  // code must never fall through to the wallet's other redemption paths.
+  static final _giftPattern = RegExp(
+    r'^PT-[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$',
+  );
+
+  Future<PointReceipt> redeemGift(String raw, {required String owner}) async {
+    if (owner.isEmpty || owner != db.uid) throw PointCodeIssue.signIn;
+    final code = raw.trim().toUpperCase();
+    if (!_giftPattern.hasMatch(code)) throw PointCodeIssue.invalid;
+    try {
+      return await _points(owner, code);
+    } on PointCodeIssue {
+      rethrow;
+    } catch (_) {
+      throw PointCodeIssue.unconfirmed;
+    }
+  }
+
+  Future<PointReceipt> _points(String uid, String code) async {
     final path = 'pointCodes/$code';
     final d = await db.get(path);
-    if (d is! Map) {
-      return (ok: false, msg: 'الكود غير موجود، تأكد من كتابته صح');
+    if (uid != db.uid) throw PointCodeIssue.signIn;
+    if (d is! Map) throw PointCodeIssue.missing;
+    if (d['used'] == true) throw PointCodeIssue.used;
+    final amount = _n(d['points']);
+    if (!amount.isFinite ||
+        amount < 1 ||
+        amount > 100000 ||
+        amount != amount.round()) {
+      throw PointCodeIssue.invalid;
     }
-    if (d['used'] == true) return (ok: false, msg: 'هذا الكود مستخدم من قبل');
-    final pts = _n(d['points']).round();
-    if (pts < 1) return (ok: false, msg: 'الكود غير صالح');
+    final pts = amount.toInt();
     final np = await db.addPoints(pts, {
       '$path/used': true,
       '$path/usedBy': uid,
       '$path/usedAt': db.now(),
       'users/$uid/pc': path,
     });
+    if (uid != db.uid) throw PointCodeIssue.signIn;
     if (np == null) {
-      return (ok: false, msg: 'هذا الكود مستخدم من قبل أو ما كدرت أتأكد منه');
+      // A second device may have claimed it between our read and the write.
+      final latest = await db.get(path);
+      if (latest is Map && latest['used'] == true) throw PointCodeIssue.used;
+      throw PointCodeIssue.unconfirmed;
     }
-    await db.tx(
-      title: 'نقاط بكود',
-      amount: '+$pts نقطة',
-      icon: 'coins',
-      color: '#F59E0B',
-    );
-    return (ok: true, msg: 'انضافت ${_iqd(pts)} نقطة لحسابك');
+    // A history failure must not turn a committed claim into a failed one.
+    try {
+      await db.tx(
+        title: d['g'] != null ? 'باركود هدية' : 'نقاط بكود',
+        amount: '+$pts نقطة',
+        icon: 'coins',
+        color: '#F59E0B',
+      );
+    } catch (_) {
+      // The balance and the single-use marker were already saved together.
+    }
+    return (points: pts, balance: np);
   }
 
   Future<WalletResult> _gems(String uid, String code) async {

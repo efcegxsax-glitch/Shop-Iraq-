@@ -294,6 +294,7 @@ class Points {
   /// stopping at 0. [fixed]: not doubled by premium (a set prize).
   Future<int?> add(
     int delta, {
+    String? expectedUid,
     bool claim = false,
     bool fixed = false,
     Map<String, dynamic> extra = const {},
@@ -301,8 +302,15 @@ class Points {
     bool reject = false,
   }) {
     final run = _queue.then(
-      (_) =>
-          _add(delta, claim, extra, spend: spend, reject: reject, fixed: fixed),
+      (_) => _add(
+        delta,
+        claim,
+        extra,
+        expectedUid: expectedUid,
+        spend: spend,
+        reject: reject,
+        fixed: fixed,
+      ),
     );
     _queue = run.then((_) {}, onError: (_) {});
     return run;
@@ -498,6 +506,7 @@ class Points {
         up['$base/pn'] = w.pn;
         up['$base/pw'] = w.fresh ? {'.sv': 'timestamp'} : pw;
       }
+      if (expectedUid != null && a.uid != expectedUid) return null;
       if (canPost != null && !await canPost()) return null;
       if (await a.patchAs('', up)) {
         lastGain = next - p.toInt();
