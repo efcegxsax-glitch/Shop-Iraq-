@@ -54,6 +54,7 @@ import 'premai_page.dart';
 import 'dreams_page.dart';
 import 'dream_journey_page.dart';
 import 'study_island_page.dart';
+import 'student_market_page.dart';
 import 'duel_page.dart';
 import 'flight_page.dart';
 import 'food_page.dart';
@@ -1610,6 +1611,13 @@ final List<(String, IconData, List<MoreItem>)> moreSections = [
         'رصيدي',
         'نقاطك وماسك وسجل المعاملات',
         page: WalletPage(),
+        needsLogin: true,
+      ),
+      const MoreItem(
+        AkArt.studentMarket,
+        'سوق الطلاب',
+        'اشترِ ملخّصات بنقاطك، وافتح متجرك بالبرميوم',
+        page: StudentMarketPage(),
         needsLogin: true,
       ),
       const MoreItem(
