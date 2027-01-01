@@ -9,6 +9,7 @@ import '../data/honor_store.dart';
 import '../data/models.dart' show arabicNumber;
 import '../data/mods.dart';
 import '../data/profile_media.dart';
+import '../data/profile_gifts.dart';
 import '../data/profile_photo.dart';
 import '../data/stages.dart';
 import '../data/student_friends.dart';
@@ -23,6 +24,8 @@ import 'account_pages.dart' show Avatar, LoginPage;
 import 'chat_pages.dart' show ChatThreadPage;
 import 'honor_gallery.dart';
 import 'profile_editor.dart';
+import 'profile_gift_gallery.dart';
+import 'send_profile_gift.dart';
 import 'profile_viewer.dart';
 
 Future<void> openStudent(
@@ -79,6 +82,7 @@ class StudentProfile extends StatefulWidget {
   final HonorBook? sample;
   final ProfileMedia? sampleMedia;
   final FriendState? sampleRelation;
+  final ProfileGifts? sampleGifts;
   const StudentProfile({
     super.key,
     required this.uid,
@@ -88,6 +92,7 @@ class StudentProfile extends StatefulWidget {
     @visibleForTesting this.sample,
     @visibleForTesting this.sampleMedia,
     @visibleForTesting this.sampleRelation,
+    @visibleForTesting this.sampleGifts,
   });
   @override
   State<StudentProfile> createState() => _StudentProfileState();
@@ -251,6 +256,34 @@ class _StudentProfileState extends State<StudentProfile> {
     }
   }
 
+  late final ProfileGifts? _gifts = _demo
+      ? widget.sampleGifts
+      : (_viewer == null ? null : ProfileGifts(_viewer));
+
+  Future<void> _sendGift() async {
+    final gifts = _gifts;
+    if (!_active ||
+        _owner ||
+        _busy ||
+        _rel != FriendState.friends ||
+        gifts == null ||
+        !gifts.active ||
+        gifts.actor == _id) {
+      return;
+    }
+    await Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SendProfileGift(
+          gifts: gifts,
+          to: _id,
+          name: _name,
+          avatar: _avatar,
+        ),
+      ),
+    );
+  }
+
   void _message() {
     if (_owner || _demo || _rel == FriendState.blocked || !_active) return;
     Navigator.push(
@@ -376,7 +409,7 @@ class _StudentProfileState extends State<StudentProfile> {
     final (s, icon) = switch (_rel) {
       FriendState.sent => ('تم إرسال الطلب', Icons.check_rounded),
       FriendState.incoming => ('قبول الصداقة', Icons.person_add_alt_1_rounded),
-      FriendState.friends => ('أصدقاء', Icons.how_to_reg_rounded),
+      FriendState.friends => ('إرسال هدية', Icons.card_giftcard_rounded),
       _ => ('إضافة صديق', Icons.person_add_alt_1_rounded),
     };
     return Row(
@@ -386,7 +419,11 @@ class _StudentProfileState extends State<StudentProfile> {
           child: _button(
             _busy ? 'لحظة...' : s,
             icon,
-            _busy || _rel == FriendState.friends ? null : _changeFriend,
+            _busy
+                ? null
+                : _rel == FriendState.friends
+                ? _sendGift
+                : _changeFriend,
             tint: _rel == FriendState.sent,
           ),
         ),
@@ -684,6 +721,14 @@ class _StudentProfileState extends State<StudentProfile> {
                                   ),
                                 ),
                               ),
+                              if (_rel == FriendState.friends)
+                                const Text(
+                                  'أصدقاء',
+                                  style: TextStyle(
+                                    color: AppColors.green,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               if (isStage(_grade))
                                 Text(
                                   gradeLabel(_grade),
@@ -738,6 +783,7 @@ class _StudentProfileState extends State<StudentProfile> {
                       for (final (i, label) in [
                         'نظرة عامة',
                         'الشارات',
+                        'الهدايا',
                         'المسيرة',
                       ].indexed)
                         Expanded(
@@ -764,7 +810,7 @@ class _StudentProfileState extends State<StudentProfile> {
                                 AnimatedContainer(
                                   duration: const Duration(milliseconds: 240),
                                   curve: Curves.easeOutCubic,
-                                  width: _tab == i ? 70 : 0,
+                                  width: _tab == i ? 56 : 0,
                                   height: 3,
                                   decoration: BoxDecoration(
                                     color: AppColors.green,
@@ -986,6 +1032,17 @@ class _StudentProfileState extends State<StudentProfile> {
   );
 
   Widget _sections(HonorBook b) {
+    if (_tab == 2) {
+      final gifts = _gifts;
+      if (gifts == null) return const Text('معرض الهدايا');
+      // Unmount the private view immediately when switching to visitor mode.
+      return ProfileGiftGallery(
+        key: ValueKey((_id, _editing, _request)),
+        uid: _id,
+        gifts: gifts,
+        mine: _editing,
+      );
+    }
     final friends =
         _media?.friends
             .where((f) => !ModStore.instance.isBanned(f.uid))
@@ -1003,7 +1060,7 @@ class _StudentProfileState extends State<StudentProfile> {
         key: ValueKey(_tab),
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          if (_tab != 2) ...[
+          if (_tab != 3) ...[
             _title('معرض الشارات', 'عرض الكل', _gallery),
             _shelf(b),
             if (_editing)

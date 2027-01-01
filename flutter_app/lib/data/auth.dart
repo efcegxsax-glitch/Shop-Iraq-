@@ -1209,23 +1209,27 @@ class Auth extends ChangeNotifier {
   /// Isolate private uploads from the tutor's default prompt handler and
   /// never send a selection using a different student's session.
   Future<(int, Map)> profilePost(String owner, Map<String, dynamic> body) =>
-      _post(body, profileOwner: owner);
+      _post(body, expectedUid: owner, path: '/profile-media');
+
+  Future<(int, Map)> profileGiftPost(String owner, Map<String, dynamic> body) =>
+      _post(body, expectedUid: owner, path: '/profile-gifts');
 
   Future<(int, Map)> _post(
     Map<String, dynamic> body, {
-    String? profileOwner,
+    String? expectedUid,
+    String path = '',
   }) async {
     final url = await _workerUrl();
     final t = await token();
     if (url.isEmpty ||
         t == null ||
-        (profileOwner != null && uid != profileOwner)) {
+        (expectedUid != null && uid != expectedUid)) {
       throw Exception('signin');
     }
     final sent = jsonEncode(body);
     final r = await _client
         .post(
-          Uri.parse(profileOwner == null ? url : '$url/profile-media'),
+          Uri.parse('$url$path'),
           headers: {
             'Content-Type': 'application/json',
             'Authorization': 'Bearer $t',

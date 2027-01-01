@@ -6,6 +6,7 @@ import 'package:onesignal_flutter/onesignal_flutter.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app_data.dart';
+import 'honors.dart' show validStudent;
 import 'auth.dart';
 import 'models.dart';
 import 'rtdb.dart';
@@ -84,6 +85,7 @@ const _offTagKinds = [
 bool pushIsOff(Map d, Set<String> off, Set<String> tgOff) {
   bool on(String k) => !off.contains(k);
   final kind = '${d['kind'] ?? ''}';
+  if (kind == 'profileGift') return !on('msg');
   if (kind == 'msg' || kind == 'call' || kind == 'shan') return !on(kind);
   final cat = '${d['cat'] ?? ''}'.toLowerCase();
   if (cat.isNotEmpty && pushKinds.any((k) => k.key == cat) && !on(cat)) {
@@ -103,6 +105,16 @@ bool pushIsOff(Map d, Set<String> off, Set<String> tgOff) {
 /// Where a tapped push leads (the website's _pushOpen), or null.
 ({String go, String id, String ch})? pushTarget(Map x) {
   final kind = '${x['kind'] ?? ''}';
+  if (kind == 'profileGift') {
+    final id = x['id'], to = x['to'];
+    if (id is! String ||
+        to is! String ||
+        !validStudent(id) ||
+        !validStudent(to)) {
+      return null;
+    }
+    return (go: 'profileGift', id: id, ch: to);
+  }
   if (kind == 'msg' || kind == 'call') {
     final from = '${x['from'] ?? ''}';
     return from.isEmpty
