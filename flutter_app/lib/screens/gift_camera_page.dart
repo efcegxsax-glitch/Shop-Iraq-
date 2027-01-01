@@ -6,6 +6,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+import '../data/gift_image/gift_image.dart';
+
 const _formats = [BarcodeFormat.qrCode];
 const _mint = Color(0xff80f2bf);
 
@@ -25,11 +27,7 @@ Future<List<String>?> pickGiftCodes([ImagePicker? picker]) async {
     maxHeight: 2048,
   );
   if (photo == null) return null;
-  final capture = await MobileScannerPlatform.instance.analyzeImage(
-    photo.path,
-    formats: _formats,
-  );
-  return _values(capture);
+  return {for (final v in await readQrImage(photo.path)) v.trim()}.toList();
 }
 
 typedef GiftPicker = Future<List<String>?> Function();
@@ -56,6 +54,7 @@ class _GiftCameraPageState extends State<GiftCameraPage>
   @override
   void initState() {
     super.initState();
+    prepareQrReader();
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }

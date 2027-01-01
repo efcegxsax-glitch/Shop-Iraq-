@@ -28,7 +28,9 @@ class _Wallet extends FakeDb {
       'i': 1,
     };
   }
-  bool reject = false, txFails = false;
+
+  /// [lost]: the write goes through, but its answer never arrives.
+  bool reject = false, lost = false, beaten = false;
   final reads = <String>[];
 
   @override
@@ -40,21 +42,21 @@ class _Wallet extends FakeDb {
   @override
   Future<int?> addPoints(int n, Map<String, dynamic> extra) async {
     final total = root['users']['me']['points'] as int;
+    if (beaten) {
+      final c = root['pointCodes'][_code] as Map;
+      c['used'] = true;
+      c['usedBy'] = 'ali';
+      return null;
+    }
     if (reject || await super.addPoints(n, extra) == null) return null;
-    return root['users']['me']['points'] = total + n;
+    root['users']['me']['points'] = total + n;
+    return lost ? null : total + n;
   }
 
-  @override
-  Future<void> tx({
-    required String title,
-    required String amount,
-    bool negative = false,
-    String icon = '',
-    String color = '',
-  }) async {
-    if (txFails) throw Exception('offline after commit');
-    txs.add(title);
-  }
+  /// The lines of سجل المعاملات.
+  List<Map> get log => [
+    ...?(root['walletTransactions']?['me'] as Map?)?.values.cast<Map>(),
+  ];
 }
 
 class _Scanner extends MobileScannerPlatform {
@@ -178,14 +180,21 @@ void main() {
         owner: 'me',
       );
       expect(receipt, (points: 500, balance: 2950));
-      expect(db.points.single.$2, {
+      final wrote = {...db.points.single.$2}
+        ..removeWhere((k, _) => k.startsWith('walletTransactions/me/'));
+      expect(wrote, {
         'pointCodes/$_code/used': true,
         'pointCodes/$_code/usedBy': 'me',
         'pointCodes/$_code/usedAt': db.now(),
         'users/me/pc': 'pointCodes/$_code',
       });
       expect(db.root['pointCodes'][_code]['g'], 'batch');
-      expect(db.txs, ['باركود هدية']);
+      expect(db.log.single['title'], 'باركود هدية');
+      expect(db.log.single['amount'], '+500 نقطة');
+      await expectLater(
+        wallet.redeemGift(_code, owner: 'me'),
+        throwsA(PointCodeIssue.mine),
+      );
       expect((await wallet.redeem(_code)).ok, isFalse);
       db.uid = 'ali';
       await expectLater(
@@ -217,18 +226,28 @@ void main() {
       );
       expect(db.points, isEmpty);
       expect(db.root['pointCodes'][_code]['used'], isFalse);
-      expect(db.txs, isEmpty);
+      expect(db.log, isEmpty);
     },
   );
 
-  test('a recorded gift stays claimed if logging the history fails', () async {
-    db.txFails = true;
-    expect((await wallet.redeemGift(_code, owner: 'me')).balance, 2950);
+  test('a gift whose answer was lost is still a received gift', () async {
+    db.lost = true;
+    expect(await wallet.redeemGift(_code, owner: 'me'), (
+      points: 500,
+      balance: 2950,
+    ));
+    expect(db.log, hasLength(1));
+    expect(db.points, hasLength(1));
+  });
+
+  test('somebody else was faster: no points and no line', () async {
+    db.beaten = true;
     await expectLater(
       wallet.redeemGift(_code, owner: 'me'),
       throwsA(PointCodeIssue.used),
     );
-    expect(db.points, hasLength(1));
+    expect(db.log, isEmpty);
+    expect(db.root['users']['me']['points'], 2450);
   });
 
   Future<void> show(
@@ -293,7 +312,7 @@ void main() {
       expect(find.text('2,950'), findsNWidgets(2));
       await tap(t, 'تم');
       await tap(t, 'اختيار من الاستوديو');
-      expect(find.text('هذا الباركود مستخدم'), findsOneWidget);
+      expect(find.text('استلمت هذي الهدية من قبل'), findsOneWidget);
       expect(db.points, hasLength(1));
     },
   );

@@ -74,6 +74,7 @@ enum PointCodeIssue implements Exception {
   invalid('الكود غير صحيح'),
   missing('الكود غير موجود، تأكد من كتابته صح'),
   used('هذا الكود مستخدم من قبل'),
+  mine('استلمت هذا الكود من قبل، ونقاطه بحسابك'),
   signIn('سجّل دخولك من جديد'),
   unconfirmed('ما كدرت أتأكد من الاستلام. تأكد من النت وراجع رصيدك.');
 
@@ -219,7 +220,9 @@ class WalletOps {
     final d = await db.get(path);
     if (uid != db.uid) throw PointCodeIssue.signIn;
     if (d is! Map) throw PointCodeIssue.missing;
-    if (d['used'] == true) throw PointCodeIssue.used;
+    if (d['used'] == true) {
+      throw d['usedBy'] == uid ? PointCodeIssue.mine : PointCodeIssue.used;
+    }
     final amount = _n(d['points']);
     if (!amount.isFinite ||
         amount < 1 ||
@@ -228,29 +231,37 @@ class WalletOps {
       throw PointCodeIssue.invalid;
     }
     final pts = amount.toInt();
+    // The line in the student's history goes in the same write, so a gift is
+    // never in the balance and missing from the history.
+    final at = db.now();
+    final row = walletTxRow(
+      title: d['g'] != null ? 'باركود هدية' : 'نقاط بكود',
+      amount: '+$pts نقطة',
+      icon: 'coins',
+      color: '#F59E0B',
+    );
     final np = await db.addPoints(pts, {
       '$path/used': true,
       '$path/usedBy': uid,
-      '$path/usedAt': db.now(),
+      '$path/usedAt': at,
       'users/$uid/pc': path,
+      'walletTransactions/$uid/${row['id']}': row,
     });
     if (uid != db.uid) throw PointCodeIssue.signIn;
     if (np == null) {
-      // A second device may have claimed it between our read and the write.
       final latest = await db.get(path);
-      if (latest is Map && latest['used'] == true) throw PointCodeIssue.used;
-      throw PointCodeIssue.unconfirmed;
-    }
-    // A history failure must not turn a committed claim into a failed one.
-    try {
-      await db.tx(
-        title: d['g'] != null ? 'باركود هدية' : 'نقاط بكود',
-        amount: '+$pts نقطة',
-        icon: 'coins',
-        color: '#F59E0B',
-      );
-    } catch (_) {
-      // The balance and the single-use marker were already saved together.
+      if (latest is! Map || latest['used'] != true) {
+        throw PointCodeIssue.unconfirmed;
+      }
+      if (latest['usedBy'] != uid) throw PointCodeIssue.used;
+      // This very write went through and only its answer was lost on the way.
+      if (latest['usedAt'] == at) {
+        return (
+          points: pts,
+          balance: _n(await db.get('users/$uid/points')).toInt(),
+        );
+      }
+      throw PointCodeIssue.mine;
     }
     return (points: pts, balance: np);
   }

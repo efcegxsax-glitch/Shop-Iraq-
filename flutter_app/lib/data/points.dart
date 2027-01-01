@@ -853,9 +853,28 @@ Future<void> addWalletTx({
 }) async {
   final a = Auth.instance;
   if (!a.signedIn) return;
+  final row = walletTxRow(
+    title: title,
+    amount: amount,
+    negative: negative,
+    icon: icon,
+    color: color,
+  );
+  await a.putAs('walletTransactions/${a.uid}/${row['id']}', row);
+}
+
+/// A line of سجل المعاملات, to be written with what it tells about
+/// (walletTransactions/{uid}/{its id}).
+Map<String, dynamic> walletTxRow({
+  required String title,
+  required String amount,
+  bool negative = false,
+  String icon = 'gift',
+  String color = '#A855F7',
+}) {
   final now = DateTime.now(), id = now.millisecondsSinceEpoch;
   String p(int n) => n.toString().padLeft(2, '0');
-  await a.putAs('walletTransactions/${a.uid}/$id', {
+  return {
     'id': id,
     'title': title,
     'date':
@@ -865,5 +884,5 @@ Future<void> addWalletTx({
     'icon': icon,
     'iconColor': color,
     'iconBg': 'bg-primary/10',
-  });
+  };
 }

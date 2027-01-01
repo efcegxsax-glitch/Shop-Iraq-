@@ -147,6 +147,10 @@ class _GiftPageState extends State<GiftPage> with TickerProviderStateMixin {
           'هذا الباركود مستخدم',
           'كل باركود ينصرف مرّة وحدة. جرّب رمز ثاني.',
         ),
+        PointCodeIssue.mine => (
+          'استلمت هذي الهدية من قبل',
+          'نقاطها بحسابك، تلكاها بسجل المعاملات بالمحفظة.',
+        ),
         PointCodeIssue.invalid || PointCodeIssue.missing => (
           'باركود غير صالح',
           'تأكّد إنّه باركود هدية من أكادمي.',
