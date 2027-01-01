@@ -101,6 +101,26 @@ class GiftCoin extends StatelessWidget {
       Image.asset(_coin, width: size, height: size, excludeFromSemantics: true);
 }
 
+/// Shared opening animation for point codes and gifts between friends.
+class GiftBoxFrame extends StatelessWidget {
+  const GiftBoxFrame({super.key, required this.tile, required this.frame});
+  final double tile;
+  final int frame;
+  @override
+  Widget build(BuildContext context) => Image.asset(
+    _present,
+    scale: 288 / tile,
+    fit: BoxFit.none,
+    width: tile,
+    height: tile,
+    alignment: Alignment((frame % 7) / 3 - 1, (frame ~/ 7) / 3 - 1),
+    excludeFromSemantics: true,
+    filterQuality: FilterQuality.low,
+    gaplessPlayback: true,
+    errorBuilder: (_, _, _) => AkIcon.art(AkArt.giftQr, size: tile * .715),
+  );
+}
+
 /// One texture for the 3D gift. Frames 0..23 loop, then 24..48 open the lid.
 /// The playback clock is shared with the balance and respects reduced motion.
 class GiftStage extends StatelessWidget {
@@ -139,22 +159,7 @@ class GiftStage extends StatelessWidget {
                   0,
                   side * (reward ? -.066 : -.092 + .014 * math.sin(phase * 4)),
                 ),
-                child: Image.asset(
-                  _present,
-                  scale: 288 / tile,
-                  fit: BoxFit.none,
-                  width: tile,
-                  height: tile,
-                  alignment: Alignment(
-                    (frame % 7) / 3 - 1,
-                    (frame ~/ 7) / 3 - 1,
-                  ),
-                  excludeFromSemantics: true,
-                  filterQuality: FilterQuality.low,
-                  gaplessPlayback: true,
-                  errorBuilder: (_, _, _) =>
-                      AkIcon.art(AkArt.giftQr, size: side * .65),
-                ),
+                child: GiftBoxFrame(tile: tile, frame: frame),
               ),
               if (!reward)
                 for (final (x, y, r, k) in const [

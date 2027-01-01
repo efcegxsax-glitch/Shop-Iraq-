@@ -47,6 +47,7 @@ import 'screens/news_pages.dart';
 import 'screens/section_pages.dart';
 import 'screens/table_page.dart';
 import 'widgets/ak_icon.dart';
+import 'widgets/profile_gift_inbox.dart';
 import 'widgets/ban_layer.dart';
 import 'widgets/call_layer.dart';
 import 'widgets/common.dart';
@@ -165,6 +166,8 @@ Future<void> _openFromPush(({String go, String id, String ch}) to) async {
   if (nav == null) return;
   void open(Widget page) => nav.push(MaterialPageRoute(builder: (_) => page));
   switch (to.go) {
+    case 'profileGift':
+      await openProfileGift(id: to.id, recipient: to.ch);
     case 'chat':
       open(ChatThreadPage(otherUid: to.id, otherName: to.ch, otherAvatar: ''));
     case 'tube':
@@ -360,6 +363,12 @@ class _HomeShellState extends State<HomeShell> {
           child: Stack(
             children: [
               IndexedStack(index: _tab, children: pages),
+              if (_tab == 0)
+                const PositionedDirectional(
+                  top: 0,
+                  start: 0,
+                  child: ProfileGiftInbox(),
+                ),
               // Premium, a moment after opening, for the not subscribed
               const Positioned(
                 left: 0,
